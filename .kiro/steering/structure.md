@@ -13,7 +13,7 @@ skeleton/                  the template: everything that is not a game
   src/settings/            therapist settings and URL encoding
   src/session/             session summary
   src/console/             console, shelf, insert animation, TV frame (Phaser scenes); console art in src/console/art/
-  src/art/                 shared game art (pure): game palette, HD ghost, graveyard tiles, row layout,
+  src/art/                 shared game art (pure): game palette, HD ghost, autumn-night tiles, row layout,
                            Candle Keeper tiles and path, Music Box tiles, Pumpkin Catch tiles
   src/i18n/                EN and PL strings
   src/cartridge.ts         the cartridge contract every game implements

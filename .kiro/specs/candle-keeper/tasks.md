@@ -211,6 +211,18 @@ Every visual task ends with a screenshot review. Set `SK_CHROMIUM_PATH` (a headl
   - Ensure all tests pass, ask the user if questions arise.
   - Run `npm run typecheck`, `npx vitest run` and `npm run build`; every existing test still passes.
 
+- [x] 13. Owner feedback: the ring over the head and a friendly backdrop
+  - [x] 13.1 Move the Glow_Ring over the ghost's head in `skeleton/src/art/candle-layout.ts` and `skeleton/src/art/candle-keeper-tiles.ts`
+    - `RING_CENTRE_IN_FRAME` over the head (replacing `RING_CENTRE_FROM_WICK`), `RING_RADIUS` 14, `RING_IN_FRAME`; `layout.rings` is the ring's box over each resting ghost; `candleFlightBand` counts the ring for rests and Floats only; `maxRise` 30 so the ring stays under the moon
+    - Add the ring's little flame core (`ringCoreLit`, `ringCoreUnlit`, `ringCoreUnlitHc`)
+    - Add Property 23 to `tests/property/candle-keeper-layout.property.test.ts` (bead and core clearance from every ghost and flame pixel, the ring above the frame on every Stop and Float) and the cores to the outline check
+    - _Requirements: 22.1, 22.2, 22.3, 22.4_
+  - [x] 13.2 Draw the ring over the head and the friendly backdrop in `apps/candle-keeper/scene.ts`
+    - The ring and its core ride with the ghost's frame; the core lights while any segment is lit; gone in the Finale
+    - The Start_Stump at the Start_Stop; the cottage, round trees and pumpkin patches from `NIGHT_WORLD`; the picket fence along the lawn; cottage, trees and patches left out in high contrast
+    - Screenshot review: `--screens=ck-start,ck-holding,ck-full,ck-float,ck-rest,ck-celebration` at 1280x720 and 390x844, normal, high-contrast and reduced-motion
+    - _Requirements: 3.6, 20.2, 22.1, 22.2, 22.5, 22.6, 23.1, 23.2, 23.3_
+
 ## Notes
 
 - All test sub-tasks are required and sit right after the code they test.
@@ -243,7 +255,9 @@ Every visual task ends with a screenshot review. Set `SK_CHROMIUM_PATH` (a headl
     { "id": 14, "tasks": ["9.1", "10.1"] },
     { "id": 15, "tasks": ["9.2", "10.2"] },
     { "id": 16, "tasks": ["11"] },
-    { "id": 17, "tasks": ["12"] }
+    { "id": 17, "tasks": ["12"] },
+    { "id": 18, "tasks": ["13.1"] },
+    { "id": 19, "tasks": ["13.2"] }
   ]
 }
 ```

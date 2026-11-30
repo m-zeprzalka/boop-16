@@ -4,9 +4,9 @@
 
 CANDLE KEEPER is game 2 of Skeleton Key, in `apps/candle-keeper/`. It replaces the Placeholder_Game there. Therapy goal: holding a signal (a long press, a long voice sound, a long breath out). Best signals: sound and press.
 
-The game shares the world and the ghost with GHOST HOP. A windy path runs through the moonlit graveyard to a friendly Old_House, with one unlit Lantern per repetition along the way. The ghost starts at the beginning of the path, by the first Lantern, holding a candle. While the signal is on, the ghost lifts the candle and shields it from the wind, the flame grows and a Glow_Ring around the candle fills up. When the hold threshold is reached (a hold event), the ghost floats to the next Lantern and lights it: one repetition. If the signal goes off earlier, the ghost lowers the candle and rests; the ring empties slowly and the flame gets smaller but never goes out. Progress never goes back. There is no losing and no timer, and the wind is only visual. When every Lantern is lit, the windows of the Old_House light up, a warm Jingle plays, and the console shows the session summary with the longest hold.
+The game shares the world and the ghost with GHOST HOP. A windy path runs through the cosy autumn night to a friendly Old_House, with one unlit Lantern per repetition along the way. The ghost starts at the beginning of the path, by the first Lantern, holding a candle. While the signal is on, the ghost lifts the candle and shields it from the wind, the flame grows and a Glow_Ring over the ghost's head fills up. When the hold threshold is reached (a hold event), the ghost floats to the next Lantern and lights it: one repetition. If the signal goes off earlier, the ghost lowers the candle and rests; the ring empties slowly and the flame gets smaller but never goes out. Progress never goes back. There is no losing and no timer, and the wind is only visual. When every Lantern is lit, the windows of the Old_House light up, a warm Jingle plays, and the console shows the session summary with the longest hold.
 
-The art is original pixel art in the detailed 16-bit to 32-bit style of GHOST HOP. It reuses the HD_Ghost and the Graveyard_Tiles of `skeleton/src/art/` and adds the new shared pieces there (Lanterns, the Old_House, Wind_Leaves, Grass_Sway, Candle_Flames, the Glow_Ring, new candle poses), so both games can use them. Apps never import each other.
+The art is original pixel art in the detailed 16-bit to 32-bit style of GHOST HOP. It reuses the HD_Ghost and the Night_World_Tiles of `skeleton/src/art/` and adds the new shared pieces there (Lanterns, the Old_House, Wind_Leaves, Grass_Sway, Candle_Flames, the Glow_Ring, new candle poses), so both games can use them. Apps never import each other.
 
 The feature also adds an optional repetition count to the cartridge contract, turns a Direct_Press into a tap, redraws the Candle Keeper cartridge label, moves three tests off the Candle Keeper placeholder, and updates the steering files.
 
@@ -23,8 +23,8 @@ These decisions settle the open points of the feature description. Later documen
 3. **One Lantern per on-period.** The Signal_Engine gives at most one hold event per on-period, so the child releases and presses again for the next Lantern. After a hold event the Glow_Ring shows full while the ghost floats to the next Lantern (FLOAT_MS), then resets to empty. A press that starts during the Float begins a new ring at once, so no input is lost. If the child keeps holding after the Float, the ghost rests the candle at the new Lantern and the ring stays empty until the next press, which shows the child that the hold is done.
 4. **Ring timing.** The Candle_Keeper_Logic takes `holdThresholdMs` from the GameSettings at create. The Hold_Clock is the game time since the open press. While the press is open, Ring_Fill = Ring_Start + (1 − Ring_Start) × min(1, Hold_Clock / Hold_Threshold), where Ring_Start is the ring left from the last rest (0 after a Lantern or after a full drain). This equals the recommended Hold_Clock / Hold_Threshold whenever the ring starts empty, and it reaches 1 at the same moment. It differs only for a press during a rest: the ring continues instead of dropping to 0, because a drop at every quick tap would make the ring and the flame blink faster than 3 times per second. After an early release the ring stays still for RING_REST_MS (500 ms), then empties at a rate that drains a full ring in RING_DRAIN_MS (1,500 ms); the pause keeps quick taps from turning the ring up and down. The Lantern lights on the hold event, never on the ring value, and the ring snaps to 1 on the hold event. A live change of the hold threshold reaches the Signal_Engine but not the running state, so the ring may wait at full or jump to full, and progress is never affected. The Flame_Size follows the ring in 4 sizes and is never 0. The ghost lifts the candle at the press event, which comes after the acceptance delay; during the acceptance delay the game sees nothing, as in every game.
 5. **Same as Ghost Hop.** Celebration gating (`isReadyForSummary`), view settings (`getViewSettings()` for high contrast and reduced motion), the Shared_Beep_Player (one limiter, `onSound`, `playPhrase`) and the completion flow work as in the ghost-hop spec. The Celebration runs from the final hold event to Ready_For_Summary. A press during the Celebration ends it at once and is not a repetition; the house windows then light at once with no Jingle. The Finale (house windows and Jingle) starts when the final Float has ended and no press is open, and CELEBRATION_MS (3,000 ms) counts from the Finale start. If the child keeps holding after the last Lantern, the ghost waits by the house; EJECT still shows the summary with the target marked as reached.
-6. **Start.** The ghost starts at the Start_Stop, the beginning of the path, with Lantern 1 at the next Stop to its right. The path has exactly `repetitionTarget` Lanterns, one at each Stop 1 to N. A hold event floats the ghost from Stop p to Stop p + 1 and lights Lantern p + 1. This mirrors the ghost-hop Start_Stone.
-7. **Shared art.** The new pieces go to `skeleton/src/art/`: path Lanterns (unlit and lit, with a Lantern_Tag for reveals), the Old_House (windows unlit and lit), Wind_Leaves, Grass_Sway frames, Candle_Flame sizes, Glow_Ring segments, a Lantern icon for the progress display, and two new HD_Ghost animations (`lift`, `shield`). The `carry` frames, which only Candle Keeper uses, lose their drawn flame, and every candle frame gives a Wick_Anchor where the scene draws the Candle_Flame. The Path_Layout and its Camera_Function also live there. The Graveyard_Tiles and the HD_Ghost are reused, never redrawn. `design-system.md` gets a short Candle Keeper note; `structure.md` needs no change.
+6. **Start.** The ghost starts at the Start_Stop, the beginning of the path, with Lantern 1 at the next Stop to its right. The path has exactly `repetitionTarget` Lanterns, one at each Stop 1 to N. A hold event floats the ghost from Stop p to Stop p + 1 and lights Lantern p + 1. This mirrors the ghost-hop Start_Stump; the ghost-hop Start_Stump also stands at the Start_Stop.
+7. **Shared art.** The new pieces go to `skeleton/src/art/`: path Lanterns (unlit and lit, with a Lantern_Tag for reveals), the Old_House (windows unlit and lit), Wind_Leaves, Grass_Sway frames, Candle_Flame sizes, Glow_Ring segments, a Lantern icon for the progress display, and two new HD_Ghost animations (`lift`, `shield`). The `carry` frames, which only Candle Keeper uses, lose their drawn flame, and every candle frame gives a Wick_Anchor where the scene draws the Candle_Flame. The Path_Layout and its Camera_Function also live there. The Night_World_Tiles and the HD_Ghost are reused, never redrawn. `design-system.md` gets a short Candle Keeper note; `structure.md` needs no change.
 8. **Reduced motion and high contrast.** Reduced motion: no wind animation, no leaf drift, no grass sway, no flame sway, the Float is a one-frame move or a fade of 200 ms or less, the view jumps, no particles, one static happy pose. The ring still fills and empties, because it is information, but it never pulses. High contrast: the game's high-contrast palette, the ring as solid segments in hcAccent on hcBg (at least 7:1), no Light_Pools, no dither, no glow.
 9. **Step reveals.** When `stepReveal` is `numbers` or `letters`, the Reveal of Lantern k (`revealAt`, kind and language fixed at create) appears on the Lantern_Tag of Lantern k when that Lantern is lit, and stays until the run ends.
 10. **A direct press is a tap.** In sound mode a click outside every button reaches the game as a Direct_Press with no release. In Candle Keeper that would leave a press open for the rest of the run, which would block every sound cue and keep the candle lifted. The Console_Controller therefore queues a release with the same timestamp after each Direct_Press. Ghost Hop and the Scanners ignore the release, and the Session_Tracker records a 0 ms hold, which changes neither the longest hold nor the active time.
@@ -69,7 +69,7 @@ These decisions settle the open points of the feature description. Later documen
 - **Open_Press**: The time from a `press` Signal_Event received by the Candle_Keeper_Logic to the next `release` Signal_Event it receives.
 - **Hold_Clock**: The game time since the press that started the current Open_Press.
 - **Spent_Hold**: The condition from a hold event that lit a Lantern until the next `press` Signal_Event received while `isComplete` is false. After the last Lantern the Spent_Hold lasts until the run ends.
-- **Glow_Ring**: The ring of RING_SEGMENTS segments of light around the candle flame that shows the current hold against the Hold_Threshold.
+- **Glow_Ring**: The ring of RING_SEGMENTS segments of light, round a little flame, that floats over the ghost's head and shows the current hold against the Hold_Threshold.
 - **Ring_Fill**: The fill of the Glow_Ring, a number from 0 to 1, given by the Candle_Keeper_Logic for a Candle_Keeper_State.
 - **Ring_Start**: The Ring_Fill at the press that started the current Open_Press, or 0 when that press came during a Spent_Hold.
 - **Rest**: The condition after a release that ended an Open_Press with no hold event, until the next press.
@@ -113,9 +113,9 @@ These decisions settle the open points of the feature description. Later documen
 - **Shared_Art_Module**: The pure game-art module in `skeleton/src/art/`, exported through `skeleton/src/index.ts`.
 - **Game_Palette**: The 32 colours of the Shared_Art_Module.
 - **HD_Ghost**: The shared game ghost of the Shared_Art_Module, in frames of 32 by 32 art px.
-- **Graveyard_Tiles**: The shared sky, moon, hills, trees, fence, ground, path, grass, stones, pumpkins and particles of the Shared_Art_Module.
+- **Night_World_Tiles**: The shared friendly autumn night of the Shared_Art_Module: sky, moon, hills, cottage, trees, pumpkin patch, picket fence, ground, path, grass, the Start_Stump, pumpkins and particles. It has no graves.
 - **Candle_Keeper_Tiles**: The new shared sprites of this feature: Lanterns, Lantern_Tags, the Old_House, Wind_Leaves, Grass_Sway, Candle_Flames, Glow_Ring segments and the Lantern icon.
-- **Prop_Sprite**: A sprite of a single object with an `ink` outline: a ghost frame, a Lantern, the Old_House, a Candle_Flame or a Graveyard_Tiles prop.
+- **Prop_Sprite**: A sprite of a single object with an `ink` outline: a ghost frame, a Lantern, the Old_House, a Candle_Flame or a Night_World_Tiles prop.
 - **Pose_Sequence**: A one-shot set of frames started by a signal.
 - **AnimSpec**: The animation record of the design system: name, frame count, frames per second and idle flag.
 - **Sprite_Kit**: The console sprites in `skeleton/src/console/art/sprites.ts`, including the cartridge spines.
@@ -173,7 +173,7 @@ These decisions settle the open points of the feature description. Later documen
 3. WHILE an Open_Press runs outside a Spent_Hold, THE Candle_Keeper_Logic SHALL report the Ring_Fill as Ring_Start + (1 − Ring_Start) × min(1, Hold_Clock / Hold_Threshold).
 4. WHILE `isComplete` is false, an Open_Press runs outside a Spent_Hold, and the Float_Clock is at least FLOAT_MS or no Float has happened, THE Candle_Keeper_Logic SHALL report the Candle_Pose as `lifted`.
 5. WHEN the Candle_Keeper_Scene renders a Candle_Keeper_State whose Candle_Pose changed to `lifted`, THE Candle_Keeper_Scene SHALL start the HD_Ghost `lift` Pose_Sequence in that same render, which is within 100 ms of the press event at a frame rate of 30 frames per second or more, and SHALL then show the `shield` animation, in which the ghost holds the candle up and cups the flame with its hand nub on the windward side.
-6. THE Candle_Keeper_Scene SHALL draw the Glow_Ring around the Candle_Flame with floor(Ring_Fill × RING_SEGMENTS) lit segments and the other segments unlit.
+6. THE Candle_Keeper_Scene SHALL draw the Glow_Ring over the ghost's head (Requirement 22) with floor(Ring_Fill × RING_SEGMENTS) lit segments and the other segments unlit.
 7. THE Candle_Keeper_Scene SHALL draw the Candle_Flame in the Flame_Size of the current Ring_Fill at the Wick_Anchor of the drawn HD_Ghost frame.
 8. THE Candle_Keeper_Logic SHALL give the Flame_Size as 1 + floor(3 × Ring_Fill), clamped to the whole numbers 1 to 4.
 
@@ -214,7 +214,7 @@ These decisions settle the open points of the feature description. Later documen
 
 ### Requirement 6: Wind
 
-**User Story:** As a child, I want a breezy, living graveyard, so that keeping the candle alight feels like a little adventure, without the wind ever taking anything away.
+**User Story:** As a child, I want a breezy, living autumn night, so that keeping the candle alight feels like a little adventure, without the wind ever taking anything away.
 
 #### Acceptance Criteria
 
@@ -367,7 +367,7 @@ These decisions settle the open points of the feature description. Later documen
 3. THE Candle_Keeper_Tiles SHALL include the Old_House as a friendly crooked cottage with at least 2 windows, each in an unlit and a lit version.
 4. THE Candle_Keeper_Tiles SHALL include Wind_Leaves with 2 to 4 frames and Grass_Sway with 2 to 3 frames, and the Grass_Sway frames SHALL tile sideways with no seam.
 5. THE Candle_Keeper_Tiles SHALL include the Candle_Flame in 4 sizes, each with 2 to 4 sway frames of the same colours, and the size 1 flame SHALL be at least 3 art px tall.
-6. THE Candle_Keeper_Tiles SHALL include the Glow_Ring as RING_SEGMENTS segments at whole-pixel positions around a centre, each segment in an unlit and a lit version.
+6. THE Candle_Keeper_Tiles SHALL include the Glow_Ring as RING_SEGMENTS segments at whole-pixel positions around a centre, each segment in an unlit and a lit version, and the little flame for the ring's centre in an unlit and a lit version.
 7. THE Candle_Keeper_Tiles SHALL include a Lantern icon of the progress display's icon size.
 8. THE Shared_Art_Module SHALL add to the HD_Ghost a `lift` Pose_Sequence and a `shield` loop of 32 by 32 art px frames that keep the look of the HD_Ghost, and SHALL show the hand nub only in the `wave`, `carry`, `lift` and `shield` animations.
 9. THE Shared_Art_Module SHALL draw the `carry`, `lift` and `shield` frames with the candle and its wick and with no flame, and SHALL provide the Wick_Anchor of each of these frames.
@@ -375,7 +375,7 @@ These decisions settle the open points of the feature description. Later documen
 11. FOR ALL sprites of the Candle_Keeper_Tiles and the new HD_Ghost frames, every character SHALL be transparent or a Game_Palette sprite character, and all frames of one animation SHALL have the same width and height.
 12. FOR ALL looping AnimSpecs added by this feature, `withinFlashLimit` SHALL be true.
 13. THE Candle Keeper timing constants (FLOAT_MS, RING_REST_MS, RING_DRAIN_MS, RING_SEGMENTS, CELEBRATION_MS, SCROLL_MS, the Spark_Puff time and the Happy_Loop time) SHALL be named constants in the Candle_Keeper_Logic or the Shared_Art_Module.
-14. THE Shared_Art_Module SHALL keep the existing Graveyard_Tiles and the HD_Ghost frames other than `carry` unchanged, so that the Ghost Hop scene and its tests keep working.
+14. THE Shared_Art_Module SHALL keep the existing Night_World_Tiles and the HD_Ghost frames other than `carry` unchanged, so that the Ghost Hop scene and its tests keep working.
 
 ### Requirement 17: Art quality and style
 
@@ -383,7 +383,7 @@ These decisions settle the open points of the feature description. Later documen
 
 #### Acceptance Criteria
 
-1. THE Candle_Keeper_Scene SHALL draw the world from the Graveyard_Tiles and the Candle_Keeper_Tiles, with the Game_Palette ramps, layered parallax, steady dithered Light_Pools and small particles, in the detailed 16-bit to 32-bit style of the GHOST HOP scene.
+1. THE Candle_Keeper_Scene SHALL draw the world from the Night_World_Tiles and the Candle_Keeper_Tiles, with the Game_Palette ramps, layered parallax, steady dithered Light_Pools and small particles, in the detailed 16-bit to 32-bit style of the GHOST HOP scene.
 2. WHILE High_Contrast_Mode is off, THE Candle_Keeper_Scene SHALL draw a steady Light_Pool around the moon, each lit Lantern and each lit Old_House window, each switched on once.
 3. FOR ALL Prop_Sprites of the Candle_Keeper_Tiles, every opaque pixel next to a transparent pixel SHALL be `ink` (one 1-px outline).
 4. THE Candle_Keeper_Tiles SHALL be shaded for one light source, the moonlight from the top-left, with each warm light source lit from inside.
@@ -453,3 +453,26 @@ These decisions settle the open points of the feature description. Later documen
 11. FOR ALL Candle_Keeper_States, the Ring_Fill SHALL be within 0 and 1 inclusive, and the Flame_Size SHALL be a whole number from 1 to 4 (the flame never goes out).
 12. FOR ALL sequences of Signal_Events and elapsed times, the Ring_Fill SHALL increase only in an update whose returned state has an Open_Press or whose events include a `hold` Signal_Event, and SHALL equal 1 in the returned state of an update whose last `press` or `hold` Signal_Event is a `hold` Signal_Event that lit a Lantern.
 13. FOR ALL sequences of Signal_Events and elapsed times, the Ring_Fill SHALL decrease only during a Rest whose Rest_Clock is at least RING_REST_MS, by at most the elapsed time divided by RING_DRAIN_MS per update, or by the one reset of a Spent_Hold.
+
+### Requirement 22: The Glow_Ring over the ghost's head
+
+**User Story:** As a child, I want to see my ghost clearly while I hold, so that the ring that fills up never hides my ghost.
+
+#### Acceptance Criteria
+
+1. THE Candle_Keeper_Scene SHALL draw the Glow_Ring centred over the ghost's head, with at least one px of sky between every segment and every pixel of the ghost (its body, the candle and the hand nub) and of the Candle_Flame at every Flame_Size, in every `carry`, `lift` and `shield` frame.
+2. THE Candle_Keeper_Scene SHALL move the Glow_Ring with the ghost's frame, so that the ring stays over the ghost's head while the ghost rests, holds and floats, and stays steady while the ghost bobs.
+3. THE Glow_Ring SHALL have a radius of RING_RADIUS, 14 art px (larger than the 12 px ring that first circled the candle), and a little flame at its centre that is lit while the Ring_Fill shows any lit segment and dim otherwise, so that the ring reads as the candle's light.
+4. THE Path_Layout SHALL keep the Glow_Ring, the ghost and the Candle_Flame below the moon and the progress display at every Stop, on every Float and in the Happy_Loop (the Glow_Ring is gone during the Finale).
+5. WHILE High_Contrast_Mode is on, THE Candle_Keeper_Scene SHALL draw the lit ring segments and the lit centre flame in hcAccent and the unlit ones as hcInk outlines on hcBg.
+6. WHILE Reduced_Motion_Mode is on, THE Candle_Keeper_Scene SHALL draw the Glow_Ring over the ghost's head from the Ring_Fill of the state, with no pulse.
+
+### Requirement 23: A friendly start and backdrop, no graves
+
+**User Story:** As a parent of a small child, I want the candle's path to run through a friendly autumn night, so that nothing in the game makes my child think of graves.
+
+#### Acceptance Criteria
+
+1. THE Candle_Keeper_Scene SHALL draw the Start_Stop with the shared Start_Stump (a low friendly tree stump), not a stone.
+2. THE Candle_Keeper_Scene SHALL draw the backdrop from the Night_World_Tiles: the smiling moon, stars, hills, a cottage with lit windows, round trees, a pumpkin patch and the picket fence along the lawn, with no grave, gravestone, cross, skull, cemetery fence, church or dead tree.
+3. WHILE High_Contrast_Mode is on, THE Candle_Keeper_Scene SHALL draw the Start_Stump white with black lines and SHALL leave out the cottage, the trees and the pumpkin patch.

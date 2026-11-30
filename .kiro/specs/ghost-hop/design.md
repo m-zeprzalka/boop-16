@@ -2,11 +2,11 @@
 
 ## Overview
 
-GHOST HOP turns `apps/ghost-hop/` from the placeholder step-counter into the first real game of Skeleton Key. The friendly ghost floats in a moonlit graveyard; every accepted press hops it to the next gravestone with a soft boing, a star puff and a pumpkin that lights; reaching the last gravestone plays a short happy celebration and a music-box jingle, then the console shows the session summary. The child cannot lose. A therapist option reveals a number or a letter on each gravestone the ghost reaches.
+GHOST HOP turns `apps/ghost-hop/` from the placeholder step-counter into the first real game of Skeleton Key. The friendly ghost floats through a cosy autumn night; every accepted press hops it onto the next big pumpkin with a soft boing and a star puff, and that pumpkin lights up; reaching the last pumpkin plays a short happy celebration and a music-box jingle, then the console shows the session summary. The child cannot lose. A therapist option reveals a number or a letter on a small cloud over each step the ghost reaches.
 
 The work splits into five layers, each honouring the project's hard rules (pure logic, Phaser only draws, one on/off signal, no data leaves the device, nothing flashes more than 3×/s):
 
-1. **A new shared game-art module `skeleton/src/art/`** — pure, Phaser-free, DOM-free, exported through `skeleton/src/index.ts`. It holds the 32-colour `GAME_PALETTE` (the 16 console tokens plus four 4-tone material ramps), the 32×32 `HD_GHOST` frame tables, the graveyard tiles and particle frames, and the pure geometry helpers `rowLayout`, `cameraOffset` and `revealAt`. CANDLE KEEPER will later reuse the ghost and tiles from here without importing another app (structure rule: apps never import each other).
+1. **A new shared game-art module `skeleton/src/art/`** — pure, Phaser-free, DOM-free, exported through `skeleton/src/index.ts`. It holds the 32-colour `GAME_PALETTE` (the 16 console tokens plus four 4-tone material ramps), the 32×32 `HD_GHOST` frame tables, the autumn-night tiles and particle frames, and the pure geometry helpers `rowLayout`, `cameraOffset` and `revealAt`. CANDLE KEEPER will later reuse the ghost and tiles from here without importing another app (structure rule: apps never import each other).
 2. **Pure game logic `apps/ghost-hop/logic.ts`** — a small state machine driven only by `press`/`release`/`hold` events and elapsed time: position along the row, hop clock, idle clock, celebration clock, ready flag, and a step-reveal kind fixed at creation. Plus pure `hopPath` and `soundCues` helpers.
 3. **Render-only scene `apps/ghost-hop/scene.ts`** — layered parallax, the HD ghost, lit pumpkins, star puffs, the scrolling view offset, the step reveals, the celebration and the sound. It reads the logic state and the live view settings each frame and reads no input.
 4. **Two small contract extensions** — an optional `isReadyForSummary(state)` on `GameLogic` (so the summary waits for the celebration), and a `getViewSettings()` argument on the `GameScene` constructor (so high contrast and reduced motion reach the game live). Both are additive; CANDLE KEEPER and MUSIC BOX keep building and running unchanged.
@@ -73,7 +73,7 @@ Boundaries preserved: `logic.ts` and `skeleton/src/art/` import no Phaser and no
 
 | File | Change | Interface preserved |
 |---|---|---|
-| `skeleton/src/art/*` | **New** pure modules: `game-palette.ts`, `ghost.ts`, `graveyard.ts`, `scene-layout.ts`, `index.ts` | exported from `skeleton/src/index.ts` |
+| `skeleton/src/art/*` | **New** pure modules: `game-palette.ts`, `ghost.ts`, `night-world.ts`, `scene-layout.ts`, `index.ts` | exported from `skeleton/src/index.ts` |
 | `skeleton/src/cartridge.ts` | Add optional `isReadyForSummary(state)` to `GameLogic`; add `getViewSettings()` to the `GameScene` ctor args; add `stepReveal` to `GameSettings` | still `import type Phaser`; `getState` + `soundVolume` kept |
 | `skeleton/src/console/console-controller.ts` | Completion opens on *ready* (falls back to `isComplete`); keep stepping while complete & not ready; count a tracker repetition only for a press received while `isComplete` is false | `ConsoleController`, `ControllerView`, `ControllerDeps` shapes unchanged |
 | `skeleton/src/console/phaser-host.ts` | Track `reducedMotion`; pass `getViewSettings` into the scene ctor | `PhaserHost`, `MountOptions`, `createPhaserHost` signatures unchanged |
@@ -165,38 +165,46 @@ export const HD_GHOST_ANIMS: readonly AnimSpec[];  // one AnimSpec per animation
 
 The HD ghost keeps the console ghost's look — round dome head, wide body, three scalloped hem bumps, two big `ink` eyes, one `pumpkin` cheek mark under the left eye, the ghost ramp `dusk → mint → cream`, no mouth, no teeth (Req 16.7). A small round hand nub appears only in `wave` and `carry` (Req 16.8). `idle`, `wave` and the star twinkle are looping `AnimSpec`s at ≤3 fps; `hopUp/hopAir/land/happyLoop` are one-shot pose sequences whose frames keep the same colours and never flash (Req 11 of the decisions, Req 16.6, 16.14).
 
-`graveyard.ts`
+`night-world.ts`
 
 ```typescript
-export const GRAVEYARD = {
-  skyBands, moon, farHills, nearHills, fence, ground, grassTuft,
-  startStone, gravestones /* >=3 variants */, pumpkinUnlit, pumpkinLit, pumpkinGlow,
-  starParticle /* 4 frames */, firefly,
+export const NIGHT_WORLD = {
+  skyBands, moon, clouds, farHills, cottage, nearHills, trees /* green, autumn */, pumpkinPatch, fence /* picket */,
+  ground, groundFill, path, grassTufts, mushrooms, firefly,
+  stump, stepUnlit, stepLit, stepGlow /* >=3 variants each */, pumpkinUnlit, pumpkinLit, pumpkinGlow,
+  lightPool, glowPool, stepHalo, starParticle /* 4 frames */,
 };
+export const GRAVEYARD = NIGHT_WORLD; // the earlier name, still read by other scenes
+export function stepPumpkinSprite(variant: number, look: 'unlit' | 'lit' | 'glow', highContrast: boolean): Sprite;
+export function stumpSprite(highContrast: boolean): Sprite;
+export function revealCloud(text: string, step: 1 | 2): Sprite;
 ```
 
-All graveyard tiles follow the design rules: 1-px `ink` outline, moonlight from top-left, each material on its ramp, ordered (Bayer) dithering for the sky and glows, no gradient/alpha/blur/anti-aliasing (Req 17). Gravestones are rounded with friendly carvings only (a moon, a star, a pumpkin) — no skull, bones, cross, name or date (Req 17.5); every pumpkin smiles with no sharp teeth (Req 17.6). The art is original and copies no existing game's character, sprite, tile or trademark (Req 17.7).
+All autumn-night tiles follow the design rules: 1-px `ink` outline, moonlight from top-left, each material on its ramp, ordered (Bayer) dithering for the sky and glows, no gradient/alpha/blur/anti-aliasing (Req 17). There are no graves of any kind: the backdrop is a cosy autumn night (Req 17.5, 22.1); every pumpkin smiles with round or happy eyes and no sharp teeth (Req 17.6). The art is original and copies no existing game's character, sprite, tile or trademark (Req 17.7).
 
 `scene-layout.ts` (pure geometry; importable without Phaser)
 
 ```typescript
 export interface RowLayout {
-  readonly startStoneX: number;         // whole art px, centre of the Start_Stone
-  readonly stoneX: readonly number[];   // centre x of gravestones 1..count
-  readonly pumpkinX: readonly number[];
-  readonly revealX: readonly number[];
+  readonly startX: number;              // whole art px, centre of the Start_Stump
+  readonly stepX: readonly number[];    // centre x of Step_Pumpkins 1..count
+  readonly start: Rect;                 // the Start_Stump
+  readonly steps: readonly Rect[];      // the Step_Pumpkins
+  readonly reveals: readonly Rect[];    // the Reveal_Cloud slot over each step
+  readonly ghostRest: readonly Rect[];
   readonly worldLeft: number;           // World_Bounds
   readonly worldRight: number;
 }
-export function rowLayout(gravestoneCount: number): RowLayout;         // Req 6.1, 6.2
+export function rowLayout(stepCount: number): RowLayout;               // Req 6.1, 6.2
 export function cameraOffset(layout: RowLayout, position: number): number; // Req 6.2–6.4 whole-px View_Offset
-export const GRAVESTONE_VARIANTS: number;                              // >=3; variant = (index-1) % count (Req 2.4)
+export const STEP_VARIANTS: number;                                    // >=3; variant = (index-1) % count (Req 2.4)
+export function revealCloudWidth(text: string): number;               // Req 22.4: 30..44 px
 export function revealAt(kind: StepReveal, language: 'en'|'pl', index: number): string; // Req 7.1–7.5, 7.12
 export const EN_ALPHABET: readonly string[];   // 26
 export const PL_ALPHABET: readonly string[];   // 32
 ```
 
-`rowLayout` lays the Start_Stone at position 0 and `count` gravestones to its right at a fixed spacing, all on whole art pixels, with the World_Bounds a fixed margin beyond the ends. When the world is ≤320 px wide the row is centred and `cameraOffset` returns 0 for every position (Req 6.2). Otherwise `cameraOffset` keeps the resting ghost and the next gravestone (with its pumpkin and reveal) inside the 320-px view, clamped so the view never leaves the World_Bounds (Req 6.3, 6.4). `revealAt` returns the decimal digits of the index for `numbers`, the `((index-1) mod 26/32)`-th alphabet letter for `letters`, and `''` for `none` — only glyphs `kiro8` covers, and the same output for the same input (Req 7.2–7.5, 7.12). Reveal placement in `rowLayout` keeps reveals from overlapping each other, the resting ghost, a pumpkin or the progress display (Req 7.10).
+`rowLayout` lays the Start_Stump at position 0 and `count` Step_Pumpkins to its right at a fixed spacing, all on whole art pixels, with the World_Bounds a fixed margin beyond the ends. When the world is ≤320 px wide the row is centred and `cameraOffset` returns 0 for every position (Req 6.2). Otherwise `cameraOffset` keeps the resting ghost and the next Step_Pumpkin (with its Reveal_Cloud) inside the 320-px view, clamped so the view never leaves the World_Bounds (Req 6.3, 6.4). `revealAt` returns the decimal digits of the index for `numbers`, the `((index-1) mod 26/32)`-th alphabet letter for `letters`, and `''` for `none` — only glyphs `kiro8` covers, and the same output for the same input (Req 7.2–7.5, 7.12). Reveal placement in `rowLayout` floats each Reveal_Cloud over its step, `cloudGap` above the resting ghost, and keeps the clouds from overlapping each other, the resting ghost, a step or the progress display (Req 7.10, 22.3).
 
 `index.ts` of the module re-exports the above, and `skeleton/src/index.ts` re-exports the module (Req 16.1).
 
@@ -204,12 +212,12 @@ export const PL_ALPHABET: readonly string[];   // 32
 
 ```typescript
 export interface GhostHopState {
-  readonly gravestones: number;      // Gravestone_Count, 1..100
-  readonly position: number;         // 0..gravestones
+  readonly steps: number;            // Step_Count, 1..100
+  readonly position: number;         // 0..steps
   readonly hopClockMs: number;       // since the last moving press
   readonly idleMs: number;           // since the last moving press, or since create
   readonly idleWaveActive: boolean;  // reported each update (Req 5.2, 5.3)
-  readonly complete: boolean;        // position === gravestones
+  readonly complete: boolean;        // position === steps
   readonly celebrationMs: number;    // elapsed since completion (0 before)
   readonly readyForSummary: boolean;
   readonly reveal: StepReveal;       // fixed at create
@@ -232,30 +240,32 @@ export function soundCues(prev: GhostHopState, next: GhostHopState): { boing: bo
 `create` clamps `repetitionTarget` to the whole numbers 1..100, sets position/clocks to 0, `readyForSummary` false, and fixes `reveal`/`language` from the settings (Req 2.1, 2.2, 7.6). `update(state, events, elapsedMs)`:
 
 - Drops `release` and `hold` events (only `press` matters), so `update(state, events, dt)` equals `update(state, pressesOnly, dt)` (Req 4.1, 4.2).
-- For each `press` while `position < gravestones`, increments `position` by 1 and resets `hopClockMs`/`idleMs` to 0; several presses in one update each advance by one up to the count (Req 3.1, 3.2). The press that makes `position === gravestones` sets `complete` and `celebrationMs = 0` (Req 9.1).
-- A `press` while already `complete` and not ready sets `readyForSummary = true` and leaves position, reached gravestones and reveal unchanged (Req 11.1, 11.2).
+- For each `press` while `position < steps`, increments `position` by 1 and resets `hopClockMs`/`idleMs` to 0; several presses in one update each advance by one up to the count (Req 3.1, 3.2). The press that makes `position === gravestones` sets `complete` and `celebrationMs = 0` (Req 9.1).
+- A `press` while already `complete` and not ready sets `readyForSummary = true` and leaves position, reached steps and reveal unchanged (Req 11.1, 11.2).
 - Advances `hopClockMs`, `idleMs` and (while complete & not ready) `celebrationMs` by `elapsedMs`; when `celebrationMs` reaches `CELEBRATION_MS`, sets `readyForSummary = true` (Req 5.1, 9.2, 9.3). Once true, `readyForSummary` stays true (Req 10.9).
-- Recomputes `idleWaveActive`: while `position < gravestones`, active when `idleMs >= IDLE_WAIT_MS` and `(idleMs - IDLE_WAIT_MS) mod IDLE_WAIT_MS < WAVE_MS`; always inactive at `position === gravestones` or during/after the celebration (Req 5.3, 5.4).
+- Recomputes `idleWaveActive`: while `position < steps`, active when `idleMs >= IDLE_WAIT_MS` and `(idleMs - IDLE_WAIT_MS) mod IDLE_WAIT_MS < WAVE_MS`; always inactive at `position === steps` or during/after the celebration (Req 5.3, 5.4).
 - Returns a new object and never mutates its input (Req 21.2).
 
-`progress = position / gravestones`, clamped 0..1 and never decreasing (Req 21.9, 21.10). `isComplete = complete`. `isReadyForSummary = readyForSummary`; for every state where it is true, `isComplete` is also true (Req 10.7). `hopPath` eases horizontally from `fromX` to `toX` over `HOP_MS` with a monotonic non-decreasing x (Req 3.8). `soundCues` returns a boing exactly when `next.position > prev.position`, and a jingle exactly on the update where `celebrationMs` first crosses `HOP_MS` (so the final hop lands first), at most once per run (Req 15.9, 15.10).
+`progress = position / steps`, clamped 0..1 and never decreasing (Req 21.9, 21.10). `isComplete = complete`. `isReadyForSummary = readyForSummary`; for every state where it is true, `isComplete` is also true (Req 10.7). `hopPath` eases horizontally from `fromX` to `toX` over `HOP_MS` with a monotonic non-decreasing x (Req 3.8). `soundCues` returns a boing exactly when `next.position > prev.position`, and a jingle exactly on the update where `celebrationMs` first crosses `HOP_MS` (so the final hop lands first), at most once per run (Req 15.9, 15.10).
 
 ### Ghost Hop scene (`apps/ghost-hop/scene.ts`, render only)
 
-A `Phaser.Scene` built from `{ getState, soundVolume, getViewSettings }`. It generates its textures once from `gameTextureData` (separate normal and `:hc` keys), draws the parallax world, the ghost, the pumpkins, the reveals, the progress HUD, the celebration and the sound, and reads `getState()` and `getViewSettings()` every frame. It reads no keyboard, pointer, microphone or motion input (Req 20.6). It leaves the host camera (viewport, zoom, bounds) untouched and scrolls only its own `View_Offset` applied to its world layers (Req 6.9). Its camera background is a `GAME_PALETTE` colour (Req 2.6).
+A `Phaser.Scene` built from `{ getState, soundVolume, getViewSettings }`. It generates its textures once from `gameTextureData` (separate normal and `:hc` keys), draws the parallax world, the ghost, the step pumpkins, the reveal clouds, the progress HUD, the celebration and the sound, and reads `getState()` and `getViewSettings()` every frame. It reads no keyboard, pointer, microphone or motion input (Req 20.6). It leaves the host camera (viewport, zoom, bounds) untouched and scrolls only its own `View_Offset` applied to its world layers (Req 6.9). Its camera background is a `GAME_PALETTE` colour (Req 2.6).
 
 **The 320×240 scene, planned as a pixel artist (Moonlighter / Children of Morta polish):**
 
 1. **Far sky** — ordered-dither bands of the night-sky ramp (`nightDeep` at the top down to `nightMid`), a field of 1-px `periwinkle`/`cream` stars with a few 2-px twinkle stars. Twinkle is a 2-frame change at ≤1 Hz (never a flash), ground-fraction 0 (does not scroll).
 2. **The moon** — about 48–64 px, a `cream`/`gold` face with closed happy eyes and a blush, crater shading on the warm-light ramp, a steady dithered halo pool (off in high contrast). Parallax fraction ~0.1.
-3. **Distant hills** — a `nightShade`/`stoneShade` silhouette with a tiny chapel or trees. Fraction ~0.25.
-4. **Mid layer** — an iron fence and crooked friendly trees on the `stone`/`wood` ramps. Fraction ~0.5.
-5. **Path layer (fraction 1)** — the Start_Stone, the gravestones (≥3 variants: rounded, cross-less arched, small-with-moss, one with a flower), grass tufts, small mushrooms and slowly drifting fireflies; the pumpkins; the lit pumpkins' warm dithered ground pools; the resting/hopping ghost.
+3. **Distant hills** — a cool bluish silhouette with a cosy cottage, its windows lit. Fraction ~0.2.
+4. **Mid layer** — a whitewashed picket fence, round trees (green and autumn) and little pumpkin patches. Fraction ~0.5.
+5. **Path layer (fraction 1)** — the Start_Stump, the big Step_Pumpkins (≥3 smiling variants), grass tufts, small mushrooms and slowly drifting fireflies; the lit steps' steady glow rings and warm dithered ground pools; the Reveal_Clouds over the reached steps; the resting/hopping ghost.
 6. **Foreground grass** — darker blades on the moss ramp, slight extra parallax.
 
-**Ghost ~32×32**, a 4–5 tone ramp, animation through careful frame design: idle float (gentle hem lift), anticipation squash into `hopUp`, stretched `hopAir`, `land` squash, `wave` (hand nub), `happyLoop` (loop-the-loop over ≤`HAPPY_LOOP_MS`, fully inside 320×240), `carry` frames reserved for Candle Keeper. The scene starts the hop and the boing on the first frame it renders after the logic's `position` grows (Req 3.3), eases along `hopPath`, lights the reached pumpkin on landing (Req 3.5), and shows a 4–8-particle star puff that ends within `STAR_PUFF_MS` (Req 3.6). A press mid-hop lights the pumpkin the running hop was heading to and starts the next hop from the ghost's current drawn position (Req 3.7).
+**Ghost ~32×32**, a 4–5 tone ramp, animation through careful frame design: idle float (gentle hem lift), anticipation squash into `hopUp`, stretched `hopAir`, `land` squash, `wave` (hand nub), `happyLoop` (loop-the-loop over ≤`HAPPY_LOOP_MS`, fully inside 320×240), `carry` frames reserved for Candle Keeper. The scene starts the hop and the boing on the first frame it renders after the logic's `position` grows (Req 3.3), eases along `hopPath`, lights the reached Step_Pumpkin on landing (Req 3.5), and shows a 4–8-particle star puff that ends within `STAR_PUFF_MS` (Req 3.6). A press mid-hop lights the Step_Pumpkin the running hop was heading to and starts the next hop from the ghost's current drawn position (Req 3.7).
 
-**Pumpkins** are unlit (dark carved face), lit (warm inner glow, steady) and — during/after the celebration — `Glow` (a brighter steady light switched on once, Req 20.2). **Reveals** appear engraved on the gravestone face in `kiro8` at glyph scale ≥2, carved into the stone face (ink cut, stone-shadow and stone-light edges) at ≥4.5:1 against the face in normal mode, and a `TEXT_PAIRS` pair on a solid backing at ≥7:1 in high contrast, popping in with a 2-frame scale-free reveal (no flash), kept shown until the run ends (Req 7.7–7.11, 7.9). The **progress HUD** is a pumpkin icon with "reached / total" at glyph scale ≥2 plus the design-system pixel meter (Req 2.7).
+**Step_Pumpkins** are unlit (a dark ember body, a dark carved face), lit (warm light shining through the carved face, a steady dithered glow ring and a ground pool) and — during/after the celebration — `Glow` (a brighter steady light switched on once, Req 20.2, 22.2). **Reveals** appear on a small `cream` Reveal_Cloud floating over the step, in `kiro8` at glyph scale ≥2 in `ink` (≥7:1) in normal mode and black on a white cloud in high contrast, in two steps (the empty cloud, then its text; no flash), kept shown until the run ends (Req 7.7–7.11, 22.3, 22.4). The **progress HUD** is a pumpkin icon with "reached / total" at glyph scale ≥2 plus the design-system pixel meter (Req 2.7).
+
+**No graves (Requirement 22).** The first build of this game hopped along gravestones and carved the reveals into them. The project owner's feedback was clear ("graves are not for kids"), so the row and its world were redrawn: the steps are big smiling pumpkins that light up when the ghost lands on them (the reward), the reveals float on small clouds over the steps, the start is a tree stump, and the backdrop is a cosy autumn night (a cottage with lit windows, round trees, a picket fence, a pumpkin patch) under the same smiling moon. The logic, the timings, the camera and every one-signal guarantee are unchanged; only names and art moved: `Gravestone_Count` became `Step_Count` (`GhostHopState.steps`), `graveyard.ts` became `night-world.ts` (`NIGHT_WORLD`, with `GRAVEYARD` kept as an alias for other scenes), `engravedReveal` became `revealCloud`. Layout bands: clouds 101..129, resting ghost 132..164, step pumpkins 168..204 on the path; the ghost may fly in front of a cloud during a hop or the happy loop, never behind it.
 
 **View offset**: each frame the scene asks `cameraOffset(layout, position)` for the target, moves toward it in whole pixels over ≤`SCROLL_MS` with no overshoot when reduced motion is off, and jumps in one frame when it is on (Req 6.5, 6.6). Each parallax layer moves by its own fixed fraction of the offset, rounded to whole pixels, ground and row at fraction 1, every layer covering the whole World_Bounds with no visible seam (Req 6.7, 6.8).
 
@@ -349,7 +359,7 @@ Redraw `CART_GHOST` so the icon area (≥8×10 art px) shows the ghost above a g
 
 ### Ghost Hop state
 
-`GhostHopState` (above) is the whole mutable model: a gravestone count, an integer position, three millisecond clocks, two booleans and the fixed reveal kind and language. It changes only through `create`, signal events and elapsed time (Req 21.1), and `update` returns a fresh object (Req 21.2). `progress`, the reached-gravestone set (positions `1..position`), `isComplete` and `readyForSummary` are derived and monotonic (Req 21.8–21.10).
+`GhostHopState` (above) is the whole mutable model: a step count, an integer position, three millisecond clocks, two booleans and the fixed reveal kind and language. It changes only through `create`, signal events and elapsed time (Req 21.1), and `update` returns a fresh object (Req 21.2). `progress`, the reached-gravestone set (positions `1..position`), `isComplete` and `readyForSummary` are derived and monotonic (Req 21.8–21.10).
 
 ### Game palette
 
@@ -361,10 +371,10 @@ Redraw `CART_GHOST` so the icon area (≥8×10 art px) shows the ghost above a g
 | `mossShade` | `#2b5245` | grass mid-shadow | `hcBg` `#000000` |
 | `mossMid` | `#4d7f4f` | grass body | `hcInk` `#ffffff` |
 | `mossLight` | `#8fc27a` | grass highlight, tufts | `hcInk` `#ffffff` |
-| `stoneDeep` | `#2f2f52` | gravestone shadow | `hcBg` `#000000` |
-| `stoneShade` | `#4f5482` | gravestone mid-shadow | `hcBg` `#000000` |
-| `stoneMid` | `#7f86b3` | gravestone body | `hcInk` `#ffffff` |
-| `stoneLight` | `#b9bedb` | gravestone lit face | `hcInk` `#ffffff` |
+| `stoneDeep` | `#2f2f52` | stone shadow (path, lantern) | `hcBg` `#000000` |
+| `stoneShade` | `#4f5482` | stone mid-shadow | `hcBg` `#000000` |
+| `stoneMid` | `#7f86b3` | stone body, moonlit picket | `hcInk` `#ffffff` |
+| `stoneLight` | `#b9bedb` | stone lit face, picket lit edge | `hcInk` `#ffffff` |
 | `nightDeep` | `#151b40` | sky zenith | `hcBg` `#000000` |
 | `nightShade` | `#172d55` | sky upper band | `hcBg` `#000000` |
 | `nightMid` | `#22456f` | sky lower band | `hcBg` `#000000` |
@@ -374,11 +384,11 @@ Redraw `CART_GHOST` so the icon area (≥8×10 art px) shows the ghost above a g
 | `warmMid` | `#ffb347` | lit-pumpkin glow | `hcAccent` `#ffff00` |
 | `warmLight` | `#fff1a6` | glow highlight / moon core | `hcInk` `#ffffff` |
 
-Rationale: moss is a cool green ramp for living foliage; stone is a blue-grey ramp whose lit faces read as `hcInk` white so gravestones stay a clear silhouette in high contrast (Req 14.5); the night-sky ramp is a deep blue field that collapses entirely to `hcBg` (the sky is background); the warm-light ramp carries the candle-warm pumpkin glow and moon core, mapping its brightest tone to `hcInk` and the pumpkin-glow tone to `hcAccent` so a lit pumpkin face is `hcAccent` in high contrast (Req 14.3). The 16 console tokens keep their hex, HC and sprite characters (Req 16.2–16.4). Sixteen new sprite characters (e.g. `f r n j` moss, `s t x y` stone, `z 1 2 3` sky, `4 5 6 7` warm) each map to exactly one game colour and never clash with the 16 console characters (Req 16.4, 16.13).
+Rationale: moss is a cool green ramp for living foliage; stone is a blue-grey ramp whose lit faces read as `hcInk` white so the path edge and the picket fence stay a clear silhouette in high contrast (Req 14.5); the night-sky ramp is a deep blue field that collapses entirely to `hcBg` (the sky is background); the warm-light ramp carries the candle-warm pumpkin glow and moon core, mapping its brightest tone to `hcInk` and the pumpkin-glow tone to `hcAccent` so a lit pumpkin face is `hcAccent` in high contrast (Req 14.3). The 16 console tokens keep their hex, HC and sprite characters (Req 16.2–16.4). Sixteen new sprite characters (e.g. `f r n j` moss, `s t x y` stone, `z 1 2 3` sky, `4 5 6 7` warm) each map to exactly one game colour and never clash with the 16 console characters (Req 16.4, 16.13).
 
 ### Row and camera geometry
 
-`rowLayout(count)` → integer x of the Start_Stone (position 0), gravestones `1..count`, their pumpkins, their reveals, and the World_Bounds; a pure function of the count, so the same count always yields the same row (Req 2.4, 6.1). `cameraOffset(layout, position)` → the whole-pixel View_Offset: 0 for a row that fits (Req 6.2), otherwise clamped inside the World_Bounds and framing the ghost + next gravestone (Req 6.3, 6.4). Gravestone variant = `(index - 1) mod GRAVESTONE_VARIANTS` with `GRAVESTONE_VARIANTS ≥ 3` (Req 2.4). `revealAt(kind, language, index)` returns the reveal text for index `1..100`, deterministic and glyph-covered (Req 7.1–7.5, 7.12).
+`rowLayout(count)` → integer x of the Start_Stump (position 0), Step_Pumpkins `1..count`, their Reveal_Clouds, and the World_Bounds; a pure function of the count, so the same count always yields the same row (Req 2.4, 6.1). `cameraOffset(layout, position)` → the whole-pixel View_Offset: 0 for a row that fits (Req 6.2), otherwise clamped inside the World_Bounds and framing the ghost + next Step_Pumpkin (Req 6.3, 6.4). Step variant = `(index - 1) mod STEP_VARIANTS` with `STEP_VARIANTS ≥ 3` (Req 2.4). `revealAt(kind, language, index)` returns the reveal text for index `1..100`, deterministic and glyph-covered (Req 7.1–7.5, 7.12).
 
 ---
 
@@ -390,7 +400,7 @@ Each property is implemented by a single fast-check test (≥100 runs), tagged `
 
 ### Property 1: Hop count equals the clamped press count
 
-*For all* `GhostHopState` with `isComplete` false, any list of signal events and any elapsed time, the `position` after `update` equals `min(gravestones, positionBefore + numberOfPressEvents)`, and the state's `gravestones` equals `clamp(round(repetitionTarget), 1, 100)` at creation.
+*For all* `GhostHopState` with `isComplete` false, any list of signal events and any elapsed time, the `position` after `update` equals `min(steps, positionBefore + numberOfPressEvents)`, and the state's `steps` equals `clamp(round(repetitionTarget), 1, 100)` at creation.
 
 **Validates: Requirements 2.1, 2.2, 3.1, 3.2, 21.8**
 
@@ -408,13 +418,13 @@ Each property is implemented by a single fast-check test (≥100 runs), tagged `
 
 ### Property 4: Progress is the position fraction and never decreases
 
-*For all* sequences of events and elapsed times from a created state, `progress(state)` equals `position / gravestones` within `[0, 1]`, and `position`, the reached-gravestone set, `progress`, `isComplete` and `readyForSummary` never decrease across the sequence.
+*For all* sequences of events and elapsed times from a created state, `progress(state)` equals `position / steps` within `[0, 1]`, and `position`, the reached-step set, `progress`, `isComplete` and `readyForSummary` never decrease across the sequence.
 
 **Validates: Requirements 3.8, 3.9, 20.3, 21.9, 21.10**
 
 ### Property 5: Idle wave follows the idle clock
 
-*For all* sequences of elapsed times and presses from a created state, `idleMs` increases by each update's elapsed time and resets to 0 on a moving press; while `position < gravestones` the wave is active exactly when `idleMs >= IDLE_WAIT_MS` and `(idleMs - IDLE_WAIT_MS) mod IDLE_WAIT_MS < WAVE_MS`, and it is inactive once `position === gravestones`; with no press the first update whose `idleMs` reaches `IDLE_WAIT_MS` is the first that reports the wave active.
+*For all* sequences of elapsed times and presses from a created state, `idleMs` increases by each update's elapsed time and resets to 0 on a moving press; while `position < steps` the wave is active exactly when `idleMs >= IDLE_WAIT_MS` and `(idleMs - IDLE_WAIT_MS) mod IDLE_WAIT_MS < WAVE_MS`, and it is inactive once `position === gravestones`; with no press the first update whose `idleMs` reaches `IDLE_WAIT_MS` is the first that reports the wave active.
 
 **Validates: Requirements 5.1, 5.2, 5.3, 5.4, 5.8**
 
@@ -426,13 +436,13 @@ Each property is implemented by a single fast-check test (≥100 runs), tagged `
 
 ### Property 7: Completion and ready behave correctly
 
-*For all* sequences of events and elapsed times: the press that makes `position === gravestones` sets `isComplete` true, `progress` 1 and `celebrationMs` 0; while complete and not ready `celebrationMs` grows by the elapsed time; `readyForSummary` becomes true when `celebrationMs` reaches `CELEBRATION_MS` or on any press received while complete and not ready, and once true it stays true and leaves `position`, the reached set and `reveal` unchanged; every state with `readyForSummary` true has `isComplete` true; and any complete state becomes ready within `CELEBRATION_MS` of further elapsed time with no new signal.
+*For all* sequences of events and elapsed times: the press that makes `position === steps` sets `isComplete` true, `progress` 1 and `celebrationMs` 0; while complete and not ready `celebrationMs` grows by the elapsed time; `readyForSummary` becomes true when `celebrationMs` reaches `CELEBRATION_MS` or on any press received while complete and not ready, and once true it stays true and leaves `position`, the reached set and `reveal` unchanged; every state with `readyForSummary` true has `isComplete` true; and any complete state becomes ready within `CELEBRATION_MS` of further elapsed time with no new signal.
 
 **Validates: Requirements 9.1, 9.2, 9.3, 10.7, 10.8, 10.9, 11.1, 11.2**
 
 ### Property 8: Reveal sequence is total, deterministic and glyph-covered
 
-*For all* step-reveal kinds, both languages and all gravestone indices `1..100`, `revealAt` returns the same output for the same input using only characters `kiro8` covers: `''` for `none`, the decimal digits of the index for `numbers`, `EN_ALPHABET[(index-1) mod 26]` for `letters`+`en`, and `PL_ALPHABET[(index-1) mod 32]` for `letters`+`pl`.
+*For all* step-reveal kinds, both languages and all step indices `1..100`, `revealAt` returns the same output for the same input using only characters `kiro8` covers: `''` for `none`, the decimal digits of the index for `numbers`, `EN_ALPHABET[(index-1) mod 26]` for `letters`+`en`, and `PL_ALPHABET[(index-1) mod 32]` for `letters`+`pl`.
 
 **Validates: Requirements 7.1, 7.2, 7.3, 7.4, 7.5, 7.12**
 
@@ -444,13 +454,13 @@ Each property is implemented by a single fast-check test (≥100 runs), tagged `
 
 ### Property 10: Reveals never overlap other row elements
 
-*For all* gravestone counts `1..100`, reveal kinds and languages, no reveal rectangle from `rowLayout` overlaps another reveal, the resting ghost, a pumpkin or the progress display.
+*For all* step counts `1..100`, reveal kinds and languages, no Reveal_Cloud rectangle from `rowLayout` overlaps another cloud, the resting ghost, a step or the progress display, and every cloud floats over its own step just above the ghost resting there.
 
 **Validates: Requirements 7.10**
 
-### Property 11: Camera offset keeps the view in bounds and frames the next stone
+### Property 11: Camera offset keeps the view in bounds and frames the next step
 
-*For all* gravestone counts `1..100` and positions `0..count`, `cameraOffset` returns a whole-pixel offset that keeps the 320-px view inside the World_Bounds; for a row whose world is ≤320 px wide it returns 0 for every position; and for every position below the count the resting ghost and the next gravestone with its pumpkin and reveal lie fully inside the 320-px view. `rowLayout` returns whole-pixel positions as a pure function of the count, and the gravestone variant equals `(index-1) mod GRAVESTONE_VARIANTS`.
+*For all* step counts `1..100` and positions `0..count`, `cameraOffset` returns a whole-pixel offset that keeps the 320-px view inside the World_Bounds; for a row whose world is ≤320 px wide it returns 0 for every position; and for every position below the count the resting ghost and the next gravestone with its pumpkin and reveal lie fully inside the 320-px view. `rowLayout` returns whole-pixel positions as a pure function of the count, and the gravestone variant equals `(index-1) mod GRAVESTONE_VARIANTS`.
 
 **Validates: Requirements 2.4, 6.1, 6.2, 6.3, 6.4**
 
@@ -498,9 +508,15 @@ Each property is implemented by a single fast-check test (≥100 runs), tagged `
 
 ### Property 19: The edge framing and the clouds never cover the moon, the HUD, the row or the hop path
 
-*For all* gravestone counts `1..100` and every View_Offset the camera can show for that row (each camera target and every whole-pixel step between `0` and the farthest offset), no `EDGE_FRAMING` rect (branch, bush, lantern post) overlaps the moon disc from `moonDisc`, the progress display, any row element on screen (Start_Stone, gravestones, pumpkins, reveal slots, resting ghosts) or the ghost's flight band from `ghostFlightBand`; every framing rect lies inside the 320×240 view; the moon and its halo stay off the progress display; the moon never drifts right of its rest; and the clouds are drawn behind the moon's face (`SKY_DEPTH.clouds < SKY_DEPTH.moon`), so no cloud covers the disc.
+*For all* step counts `1..100` and every View_Offset the camera can show for that row (each camera target and every whole-pixel step between `0` and the farthest offset), no `EDGE_FRAMING` rect (branch, bush, lantern post) overlaps the moon disc from `moonDisc`, the progress display, any row element on screen (the Start_Stump, the Step_Pumpkins, the Reveal_Cloud slots, resting ghosts) or the ghost's flight band from `ghostFlightBand`; every framing rect lies inside the 320×240 view; the moon and its halo stay off the progress display; the moon never drifts right of its rest; and the clouds are drawn behind the moon's face (`SKY_DEPTH.clouds < SKY_DEPTH.moon`), so no cloud covers the disc.
 
 **Validates: Requirements 2.1, 20.1**
+
+### Property 20: Step pumpkins light up in colour only, and every reveal fits its cloud
+
+*For all* Step_Pumpkin variants, looks (`unlit`, `lit`, `glow`) and both modes, the sprite keeps the same 44×36 silhouette (lighting up changes colours only); the unlit face is dark and the lit and glowing faces carry warm light (`hcAccent` in high contrast). *For all* reveals of step indices `1..100` in both kinds and languages, `revealCloud(text, 2)` is `revealCloudWidth(text)` × `REVEAL_CLOUD.height` (at most 44 px wide), every glyph pixel lies on the cloud at least one cloud pixel inside its outline (acute, dot and ogonek included), step 1 is the same cloud without its text, and the cloud maps to white and black only in high contrast.
+
+**Validates: Requirements 22.2, 22.3, 22.4, 22.6**
 
 ---
 
@@ -565,12 +581,12 @@ Automated tests cannot judge beauty, so every visual task ends by looking at scr
 
 **Ghost-hop scenario (added to the harness).** Reaching the idle wave (10 s) and a long scrolled row must be deterministic without slowing the run and **without any debug URL parameter in production**. The harness drives virtual time with the Playwright clock: `page.clock.install()` before load, then `page.clock.runFor(ms)` to advance `requestAnimationFrame`, `performance.now` and timers, so the logic's own elapsed time reaches the wave and the celebration on demand. The shots:
 
-- **start** — the ghost resting on the Start_Stone, the full row ahead, all pumpkins unlit.
+- **start** — the ghost resting on the Start_Stump, the full row ahead, all pumpkins unlit.
 - **mid-hop** — captured a frame after a press, showing the arc, the lighting pumpkin and the star puff.
 - **idle wave** — after `runFor(10_000)` with no press, the ghost waving (one static pose under reduced motion).
-- **long row scrolled** — a high repetition target (e.g. 40) at a mid position, showing the scrolled parallax and the next gravestone framed.
+- **long row scrolled** — a high repetition target (e.g. 40) at a mid position, showing the scrolled parallax and the next pumpkin framed.
 - **celebration** — all pumpkins glowing, the happy loop, captured during `CELEBRATION_MS`.
-- **reveals** — `reveal=numbers` and `reveal=letters` in EN and PL, showing engraved digits/letters (and the PL diacritic letters).
+- **reveals** — `reveal=numbers` and `reveal=letters` in EN and PL, showing the digits/letters on their clouds (and the PL diacritic letters).
 - **completion** and **summary** — the completion choices and the session summary.
 
 Matrix: normal, high-contrast and reduced-motion modes, at least at **1280×630** and **390×844** (the harness defaults also cover 1280×720, 1920×1080 and 844×390). Each visual task reviews its slice and corrects contrast, alignment, silhouettes, the pixel grid, CRT readability and the reveal legibility before it is done; findings and before/after shots go in `docs/kiro-log/`.
@@ -586,6 +602,6 @@ No new dependency. Phaser stays pinned at 3.90.0; Vite, TypeScript, Vitest and f
 - One on/off signal does everything; the game sees only `press`/`release`/`hold` and never learns the source; every run completes with one signal for any filter settings in range.
 - No losing, no penalty, no fail state; progress never goes down; the summary repetition count equals the accepted moving presses.
 - Nothing changes brightness more than 3×/s (pumpkins, light pools, stars, glow, particles, twinkle, wave); the glow is a steady light switched on once; reduced motion removes arcs/particles/parallax but keeps the boing, lighting, glow, reveals and jingle; high contrast turns off light pools, dither and CRT-like effects.
-- Original pixel art and synthesized sound only; a friendly Halloween graveyard; no skulls/bones/crosses; no NES look, no Nintendo names or logos, no third-party trademarks, characters or music.
+- Original pixel art and synthesized sound only; a friendly Halloween autumn night; no graves, skulls, bones or crosses; no NES look, no Nintendo names or logos, no third-party trademarks, characters or music.
 - All UI text flows through I18n in EN and PL; audio goes through one limiter and the mic is ignored during the app's own sound +150 ms with no background music; no accounts, no network for user data, no AI/LLM at runtime, no data leaves the device.
 - Every public interface the console flow depends on keeps its shape; the engine, adapters, shell flow, scanner, session tracker, settings store/resolver and all existing tests are untouched (the placeholder property test only drops ghost-hop).

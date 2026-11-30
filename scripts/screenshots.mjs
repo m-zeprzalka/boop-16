@@ -37,24 +37,26 @@
  * Date and event time stamps are virtual. After the insert the clock is paused and only
  * page.clock.runFor(ms) moves the game, so the 10 s idle wave and a long row take no real waiting.
  * State comes only from the settings link (codec) and Space presses; there is no debug URL parameter.
- *   gh-start        the ghost on the Start_Stone of a long row (40 gravestones), all pumpkins unlit
+ *   gh-start        the ghost on the Start_Stump of a long row (40 step pumpkins), all of them unlit
  *   gh-hop          mid-hop: 120 ms after the second press, made once the first hop has landed, so
  *                   the first landing's star puff is still in the air
  *   gh-wave         idle wait plus 600 ms after the second press with no press: the idle wave
  *   gh-scroll       at position 20 of 40, after the view has scrolled and settled
  *   gh-celebration  just after the final hop lands, before the completion choices open
  *   gh-completion   the completion choices after the celebration ended on its own (no press)
- *   gh-reveal       gh-reveal-numbers: a 100-gravestone row run to its end, shot after the final
- *                   hop with the row end in view (two- and three-digit numbers 96-100);
- *                   gh-reveal-letters: a 6-gravestone row at position 5 (EN B C D E, PL Ą B C Ć),
+ *   gh-reveal       gh-reveal-numbers: a 100-step row run to its end, shot after the final
+ *                   hop with the row end in view (two- and three-digit numbers 96-100 on their clouds);
+ *                   gh-reveal-letters: a 6-step row at position 5 (EN B C D E, PL Ą B C Ć),
  *                   in the --lang language
  * Timings (HOP_MS, SCROLL_MS, IDLE_WAIT_MS, CELEBRATION_MS) are read from apps/ghost-hop/logic.ts
  * when it exports them, else the design values are used.
  *
  * CANDLE KEEPER scenario (ck-*), driven the same way (Playwright clock, settings link, Space held
  * with page.keyboard.down / up across page.clock.runFor):
- *   ck-start        the ghost at the Start_Stop of a long path (30 lanterns), unlit path to the dark house
- *   ck-holding      mid-hold: half the hold threshold after the press, `shield`, the ring about half full
+ *   ck-start        the ghost at the Start_Stop (the stump) of a long path (30 lanterns), unlit path
+ *                   to the dark house
+ *   ck-holding      mid-hold: half the hold threshold after the press, `shield`, the ring over the
+ *                   ghost's head about half full
  *   ck-full         at the hold threshold: the ring full, the float to the first lantern just starting
  *   ck-float        half way through the float, candle held up
  *   ck-rest         an early release (60 % of the threshold), shot while the ring drains
