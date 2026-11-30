@@ -1,0 +1,148 @@
+---
+inclusion: fileMatch
+fileMatchPattern: ["apps/**", "skeleton/src/console/**", "skeleton/src/art/**", "index.html", "debug.html"]
+---
+
+# Design system
+
+"Moonlit playroom": a child's room at night, drawn like a 16-bit console adventure game. Indigo wall, a window with a friendly moon, a warm lamp, a wood CRT TV with rabbit-ear antennas, a lilac-and-cream console with a pumpkin power LED, cartridges standing like books on a wooden bookcase. The glowing TV is the one bold thing. Everything around it stays quiet.
+
+The source of truth is `skeleton/src/console/art/`: `palette.ts`, `font.ts`, `sprites.ts`, `layout.ts`, `motion.ts`. These modules are pure (no Phaser, no DOM). Apps reach them only through `skeleton/src/index.ts`. Change a value there, not in a scene.
+
+The source of truth for game art is `skeleton/src/art/`: `game-palette.ts`, `ghost.ts`, `graveyard.ts`, `scene-layout.ts`. Same rules: pure, reached through `skeleton/src/index.ts`, changed there and not in a scene. See "Game art".
+
+## Palette
+- The console uses only these 16 tokens (`PALETTE`). Game scenes may also use the game palette (see "Game art"). Never write a raw hex in a scene or view. Use `PALETTE`, `hexOf(token, highContrast)` or `toInt(token, highContrast)`. DOM CSS uses `var(--sk-<token>)` from `paletteCssVariables`.
+- `ink` is the darkest colour and every outline. Never pure black outside high contrast.
+
+| Token | Hex | Role | High contrast |
+|---|---|---|---|
+| `ink` | `#170e2b` | every outline; text on light | `#000000` |
+| `indigoDeep` | `#261b52` | wall shadow; panel fill; TV-off screen | `#000000` |
+| `indigo` | `#3a3486` | wall mid | `#000000` |
+| `dusk` | `#5560b4` | wall light; night-sky dither; ghost shadow | `#000000` |
+| `periwinkle` | `#8f9de6` | sky sparkle; focus glow | `#ffff00` |
+| `plum` | `#5c2b66` | console shadow; label backing | `#000000` |
+| `lilac` | `#a67fd0` | console mid | `#000000` |
+| `lavender` | `#d8c6f4` | console light; panel bevel | `#ffffff` |
+| `cream` | `#fff3cf` | moon; ghost body; paper; text on dark | `#ffffff` |
+| `gold` | `#ffd54f` | candle; highlight frame; lamp glow | `#ffff00` |
+| `pumpkin` | `#ff8f2e` | pumpkin; power LED; slider knob; primary accent | `#ff8f2e` |
+| `ember` | `#b9481c` | pumpkin and warm shadow | `#000000` |
+| `mint` | `#a3f2d4` | ghost body; success | `#ffffff` |
+| `wood` | `#7a462c` | bookcase and TV veneer mid | `#000000` |
+| `woodDark` | `#3f2319` | wood shadow | `#000000` |
+| `woodLight` | `#b8763f` | wood highlight | `#ffffff` |
+
+- High contrast (`HC_COLOURS`) has 4 colours: `hcBg` `#000000` (backgrounds, fills), `hcInk` `#ffffff` (outlines on fills, body text, controls), `hcAccent` `#ffff00` (highlight, selected state), `hcWarn` `#ff8f2e` (the one notice colour). Every token collapses as in the table (`HIGH_CONTRAST`).
+- Body text uses a pair from `TEXT_PAIRS`. Each is at least 7:1 in both modes. Decorative pixels may use any pair.
+- Material ramps (`MATERIAL_RAMPS`, shadow -> mid -> light, outline `ink`): wall `indigoDeep` -> `indigo` -> `dusk`; console `plum` -> `lilac` -> `lavender`; wood `woodDark` -> `wood` -> `woodLight`; ghost `dusk` -> `mint` -> `cream`; glow `pumpkin` -> `gold` -> `cream`.
+
+## One grid, integer scale
+- One art grid for console, game and text. A game pixel and a console pixel are the same size.
+- The TV screen, and every game, is exactly 320x240 art px at every art size.
+- Art size flexes with the window: landscape 640-800 wide x 320 tall, portrait 360 wide x 640-800 tall. The short side stays at its minimum; the long side follows the viewport aspect. Extra space goes to wall and floor, never to the TV screen.
+- `computeLayout(viewport)` decides all scaling. Never scale by hand.
+  - Fit within 3% above an integer >= 1: snap down to that integer, display nearest-neighbour (`image-rendering: pixelated`), re-choose the long side for that integer. The canvas never exceeds the window.
+  - Otherwise: render at integer prescale `ceil(fit)` (Phaser `pixelArt: true`) and display at the fit with linear filtering (sharp bilinear), so every art pixel stays the same size.
+  - Never nearest-neighbour at a non-integer scale.
+- Every rect and drawn coordinate is a whole art px. Console rects come from `computeLayout`; do not hard-code positions.
+- The letterbox around the canvas shows the wall tile, so the room continues past the edges.
+- Interactive rects are at least 44 CSS px and never overlap. At a 1280x720 window, cartridge cells and EJECT are at least 96 CSS px and the hatch at least 48 CSS px.
+
+## Text
+- `kiro8` is our own pixel font, drawn in code in `font.ts`. Cell `GLYPH_W = 8` wide x `GLYPH_H = 10` tall, monospaced: 7 drawn columns + 1 blank column. Text width is `length * 8` art px.
+- Cell rows: row 0 holds diacritic marks, cap height 6 (rows 1-6), rows 7-8 hold descenders and the ogonek, row 9 is padding.
+- Coverage: `A`-`Z`, `a`-`z`, `0`-`9`, space, `ą ć ę ł ń ó ś ź ż`, `Ą Ć Ę Ł Ń Ó Ś Ź Ż`, `! % ( ) , - . / : ?` and the apostrophe. A string with any other character needs a new glyph first; the font-coverage property test checks every EN and PL string and every manifest title and goal.
+- Glyph scale `F` is the smallest integer with `GLYPH_H * F * cssPerArt >= 16` (`layout.glyphScale`). Scale text only by whole numbers.
+- Wrap with `wrapText(text, maxWidthArt, scale)` and stay inside `TEXT_LINE_BUDGET` (caption 2 lines, dialog 4, summary row 2). Never clip or shrink text.
+- Pixel font for headings, labels and button captions. Body font for descriptions, numbers and the not-a-medical-device note: `"Trebuchet MS", "Segoe UI", system-ui, sans-serif`, at least 16 CSS px, `font-variant-numeric: tabular-nums` for values. No font files.
+- DOM headings use `createPixelHeading` (pixel font on a small canvas, `image-rendering: pixelated`, hidden real text for screen readers).
+- Sentence case everywhere. No all-caps labels. The only all-caps text is the KIRO-8 logo: `CONSOLE_BRAND` in `brand.ts`, set in `kiro8` with extra letter spacing, `gold` on an `ink` plate.
+- All UI text comes from i18n, in EN and PL.
+
+## Pixel art
+- Art is drawn in code as sprites. No image files.
+- Format: `Sprite = { rows: string[] }`, one character per pixel. `.` or space is transparent; every other character is a key of `SPRITE_PALETTE`: `k` ink, `d` indigoDeep, `i` indigo, `u` dusk, `p` periwinkle, `q` plum, `l` lilac, `v` lavender, `c` cream, `g` gold, `o` pumpkin, `e` ember, `m` mint, `w` wood, `b` woodDark, `h` woodLight.
+- Texture: `scene.textures.generate(key, { ...spriteTextureData(sprite, highContrast), pixelWidth: 1 })`. Keep separate keys per mode (the console's texture factory adds `:hc`). Console code uses `registerArt`, `spriteKey` and `textTexture` from `texture-factory.ts`.
+- Readable silhouette first, detail second.
+- One 1-px `ink` outline of a single thickness around every object.
+- One light source: moonlight from the top-left. Light on the upper-left, mid in the body, shadow on the lower-right. No pillow shading.
+- Each material uses its 3-tone ramp. No extra in-between tones.
+- Ordered (Bayer) dithering for glows, the night sky and the wall: a regular dot grid or alternating steps, never random noise.
+- No gradients, no anti-aliasing, no blur, no soft or alpha edges on sprites. Shadows are hard 1-px `ink` offsets.
+- Few frames: 2-4 equal-size frames per animation. Frame 0 is the calm resting look.
+- Cute and round, never scary. Nothing that resembles a real console or any trademarked character. No NES look.
+
+## The friendly ghost
+- The console ghost is `GHOST` in `sprites.ts`, 16x16, drawn by the console and the therapist panel. Games use the HD ghost (see "Game art"): the Ghost Hop, Candle Keeper and Music Box scenes all draw `HD_GHOST`, none of them the 16x16 console `GHOST`. A new game reuses it, never redraws it.
+- Look: round dome head, wide body, three scalloped bumps at the hem, two big 2x2 `ink` eyes, one `pumpkin` cheek pixel under the left eye. No mouth, no teeth, no arms. Ramp `dusk` (shade, right side) -> `mint` (body) -> `cream` (lit upper-left), `ink` outline.
+- Animations, 2 frames each:
+  - `idle`: rest, then the hem lifts 1 px (a gentle float). Driven by `GHOST_IDLE_ANIM`, one change per second.
+  - `hop`: in the air the body tapers to a narrow tail; on landing it squashes to a round bottom.
+  - `carry`: holds a small candle (`gold` flame with a `pumpkin` core, `cream` wax, `ink` holder) at its right side; frame 1 lifts the candle 2 px.
+- The shelf pointer is `ghostPointer` (10x10), a small ghost hand pointing at the highlighted cartridge.
+
+## Motion and flashing
+- Motion is sparse and slow. Every animation is an `AnimSpec` in `motion.ts`, listed in `ANIMATIONS`. Pick frames with `frameAt(spec, elapsedMs, reducedMotion)`. Do not invent timings in a scene.
+- Nothing changes brightness more than 3 times per second (`MAX_FLASH_HZ = 3`). This includes TV static, warm-up, highlights, LED, lamp and meter. Every spec must pass `withinFlashLimit`.
+- Current specs: `ghostIdle` 2 frames at 1/s; `pointerBob` 2 at 2/s; `lampGlow` 2 at 0.5/s (a glow, never a flicker); `ledBreathe` 4 at 1/s; `tvWarmUp` 3 at 3/s, played once, not idle; `tvStatic` 2 at 2/s; `progressMeter` 2 at 1/s.
+- Reduced motion stops every idle animation on frame 0 (`frameAt` does this for `idle: true`), replaces the insert slide with a 0.5 s fade with no warm-up, and cuts other motion.
+
+## High contrast and CRT
+- High contrast draws every token with `hexOf(token, true)` and the `:hc` textures, and turns the CRT off (no scanlines, no curve, no glass highlight).
+- The CRT is light and on the TV rect only: 1-art-px scanlines on every other row at alpha 0.1 (`CRT_SCANLINE_ALPHA`), `ink` pixel-staircase corners for the curve, a dithered glass highlight at the top-left and a faint reflected moon at the top-right. It is static and never flickers. Game text stays readable under it.
+
+## Game art
+- The console keeps its 16 colours. Game scenes and `skeleton/src/art/` may use the 32-colour game palette (`GAME_PALETTE`): the 16 console tokens plus these 16. Use `GAME_PALETTE`, `gameHexOf(token, highContrast)` or `gameToInt(token, highContrast)`, never a raw hex.
+
+| Token | Hex | Char | Role | High contrast |
+|---|---|---|---|---|
+| `mossDeep` | `#1c3438` | `f` | grass and foliage shadow | `#000000` |
+| `mossShade` | `#2b5245` | `r` | grass mid-shadow | `#000000` |
+| `mossMid` | `#4d7f4f` | `n` | grass body | `#ffffff` |
+| `mossLight` | `#8fc27a` | `j` | grass highlight, tufts | `#ffffff` |
+| `stoneDeep` | `#2f2f52` | `s` | gravestone shadow | `#000000` |
+| `stoneShade` | `#4f5482` | `t` | gravestone mid-shadow | `#000000` |
+| `stoneMid` | `#7f86b3` | `x` | gravestone body | `#ffffff` |
+| `stoneLight` | `#b9bedb` | `y` | gravestone lit face | `#ffffff` |
+| `nightDeep` | `#151b40` | `z` | sky zenith | `#000000` |
+| `nightShade` | `#172d55` | `1` | sky upper band | `#000000` |
+| `nightMid` | `#22456f` | `2` | sky lower band | `#000000` |
+| `nightLight` | `#3b6a8f` | `3` | horizon haze | `#000000` |
+| `warmDeep` | `#6e6235` | `4` | warm pool shadow | `#000000` |
+| `warmShade` | `#d4905c` | `5` | warm pool mid | `#ff8f2e` |
+| `warmMid` | `#ffb347` | `6` | lit-pumpkin glow | `#ffff00` |
+| `warmLight` | `#fff1a6` | `7` | glow highlight, moon core | `#ffffff` |
+
+- High contrast uses `GAME_HIGH_CONTRAST`: console tokens collapse as in the console table; the new tokens collapse as above.
+- Game sprites use `GAME_SPRITE_PALETTE` (the 16 console characters plus the 16 above) and become textures with `gameTextureData(sprite, highContrast)`, the same shape as `spriteTextureData`, with separate `:hc` keys.
+- Game material ramps (`GAME_RAMPS`) have 4 tones, shadow -> light, outline `ink`: moss, stone, nightSky, warmLight.
+- Games may use: layered parallax (each layer moves by its own fixed fraction of the view offset, in whole px, ground and row at 1, no seams); steady dithered light pools (ordered dither, switched on once, never pulsing); small particles (a 4-8 pixel puff, played once).
+- One shared game ghost: `HD_GHOST` in `skeleton/src/art/ghost.ts`, 32x32, the same character as the console ghost. Frame 0 is the rest look; all frames share a bottom-centre anchor. Animations (`HD_GHOST_ANIM_SPECS`): loops `idle` 4 frames at 2/s, `wave` 4 at 3/s, `carry` 4 at 2/s and `shield` 4 at 2/s (candle for Candle Keeper); one-shot `hopUp` 3 at 20/s, `hopAir` 3 at 8/s, `land` 3 at 12/s, `happyLoop` 5 at 4/s and `lift` 3 at 12/s. Game animations have 2-6 frames. `carry`, `lift` and `shield` draw the candle (wax and holder) but no flame: the scene draws the live flame on each frame's `WICK_ANCHOR`, so `carry` has no drawn flame.
+- Shared graveyard tiles: `GRAVEYARD` in `skeleton/src/art/graveyard.ts` (sky bands, stars, moon and halo, hills, chapel, trees, fence, ground, path, grass, mushrooms, firefly, start stone, gravestones, unlit, lit and glowing pumpkins, light pool and the brighter glow pool, star particle). A game on the moonlit row reuses them. In high contrast draw the moon with `moonSprite(true)` (one white face with its features) and the path with `pathSprite(true)` (one plain band). Fireflies fly behind the row, never over a stone or a reveal. Their animations: `starTwinkle` 2 at 1/s, `firefly` 2 at 2/s, `starPuff` 4 at 3/s once.
+- Candle Keeper art: `CANDLE_KEEPER_TILES` in `skeleton/src/art/candle-keeper-tiles.ts` (unlit, lit and glowing lanterns, the lantern pool, tag and icon, the house unlit and lit, chimney smoke, wind leaves, swaying grass, four candle flames, the glow-ring segments, the lantern spark and embers) and the path geometry in `skeleton/src/art/candle-layout.ts`. The ghost holds the candle with `carry` at rest, raises it with the one-shot `lift`, and cups it against the wind from the right with the `shield` loop while a press is open; the flame and the Glow_Ring are drawn on the frame's `WICK_ANCHOR` (the Wick_Anchor). The ring and the flame grow only while a press is open; after an early release they wait `RING_REST_MS` (500 ms), then drain during a Rest over `RING_DRAIN_MS` (1500 ms); the ring resets once per lit lantern. The flame never goes out. The wind is only visual.
+- Music Box art: `MUSIC_BOX_TILES` in `skeleton/src/art/music-box-tiles.ts` (the box with its open lid, mirror, turntable and moon plaque; the butterfly wind-up key in 4 notch frames; note slots for the repetition row; floating notes; the stage room: wallpaper, curtains, valance, shelf, corbels, candle, light pool, skirting), with `musicBoxSprite`, `musicKeySprite` and `noteSlotSprite` for high contrast. The HD ghost is the dancer on the turntable: it turns through happy poses while a phrase plays (`DANCER_TURN_ANIM`, 3 changes a second) and floats with `idle` at rest. The key turns one notch per repetition, in the same render as the press. Notes float up one per note of the tune; the Finale's sparkles fall slowly (`SPARKLE_TWINKLE_ANIM`).
+- The ghost's soft shadow is an `ink` checker (`HD_GHOST_SHADOWS`, three steady sizes, smaller while the ghost is high) cast on the crown of the stone under it with `crownShadow(stone, size)`, so it follows the crown and never spills into the sky; none in high contrast. In high contrast draw the HD ghost with `hdGhostSprite(frame, true)`: its shade tones take the body tone, so the body stays one whole `hcInk` shape.
+- Game text on the row (engraved reveals, the step count) is `kiro8` at glyph scale 2 set by ink (`tightText`: glyphs 1 font px apart), always inside the `measureText` rect the layout reserves. Reveals are carved into the stone face (`engravedReveal(text, step, highContrast, variant)`): a patch of the gravestone's bare face over its own carving, each stroke cut in `ink` with a 1-px `stoneShade` lip on the upper-left and a 1-px `stoneLight` edge on the lower-right, and a few steady dithered `warmMid` pixels on the lit edge nearest the lit pumpkin; `cream` on a plain `ink` plate in high contrast; they appear in two steps `REVEAL_STEP_MS` apart (a shallow `stoneDeep` cut, then the full carving; at once under reduced motion). `pumpkinSprite` keeps lit and glowing faces `hcAccent` in high contrast.
+- Every game animation is in `GAME_ANIMATIONS`. Loops (`idle: true`) change at most 3 times per second and pass `withinFlashLimit`. A one-shot pose sequence started by a signal (`idle: false`) may change pose faster than 3 per second as long as brightness does not: its frames keep the same colours.
+- Scenes read `highContrast` and `reducedMotion` from `getViewSettings()` every frame. High contrast drops light pools and dither. Reduced motion stops loops on frame 0, shows no particles, and moves parallax only when the view offset changes.
+
+## UI
+- Menus and dialogs are 16-bit menu windows: the nine-slice `dialog*` sprites (`ink` border, `lavender` bevel, `indigoDeep` fill). The DOM panel copies this with square or notched corners, inset bevel shadows and a hard `ink` drop shadow.
+- No rounded SaaS cards: no `border-radius`, no soft or blurred shadows, no gradients, no glass effects, no pill buttons.
+- Highlight: `gold` frame plus the ghost pointer. Keyboard focus: `periwinkle` glow.
+- Button captions: `ink` on `pumpkin` (primary) or `ink` on `gold` (highlighted).
+- Progress: the pixel meter from the `progressCap*` and `progressCell*` sprites, `mint` fill. It only grows.
+- Games set their own camera background (a `PALETTE` or `GAME_PALETTE` colour); the host does not force black.
+
+## Sound
+- Synthesized with Web Audio only. No audio files.
+- Every sound goes through `getSharedBeepPlayer()`: one limiter on all output, and its `onSound` lets the console ignore the microphone during the sound plus 150 ms. A game never creates its own `AudioContext`.
+- Short, soft blips: square or triangle, 70-90 ms, peak gain 0.25 before the limiter. Step blips rise with progress (`440 + 40 * (step % 8)` Hz). Chimes are at most two soft notes.
+- Games may add a boing: a 100-160 ms triangle or sine blip from `440 + 40 * (step % 8)` Hz with a pitch glide (`beep({ endFrequency })`), peak gain at most 0.25.
+- One short jingle at the end of a game: at most 8 notes and 2,500 ms, played once with `playPhrase` (e.g. `FINALE_JINGLE`, 8 notes, 2,320 ms). `playPhrase` reports one sound interval, so the microphone is ignored for the whole jingle plus 150 ms.
+- MUSIC BOX is the one game with music: each repetition plays one phrase (about two bars, 2 to 3.5 s, at most 8 notes) of a traditional public-domain lullaby in our own arrangement (`apps/music-box/melodies.ts`), and its Finale plays the whole melody phrase by phrase. Every phrase goes through `playPhrase`, so in sound mode the microphone is ignored for it plus 150 ms. A Key_Click (70 ms triangle tick) marks every repetition.
+- A hold game plays no sound while a press is open: its cues (a lantern chime, the jingle) wait for the release, so the game's own sound never opens a mute window that cuts the child's hold.
+- Respect the volume setting; play nothing at volume 0.
+- No background music in sound mode. Lullabies are traditional public-domain tunes in our own arrangement.

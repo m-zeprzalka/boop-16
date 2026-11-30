@@ -1,0 +1,363 @@
+# Requirements Document
+
+## Introduction
+
+The console shell is the heart of the Skeleton Key template. It shows a 1980s-style console under a CRT TV with a shelf of cartridges, lets one on/off signal choose a cartridge by scanning, runs the chosen game inside the TV screen, and returns the cartridge to the shelf through EJECT after showing a session summary. The shell also defines the Cartridge contract that every game implements, discovers cartridges from the `apps/` folders with no change to console code, lets each app open standalone with its cartridge already inserted, and ships a placeholder game in each of the three existing apps so the whole flow works end to end with press and sound.
+
+This feature supports exercises set by a therapist. It is not a medical device.
+
+Scope notes:
+- The full insert animation (2-3 s, static, LED, vibration) is a later change. This feature ships a transition shorter than 0.5 s.
+- The therapist panel is a later spec. This feature ships only the hatch and an empty panel placeholder.
+- The full therapist settings module, the full session summary module and the full i18n catalogue are later specs. This feature defines only the minimal pieces listed in Requirements 12, 13 and 14.
+- The real games (GHOST HOP, CANDLE KEEPER, MUSIC BOX) are later specs. This feature ships placeholders.
+
+## Glossary
+
+- **Console**: The whole shell: console body, TV, shelf, EJECT button and hatch, running in the browser.
+- **Shell_Flow**: The pure state machine that moves the Console between the screens Home, Inserting, Playing and Summary.
+- **Shelf**: The row of cartridges shown next to the console body on the Home screen.
+- **Cartridge**: One game package. It is described by a Manifest and implemented by a Game_Logic module and a Game_Scene.
+- **Manifest**: The `cartridge.json` file of one app. Fields: `id`, `title` {en, pl}, `therapyGoal` {en, pl}, `bestSignals`, `labelColors`, `labelArt`.
+- **Manifest_Validator**: The pure module that checks a parsed Manifest and returns either a valid Manifest or a list of errors.
+- **Discovery**: The module that collects Manifests with `import.meta.glob` over `apps/*/cartridge.json`, validates them and builds the Shelf entries.
+- **Game_Logic**: The pure `logic.ts` module of a Cartridge. It has no Phaser and no DOM imports.
+- **Game_Scene**: The Phaser `scene.ts` module of a Cartridge. It renders the state and plays sounds. It never reads input.
+- **Cartridge_Contract**: The TypeScript interfaces in `skeleton/src/cartridge.ts` that Game_Logic and Game_Scene implement.
+- **Signal_Event**: One of `press`, `release`, `hold`, as defined by the signal engine.
+- **Signal_Pipeline**: The chain adapter, signal engine, Signal_Events, as built by the signal-engine spec.
+- **Scanner**: The pure module that moves the highlight over the Shelf entries and picks the highlighted entry on a press.
+- **Scan_Interval**: The time the highlight stays on one Cartridge. Allowed range 500-5000 ms, default 2000 ms.
+- **Highlight**: The visual mark on the Shelf entry that a press would pick.
+- **Direct_Pick**: Choosing a Cartridge by mouse click, touch tap, or arrow keys plus Enter.
+- **Transition**: The short visual change between two Shell_Flow screens.
+- **TV_Screen**: The area of the Console that shows the Game_Scene, with internal resolution 320x240.
+- **Eject_Button**: The large button on the console body that ends the current game.
+- **Hatch**: The small door on the side of the console body that opens the Therapist_Panel_Placeholder.
+- **Therapist_Panel_Placeholder**: An empty panel opened by the Hatch. It holds the later therapist panel.
+- **Console_Settings**: The minimal settings record this feature needs: `scanIntervalMs`, `repetitionTarget`, `language`, `highContrast`, `reducedMotion`, `signalSource`, `volume`, `sensitivity`, and the three filters of the signal engine.
+- **Settings_Codec**: The pure module that turns Console_Settings into URL query parameters and back.
+- **Session_Summary**: The record shown after a game: repetition count, active time, longest hold.
+- **Session_Tracker**: The pure module that builds a Session_Summary from Signal_Events and elapsed time.
+- **I18n**: The pure module that returns UI strings by key for the language `en` or `pl`.
+- **Placeholder_Game**: The temporary game in each app: a square that moves one step per accepted press and completes after the repetition target.
+- **Standalone_Page**: The `index.html` inside `apps/<name>/`, which opens the Console with that Cartridge already inserted.
+- **High_Contrast_Mode**: The mode, set by `highContrast`, in which the CRT curve and scanlines are off and colours have maximum contrast.
+- **Reduced_Motion_Mode**: The mode, set by `reducedMotion`, in which the Transition is a fade of at most 0.5 s and other motion is removed.
+- **Accepted_Signal**: A `press` Signal_Event that the signal engine emitted after applying the therapist filters.
+
+## Requirements
+
+### Requirement 1: Home screen
+
+**User Story:** As a child, I want to see a friendly console and a shelf of cartridges, so that I know what I can choose.
+
+#### Acceptance Criteria
+
+1. WHEN the Console starts without a Standalone_Page cartridge, THE Shell_Flow SHALL enter the Home state.
+2. WHILE the Shell_Flow is in the Home state, THE Console SHALL draw the console body, the TV with the brand text, and the Shelf with one cartridge per valid Manifest.
+3. THE Console SHALL read the brand text from the single constant `CONSOLE_BRAND`.
+4. THE Console SHALL draw all art as original pixel art in a friendly Halloween style with no third-party trademarks and no resemblance to a Nintendo console.
+5. THE Console SHALL draw each Shelf cartridge with a label that shows the label art, the localized title and a therapy goal icon, using the Manifest `labelColors`.
+6. THE Console SHALL size each Shelf cartridge as a target of at least 96 by 96 CSS pixels at a viewport of 1280 by 720.
+
+### Requirement 2: Cartridge discovery
+
+**User Story:** As a developer, I want new game folders to appear on the shelf automatically, so that adding a game needs no change to the console code.
+
+#### Acceptance Criteria
+
+1. THE Discovery SHALL collect Manifests through `import.meta.glob` over `apps/*/cartridge.json`.
+2. WHEN a Manifest passes the Manifest_Validator, THE Discovery SHALL add one Shelf entry for that Manifest.
+3. FOR ALL sets of valid Manifests with distinct ids, THE Discovery SHALL produce a Shelf that contains exactly one entry per Manifest (every valid `cartridge.json` appears on the shelf).
+4. IF a Manifest fails the Manifest_Validator, THEN THE Discovery SHALL skip that Manifest and write one warning to the browser console that names the folder and lists the validation errors.
+5. IF two valid Manifests have the same `id`, THEN THE Discovery SHALL keep the first Manifest in folder-name order and write a warning that names the duplicate folder.
+6. THE Discovery SHALL order Shelf entries by folder name, so that the same set of Manifests always gives the same Shelf order.
+7. THE Manifest_Validator SHALL accept a Manifest only when `id` is a non-empty kebab-case string, `title` and `therapyGoal` each have non-empty `en` and `pl` strings, `bestSignals` is a non-empty list of `press`, `sound`, `motion`, `labelColors` has `background`, `accent` and `text` as `#rrggbb` strings, and `labelArt` is, when present, a string naming a label art key.
+8. WHEN the Manifest has no `labelArt` field, THE Discovery SHALL use a default label art for that Shelf entry.
+9. THE Discovery SHALL load Game_Logic and Game_Scene of a Cartridge only after the Shell_Flow leaves the Home state for that Cartridge.
+10. THE Discovery SHALL resolve each Cartridge implementation from the `logic.ts` and `scene.ts` files in the same folder as its Manifest.
+
+### Requirement 3: Shelf scanning
+
+**User Story:** As a child with one reliable action, I want a highlight to move across the cartridges and a single signal to pick one, so that I can choose a game on my own.
+
+#### Acceptance Criteria
+
+1. WHEN the Shell_Flow enters the Home state with at least one Shelf entry, THE Scanner SHALL place the Highlight on the first Shelf entry.
+2. WHILE the Shell_Flow is in the Home state, THE Scanner SHALL move the Highlight to the next Shelf entry after each Scan_Interval of elapsed time, and wrap from the last entry to the first.
+3. WHEN an Accepted_Signal of type `press` arrives in the Home state, THE Scanner SHALL pick the highlighted Shelf entry.
+4. THE Console SHALL use a Scan_Interval of 2000 ms WHEN Console_Settings has no `scanIntervalMs`.
+5. THE Console_Settings SHALL clamp `scanIntervalMs` to the range 500-5000 ms.
+6. FOR ALL Shelf sizes from 1 to 12, all Scan_Intervals in 500-5000 ms and all indexes of target entries, THE Scanner SHALL pick the target entry when one press arrives while the Highlight is on that entry (every cartridge can be chosen with one signal at any scanning speed).
+7. FOR ALL Shelf sizes from 1 to 12 and all Scan_Intervals in 500-5000 ms, THE Scanner SHALL put the Highlight on every Shelf entry within `size × Scan_Interval` of elapsed time.
+8. FOR ALL sequences of elapsed-time steps, THE Scanner SHALL give the same Highlight position as a single step of the summed time (the Highlight depends only on total elapsed time).
+9. WHILE the Shelf has zero entries, THE Console SHALL show a localized message that the Shelf is empty and THE Scanner SHALL ignore Accepted_Signals.
+10. THE Console SHALL keep a Highlight on one entry for the whole Scan_Interval, so that the Highlight changes at most once per 500 ms.
+11. WHEN the Highlight moves, THE Console SHALL mark the highlighted Shelf entry with a thick outline and a raised position, so that the Highlight is visible without colour alone.
+
+### Requirement 4: Direct pick
+
+**User Story:** As a therapist or parent, I want to pick a cartridge with mouse, touch or keyboard, so that I can start a game quickly.
+
+#### Acceptance Criteria
+
+1. WHEN the user clicks or taps a Shelf cartridge in the Home state, THE Shell_Flow SHALL pick that cartridge.
+2. WHEN the user presses the ArrowRight key or the ArrowDown key in the Home state, THE Scanner SHALL move the Highlight to the next entry and restart the Scan_Interval.
+3. WHEN the user presses the ArrowLeft key or the ArrowUp key in the Home state, THE Scanner SHALL move the Highlight to the previous entry and restart the Scan_Interval.
+4. WHEN the user presses the Enter key in the Home state, THE Shell_Flow SHALL pick the highlighted entry.
+5. IF the user clicks or taps outside any Shelf cartridge in the Home state, THEN THE Console SHALL send the click or tap to the Signal_Pipeline as a press and THE Scanner SHALL handle the resulting Accepted_Signal as in Requirement 3.
+6. THE Console SHALL accept Direct_Pick as an addition to scanning, and every function reachable by Direct_Pick SHALL also be reachable by one signal.
+
+### Requirement 5: Shell flow state machine
+
+**User Story:** As a developer, I want the screen flow as a pure state machine, so that I can test it without Phaser.
+
+#### Acceptance Criteria
+
+1. THE Shell_Flow SHALL be a pure TypeScript module with no Phaser and no DOM imports.
+2. THE Shell_Flow SHALL have the states Home, Inserting, Playing and Summary.
+3. WHEN a Cartridge is picked in the Home state, THE Shell_Flow SHALL move to the Inserting state with that Cartridge.
+4. WHEN the Transition ends in the Inserting state, THE Shell_Flow SHALL move to the Playing state.
+5. WHEN any Accepted_Signal of type `press` arrives in the Inserting state, THE Shell_Flow SHALL move to the Playing state without waiting for the Transition to end.
+6. WHEN the Game_Logic reports `isComplete` in the Playing state, THE Shell_Flow SHALL stay in the Playing state and the Console SHALL show the Session_Summary on the TV_Screen with a localized completion message and the choices of Requirement 10, so that the child ends the game by the EJECT flow.
+7. WHEN the Eject_Button is pressed in the Inserting or Playing state, THE Shell_Flow SHALL move to the Summary state.
+8. WHEN the Summary is dismissed in the Summary state, THE Shell_Flow SHALL move to the Home state with the Highlight on the ejected Cartridge.
+9. IF an event is not defined for the current state, THEN THE Shell_Flow SHALL return the same state unchanged.
+10. FOR ALL sequences of Shell_Flow events, THE Shell_Flow SHALL be in exactly one of the four states, and a Cartridge SHALL be set exactly when the state is Inserting, Playing or Summary.
+11. FOR ALL sequences of Shell_Flow events that start in Home, THE Shell_Flow SHALL return to Home after the events pick, end the Transition, eject, and dismiss the Summary, in that order.
+
+### Requirement 6: Insert transition
+
+**User Story:** As a child, I want a quick change from the shelf to the game, so that I do not have to wait.
+
+#### Acceptance Criteria
+
+1. WHEN the Shell_Flow enters the Inserting state, THE Console SHALL play a Transition in which the picked cartridge moves from the Shelf to the console slot. (Changed by Requirement 20: the full insert animation lasts 2 to 3 s.)
+2. WHILE Reduced_Motion_Mode is on, THE Console SHALL replace the Transition by a fade that lasts at most 500 ms.
+3. THE Console SHALL show no element that changes brightness more than 3 times per second during the Transition.
+4. WHEN the Transition ends, THE Console SHALL start the Game_Scene on the TV_Screen.
+5. THE Console SHALL keep the Transition as a replaceable module, so that the later full insert animation needs no change to Shell_Flow.
+
+### Requirement 7: Cartridge contract
+
+**User Story:** As a game developer, I want one clear contract, so that my game works in the console with every signal source.
+
+#### Acceptance Criteria
+
+1. THE Cartridge_Contract SHALL be defined in `skeleton/src/cartridge.ts` and exported from `skeleton/src/index.ts`.
+2. THE Cartridge_Contract SHALL define the Manifest type with the fields listed in the Glossary.
+3. THE Cartridge_Contract SHALL define a Game_Logic interface with `create(settings)` returning a state, `update(state, events, elapsedMs)` returning a new state, `progress(state)` returning a number from 0 to 1, and `isComplete(state)` returning a boolean.
+4. THE Cartridge_Contract SHALL define the `settings` argument of `create` as a record with `repetitionTarget`, the three filter values and `language`, and no signal source.
+5. THE Cartridge_Contract SHALL define the `events` argument of `update` as a list of Signal_Events of type `press`, `release` and `hold` only.
+6. THE Cartridge_Contract SHALL define the Game_Scene as a Phaser scene class that receives the Game_Logic state, a sound volume and a function that returns the current state, and that exposes no input handlers.
+7. THE Cartridge_Contract SHALL be importable without loading Phaser, so that Game_Logic tests import no Phaser code.
+8. FOR ALL Game_Logic modules and all sequences of Signal_Events and elapsed times, `update` SHALL not change its input state (the function is pure).
+9. FOR ALL Game_Logic modules and all sequences of Signal_Events and elapsed times, `progress` SHALL not decrease from one `update` to the next.
+10. FOR ALL Game_Logic modules and all states, `progress` SHALL return a value from 0 to 1 inclusive.
+11. FOR ALL Game_Logic modules, WHEN `isComplete(state)` is true, THEN `progress(state)` SHALL equal 1.
+12. THE Console SHALL pass to `update` only Signal_Events from the Signal_Pipeline, so that a Game_Logic never learns which signal source made the events.
+
+### Requirement 8: Game on the TV screen
+
+**User Story:** As a child, I want the game to appear on the TV, so that the console feels real.
+
+#### Acceptance Criteria
+
+1. WHILE the Shell_Flow is in the Playing state, THE Console SHALL render the Game_Scene inside the TV_Screen at an internal resolution of 320 by 240 pixels with `pixelArt` on.
+2. THE Console SHALL scale the TV_Screen to fit the available viewport and keep the 4:3 aspect ratio.
+3. THE Console SHALL scale the TV_Screen by a factor that keeps each internal pixel square.
+4. WHILE the Shell_Flow is in the Playing state, THE Console SHALL step the Game_Logic with the elapsed time of each frame and the Signal_Events received since the previous frame.
+5. WHILE the Shell_Flow is in the Playing state, THE Console SHALL draw the Game_Scene from the current Game_Logic state.
+6. WHILE High_Contrast_Mode is off, THE Console SHALL draw a light CRT curve and scanlines over the TV_Screen with game text that remains readable.
+7. WHILE High_Contrast_Mode is on, THE Console SHALL draw no CRT curve and no scanlines.
+8. THE Console SHALL draw game text on the TV_Screen with a minimum height of 16 internal pixels.
+9. WHEN the Shell_Flow leaves the Playing state, THE Console SHALL stop and remove the Game_Scene.
+
+### Requirement 9: EJECT and session summary
+
+**User Story:** As a therapist, I want EJECT to show what the child did and then return the cartridge, so that I can note the session result.
+
+#### Acceptance Criteria
+
+1. WHILE the Shell_Flow is in the Inserting or Playing state, THE Console SHALL show the Eject_Button on the console body as a target of at least 96 by 96 CSS pixels at a viewport of 1280 by 720.
+2. WHEN the Eject_Button is clicked, tapped or activated by the Enter key or the Space key while it has focus, THE Shell_Flow SHALL move to the Summary state.
+3. WHEN the Shell_Flow enters the Summary state, THE Console SHALL show the Session_Summary with the repetition count, the active time in seconds and the longest hold in seconds, using localized labels.
+4. WHILE the Shell_Flow is in the Summary state, THE Console SHALL show a large "back to shelf" button and THE Console SHALL treat an Accepted_Signal of type `press` as a press of that button.
+5. WHEN the Summary is dismissed, THE Console SHALL show the cartridge returning to the Shelf and THE Shell_Flow SHALL enter the Home state.
+6. WHEN the Game_Logic reports `isComplete`, THE Console SHALL show the Session_Summary and the choices "play again" and "EJECT" on the TV_Screen, as described in Requirement 10.
+7. THE Console SHALL show the Summary as a screen with no score comparison, no failure wording and no negative values.
+
+### Requirement 10: Eject by one signal
+
+**User Story:** As a child with one reliable action, I want to end a game with my signal, so that I never need another input.
+
+#### Acceptance Criteria
+
+1. WHEN the Game_Logic reports `isComplete`, THE Console SHALL start a Scanner over the two choices "play again" and "EJECT" with the Scan_Interval from Console_Settings.
+2. WHEN an Accepted_Signal of type `press` arrives while this Scanner is active, THE Console SHALL perform the highlighted choice.
+3. WHEN the choice "play again" is performed, THE Console SHALL create a new Game_Logic state, start the Session_Tracker from a Session_Summary with zeros, and keep the Shell_Flow in the Playing state.
+4. WHEN the choice "EJECT" is performed, THE Console SHALL send the Eject event to the Shell_Flow.
+5. FOR ALL Scan_Intervals in 500-5000 ms and all filter settings in the allowed ranges, THE Console SHALL let the child pick a cartridge, finish the Placeholder_Game and reach the Home state again using only Accepted_Signals of type `press`.
+
+### Requirement 11: Therapist hatch
+
+**User Story:** As a therapist, I want a small hatch on the console that opens the panel area, so that the later therapist panel has a place.
+
+#### Acceptance Criteria
+
+1. THE Console SHALL draw the Hatch on the side of the console body as a target of at least 48 by 48 CSS pixels.
+2. WHEN the Hatch is clicked, tapped or activated by the Enter key or the Space key while it has focus, THE Console SHALL open the Therapist_Panel_Placeholder.
+3. WHILE the Therapist_Panel_Placeholder is open, THE Console SHALL show a localized title and a close button.
+4. WHEN the close button is activated, THE Console SHALL close the Therapist_Panel_Placeholder.
+5. WHILE the Therapist_Panel_Placeholder is open, THE Scanner SHALL pause the Highlight and THE Game_Logic SHALL receive no elapsed time.
+6. THE Hatch SHALL have a localized accessible label.
+7. THE Console SHALL not require the Hatch for any child action.
+
+### Requirement 12: Minimal Console_Settings and URL
+
+**User Story:** As a therapist, I want the settings in the link, so that a parent can open the same setup.
+
+#### Acceptance Criteria
+
+1. THE Console_Settings SHALL hold `signalSource` (`press` or `sound`), `scanIntervalMs`, `repetitionTarget`, `language` (`en` or `pl`), `highContrast`, `reducedMotion`, `acceptanceDelayMs`, `ignoreRepeatMs`, `holdThresholdMs`, `volume` and `sensitivity`.
+2. THE Console_Settings SHALL use these defaults: `signalSource` press, `scanIntervalMs` 2000, `repetitionTarget` 10, `language` en, `highContrast` false, `reducedMotion` false, `acceptanceDelayMs` 0, `ignoreRepeatMs` 0, `holdThresholdMs` 1000, `volume` 70, `sensitivity` 50.
+3. THE Console_Settings SHALL clamp `repetitionTarget` to the range 1-100, clamp `volume` and `sensitivity` to the integer range 0-100, and clamp the three filters with the clamp function of the signal engine.
+4. THE Settings_Codec SHALL use the query parameters `v`, `src`, `scan`, `reps`, `lang`, `contrast`, `reducedMotion`, `delay`, `repeat`, `hold`, `vol` and `sens`, in that fixed order. THE Settings_Codec SHALL always write `v=1`, `lang` and `reducedMotion`, and SHALL write each other parameter only WHEN its value differs from the default.
+5. WHEN the page loads, THE Settings_Codec SHALL read Console_Settings from the URL query string.
+6. IF a query parameter has an unknown name, a value of the wrong type, or a value out of range, THEN THE Settings_Codec SHALL use the clamped value for numbers out of range, use the default for other invalid values, and ignore unknown names.
+7. IF the URL has no `lang` parameter, THEN THE Settings_Codec SHALL set `language` to `pl` WHEN the browser language starts with `pl`, and to `en` otherwise.
+8. FOR ALL valid Console_Settings, decoding the encoding of the settings SHALL produce settings equal to the input (round trip).
+9. FOR ALL query strings, decoding SHALL produce Console_Settings that are all within the allowed ranges.
+10. THE Settings_Codec SHALL be a pure module with no DOM imports, taking the query string as input.
+11. THE Settings_Codec and the Console SHALL use no cookies and no local storage. The only place that may use local storage is the Settings_Store defined in the therapist-panel spec.
+12. WHERE the system setting `prefers-reduced-motion: reduce` is on and the URL has no `reducedMotion` parameter, THE Console SHALL set `reducedMotion` to true.
+13. THE Console SHALL pass `volume` divided by 100 as the sound volume of the Game_Scene.
+
+### Requirement 13: Minimal Session_Tracker
+
+**User Story:** As a therapist, I want a summary of repetitions, active time and longest hold, so that I can see the session result.
+
+#### Acceptance Criteria
+
+1. THE Session_Tracker SHALL be a pure module with no Phaser and no DOM imports.
+2. WHEN the Game_Logic starts, THE Session_Tracker SHALL start from a Session_Summary with zero repetitions, zero active time and zero longest hold.
+3. WHEN an Accepted_Signal of type `press` is passed to the Game_Logic, THE Session_Tracker SHALL add one to the repetition count.
+4. WHILE a signal is on (from a `press` to the next `release`), THE Session_Tracker SHALL add the elapsed time to the active time.
+5. WHEN a `release` follows a `press`, THE Session_Tracker SHALL set the longest hold to the larger of the old longest hold and the duration from that `press` to that `release`.
+6. FOR ALL sequences of Signal_Events, THE Session_Tracker SHALL give a repetition count equal to the number of `press` events (the summary equals the number of accepted signals).
+7. FOR ALL sequences of Signal_Events and elapsed times, THE Session_Tracker SHALL give repetition count, active time and longest hold that never decrease (progress never goes down).
+8. FOR ALL sequences of Signal_Events, THE Session_Tracker SHALL give a longest hold that is at most the active time.
+9. IF a `release` arrives with no earlier unmatched `press`, THEN THE Session_Tracker SHALL return the Session_Summary unchanged.
+10. WHEN the Shell_Flow enters the Summary state, THE Session_Tracker SHALL give the final Session_Summary to the Console and THE Console SHALL discard the Session_Summary after it is dismissed, with no storage and no transmission.
+
+### Requirement 14: Minimal I18n
+
+**User Story:** As a Polish-speaking therapist or parent, I want the console in my language, so that I can use it without help.
+
+#### Acceptance Criteria
+
+1. THE I18n SHALL provide every UI string of the Console in `en` and `pl`, addressed by string key.
+2. THE Console SHALL read all UI text, including button labels, the empty-Shelf message, the completion message, the Summary labels, the Therapist_Panel_Placeholder text and accessible labels, through the I18n.
+3. WHEN the Manifest is shown, THE Console SHALL use the `title` and `therapyGoal` of the current `language`.
+4. FOR ALL string keys, THE I18n SHALL have a non-empty `en` string and a non-empty `pl` string.
+5. IF a string key is unknown, THEN THE I18n SHALL return the key itself and write one warning to the browser console.
+6. THE I18n SHALL support values in strings through named placeholders, and FOR ALL strings, the `en` and `pl` versions SHALL contain the same placeholder names.
+7. WHEN `language` changes, THE Console SHALL redraw all visible text in the new language.
+8. THE I18n SHALL be a pure module with no Phaser and no DOM imports.
+9. THE Console SHALL use the wording "supports exercises set by a therapist" (and its Polish equivalent) in any text that describes the purpose of the Console, and no UI text SHALL make a medical claim.
+
+### Requirement 15: Signal wiring
+
+**User Story:** As a therapist, I want the console to work with press and with sound, so that I can pick the signal that suits the child.
+
+#### Acceptance Criteria
+
+1. WHILE `signalSource` is `press`, THE Console SHALL feed the Signal_Pipeline from the PressAdapter.
+2. WHILE `signalSource` is `sound`, THE Console SHALL feed the Signal_Pipeline from the SoundAdapter with the default gate settings.
+3. IF the SoundAdapter reports an error, THEN THE Console SHALL show a localized message and switch `signalSource` to `press` for the current session.
+4. WHEN the Console starts the SoundAdapter, THE Console SHALL start it from a user gesture.
+5. THE Console SHALL configure the signal engine with the three filters of Console_Settings.
+6. THE Console SHALL send the same Signal_Events to the Scanner, the Shell_Flow and the Game_Logic through one dispatch module, with the Scanner active only in the Home state and in the completion choice of Requirement 10.
+7. WHILE `signalSource` is `sound`, THE Console SHALL play no background music.
+8. THE Console SHALL not record, store or send audio.
+9. WHEN the Console plays its own sound, THE Console SHALL tell the signal engine about the sound interval so that the microphone is ignored during the sound plus 150 ms.
+10. THE Console SHALL keep Phaser out of the Signal_Pipeline, and Phaser SHALL never read keyboard, pointer, microphone or motion input for games.
+
+### Requirement 16: Standalone apps
+
+**User Story:** As a parent, I want a link that opens a single game, so that I can play the same exercise at home.
+
+#### Acceptance Criteria
+
+1. THE Standalone_Page of each app SHALL open the Console with the Cartridge of that app already inserted.
+2. WHEN a Standalone_Page loads, THE Shell_Flow SHALL start in the Inserting state with that Cartridge and skip the Home state.
+3. WHEN a Standalone_Page is ejected and the Summary is dismissed, THE Shell_Flow SHALL move to the Home state with the full Shelf.
+4. THE Standalone_Page SHALL read Console_Settings from its URL as in Requirement 12.
+5. THE Standalone_Page SHALL import only from `skeleton/src/index.ts` and its own folder.
+6. THE app folders SHALL import no other app folder.
+7. IF the folder of a Standalone_Page has no valid Manifest, THEN THE Console SHALL start at the Home state and write one warning to the browser console.
+8. THE build SHALL include the `index.html` of every `apps/<name>/` folder, as the existing Vite configuration does.
+
+### Requirement 17: Placeholder games
+
+**User Story:** As a developer, I want a simple placeholder game in each app, so that I can test the whole flow before the real games exist.
+
+#### Acceptance Criteria
+
+1. THE apps `ghost-hop`, `candle-keeper` and `music-box` SHALL each have `logic.ts`, `scene.ts`, `main.ts` and `index.html` next to the existing `cartridge.json`.
+2. THE Placeholder_Game logic SHALL start with a square at step 0 and the repetition target from the `settings`.
+3. WHEN a `press` Signal_Event is passed to `update` and the step is below the repetition target, THE Placeholder_Game logic SHALL move the square one step.
+4. WHEN the step reaches the repetition target, THE Placeholder_Game logic SHALL report `isComplete` as true.
+5. THE Placeholder_Game logic SHALL ignore `release` and `hold` Signal_Events.
+6. THE Placeholder_Game logic `progress` SHALL equal step divided by the repetition target.
+7. FOR ALL repetition targets from 1 to 100 and all filter settings in the allowed ranges, THE Placeholder_Game SHALL reach `isComplete` after exactly as many Accepted_Signals as the repetition target (every game can be completed with one signal).
+8. FOR ALL sequences of Signal_Events, THE Placeholder_Game logic SHALL give a step equal to the lower of the repetition target and the number of `press` events.
+9. THE Placeholder_Game scene SHALL render the square at the position for the current step, and a progress bar for `progress`, on the 320 by 240 TV_Screen.
+10. THE Placeholder_Game scene SHALL play a short synthesized sound with Web Audio for each step, through an output limiter, and use no audio files.
+11. THE Placeholder_Game scene SHALL read no keyboard, pointer, microphone or motion input.
+12. THE Placeholder_Game logic SHALL import no Phaser and no DOM modules.
+
+### Requirement 18: Accessibility and safety
+
+**User Story:** As a therapist, I want the console to be safe and readable for every child, so that I can use it in sessions.
+
+#### Acceptance Criteria
+
+1. THE Console SHALL show no element that flashes more than 3 times per second, including the Highlight, the Transition and the TV_Screen.
+2. WHILE High_Contrast_Mode is on, THE Console SHALL draw text and interface controls with a contrast ratio of at least 7:1 against their background.
+3. WHILE Reduced_Motion_Mode is on, THE Console SHALL remove Highlight motion other than a position change and remove any movement not needed to show the state.
+4. THE Console SHALL make every button reachable and operable with the keyboard, with a visible focus outline.
+5. THE Console SHALL give each button a localized accessible name.
+6. THE Console SHALL use only cute, friendly Halloween imagery with no frightening images.
+7. THE Console SHALL contain no account, no network request for user data, and no AI or LLM at runtime.
+8. THE Console SHALL contain no medical claim in the UI text, the README or the docs.
+
+### Requirement 19: Testability and module boundaries
+
+**User Story:** As a developer, I want the shell logic in pure modules, so that property tests run without Phaser or a browser.
+
+#### Acceptance Criteria
+
+1. THE Manifest_Validator, Discovery list builder, Scanner, Shell_Flow, Settings_Codec, Session_Tracker and I18n SHALL be pure TypeScript modules with no Phaser and no DOM imports.
+2. THE Discovery list builder SHALL take already loaded Manifest data as input, so that tests pass in-memory Manifests instead of calling `import.meta.glob`.
+3. THE tests for this feature SHALL be placed in `tests/unit`, `tests/property` and `tests/invariants` and SHALL import no Phaser.
+4. THE property tests SHALL cover: every valid Manifest appears on the Shelf (Requirement 2.3), every cartridge is chosen with one signal at any Scan_Interval in 500-5000 ms (Requirement 3.6), the Shell_Flow state invariant (Requirement 5.10), the Settings_Codec round trip (Requirement 12.8), the Session_Tracker count equality (Requirement 13.6), and Placeholder_Game completion (Requirement 17.7).
+5. THE Phaser code of the Console SHALL be in `skeleton/src/console/` and the Phaser code of each Cartridge SHALL be in its `scene.ts`.
+6. THE Cartridge_Contract, Manifest_Validator, Scanner, Shell_Flow, Settings_Codec, Session_Tracker and I18n SHALL be exported from `skeleton/src/index.ts`.
+7. THE `skeleton/src/index.ts` file SHALL stay free of Phaser imports.
+
+### Requirement 20: Full insert and eject animation
+
+**User Story:** As a child, I want to see my cartridge go into the console, click and switch the TV on, so that starting a game feels like a real retro console.
+
+#### Acceptance Criteria
+
+1. WHEN the Shell_Flow enters the Inserting state while Reduced_Motion_Mode is off, THE Console SHALL play the Insert_Animation in 2,000 to 3,000 ms, in these steps: the picked cartridge slides off the Shelf and rises above the console; it moves down into the slot; a "click" plays with a short vibration where `navigator.vibrate` exists; the power LED turns on; the TV warms up (a bright line opens into the full picture with soft static); the game title appears; then the game starts.
+2. WHEN any accepted signal (or a click or key on the console) arrives during the Insert_Animation, THE Console SHALL end it at once and start the game.
+3. WHILE Reduced_Motion_Mode is on (the setting or `prefers-reduced-motion`), THE Console SHALL replace the Insert_Animation by a fade of at most 500 ms.
+4. WHEN EJECT is used, THE Console SHALL play a shorter version of the animation backwards after the summary: the cartridge pops up out of the slot and returns to its place on the Shelf, in at most 1,000 ms (no movement under Reduced_Motion_Mode).
+5. THE Insert_Animation SHALL change brightness at most 3 times per second: the LED turns on once, the warm-up line opens once, the static changes its pattern at most 2 times per second and fades out.
+6. EVERY sound of the animation (click, warm-up hum, title chime) SHALL be synthesized in Web Audio through the Shared_Beep_Player.
+7. THE steps and durations of the full, the reduced and the eject animations SHALL be plain data in `skeleton/src/console/transition.ts`, with pure functions that give the animation's state at any time, so unit tests cover the full version, the reduced version and skipping at any moment.
+

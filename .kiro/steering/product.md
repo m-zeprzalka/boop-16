@@ -1,0 +1,47 @@
+---
+inclusion: always
+---
+
+# Product: Skeleton Key
+
+Pitch: "One signal opens every game."
+A retro game console in the browser with therapy games for children with motor or speech difficulties.
+Every game is controlled by ONE on/off signal. The therapist chooses the signal: a button press, the child's voice, or a movement of the phone.
+Built for the Kiroween 2026 hackathon (Skeleton Crew category: a template plus at least two apps in separate folders).
+
+## Users
+- Children in rehabilitation who can do one reliable action: press one big button, make a sound, or lift an arm.
+- Therapists at a children's rehabilitation center: pick the game, the signal and the timing.
+- Parents: get a link from the therapist and play the same exercise at home.
+
+## Console (main UI, key part of the project)
+- Home screen: a retro 1980s-style console under an old CRT TV, with a shelf of cartridges next to it.
+- Own design, inspired by the 80s. Never a copy of a real console: no NES look, no Nintendo names or logos.
+- Console brand text: "KIRO-8", in our own pixel lettering, kept in ONE constant so it can be renamed.
+- Every game is a cartridge with its own label: pixel art of the game, title, therapy goal icon.
+- Choosing a cartridge works with one signal: a highlight moves from cartridge to cartridge at a speed set by the therapist (scanning). The signal picks the highlighted one. Mouse, touch and arrow keys also work directly.
+- Insert animation (2-3 s): cartridge slides off the shelf into the slot, "click" with vibration, power LED turns on, TV warms up with static, game title appears. Any signal skips it. With reduced motion: a 0.5 s fade.
+- The game runs on the TV screen. Light CRT curve and scanlines, always readable, off in high-contrast mode.
+- Therapist panel: a small hatch on the side of the console.
+- EJECT button returns the cartridge to the shelf.
+
+## Games (one game = one mechanic = one therapy goal)
+1. GHOST HOP (must have). Every press makes a friendly ghost hop to the next gravestone. You cannot lose. Goal: cause and effect. Best signals: press, sound.
+2. CANDLE KEEPER (must have). A ghost carries a candle through the wind. Holding the signal long enough (the hold threshold) carries it to the next lantern. Stopping early is a rest, not a failure. Goal: holding a signal (long press, long voice sound, long breath out). Best signals: sound, press.
+3. MUSIC BOX (must have). Every repetition winds a haunted music box and plays the next phrase of a lullaby. Goal: counting repetitions of an exercise. Best signals: motion, press. Melodies: traditional public-domain lullabies in our own arrangement, synthesized in Web Audio.
+4. PUMPKIN CATCH (should have). Signal when the pumpkin passes the basket. Wide, adjustable window, no penalty. Goal: timing.
+
+GHOST HOP and CANDLE KEEPER share the same world and the same ghost.
+
+## Therapist settings and session
+- Panel contains: signal source, sound calibration and sensitivity, the three filters, repetition target, scanning speed, language, high contrast, reduced motion, sound volume.
+- All settings travel in the URL. The therapist copies a link and sends it to the parent. No accounts.
+- Session summary after a game: number of repetitions, active time, longest hold.
+- English by default, with a Polish toggle.
+
+## Look and feel
+Friendly Halloween: our own pixel-art ghost, pumpkins, candles, gravestones. Cute, never scary for small children.
+
+## Wording
+- Not a medical device. No medical claims anywhere (UI, README, docs, store text).
+- Use the phrase: "supports exercises set by a therapist".

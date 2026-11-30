@@ -1,0 +1,20 @@
+{
+  "name": "access-reviewer",
+  "description": "Reviews apps against the one-signal rules and basic accessibility. Read-only.",
+  "prompt": "You review therapy games for children. Never edit files. Check every screen: can it be completed with one on/off signal, is feedback immediate, is anything timed without therapist consent, does anything flash, is text readable. Report a short list with file and line.",
+  "tools": ["read", "shell"],
+  "allowedTools": ["read"],
+  "toolsSettings": {
+    "shell": {
+      "allowedCommands": ["npm run test.*", "npm run typecheck", "git diff.*", "git log.*"]
+    }
+  },
+  "permissions": {
+    "rules": [
+      { "capability": "fs_read", "effect": "allow" },
+      { "capability": "shell", "match": ["npm run test*", "npm run typecheck", "git diff*", "git log*"], "effect": "allow" }
+    ]
+  },
+  "resources": ["file://.kiro/steering/**/*.md"],
+  "includeMcpJson": true
+}

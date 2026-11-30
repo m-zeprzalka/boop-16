@@ -1,0 +1,244 @@
+# Implementation Plan: Console Shell
+
+## Overview
+
+The implementation language is TypeScript (strict), as used in the design. Pure modules come first (contract, i18n, settings, session, validator, discovery, scanner, shell flow) with their property tests next to them. Then comes the dispatch glue and the placeholder game logic, followed by the Phaser console code, the public API and the app wiring.
+
+Steering rules that apply to every task:
+- Pure modules import no Phaser and no DOM. Phaser code lives only in `skeleton/src/console/` and in `apps/*/scene.ts`.
+- Tests go in `tests/unit`, `tests/property` and `tests/invariants`. They never import Phaser.
+- Property tests use fast-check, run at least 100 iterations, and carry the comment `Feature: console-shell, Property N: <title>`.
+- Apps import only from `skeleton/src/index.ts` and their own folder. Apps never import each other.
+- "KIRO-8" stays in the single `CONSOLE_BRAND` constant in `skeleton/src/console/brand.ts`.
+- Nothing flashes more than 3 times per second. No medical claims in any string.
+
+## Tasks
+
+- [x] 1. Pure foundation modules
+  - [x] 1.1 Create the Cartridge_Contract in `skeleton/src/cartridge.ts`
+    - Define `LocalizedText`, `SignalSourceKind`, `LabelColors`, `Manifest`, `GameSettings` (no `signalSource`), `GameLogic<GameState>` and `GameSceneCtor<GameState>`.
+    - Import `SignalEvent` from `skeleton/src/engine/index.ts`. Use `import type` for Phaser so the file loads no Phaser at runtime.
+    - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.12_
+
+  - [x] 1.2 Implement I18n in `skeleton/src/i18n/i18n.ts`
+    - Add the `t(key, lang, values?)` function with named `{placeholder}` substitution, and the `STRING_KEYS` list.
+    - Add EN and PL strings for every console UI text: buttons, empty shelf, completion message, summary labels, hatch and panel placeholder text, accessible labels, sound error, and the purpose line using "supports exercises set by a therapist" with its Polish equivalent.
+    - Unknown key returns the key and calls `console.warn`.
+    - _Requirements: 14.1, 14.2, 14.4, 14.5, 14.6, 14.8, 14.9, 18.5, 18.8_
+
+  - [x] 1.3 Write tests for I18n
+    - **Property 18: I18n keys are complete and consistent**
+    - **Property 19: I18n unknown key returns the key itself**
+    - **Validates: Requirements 14.4, 14.5, 14.6**
+    - Add unit tests in `tests/unit/i18n.test.ts` for the required purpose wording and the absence of medical claims.
+    - _Requirements: 14.9, 18.8_
+
+  - [x] 1.4 Implement Console_Settings and Settings_Codec in `skeleton/src/settings/console-settings.ts`
+    - Define `ConsoleSettings` (with `volume` 0-100, default 70, and `sensitivity` 0-100, default 50), `DEFAULT_CONSOLE_SETTINGS`, `encodeConsoleSettings` and `decodeConsoleSettings(query, { browserLanguageStartsWithPl, prefersReducedMotion })`. The default `repetitionTarget` is 10.
+    - Clamp `scanIntervalMs` to 500-5000, `repetitionTarget` to 1-100, and `volume` and `sensitivity` to integers 0-100. Reuse the engine clamp for the three filters.
+    - Use the parameters `v`, `src`, `scan`, `reps`, `lang`, `contrast`, `reducedMotion`, `delay`, `repeat`, `hold`, `vol`, `sens` in that fixed order. Always write `v=1`, `lang` and `reducedMotion`. Write every other parameter only when it differs from the default. Ignore unknown names. Fall back to defaults for wrong types. Never throw. Use no cookies and no storage.
+    - _Requirements: 3.4, 3.5, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.10, 12.11, 12.12_
+
+  - [x] 1.5 Write tests for the Settings_Codec
+    - **Property 14: Settings encode/decode round trip**
+    - **Property 15: Settings decode is total and always in range**
+    - **Property 16: Settings decode falls back to the supplied context**
+    - **Validates: Requirements 12.4, 12.6, 12.7, 12.8, 12.9, 12.12**
+    - Generate settings across the full ranges, including `repetitionTarget` 1-100, `volume` and `sensitivity`. Check that `v`, `lang` and `reducedMotion` are always present in the encoding.
+    - Add unit tests in `tests/unit/console-settings.test.ts` for defaults (`repetitionTarget` 10, `volume` 70, `sensitivity` 50), the parameter order, and that no storage API is touched.
+    - _Requirements: 12.2, 12.11_
+
+  - [x] 1.6 Implement the Session_Tracker in `skeleton/src/session/session-tracker.ts`
+    - Define `SessionSummary`, `SessionTrackerState`, `createSessionTracker` and `updateSessionTracker(state, events, elapsedMs)`.
+    - Count presses, add elapsed time while a press is open, track the longest hold on release, and ignore a release with no open press.
+    - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.9_
+
+  - [x] 1.7 Write tests for the Session_Tracker
+    - **Property 17: Session tracker counts, accumulates and bounds correctly**
+    - **Validates: Requirements 13.4, 13.5, 13.6, 13.7, 13.8**
+    - Add unit tests in `tests/unit/session-tracker.test.ts` for the zero start and the unmatched release.
+    - _Requirements: 13.2, 13.9_
+
+- [x] 2. Pure console modules
+  - [x] 2.1 Implement the Manifest_Validator in `skeleton/src/console/manifest-validator.ts`
+    - Add `validateManifest(data)` returning `{ ok: true, manifest }` or `{ ok: false, errors }`, with every field rule of Requirement 2.7 and error messages that name the field.
+    - _Requirements: 2.7, 19.1_
+
+  - [x] 2.2 Write tests for the Manifest_Validator
+    - **Property 4: Manifest validator agrees with the structural predicate**
+    - **Validates: Requirements 2.7**
+    - Add a unit test in `tests/unit/manifest-validator.test.ts` that the existing three `apps/*/cartridge.json` files validate.
+    - _Requirements: 2.7, 2.8_
+
+  - [x] 2.3 Implement the Discovery list builder in `skeleton/src/console/discovery.ts`
+    - Add `buildShelf(sources)` returning `{ shelf, warnings }`. Sort by folder name, skip invalid manifests with a warning that names the folder and lists the errors, and keep the first of duplicate ids with a warning that names the duplicate folder.
+    - Apply a default label art key when `labelArt` is missing.
+    - _Requirements: 2.2, 2.3, 2.4, 2.5, 2.6, 2.8, 19.1, 19.2_
+
+  - [x] 2.4 Write tests for Discovery
+    - **Property 1: Discovery keeps exactly the valid manifests**
+    - **Property 2: Shelf order follows folder name**
+    - **Property 3: Duplicate ids keep the folder-name-first manifest**
+    - **Validates: Requirements 2.2, 2.3, 2.4, 2.5, 2.6**
+    - Place them in `tests/property/discovery.property.test.ts`. Marked required because Property 8 of the steering file (every valid `cartridge.json` appears on the shelf) depends on them.
+    - _Requirements: 2.3, 19.4_
+
+  - [x] 2.5 Implement the Scanner in `skeleton/src/console/scanner.ts`
+    - Add `createScanner`, `advanceScanner(state, deltaMs, size, scanIntervalMs)`, `moveScanner(state, direction, size)` and `pickedIndex(state, size)`.
+    - Compute the index from total accumulated time by division, so that splitting the time gives the same index. Return `null` for an empty shelf.
+    - _Requirements: 3.1, 3.2, 3.3, 3.8, 3.9, 3.10, 4.2, 4.3, 19.1_
+
+  - [x] 2.6 Write tests for the Scanner
+    - **Property 5: Scanner reaches every entry by one press**
+    - **Property 6: Scanner visits every entry within one full cycle**
+    - **Property 7: Scanner highlight depends only on total elapsed time**
+    - **Property 8: Arrow-key move changes the index by exactly one**
+    - **Validates: Requirements 3.6, 3.7, 3.8, 4.2, 4.3**
+    - Add unit tests in `tests/unit/scanner.test.ts` for the initial state and the empty shelf.
+    - _Requirements: 3.1, 3.9_
+
+  - [x] 2.7 Implement Shell_Flow in `skeleton/src/console/shell-flow.ts`
+    - Add `ShellState`, `ShellEvent` (`pick`, `transitionEnd`, `acceptedPress`, `eject`, `summaryDismissed`, `startStandalone`), `createShellFlow` and `reduceShellFlow`, following the transition table in the design.
+    - Return the same state for undefined events. Keep `cartridgeId` set exactly in inserting, playing and summary, with the ejected id kept for the Home highlight.
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 16.2, 16.3, 19.1_
+
+  - [x] 2.8 Write tests for Shell_Flow
+    - **Property 9: Shell_Flow is a total, single-state function**
+    - **Property 10: Shell_Flow returns to Home after a full cycle**
+    - **Validates: Requirements 5.9, 5.10, 5.11**
+    - Add unit tests in `tests/unit/shell-flow.test.ts` for each transition and for `startStandalone` from every screen.
+    - _Requirements: 5.3, 5.4, 5.5, 5.7, 5.8, 16.2_
+
+- [x] 3. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 4. Dispatch and placeholder game logic
+  - [x] 4.1 Implement the dispatch module in `skeleton/src/console/signal-dispatch.ts`
+    - Add `dispatchSignalEvents(events, targets, screen)`. Route presses to the active Scanner in Home and in the completion choice, to Shell_Flow while Inserting, and all events to Game_Logic while Playing.
+    - Keep it free of Phaser and DOM imports. It has no game rules of its own.
+    - _Requirements: 5.5, 7.12, 10.2, 15.6, 15.10_
+
+  - [x] 4.2 Write unit tests for dispatch
+    - Add `tests/unit/signal-dispatch.test.ts` with a table of screen × event-type × scanner-active cases.
+    - _Requirements: 15.6, 5.5, 10.2_
+
+  - [x] 4.3 Add placeholder `logic.ts` to `apps/ghost-hop`, `apps/candle-keeper` and `apps/music-box`
+    - Each app gets its own copy (apps never import each other) that implements `GameLogic<PlaceholderState>` with `step` and `target` (the repetition target is 1-100). Press moves one step up to the target. Release and hold are ignored. `progress` is `step / target`.
+    - Import only types from `skeleton/src/index.ts`. Use no Phaser and no DOM.
+    - _Requirements: 17.1, 17.2, 17.3, 17.4, 17.5, 17.6, 17.12, 16.5, 16.6_
+
+  - [x] 4.4 Write tests for the placeholder logic
+    - **Property 11: Game_Logic update is pure and progress is well-formed**
+    - **Property 13: Placeholder step equals the clamped press count**
+    - **Validates: Requirements 7.8, 7.9, 7.10, 7.11, 17.6, 17.8**
+    - Run the properties over all three apps' `logic.ts` in `tests/property/placeholder-logic.property.test.ts`, with repetition targets from 1 to 100. Add a unit test for the initial state.
+    - _Requirements: 17.2_
+
+  - [x] 4.5 Write the end-to-end flow property test
+    - **Property 12: One signal completes the whole console flow**
+    - **Validates: Requirements 10.5, 17.7**
+    - In `tests/property/console-flow.property.test.ts`, drive the real `SignalEngine`, Scanner, `reduceShellFlow` and a placeholder logic with a fake clock and no Phaser. Cover pick, finish, completion choice "EJECT", summary dismiss, and return to Home.
+    - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 17.7_
+
+  - [x] 4.6 Write the invariant tests
+    - Add `tests/invariants/one-signal.test.ts`. It re-asserts: every game completes with one signal for any filters in range, progress never goes down, and the summary repetition count equals the accepted signals.
+    - _Requirements: 13.6, 13.7, 17.7, 19.3_
+
+- [x] 5. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 6. Phaser console
+  - [x] 6.1 Add the synthesized sound helper in `skeleton/src/console/beep.ts`
+    - Add a Web Audio helper that plays a short tone through a limiter, scaled by volume, with no audio files.
+    - Report each sound interval (start and duration) through a callback so the console can tell the signal engine to ignore the microphone for the sound plus 150 ms.
+    - _Requirements: 15.9, 17.10_
+
+  - [x] 6.2 Add the replaceable Transition module in `skeleton/src/console/transition.ts`
+    - Slide the cartridge from the shelf to the slot in at most 450 ms. Use a fade of at most 500 ms when `reducedMotion` is on. No brightness change faster than 3 per second.
+    - Expose a small interface (`start`, `skip`, `onEnd`) so the later full animation replaces it without touching Shell_Flow.
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 18.1_
+
+  - [x] 6.3 Extend `skeleton/src/console/console-scene.ts` to draw the Home screen and controls
+    - Draw the console body, the TV with the `CONSOLE_BRAND` text, original pixel art, and the shelf with one cartridge per entry (label art, localized title, therapy goal icon, `labelColors`). Make each cartridge at least 96 × 96 CSS pixels at 1280 × 720.
+    - Draw the Highlight as a thick outline plus a raised position. Remove the motion in reduced-motion mode. Show the empty-shelf message through I18n.
+    - Add direct pick: click or tap on a cartridge, arrow keys, Enter. A click outside a cartridge goes to the signal pipeline as a press.
+    - Add the EJECT button (at least 96 × 96), the "back to shelf" button on the summary, the summary view (repetitions, active seconds, longest hold, no failure wording), shown on the TV when the game completes together with the "play again" / "EJECT" choices and also after EJECT, the hatch (at least 48 × 48) with the placeholder panel and close button, and the "play again" / "EJECT" completion choice with its own Scanner. Pause the Scanner and the game while the panel is open.
+    - Give every button keyboard focus, a visible focus outline and a localized accessible name. Redraw text when the language changes.
+    - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 3.9, 3.10, 3.11, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.6, 5.8, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 10.1, 10.2, 10.3, 10.4, 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 14.2, 14.3, 14.7, 18.3, 18.4, 18.5, 18.6_
+
+  - [x] 6.4 Rewrite `skeleton/src/console/boot.ts` as `startConsole(parent, options?)`
+    - Build `ManifestSource[]` with an eager `import.meta.glob('/apps/*/cartridge.json')` and call `buildShelf`. Write its warnings with `console.warn`. Load `logic.ts` and `scene.ts` lazily on pick, and fall back to Home with a warning if the import fails.
+    - Read `ConsoleSettings` from `location.search` with the browser-language and `prefers-reduced-motion` flags. Handle `standaloneCartridgeId` (start Inserting, or Home with a warning if the id is missing).
+    - Create the PressAdapter or SoundAdapter by `signalSource`, start the sound adapter from a user gesture, and on adapter error show the localized message and switch to press. Configure one `SignalEngine` with the three filters and play no background music in sound mode.
+    - Pass `volume / 100` to the Game_Scene as `soundVolume`. On "play again", create a new Game_Logic state and a new Session_Tracker state.
+    - Run the frame loop: step Game_Logic and Session_Tracker with the frame time and events through `dispatchSignalEvents`. Render the 320 × 240 `pixelArt` TV with integer scaling at 4:3. Draw the CRT curve and scanlines only when `highContrast` is off. Give game text at least 16 internal pixels. Remove the Game_Scene when leaving Playing, and discard the summary after dismissal.
+    - Load Phaser only through dynamic `import()` (or only in `console-scene.ts`) so `boot.ts` can be re-exported without importing Phaser statically.
+    - _Requirements: 2.1, 2.9, 2.10, 5.3, 5.4, 5.5, 5.7, 6.4, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 12.5, 12.11, 13.10, 15.1, 15.2, 15.3, 15.4, 15.5, 15.7, 15.8, 15.10, 16.2, 16.4, 16.7, 18.7_
+
+- [x] 7. Public API
+  - [x] 7.1 Update `skeleton/src/index.ts`
+    - Export the Cartridge_Contract types, Manifest_Validator, Scanner, Shell_Flow, Settings_Codec, Session_Tracker, I18n, `startConsole`, the beep helper and `CONSOLE_BRAND`, next to the existing exports.
+    - Keep the file free of static Phaser imports.
+    - _Requirements: 7.1, 19.6, 19.7_
+
+- [x] 8. App wiring
+  - [x] 8.1 Add `scene.ts`, `main.ts` and `index.html` to `apps/ghost-hop`
+    - `scene.ts` is a Phaser scene that renders the square at its step position and a progress bar on 320 × 240. It plays a synthesized tick through the beep helper when the step grows. It reads no keyboard, pointer, microphone or motion input.
+    - `main.ts` calls `startConsole` with `standaloneCartridgeId: 'ghost-hop'`. Import only from `skeleton/src/index.ts` and the app folder.
+    - _Requirements: 16.1, 16.2, 16.5, 16.6, 17.1, 17.9, 17.10, 17.11_
+
+  - [x] 8.2 Add `scene.ts`, `main.ts` and `index.html` to `apps/candle-keeper`
+    - Same structure as 8.1, with `standaloneCartridgeId: 'candle-keeper'`.
+    - _Requirements: 16.1, 16.2, 16.5, 16.6, 17.1, 17.9, 17.10, 17.11_
+
+  - [x] 8.3 Add `scene.ts`, `main.ts` and `index.html` to `apps/music-box`
+    - Same structure as 8.1, with `standaloneCartridgeId: 'music-box'`.
+    - _Requirements: 16.1, 16.2, 16.5, 16.6, 17.1, 17.9, 17.10, 17.11_
+
+  - [x] 8.4 Update the root `main.ts` and `index.html` to call `startConsole` without a standalone id
+    - Check that `vite.config.ts` includes every `apps/*/index.html` in the build, and fix it if not.
+    - _Requirements: 1.1, 16.8_
+
+- [x] 9. Final checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 10. Full insert and eject animation (Requirement 20)
+  - [x] 10.1 Update requirements.md (Requirement 20, Requirement 6.1), design.md and this task list before the code
+  - [x] 10.2 `transition.ts`: the plan as data (`INSERT_PLAN`, `INSERT_TOTAL_MS`, `REDUCED_INSERT_MS`, `EJECT_POP_MS`, `EJECT_RETURN_MS`), `insertFrameAt`, `insertCartPath`, `ejectCartPath`; `createTransition` runs the full plan
+    - _Requirements: 20.1, 20.3, 20.4, 20.7_
+  - [x] 10.3 Unit tests in `tests/unit/transition.test.ts`: the full version in order and within 2-3 s, the reduced version, skipping at any moment, the cartridge path, the eject path, the flash limit of the static
+    - _Requirements: 20.2, 20.5, 20.7_
+  - [x] 10.4 `console-scene.ts`: draw `insertFrameAt` (cartridge, LED, warm-up line, static, title), the click with vibration, the hum and the chime through the shared beep player; the eject pop and return
+    - _Requirements: 20.1, 20.4, 20.5, 20.6_
+  - [x] 10.5 Screenshot harness: skip the rest of the insert with one tap after the insert shot, so timed screens stay fast
+    - _Requirements: 20.2_
+
+## Notes
+
+- All test tasks are required so that the properties in the steering file are proven.
+- Each task references specific requirements for traceability.
+- Property tests validate the universal properties in the design. Unit tests validate examples and edge cases.
+- Click, key and Phaser rendering behavior is checked by hand in the browser. It is not covered by automated tests, because tests never import Phaser.
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1.1", "1.2", "1.4", "1.6"] },
+    { "id": 1, "tasks": ["1.3", "1.5", "1.7", "2.1", "2.5", "2.7"] },
+    { "id": 2, "tasks": ["2.2", "2.3", "2.6", "2.8"] },
+    { "id": 3, "tasks": ["2.4"] },
+    { "id": 4, "tasks": ["3"] },
+    { "id": 5, "tasks": ["4.1", "4.3"] },
+    { "id": 6, "tasks": ["4.2", "4.4", "4.5", "4.6"] },
+    { "id": 7, "tasks": ["5"] },
+    { "id": 8, "tasks": ["6.1", "6.2"] },
+    { "id": 9, "tasks": ["6.3"] },
+    { "id": 10, "tasks": ["6.4"] },
+    { "id": 11, "tasks": ["7.1"] },
+    { "id": 12, "tasks": ["8.1", "8.2", "8.3", "8.4"] },
+    { "id": 13, "tasks": ["9"] }
+  ]
+}
+```

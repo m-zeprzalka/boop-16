@@ -1,0 +1,1008 @@
+{
+  "pbtResults": {
+    "1.2 Write property test for the palette in `tests/property/art-palette.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795648035744
+    },
+    "5.2 Write property test in `tests/property/motion.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795648124020
+    },
+    "3.2 Write property test in `tests/property/art-sprites.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795649686174
+    },
+    "2.3 Write property test in `tests/property/font-glyphs.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795652502118
+    },
+    "2.4 Write property test in `tests/property/font-coverage.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795652502770
+    },
+    "2.5 Write property test in `tests/property/font-brand.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795652503850
+    },
+    "2.6 Write property test in `tests/property/wrap-text.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795652504398
+    },
+    "4.6 Write property test in `tests/property/wrap-fit.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795701630380
+    },
+    "4.2 Write property test in `tests/property/layout-scale.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795686894737
+    },
+    "4.3 Write property test in `tests/property/layout-regions.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795686568009
+    },
+    "4.4 Write property test in `tests/property/layout-overlap.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795686569101
+    },
+    "4.5 Write property test in `tests/property/layout-targets.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795687915940
+    }
+  },
+  "executionHistory": {
+    "1.1 Implement `skeleton/src/console/art/palette.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770333
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647779407
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647952669
+      }
+    ],
+    "1.2 Write property test for the palette in `tests/property/art-palette.property.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770339
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647963649
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795649573230
+      }
+    ],
+    "1.3 Write unit tests in `tests/unit/palette.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770343
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647964708
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795649574304
+      }
+    ],
+    "2.1 Implement glyph data and measurement in `skeleton/src/console/art/font.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770347
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647962369
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795649574845
+      }
+    ],
+    "2.2 Implement `wrapText(text, maxWidthArt, scale)` in `skeleton/src/console/art/font.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770353
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795649580116
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652167605
+      }
+    ],
+    "2.3 Write property test in `tests/property/font-glyphs.property.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770357
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652176339
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686595244
+      }
+    ],
+    "2.4 Write property test in `tests/property/font-coverage.property.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770362
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652176533
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686595263
+      }
+    ],
+    "2.5 Write property test in `tests/property/font-brand.property.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770371
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652177611
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686595589
+      }
+    ],
+    "2.6 Write property test in `tests/property/wrap-text.property.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770376
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652178678
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686596683
+      }
+    ],
+    "2.7 Write unit tests in `tests/unit/font.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770380
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652179756
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686597789
+      }
+    ],
+    "3.1 Implement `skeleton/src/console/art/sprites.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770384
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647962381
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795649572162
+      }
+    ],
+    "3.2 Write property test in `tests/property/art-sprites.property.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770389
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795649581193
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652168272
+      }
+    ],
+    "3.3 Write unit tests in `tests/unit/sprites.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770394
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795649582807
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652168827
+      }
+    ],
+    "4.1 Implement `computeLayout(viewport)` in `skeleton/src/console/art/layout.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770398
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795649583268
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652167587
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686608058
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686909773
+      }
+    ],
+    "4.2 Write property test in `tests/property/layout-scale.property.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770402
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652181364
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686598888
+      }
+    ],
+    "4.3 Write property test in `tests/property/layout-regions.property.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770407
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652182437
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686599984
+      }
+    ],
+    "4.4 Write property test in `tests/property/layout-overlap.property.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770411
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652183510
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686598362
+      }
+    ],
+    "4.5 Write property test in `tests/property/layout-targets.property.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770417
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652184583
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686600005
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687711504
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687929733
+      }
+    ],
+    "4.6 Write property test in `tests/property/wrap-fit.property.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770421
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652186202
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686601104
+      }
+    ],
+    "4.7 Write unit tests in `tests/unit/layout.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770424
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652185680
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686601731
+      }
+    ],
+    "5.1 Implement `skeleton/src/console/art/motion.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770429
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647780484
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647952687
+      }
+    ],
+    "5.2 Write property test in `tests/property/motion.property.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770432
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647965784
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795649569903
+      }
+    ],
+    "5.3 Write unit tests in `tests/unit/motion.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770436
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647966859
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795649569950
+      }
+    ],
+    "5.4 Add a pure slide path to `skeleton/src/console/transition.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770440
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647781220
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647953693
+      }
+    ],
+    "5.5 Write unit tests in `tests/unit/transition.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770448
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647967410
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795649571099
+      }
+    ],
+    "6.1 Export the art modules from `skeleton/src/index.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770452
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686608528
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686910869
+      }
+    ],
+    "6.2 Write invariant test in `tests/invariants/art-boundary.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770456
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686917347
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687015471
+      }
+    ],
+    "7. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770460
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687019415
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687025907
+      }
+    ],
+    "8.1 Implement `skeleton/src/console/texture-factory.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770464
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687030391
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687587276
+      }
+    ],
+    "8.2 Write unit tests in `tests/unit/texture-factory.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770468
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687593873
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687710784
+      }
+    ],
+    "9.1 Write `scripts/screenshots.mjs`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770472
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687031492
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687587596
+      }
+    ],
+    "9.2 Add `.screenshots/` to `.gitignore`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770477
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687032379
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687589087
+      }
+    ],
+    "9.3 Write invariant test in `tests/invariants/screenshot-harness.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770481
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687594781
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687710806
+      }
+    ],
+    "10.1 Rework sizing and camera in `skeleton/src/console/phaser-host.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770487
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687930586
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795688887807
+      }
+    ],
+    "10.2 Redraw the CRT overlay on the art grid in `skeleton/src/console/phaser-host.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770491
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795688905934
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795690149168
+      }
+    ],
+    "11.1 Draw the room and the TV in `skeleton/src/console/console-scene.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770496
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795690159137
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795692062647
+      }
+    ],
+    "11.2 Draw the bookcase, highlight, caption and console strip in `skeleton/src/console/console-scene.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770500
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795692066495
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795693654134
+      }
+    ],
+    "11.3 Draw the TV dialog and the insert transition in `skeleton/src/console/console-scene.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770505
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795693656754
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795699038194
+      }
+    ],
+    "12. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770509
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795699040404
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795699740885
+      }
+    ],
+    "13.1 Implement `skeleton/src/console/heading-blitter.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770519
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795688905950
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795690149194
+      }
+    ],
+    "13.2 Write unit tests in `tests/unit/heading-blitter.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770526
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795690149761
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795690158037
+      }
+    ],
+    "13.3 Restyle the panel window, headings and controls in `skeleton/src/console/therapist-panel-view.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770530
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795690160785
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795692063746
+      }
+    ],
+    "13.4 Restyle the calibration, link and test area in `skeleton/src/console/panel-calibration-view.ts` and `skeleton/src/console/panel-link-view.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770534
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795692067526
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795693655109
+      }
+    ],
+    "14. Restyle the debug page in `debug.html` and `debug.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770539
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795690161426
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795692065395
+      }
+    ],
+    "15. Restyle Ghost Hop in `apps/ghost-hop/scene.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770544
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795688906811
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795690151406
+      }
+    ],
+    "16. Restyle Candle Keeper in `apps/candle-keeper/scene.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770549
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795688908469
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795690152506
+      }
+    ],
+    "17. Restyle Music Box in `apps/music-box/scene.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770559
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795688908864
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795690153038
+      }
+    ],
+    "18.1 Write `.kiro/steering/design-system.md`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770564
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795693657860
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795699038218
+      }
+    ],
+    "18.2 Write unit test in `tests/unit/design-system-steering.test.ts`": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770569
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795693658555
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795699038476
+      }
+    ],
+    "19. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795647770574
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795699745292
+      },
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795701723279
+      }
+    ],
+    "5. Motion tables and insert slide path": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795649571106
+      }
+    ],
+    "1. Palette module": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795649574308
+      }
+    ],
+    "3. Sprite kit": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795652168831
+      }
+    ],
+    "2. Pixel font and word wrapping": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686597795
+      }
+    ],
+    "4. Layout engine": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795686601737
+      }
+    ],
+    "6. Public API and boundary guards": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687015477
+      }
+    ],
+    "8. Texture factory": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687710789
+      }
+    ],
+    "9. Screenshot harness": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795687710811
+      }
+    ],
+    "10. Phaser host scaling and CRT": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795690149173
+      }
+    ],
+    "13. Therapist panel restyle": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795693655114
+      }
+    ],
+    "11. Console scene rewrite on the art grid": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795699038200
+      }
+    ],
+    "18. Design-system steering file": [
+      {
+        "executionId": "31433a73-ad7d-4829-adc0-6af225d2d623",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795699038481
+      }
+    ]
+  }
+}

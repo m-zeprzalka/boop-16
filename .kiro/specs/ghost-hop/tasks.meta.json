@@ -1,0 +1,140 @@
+{
+  "pbtResults": {
+    "1.6 Write property test in `tests/property/art-game-sprites.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795726993711
+    }
+  },
+  "executionHistory": {
+    "10.2 Draw the row, pumpkins, reveals, camera and HUD": [
+      {
+        "executionId": "23c92812-1562-4853-ba43-06e40d22b1c0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795721860280
+      }
+    ],
+    "10.3 Animate the ghost, particles, idle wave, celebration and sound": [
+      {
+        "executionId": "23c92812-1562-4853-ba43-06e40d22b1c0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795721861063
+      },
+      {
+        "executionId": "23c92812-1562-4853-ba43-06e40d22b1c0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795724566777
+      }
+    ],
+    "10. Ghost Hop scene `apps/ghost-hop/scene.ts`": [
+      {
+        "executionId": "23c92812-1562-4853-ba43-06e40d22b1c0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795724566785
+      }
+    ],
+    "13. Final visual review": [
+      {
+        "executionId": "23c92812-1562-4853-ba43-06e40d22b1c0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795724572746
+      },
+      {
+        "executionId": "23c92812-1562-4853-ba43-06e40d22b1c0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795730859917
+      }
+    ],
+    "14. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "23c92812-1562-4853-ba43-06e40d22b1c0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795730859943
+      },
+      {
+        "executionId": "23c92812-1562-4853-ba43-06e40d22b1c0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795730860162
+      }
+    ],
+    "15.1 Fill the night scene in `skeleton/src/art/graveyard.ts` and `apps/ghost-hop/scene.ts`": [
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795730916727
+      },
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795730918203
+      },
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795733135243
+      }
+    ],
+    "15.2 Carve the reveals into the stone in `skeleton/src/art/graveyard.ts` and `apps/ghost-hop/scene.ts`": [
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795730916731
+      },
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795733141652
+      },
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795735583988
+      }
+    ],
+    "15.3 Checkpoint and curated shots": [
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795730916735
+      },
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795735584186
+      },
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795736374606
+      }
+    ],
+    "15. Art polish pass: composition and carved reveals": [
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795736374611
+      }
+    ],
+    "15.4 Keep the framing branch off the moon in `apps/ghost-hop/scene.ts`": [
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795736390940
+      },
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795736391296
+      },
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795736397807
+      },
+      {
+        "executionId": "65581085-2094-42df-8032-5dbe64d87ff6",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795738183248
+      }
+    ]
+  }
+}

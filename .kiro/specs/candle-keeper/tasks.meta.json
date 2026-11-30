@@ -1,0 +1,678 @@
+{
+  "pbtResults": {
+    "1.4 Write the art tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1795871541036
+    },
+    "2.2 Write the path-helper tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1795871901902
+    },
+    "5.2 Write the user's three headline property tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1795873079105
+    },
+    "5.3 Write the other logic property tests in `tests/property/candle-keeper-logic.property.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795874246315
+    },
+    "5.4 Write the sound, mute and summary property tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1795874319930
+    }
+  },
+  "executionHistory": {
+    "1.1 Draw the Candle_Keeper_Tiles in `skeleton/src/art/candle-keeper-tiles.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478246
+      }
+    ],
+    "1.2 Add `lift` and `shield` to the HD ghost in `skeleton/src/art/ghost.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478309
+      }
+    ],
+    "1.3 Export the new art through `skeleton/src/art/index.ts` and `skeleton/src/index.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478312
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829165
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795870755326
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795870767925
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795870839465
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795871602449
+      }
+    ],
+    "1.4 Write the art tests": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478328
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829168
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795870769018
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795871602560
+      }
+    ],
+    "2.1 Implement the Path_Layout, Camera_Function, ring segments and Float_Path": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478332
+      }
+    ],
+    "2.2 Write the path-helper tests": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478337
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829177
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795871603359
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795871944449
+      }
+    ],
+    "3. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478340
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829180
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795871944905
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795871952405
+      }
+    ],
+    "4.1 Add `repetitions` to the contract and move the placeholder-dependent tests": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478356
+      }
+    ],
+    "4.2 Use `repetitions` and make a Direct_Press a tap in `skeleton/src/console/console-controller.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478359
+      }
+    ],
+    "4.3 Extend unit tests in `tests/unit/console-controller.test.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478363
+      }
+    ],
+    "5.1 Replace the placeholder in `apps/candle-keeper/logic.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478366
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829193
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795872318926
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795872704313
+      }
+    ],
+    "5.2 Write the user's three property tests": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478369
+      }
+    ],
+    "5.3 Write the other logic property tests": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478372
+      }
+    ],
+    "5.4 Write unit tests and the boundary check": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478375
+      }
+    ],
+    "5.5 Write the invariant property tests": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478378
+      }
+    ],
+    "6.1 Update `apps/candle-keeper/cartridge.json`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478382
+      }
+    ],
+    "6.2 Redraw the `candle` spine in `skeleton/src/console/art/sprites.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478385
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829211
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795872707409
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795873579366
+      }
+    ],
+    "6.3 Write the manifest and spine tests": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478388
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829215
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795873585684
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795873586133
+      }
+    ],
+    "7. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478393
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829220
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795874381604
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795874389605
+      }
+    ],
+    "8.1 Rewrite the scene with the world, the path, the house and the wind": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478397
+      }
+    ],
+    "8.2 Draw the Lanterns, reveals, camera and HUD": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478401
+      }
+    ],
+    "8.3 Animate the ghost, candle, ring, Float, celebration and sound": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478404
+      }
+    ],
+    "9.1 Update the steering files": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478409
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829238
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795878504849
+      }
+    ],
+    "9.2 Extend unit test `tests/unit/design-system-steering.test.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478414
+      }
+    ],
+    "10.1 Add the candle-keeper scenario to `scripts/screenshots.mjs`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478417
+      }
+    ],
+    "10.2 Extend invariant test `tests/invariants/screenshot-harness.test.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478420
+      }
+    ],
+    "11. Final visual review": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478424
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829251
+      }
+    ],
+    "12. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868478432
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829254
+      }
+    ],
+    "1.1 Draw the Candle_Keeper_Tiles in `skeleton/src/art/candle-keeper-tiles.ts` and start `skeleton/src/art/candle-layout.ts` with the ring geometry": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829150
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868830798
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795870753512
+      }
+    ],
+    "1.2 Add `lift`, `shield` and `WICK_ANCHOR` to the HD ghost in `skeleton/src/art/ghost.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829161
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868831647
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795870754593
+      }
+    ],
+    "2.1 Implement `candlePathLayout`, `candleCameraOffset` and `floatPath` with the timing constants": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829171
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795870769496
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795871603162
+      }
+    ],
+    "4.1 Add `repetitions?` to the contract and move the placeholder-dependent tests": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829183
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795871952971
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795872305075
+      }
+    ],
+    "4.2 Change `skeleton/src/console/console-controller.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829186
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795872305678
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795872312862
+      }
+    ],
+    "4.3 Extend `tests/unit/console-controller.test.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829189
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795872313489
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795872318323
+      }
+    ],
+    "5.2 Write the user's three headline property tests": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829196
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795872705407
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795873576247
+      }
+    ],
+    "5.3 Write the other logic property tests in `tests/property/candle-keeper-logic.property.test.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829199
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795873606658
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795874381398
+      }
+    ],
+    "5.4 Write the sound, mute and summary property tests": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829202
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795873607500
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795874382590
+      }
+    ],
+    "5.5 Write the logic unit tests and the boundary check": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829205
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795873608280
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795874381132
+      }
+    ],
+    "6.1 Update `apps/candle-keeper/cartridge.json` and check the README": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829208
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795872707012
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795873577356
+      }
+    ],
+    "8.1 Rewrite the scene: world, path, house and wind": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829224
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795874390419
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795876005329
+      }
+    ],
+    "8.2 Draw the lanterns, reveals, camera and HUD": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829228
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795876005344
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795876024408
+      }
+    ],
+    "8.3 Animate the ghost, candle, ring, float, celebration and sound": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829232
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795876024923
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795878504303
+      }
+    ],
+    "9.2 Extend `tests/unit/design-system-steering.test.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829241
+      }
+    ],
+    "10.1 Add the Candle Keeper scenario to `scripts/screenshots.mjs`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829245
+      },
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795878505773
+      }
+    ],
+    "10.2 Extend `tests/invariants/screenshot-harness.test.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795868829248
+      }
+    ],
+    "1. Shared Candle Keeper art in `skeleton/src/art/`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795871602563
+      }
+    ],
+    "2. Pure path helpers in `skeleton/src/art/candle-layout.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795871944460
+      }
+    ],
+    "4. Contract extension, controller and placeholder test moves": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795872318327
+      }
+    ],
+    "6. Manifest and cartridge label art": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795873586137
+      }
+    ],
+    "5. Candle Keeper logic and sound cues": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795874381135
+      }
+    ],
+    "8. Candle Keeper scene `apps/candle-keeper/scene.ts`": [
+      {
+        "executionId": "656c7686-bcc7-4a51-a6bd-1034362b4e2a",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795878504326
+      }
+    ]
+  }
+}

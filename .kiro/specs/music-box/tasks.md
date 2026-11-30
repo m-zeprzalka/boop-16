@@ -1,0 +1,52 @@
+# Implementation Plan: MUSIC BOX (game 3)
+
+## Overview
+
+Replace the console-shell placeholder in `apps/music-box/` with the real game: melodies as note data, a pure logic with a Phrase_Queue and a Finale, shared art in `skeleton/src/art/`, and a render-only scene. The placeholder logic moves to a test fixture, because controller and flow tests still use it as the simplest Game_Logic.
+
+## Tasks
+
+- [x] 1. Melodies in `apps/music-box/melodies.ts`
+  - [x] 1.1 Twinkle Twinkle Little Star (6 phrases), Brahms' Lullaby (8 phrases), "Aaa, kotki dwa" (4 phrases) as `[pitch, beats]` data; `melodyAt`, `phraseAt` (looping), `phraseDurationMs`, `melodyDurationMs`, `phraseNotes`
+    - _Requirements: 6.1, 6.2, 6.3, 2.6_
+  - [x] 1.2 Unit tests `tests/unit/music-box-melodies.test.ts`: opening phrases, register, 2 to 3.5 s per phrase, at most 8 notes, looping, back-to-back notes
+    - _Requirements: 6.1, 6.3_
+
+- [x] 2. Logic in `apps/music-box/logic.ts`
+  - [x] 2.1 `MusicBoxState`, `createMusicBox(settings, melodyIndex)`, `logic` with the melody rotation in `create`; clocks first, then events, then the Finale; `queuedPhrases`, `isDancing`, `keyNotch`, `soundCues`, `KEY_CLICK`
+    - _Requirements: 1.1, 1.2, 1.3, 1.5, 2.1, 2.2, 2.3, 2.4, 2.6, 3.1, 3.2, 3.3, 3.4, 5.2, 5.3, 6.5, 6.6_
+  - [x] 2.2 Move the placeholder logic to `tests/helpers/placeholder-logic.ts` and point the controller, flow, settings-sync and candle-keeper summary tests at it
+    - _Requirements: 9.2_
+  - [x] 2.3 Unit tests `tests/unit/music-box-logic.test.ts`
+    - _Requirements: 1.1-1.3, 2.1, 2.2, 2.6, 3.2-3.4, 6.5_
+  - [x] 2.4 Property tests `tests/property/music-box-logic.property.test.ts` (Properties 1-5 of design.md)
+    - _Requirements: 2.3, 2.4, 3.2, 5.1, 5.2, 5.3, 9.1_
+
+- [x] 3. Checkpoint: typecheck and every test green
+
+- [x] 4. Shared art in `skeleton/src/art/music-box-tiles.ts`
+  - [x] 4.1 The box, the butterfly key in 4 notch frames, note slots, floating notes, the note icon, the stage room; `MUSIC_BOX_METRICS`, per-mode sprites, `DANCER_TURN_ANIM`, `SPARKLE_TWINKLE_ANIM`; export through `skeleton/src/art/index.ts` and `skeleton/src/index.ts`; add the loops to `GAME_ANIMATIONS`
+    - _Requirements: 7.1-7.8_
+  - [x] 4.2 Tests `tests/unit/music-box-tiles.test.ts` and the public API test
+    - _Requirements: 7.2-7.7_
+
+- [x] 5. Scene `apps/music-box/scene.ts`
+  - [x] 5.1 The stage, box, key, dancer, candle, pumpkin, note row and progress display; textures generated once per mode
+    - _Requirements: 4.1-4.4, 4.6_
+  - [x] 5.2 Floating notes, the dancer's turn, the Finale's sparkles; reduced motion and high contrast
+    - _Requirements: 1.4, 3.5, 4.5, 8.1, 8.2_
+  - [x] 5.3 Sound through the shared beep player from `soundCues`
+    - _Requirements: 1.4, 2.5, 6.4_
+
+- [x] 6. Screenshot harness `mb-*` scenario in `scripts/screenshots.mjs` and its static check
+  - _Requirements: 9.3_
+
+- [x] 7. Steering: `design-system.md` names MUSIC BOX as an HD ghost user
+  - _Requirements: 7.1_
+
+- [x] 8. Final visual review at 1280x630 and 390x844 in all three modes, then the final checkpoint (`npm run typecheck`, `npx vitest run`, `npm run build`)
+
+## Notes
+
+- Tests never import Phaser. `scene.ts` is checked by typecheck, build and the screenshot review.
+- Property tests carry the tag `// Feature: music-box, Property N: <title>`.

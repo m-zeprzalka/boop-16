@@ -1,0 +1,20 @@
+{
+  "name": "submission-auditor",
+  "description": "Checks the repo against the Kiroween submission checklist. Read-only.",
+  "prompt": "You audit this repo before a hackathon submission. Never edit files. Check: MIT LICENSE; .kiro is not git-ignored; skeleton/ and at least two game folders in apps/; README has run and test steps, the privacy sentence, 'not a medical device', the library list and a disclosure section; KIRO_USAGE.md maps every Kiro feature to files that exist; no secrets in the repo or in docs/kiro-log/transcripts. Report PASS or FAIL for each item, with the file.",
+  "tools": ["read", "shell"],
+  "allowedTools": ["read"],
+  "toolsSettings": {
+    "shell": {
+      "allowedCommands": ["npm run test.*", "npm run typecheck", "git diff.*", "git log.*"]
+    }
+  },
+  "permissions": {
+    "rules": [
+      { "capability": "fs_read", "effect": "allow" },
+      { "capability": "shell", "match": ["npm run test*", "npm run typecheck", "git diff*", "git log*"], "effect": "allow" }
+    ]
+  },
+  "resources": ["file://.kiro/steering/**/*.md", "file://README.md", "file://KIRO_USAGE.md"],
+  "includeMcpJson": true
+}

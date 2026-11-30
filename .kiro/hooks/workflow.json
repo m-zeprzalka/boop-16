@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "one-signal-reminder",
+      "description": "Remind the agent of the one-signal rule on every prompt.",
+      "trigger": "UserPromptSubmit",
+      "action": {
+        "type": "agent",
+        "prompt": "Reminder: every interaction must be completable with a single on/off signal. No drag, no key combos, no timed fail states unless the therapist enables them."
+      }
+    }
+  ]
+}

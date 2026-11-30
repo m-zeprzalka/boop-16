@@ -1,0 +1,621 @@
+{
+  "pbtResults": {
+    "5.2 Write property tests for the reducer": {
+      "status": "passed",
+      "lastRunTimestamp": 1795641428272
+    },
+    "7.3 Write property tests for the signal gate and session count": {
+      "status": "passed",
+      "lastRunTimestamp": 1795641600030
+    }
+  },
+  "executionHistory": {
+    "1.1 Extend `skeleton/src/settings/console-settings.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144243
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641149116
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641235262
+      }
+    ],
+    "1.2 Write property tests for the settings codec": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144264
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641308984
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641361350
+      }
+    ],
+    "1.3 Write unit tests for the settings codec": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144287
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641308997
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641362098
+      }
+    ],
+    "2.1 Create `skeleton/src/settings/settings-store.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144298
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641241846
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641303355
+      }
+    ],
+    "2.2 Create `skeleton/src/settings/settings-resolver.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144305
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641241859
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641301802
+      }
+    ],
+    "2.3 Write property tests for resolver and storage": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144312
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641368640
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641440470
+      }
+    ],
+    "2.4 Write unit tests for store and resolver": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144318
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641371126
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641442212
+      }
+    ],
+    "3.1 Create `skeleton/src/session/summary-message-selector.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144323
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641149127
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641235304
+      }
+    ],
+    "3.2 Write property and unit tests for the selector": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144328
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641309110
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641363166
+      }
+    ],
+    "4.1 Add all new keys to the console-shell I18n tables": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144332
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641149140
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641235326
+      }
+    ],
+    "4.2 Write I18n tests": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144337
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641309610
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641363895
+      }
+    ],
+    "5.1 Create `skeleton/src/console/panel-reducer.ts` (pure, no Phaser or DOM)": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144342
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641241873
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641301059
+      }
+    ],
+    "5.2 Write property tests for the reducer": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144346
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641369581
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641441932
+      }
+    ],
+    "5.3 Write unit tests for the reducer": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144351
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641446095
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641500488
+      }
+    ],
+    "6.1 Create pure `skeleton/src/console/calibration-wizard.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144355
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641242095
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641302886
+      }
+    ],
+    "6.2 Write property tests for calibration math and silence": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144360
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641370277
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641439616
+      }
+    ],
+    "6.3 Write unit tests for the wizard message paths": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144364
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641446555
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641500390
+      }
+    ],
+    "7.1 Widen the Placeholder_Game target range to 1-100": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144368
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641242712
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641300404
+      }
+    ],
+    "7.2 Create pure `skeleton/src/console/signal-gate.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144373
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641368621
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641439771
+      }
+    ],
+    "7.3 Write property tests for the signal gate and session count": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144377
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641505231
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641616118
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643742273
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643844892
+      }
+    ],
+    "7.4 Write the one-signal invariant test for the widened range": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144382
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641505847
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641617193
+      }
+    ],
+    "8.1 Export the new pure modules from `skeleton/src/index.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144386
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641506908
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641618276
+      }
+    ],
+    "8.2 Write the storage boundary test": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144390
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641507533
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641619172
+      }
+    ],
+    "9. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144394
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641622192
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641647343
+      }
+    ],
+    "10.1 Create `skeleton/src/console/therapist-panel-view.ts`: shell and controls": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144402
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641650402
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641770741
+      }
+    ],
+    "10.2 Add the Calibration_Wizard, Level_Meter and Test_Area to the panel view": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144406
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641774579
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641993769
+      }
+    ],
+    "10.3 Add Copy link for parent to the panel view": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144409
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641997078
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795642067581
+      }
+    ],
+    "10.4 Add the Summary_View to the console TV screen": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144413
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641997714
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795642067604
+      }
+    ],
+    "11.1 Wire settings resolution, persistence and URL sync in `skeleton/src/console/boot.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144417
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795642070746
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795642230051
+      }
+    ],
+    "11.2 Wire the panel, signal gate and sound mode in `boot.ts` and `signal-dispatch.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144421
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795642232952
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795642450976
+      }
+    ],
+    "12. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144425
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795642457433
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643547318
+      }
+    ],
+    "1. Extend the settings codec (console-shell Console_Settings)": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641362103
+      }
+    ],
+    "3. Summary message selector": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641363170
+      }
+    ],
+    "4. I18n strings (EN and PL)": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641363905
+      }
+    ],
+    "2. Settings store and resolver": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641442230
+      }
+    ],
+    "6. Calibration wizard logic": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641500394
+      }
+    ],
+    "5. Panel reducer": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641500494
+      }
+    ],
+    "7. Signal gate and widened repetition range": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641617198
+      }
+    ],
+    "8. Public API and storage boundary": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641619195
+      }
+    ],
+    "10. DOM view and Summary view": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795642067609
+      }
+    ],
+    "11. Boot wiring": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795642450985
+      }
+    ]
+  }
+}

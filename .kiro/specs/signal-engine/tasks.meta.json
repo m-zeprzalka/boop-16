@@ -1,0 +1,522 @@
+{
+  "pbtResults": {
+    "1.10 Write property test for mute start reconciliation": {
+      "status": "passed",
+      "lastRunTimestamp": 1795643684866
+    },
+    "1.11 Write property test for mute end": {
+      "status": "passed",
+      "lastRunTimestamp": 1795643685563
+    },
+    "1.12 Write property test for mute window set semantics": {
+      "status": "passed",
+      "lastRunTimestamp": 1795643686258
+    },
+    "1.13 Write property test for no accepted signal during mute": {
+      "status": "passed",
+      "lastRunTimestamp": 1795643687260
+    },
+    "1.14 Write property test for completability": {
+      "status": "passed",
+      "lastRunTimestamp": 1795643687648
+    },
+    "1.15 Write property test for the press count": {
+      "status": "passed",
+      "lastRunTimestamp": 1795643688234
+    }
+  },
+  "executionHistory": {
+    "1.1 Create engine types, constants and clamping": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637236180
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637240016
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637266870
+      }
+    ],
+    "1.2 Implement the `SignalEngine` state machine": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637236186
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637267061
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637341705
+      }
+    ],
+    "2. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637236191
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637347393
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637356705
+      }
+    ],
+    "3.1 Create the adapter interface and level gate": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637236195
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637359112
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637380962
+      }
+    ],
+    "3.2 Implement calibration math": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637236201
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637383556
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637475885
+      }
+    ],
+    "4.1 Implement `PressAdapter` and `reduceDownSources`": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637236205
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637383933
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637475910
+      }
+    ],
+    "5.1 Implement `SoundAdapter`": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637236209
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637478150
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637544532
+      }
+    ],
+    "6.1 Create `pushLogEntry`": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637236212
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637359414
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637380218
+      }
+    ],
+    "7. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637236217
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637546642
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637555010
+      }
+    ],
+    "8.1 Update `skeleton/src/index.ts`": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637236224
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637558614
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637579293
+      }
+    ],
+    "9.1 Create `debug.html` and `debug.ts`": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637236229
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637581882
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637660128
+      }
+    ],
+    "9.2 Add `debug.html` to the Vite build": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637236234
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637582360
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637660822
+      }
+    ],
+    "10. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637236239
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637663369
+      },
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637682757
+      }
+    ],
+    "1. Implement the pure signal engine": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637341715
+      }
+    ],
+    "6. Implement the debug event log reducer": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637380223
+      }
+    ],
+    "3. Implement pure adapter logic": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637475892
+      }
+    ],
+    "4. Implement the press adapter": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637475915
+      }
+    ],
+    "5. Implement the sound adapter": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637544536
+      }
+    ],
+    "8. Export the public API": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637579298
+      }
+    ],
+    "9. Build the debug page": [
+      {
+        "executionId": "e4631d16-440a-4167-8038-d9e4c899e1ac",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795637660826
+      }
+    ],
+    "1.3 Write property test for filter clamping": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643558295
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643561343
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643850441
+      }
+    ],
+    "1.10 Write property test for mute start reconciliation": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643558385
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643562097
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643854539
+      }
+    ],
+    "3.3 Write property test for hysteresis conversion": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643558400
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643563160
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643861464
+      }
+    ],
+    "5.2 Write unit tests for the sound adapter with fakes": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643558415
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643563506
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643867197
+      }
+    ],
+    "1.4 Write property test for the acceptance delay gate": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643850464
+      }
+    ],
+    "1.5 Write property test for minimum press spacing": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643850597
+      }
+    ],
+    "1.6 Write property test for the hold mechanism": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643851339
+      }
+    ],
+    "1.7 Write property test for event ordering": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643852034
+      }
+    ],
+    "1.8 Write property test for replay determinism": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643853100
+      }
+    ],
+    "1.9 Write property test for invalid input": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643853474
+      }
+    ],
+    "1.11 Write property test for mute end": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643855248
+      }
+    ],
+    "1.12 Write property test for mute window set semantics": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643855927
+      }
+    ],
+    "1.13 Write property test for no accepted signal during mute": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643856677
+      }
+    ],
+    "1.14 Write property test for completability": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643857382
+      }
+    ],
+    "1.15 Write property test for the press count": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643858073
+      }
+    ],
+    "1.16 Write unit tests for the engine": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643858546
+      }
+    ],
+    "3.4 Write property test for the calibration gate and margin": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643862211
+      }
+    ],
+    "3.5 Write property test for calibration failure": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643863284
+      }
+    ],
+    "3.6 Write property test for sensitivity": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643863982
+      }
+    ],
+    "3.7 Write unit tests for the level gate and calibration": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643864677
+      }
+    ],
+    "4.2 Write property test for the down-source reducer": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643865428
+      }
+    ],
+    "4.3 Write unit tests for the press adapter with a fake event target": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643866501
+      }
+    ],
+    "5.3 Write property test for silence below the gate": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643867898
+      }
+    ],
+    "5.4 Write property test for adapter equivalence": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643868657
+      }
+    ],
+    "6.2 Write property test for log trimming": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643869349
+      }
+    ],
+    "9.3 Write unit tests for structure and privacy": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795643869821
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "engine-tests-on-save",
+      "description": "Run the skeleton's unit and property tests when a skeleton TypeScript file is saved.",
+      "trigger": "PostFileSave",
+      "matcher": "skeleton/src/.*\\.ts$",
+      "action": { "type": "command", "command": "npm run -s test:skeleton" },
+      "timeout": 120
+    },
+    {
+      "name": "green-before-task",
+      "description": "Block a spec task while the build is red (exit code 2 blocks the task).",
+      "trigger": "PreTaskExec",
+      "action": { "type": "command", "command": "npm run -s typecheck && npm run -s test:skeleton || exit 2" },
+      "timeout": 180
+    },
+    {
+      "name": "invariants-after-task",
+      "description": "After every spec task, prove again that every cartridge is playable with one signal.",
+      "trigger": "PostTaskExec",
+      "action": { "type": "command", "command": "npm run -s test:invariants" },
+      "timeout": 180
+    },
+    {
+      "name": "property-test-for-new-adapter",
+      "description": "A new input adapter gets an equivalence property test against the press adapter.",
+      "trigger": "PostFileCreate",
+      "matcher": "skeleton/src/adapters/.*\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "A new input adapter was created. Add a fast-check property test in tests/property/ proving it emits the same events as the press adapter for the same on/off timeline."
+      }
+    }
+  ]
+}

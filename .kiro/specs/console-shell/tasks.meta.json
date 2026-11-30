@@ -1,0 +1,583 @@
+{
+  "pbtResults": {
+    "1.3 Write tests for I18n": {
+      "status": "passed",
+      "lastRunTimestamp": 1795639837508
+    },
+    "1.5 Write tests for the Settings_Codec": {
+      "status": "passed",
+      "lastRunTimestamp": 1795639852946
+    },
+    "2.2 Write tests for the Manifest_Validator": {
+      "status": "passed",
+      "lastRunTimestamp": 1795639945090
+    },
+    "2.6 Write tests for the Scanner": {
+      "status": "passed",
+      "lastRunTimestamp": 1795639952426
+    },
+    "2.8 Write tests for Shell_Flow": {
+      "status": "passed",
+      "lastRunTimestamp": 1795640023290
+    },
+    "4.5 Write the end-to-end flow property test": {
+      "status": "passed",
+      "lastRunTimestamp": 1795640228387
+    }
+  },
+  "executionHistory": {
+    "1.1 Create the Cartridge_Contract in `skeleton/src/cartridge.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722029
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639738939
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639798178
+      }
+    ],
+    "1.2 Implement I18n in `skeleton/src/i18n/i18n.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722040
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639739066
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639798601
+      }
+    ],
+    "1.4 Implement Console_Settings and Settings_Codec in `skeleton/src/settings/console-settings.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722048
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639739079
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639797460
+      }
+    ],
+    "1.6 Implement the Session_Tracker in `skeleton/src/session/session-tracker.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722054
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639739198
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639798255
+      }
+    ],
+    "2.1 Implement the Manifest_Validator in `skeleton/src/console/manifest-validator.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722059
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639807451
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639862974
+      }
+    ],
+    "2.3 Implement the Discovery list builder in `skeleton/src/console/discovery.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722063
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639911530
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640040684
+      }
+    ],
+    "2.4 Write tests for Discovery": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722067
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640047658
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640093290
+      }
+    ],
+    "2.5 Implement the Scanner in `skeleton/src/console/scanner.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722071
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639807926
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639863247
+      }
+    ],
+    "2.7 Implement Shell_Flow in `skeleton/src/console/shell-flow.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722075
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639872148
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639909016
+      }
+    ],
+    "3. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722079
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640096864
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640111677
+      }
+    ],
+    "4.1 Implement the dispatch module in `skeleton/src/console/signal-dispatch.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722086
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640114333
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640153897
+      }
+    ],
+    "4.3 Add placeholder `logic.ts` to `apps/ghost-hop`, `apps/candle-keeper` and `apps/music-box`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722090
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640114984
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640154576
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722094
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640244307
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640289843
+      }
+    ],
+    "6.1 Add the synthesized sound helper in `skeleton/src/console/beep.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722098
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640292346
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640331934
+      }
+    ],
+    "6.2 Add the replaceable Transition module in `skeleton/src/console/transition.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722102
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640292794
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640332425
+      }
+    ],
+    "6.3 Extend `skeleton/src/console/console-scene.ts` to draw the Home screen and controls": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722106
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640340861
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640674408
+      }
+    ],
+    "6.4 Rewrite `skeleton/src/console/boot.ts` as `startConsole(parent, options?)`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722111
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640676856
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640984631
+      }
+    ],
+    "7.1 Update `skeleton/src/index.ts`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722115
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640987097
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641016231
+      }
+    ],
+    "8.1 Add `scene.ts`, `main.ts` and `index.html` to `apps/ghost-hop`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722118
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641021065
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641073290
+      }
+    ],
+    "8.2 Add `scene.ts`, `main.ts` and `index.html` to `apps/candle-keeper`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722122
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641021078
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641073981
+      }
+    ],
+    "8.3 Add `scene.ts`, `main.ts` and `index.html` to `apps/music-box`": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722126
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641021442
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641075035
+      }
+    ],
+    "8.4 Update the root `main.ts` and `index.html` to call `startConsole` without a standalone id": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722130
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641021874
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641075493
+      }
+    ],
+    "9. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639722134
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641080552
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641144248
+      }
+    ],
+    "1.3 Write tests for I18n": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639805504
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639860567
+      }
+    ],
+    "1.5 Write tests for the Settings_Codec": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639805696
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639860827
+      }
+    ],
+    "1.7 Write tests for the Session_Tracker": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639806430
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639861566
+      }
+    ],
+    "1. Pure foundation modules": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639861569
+      }
+    ],
+    "2.2 Write tests for the Manifest_Validator": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639911237
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640040659
+      }
+    ],
+    "2.6 Write tests for the Scanner": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639912278
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640041204
+      }
+    ],
+    "2.8 Write tests for Shell_Flow": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795639912912
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640041646
+      }
+    ],
+    "2. Pure console modules": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640093299
+      }
+    ],
+    "4.2 Write unit tests for dispatch": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640157208
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640238652
+      }
+    ],
+    "4.4 Write tests for the placeholder logic": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640157971
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640237959
+      }
+    ],
+    "4.5 Write the end-to-end flow property test": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640158655
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640237215
+      }
+    ],
+    "4.6 Write the invariant tests": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640159097
+      },
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640238946
+      }
+    ],
+    "4. Dispatch and placeholder game logic": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640238958
+      }
+    ],
+    "6. Phaser console": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795640984645
+      }
+    ],
+    "7. Public API": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641016239
+      }
+    ],
+    "8. App wiring": [
+      {
+        "executionId": "5627d6bb-a0df-4da8-98c4-8347005662f0",
+        "chatSessionId": "sess_f28d2b20-9c91-4e1e-855c-dc288d6f4eea",
+        "timestamp": 1795641075500
+      }
+    ]
+  }
+}
