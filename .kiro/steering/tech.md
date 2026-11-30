@@ -30,7 +30,8 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 - press (must have): any keyboard key, a tap or click anywhere, or an assistive switch that acts as a key.
 - sound (must have): microphone level above a calibrated gate, with hysteresis. Audio is never recorded or sent.
 - motion (should have): phone tilt angle from a start position, using the gravity vector.
-- blow and "sss"/"shh" sounds (only if time allows): later adapters on the same engine.
+- blow (breathing exercises): the sound adapter with the blow detector as a frame filter (`blow-detector.ts`): only frames with most energy below about 500 Hz and no pitch, for at least 150 ms, reach the calibrated gate, so voice, humming and hissing never count.
+- "sss"/"shh" sounds: a possible later adapter on the same engine.
 - Adapters are thin wrappers. They only turn a source into an on/off timeline for the engine.
 
 ## Therapist filters (all adjustable)
@@ -41,7 +42,13 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 ## Audio
 - Sound effects and music are synthesized with Web Audio. No audio files.
 - Output limiter on all sound.
-- In sound mode: no background music. The microphone is ignored while the app plays its own sound, plus 150 ms.
+- In sound and blow mode: no background music. The microphone is ignored while the app plays its own sound, plus 150 ms.
+- Soft by design: one voice peaks at a gain of 0.1 or less at full volume, no square or saw waves, default volume 50.
+
+## Device and input safety
+- Space is always a signal (assistive switches send it), never a console-button action; Enter is the keyboard's menu key.
+- The Screen Wake Lock keeps the screen on while the console is open; touch guards stop the long-press menu, selection and double-tap zoom outside the therapist panel.
+- With the motion source, each game start makes the phone's position the rest position (`motion-rest.ts`).
 
 ## Microphone
 - `getUserMedia` with `echoCancellation`, `noiseSuppression` and `autoGainControl` all set to false.
@@ -67,4 +74,6 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 5. Every game can be completed with one signal, for any filter settings in the allowed ranges.
 6. Progress never goes down. The repetition count in the summary equals the number of accepted signals: accepted presses, or accepted holds in a hold game, or catches in a timing game (a press outside the window is a try).
 7. The motion adapter counts one repetition for one pass over the target angle and back.
+9. Silence and frames that are never blow-like never turn the blow source on.
+10. The big-screen layout keeps the TV at 320 x 240, its keys apart and at least 44 CSS px, and the TV at least as large as in the whole-console layout.
 8. Every cartridge on the shelf can be chosen with one signal at any scanning speed. Every valid `cartridge.json` appears on the shelf.
