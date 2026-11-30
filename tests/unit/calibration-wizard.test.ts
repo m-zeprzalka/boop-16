@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   calibrationPhaseMessageKey,
   calibrationStatusKey,
-  needsCalibrationOnLoad,
   showsRetry,
   showsStart,
   CALIBRATION_RETRY_KEY,
@@ -97,10 +96,7 @@ describe('calibration wizard message paths', () => {
     expect(s.calibratedLevels).toBeNull();
   });
 
-  it('asks to calibrate on load only in sound mode without levels (8.1)', () => {
-    expect(needsCalibrationOnLoad('sound', null)).toBe(true);
-    expect(needsCalibrationOnLoad('sound', LEVELS)).toBe(false);
-    expect(needsCalibrationOnLoad('press', null)).toBe(false);
+  it('suggests a calibration with its own message (the panel never opens by itself)', () => {
     expect(CALIBRATION_ASK_FIRST_KEY).toBe('calibration.askFirst');
   });
 

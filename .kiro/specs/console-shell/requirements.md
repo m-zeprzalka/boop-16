@@ -11,6 +11,7 @@ Scope notes:
 - The therapist panel is a later spec. This feature ships only the hatch and an empty panel placeholder.
 - The full therapist settings module, the full session summary module and the full i18n catalogue are later specs. This feature defines only the minimal pieces listed in Requirements 12, 13 and 14.
 - The real games (GHOST HOP, CANDLE KEEPER, MUSIC BOX) are later specs. This feature ships placeholders.
+- Requirements 29-34 (added after a therapist's test) make the console simple and fool-proof: nothing starts on its own, the TV shows a games menu, the way to play is chosen at the start of every game, each game has a tutorial, EJECT becomes End, and blowing is withdrawn. Where they differ from an earlier requirement (for example the scanning of Requirements 3 and 10, now an Advanced option), Requirements 29-34 apply.
 
 ## Glossary
 
@@ -45,6 +46,10 @@ Scope notes:
 - **High_Contrast_Mode**: The mode, set by `highContrast`, in which the CRT curve and scanlines are off and colours have maximum contrast.
 - **Reduced_Motion_Mode**: The mode, set by `reducedMotion`, in which the Transition is a fade of at most 0.5 s and other motion is removed.
 - **Accepted_Signal**: A `press` Signal_Event that the signal engine emitted after applying the therapist filters.
+- **Games_Menu**: The TV's Home picture since Requirement 30: "Choose a game" and one big labelled cartridge per Shelf entry.
+- **Way_To_Play**: How the child gives the signal in a game: tapping (a tap, a key or a switch), the voice, or phone movement. Chosen on the TV at the start of every game (Requirement 31); stored as `signalSource`.
+- **Choosing**: The Shell_Flow state between Inserting and Playing that shows "How do you want to play?".
+- **Tutorial_Banner**: The sign over the bottom of the TV (or its top, for a game whose action is near the bottom) that tells the child what to do in this game (Requirement 33).
 
 ## Requirements
 
@@ -405,11 +410,11 @@ Scope notes:
 
 #### Acceptance Criteria
 
-1. THE three console keys EJECT, big screen and options SHALL be one height and stand in one row on the console (one column on the big-screen strip), each in a recessed well.
-2. THE console body SHALL be drawn as a 16-bit console seen a little from above: rounded corners and one ink outline, a lit top deck with the top-loading cartridge slot (and, where the deck is deep enough, a power slider and a vent grille), a lilac front lit on the left and shaded on the right, the power LED beside EJECT, the brand badge, two controller ports where they fit, the four-colour stripe along the base and rubber feet where the floor shows.
+1. THE three console keys End (EJECT before Requirement 32), big screen and options SHALL be one height and stand in one row on the console (one column on the big-screen strip), each in a recessed well.
+2. THE console body SHALL be drawn as a 16-bit console seen a little from above: rounded corners and one ink outline, a lit top deck with the top-loading cartridge slot (and, where the deck is deep enough, a power slider and a vent grille), a lilac front lit on the left and shaded on the right, the power LED beside End, the brand badge (on the deck right of the slot where the key row is too full, as on a narrow phone), two controller ports where they fit, the four-colour stripe along the base and rubber feet where the floor shows.
 3. WHILE a cartridge is in the console, its top end SHALL stand up out of the slot mouth; the insert path SHALL end there and the moving cartridge SHALL be cut off at the slot mouth's lower edge, so it goes into the slot.
 4. THE options key (the therapist's hatch) SHALL show a gear drawn on the art grid and SHALL have the accessible name `a11y.options` ("Options for the therapist").
-5. AT a 1280x720-class window EJECT and the cartridge cells SHALL stay at least 96 CSS px and the options key at least 48 CSS px; every key SHALL stay at least 44 CSS px on every supported window.
+5. AT a 1280x720-class window End and the cartridge cells SHALL stay at least 96 CSS px and the options key at least 48 CSS px; every key SHALL stay at least 44 CSS px on every supported window.
 
 ### Requirement 25: The room on every screen
 
@@ -458,4 +463,84 @@ Scope notes:
 3. NOTHING on the start screen SHALL change brightness more than 3 times per second: the ghost's frames keep their colours, the sparkles keep their size and colour and only move, the ghost moves at most 2 art px a frame.
 4. WHILE Reduced_Motion_Mode or High_Contrast_Mode is on, THE ghost SHALL rest in the middle with no trail.
 5. THE insert title, the completion and the summary pictures SHALL use the same HD ghost.
+6. Since Requirement 30 the TV's Home picture is the games menu: the painted sky and hills and the outlined logo stay (the logo small, at the top); the flying ghost and the purpose line are gone from it, so criteria 1, 3 and 4 apply to the earlier start screen only.
+
+### Requirement 29: Nothing starts on its own
+
+**User Story:** As a therapist, a parent or a jury member opening the console for the first time, I want nothing to move, start or listen until I click, so that I am never surprised and always know what is happening.
+
+#### Acceptance Criteria
+
+1. THE Console_Settings SHALL have a `scanning` setting ("One-switch scanning"), off by default, carried in the settings link as `scanning=1` and shown in the Advanced settings.
+2. WHILE `scanning` is off, THE Console SHALL never move a highlight by itself, and no signal (any key, a tap on the background, the voice) SHALL pick a game, a way to play, a completion choice or a summary button.
+3. WHILE `scanning` is off, THE Console SHALL start a game only after an explicit click or tap on a game, or the keyboard: the arrow keys move the highlight and the focus over the games, Enter on a focused game (or with a highlight) starts it; keyboard focus on a game moves the highlight to it.
+4. WHILE `scanning` is on, THE Console SHALL scan the games, the ways to play, the completion choice and the summary buttons at the Scan_Interval, and a signal SHALL pick the highlighted entry (Requirements 3 and 10).
+5. THE microphone SHALL never be on at the games list: it SHALL start only when a game starts with the voice as the way to play, and stop when the game ends (with `scanning` on it stays on for the summary, so its buttons can be chosen with the voice).
+6. THE motion sensor SHALL follow the same rule as the microphone.
+7. THE settings panel SHALL never open by itself (no calibration prompt on load).
+8. WHILE a menu is shown, the arrow keys, Tab and Shift SHALL never count as a signal; inside a running game every key stays a signal and Space stays the child's signal.
+
+### Requirement 30: The games menu on the TV
+
+**User Story:** As a child or a first-time visitor, I want the TV to show me the games with their names, like a many-in-one cartridge, so that I can see at once what I can play and choose with one tap.
+
+#### Acceptance Criteria
+
+1. WHILE the Shell_Flow is in the Home state, THE TV SHALL show the games menu over the painted sky: the console logo small at the top, the localized title "Choose a game" / "Wybierz grę", and one big labelled cartridge per Shelf entry.
+2. EACH game on the menu SHALL show its cartridge picture (from `art/cartridge-art.ts`) and its localized name in the body font at least 16 CSS px tall; all cartridges on the menu SHALL be drawn at one size (twice the shelf size where every cell has room).
+3. THE menu SHALL work for 1 to 12 games (one row up to 3, then 2x2, 3x2, 4x2, 3x3, 4x3); every cell SHALL lie inside the TV, apart from the others and the title, and be at least 44 CSS px on both sides on a supported window.
+4. EVERY game on the menu SHALL be mirrored by a DOM button with a focus ring and the accessible name `a11y.game` ("Play {title}").
+5. WHEN a game on the menu is clicked or tapped, THE Console SHALL insert it with the same insert animation as from the Shelf.
+6. THE menu SHALL be drawn in the night and day looks and in high contrast; the highlighted game (keyboard or scanning) SHALL get a plum plate inside a gold frame (a yellow frame in high contrast).
+7. THE Shelf SHALL keep working as before; WHILE no game is highlighted, its caption plaque SHALL show the hint `home.hint` ("Choose a game on the TV or on the shelf.").
+
+### Requirement 31: How do you want to play?
+
+**User Story:** As a child, a parent or a therapist, I want to choose at the start of every game whether the child taps or uses the voice, so that the game always listens to the right thing and nothing is hidden in a menu.
+
+#### Acceptance Criteria
+
+1. WHEN the insert ends (or is skipped), THE Shell_Flow SHALL enter a new Choosing state, and THE TV SHALL ask "How do you want to play?" / "Jak chcesz grać?"; THE game SHALL not start until a way to play is chosen.
+2. THE TV SHALL show two big buttons: "Tap" / "Klikanie" (a hand, "Tap the screen or press a key") and "Voice" / "Głos" (a face making a sound, "Make a sound"); a third, "Move" / "Ruch" (a tilting phone), SHALL show only WHEN phone movement is turned on in the Advanced settings AND the device has a touch screen and a motion sensor.
+3. THE way played last SHALL be preselected and get keyboard focus (with `scanning` off), but nothing SHALL be chosen until the user clicks or taps a button, or presses Enter or Space on the focused button; WHILE `scanning` is on, the buttons SHALL be scanned from the way played last and a signal SHALL pick.
+4. WHEN a way to play is chosen, THE Console SHALL keep it as the signal source (in the link and the Settings_Store) and start the game; WHEN it is the voice, THE Console SHALL start the microphone from that click.
+5. IF the microphone does not start, THEN THE Console SHALL show the short message `sound.error.short`, go on with tapping, and keep the full reason and the steps to turn the microphone on in the settings panel.
+6. "Play again" SHALL keep the way of playing.
+7. End on this screen SHALL go straight back to the games (Requirement 32.3).
+
+### Requirement 32: End and back to the games
+
+**User Story:** As anyone holding the device, I want a clear End key and clear buttons at the end of a game, so that I always know how to stop and how to go back.
+
+#### Acceptance Criteria
+
+1. THE EJECT key SHALL become End: the word "End" / "Zakończ" on the console where it fits at the glyph scale (the key is 7 cells wide), a little house (back to the games) on the big-screen strip, the accessible name `a11y.end` ("End the game and go back to the games"); WHILE there is nothing to end, the key SHALL rest dimmed (a lavender cap).
+2. WHEN End is pressed during a game, THE Shell_Flow SHALL move to the Summary state.
+3. WHEN End is pressed before the game starts (Inserting or Choosing), THE Shell_Flow SHALL go straight back to Home, and the cartridge SHALL return to the Shelf.
+4. WHEN the game is complete, THE TV SHALL show the big buttons "Play again" / "Zagraj jeszcze raz" and "Back to the games" / "Wróć do gier" over the session values; "Back to the games" SHALL go straight to Home.
+5. THE summary SHALL show the same two buttons; "Play again" SHALL start the same game again with the same way of playing.
+6. THESE buttons SHALL be chosen by click, tap or keyboard; WHILE `scanning` is on they SHALL also be scanned, the summary's scan starting on "Back to the games"; no button SHALL get focus by itself, so a child's last presses never choose one.
+
+### Requirement 33: A tutorial for every game
+
+**User Story:** As a child playing a game for the first time, I want a big friendly sign that tells me what to do, so that I can play without an adult explaining.
+
+#### Acceptance Criteria
+
+1. THE Manifest SHALL have `howTo`: one short, friendly sentence for tapping (`press`) and one for the voice (`voice`), each in EN and PL, each at most 80 characters, checked by the Manifest_Validator; every shipped game SHALL have one.
+2. ON the first run of a game on this device, THE Console SHALL show the tutorial banner for the first 3 repetitions; the game id SHALL then be remembered in this browser (key `skeleton-key.tutorials-seen`, written by the Settings_Store module only).
+3. ON every later run, THE Console SHALL show the banner as a short reminder until the first repetition or for about 4 s, whichever comes first; once hidden it SHALL stay hidden for that run.
+4. THE banner SHALL lie over the bottom of the TV, at most half of it (over the top instead WHEN the Manifest's optional `tutorialAt` is `top`, for a game whose action is near the bottom: Ghost Hop, Ghost Glide, Potion Pot), with the sentence for the way of playing (a general sentence for phone movement or a game without `howTo`) in a bold body font at least 20 CSS px tall and a calm animated icon: a tapping finger, a sound wave or a tilting phone.
+5. THE banner SHALL have a high-contrast version (black, white border, white text) and SHALL rest on its first icon frame under Reduced_Motion_Mode; its icon SHALL change at most 3 times per second and keep its colours.
+
+### Requirement 34: Blowing withdrawn; phone movement only in Advanced
+
+**User Story:** As a therapist, I want only safe, simple ways to play, so that no child gets dizzy and nobody meets an option they do not need.
+
+#### Acceptance Criteria
+
+1. Blowing SHALL no longer be a signal source, a manifest best signal or a choice anywhere in the UI, because a child blowing hard can get dizzy; an older link with `src=blow` SHALL open with the voice.
+2. Phone movement SHALL be turned on only in the Advanced settings (`motionControl`, `motion=1` in the link); an older link with `src=motion` and no `motion` value SHALL turn it on.
+3. WHILE phone movement is off, the motion source SHALL never be the way to play.
+4. THE "Move" button SHALL be offered only on a touch device with a motion sensor (Requirement 31.2).
 

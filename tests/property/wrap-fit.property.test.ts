@@ -256,14 +256,14 @@ describe('Property 12: every wrapped UI string fits its region', () => {
     );
   });
 
-  it('fits the EJECT key caption on the key at the glyph scale', () => {
+  it('fits the End key caption on the key at the glyph scale', () => {
     fc.assert(
       fc.property(viewportArb, fc.constantFrom(...LANGS), (vp, lang) => {
         const layout = computeLayout(vp);
         const key = layout.regions.eject;
-        const label = t('button.eject', lang);
+        const label = t('button.end', lang);
         const F = layout.glyphScale;
-        const at = `"${label}" on eject ${JSON.stringify(key)} at ${vp.cssWidth}x${vp.cssHeight}@${vp.dpr} (F=${F})`;
+        const at = `"${label}" on End ${JSON.stringify(key)} at ${vp.cssWidth}x${vp.cssHeight}@${vp.dpr} (F=${F})`;
         expect([...label].length, at).toBeLessThanOrEqual(EJECT_LABEL_CELLS);
         expect(measureText(label) * F, at).toBeLessThanOrEqual(key.w - 2 * EJECT_LABEL_PAD_X);
         expect(GLYPH_H * F, at).toBeLessThanOrEqual(key.h - EJECT_LABEL_PAD_Y);

@@ -6,7 +6,9 @@ inclusion: always
 
 Pitch: "One signal opens every game."
 A retro game console in the browser with therapy games for children with motor or speech difficulties.
-Every game is controlled by ONE on/off signal. The therapist chooses the signal: a button press (any key, a tap, or an assistive switch), the child's voice, blowing (breathing exercises), or a movement of the phone.
+Every game is controlled by ONE on/off signal: a tap (any key, a tap, or an assistive switch), the child's voice, or, on phones and tablets when it is turned on in the Advanced settings, a movement of the phone. The way to play is chosen on the TV at the start of every game. Blowing was withdrawn (blowing hard can make a child dizzy).
+
+Simple and fool-proof: nothing starts on its own. With the defaults, every step is a click or a tap, the screens say plainly what to do ("Choose a game", "How do you want to play?", the tutorial banner), and the settings panel is never needed.
 Built for the Kiroween 2026 hackathon (Skeleton Crew category: a template plus at least two apps in separate folders).
 
 ## Users
@@ -15,31 +17,33 @@ Built for the Kiroween 2026 hackathon (Skeleton Crew category: a template plus a
 - Parents: get a link from the therapist and play the same exercise at home.
 
 ## Console (main UI, key part of the project)
-- Home screen: a retro 16-bit-style console under an old CRT TV, with a shelf of cartridges next to it. The cartridges face the room and look like real cartridges (grip ridges, side notches, contacts, a printed label).
+- Home screen: a retro 16-bit-style console under an old CRT TV, with a shelf of cartridges next to it. The TV shows the games menu, like a many-in-one cartridge: "Choose a game" and a grid of big labelled cartridges (the picture and the game's name). The cartridges face the room and look like real cartridges (grip ridges, side notches, contacts, a printed label).
 - Own design, inspired by the 80s. Never a copy of a real console: no NES look, no Nintendo names or logos.
 - Console brand text: "OLINEK-16BIT", in our own pixel lettering, kept in ONE constant (`brand.ts`) so it can be renamed.
 - Every game is a cartridge with its own label: pixel art of the game, title, therapy goal icon.
-- Choosing a cartridge works with one signal: a highlight moves from cartridge to cartridge at a speed set by the therapist (scanning). The signal picks the highlighted one. Mouse, touch and arrow keys also work directly.
-- Insert animation (2-3 s): cartridge slides off the shelf into the slot, "click" with vibration, power LED turns on, TV warms up with static, game title appears. Any signal skips it. With reduced motion: a 0.5 s fade.
+- Choosing a game: a click or a tap on a game on the TV or on the shelf, or the arrow keys and Enter. Nothing moves or starts on its own: no highlight moves by itself and no signal (a key, a tap on the background, the voice) picks a game.
+- One-switch scanning is an Advanced option (off by default): then a highlight moves over the games and every button at the therapist's speed, and the signal picks.
+- How do you want to play?: after the insert, at the start of every game, the TV asks with big buttons: Tap (a hand) and Voice (a face making a sound), and Move (a tilting phone) where phone movement is on and the device can tilt. The way played last is preselected; nothing is chosen until a click, a tap, or Enter or Space on the focused button. The microphone starts only from that choice and stops when the game ends; it is never on at the games list.
+- Tutorial: every game tells the child what to do in a big friendly banner over the bottom of the TV (or its top, where a game's action is near the bottom: `tutorialAt` in the manifest) ("Tap to make the ghost hop!"), from the manifest's `howTo`: for the first 3 repetitions the first time a game is played on the device, then as a short reminder.
+- Insert animation (2-3 s): cartridge slides off the shelf into the slot, "click" with vibration, power LED turns on, TV warms up with static, game title appears; the same from the TV menu or the shelf. Any signal skips it. With reduced motion: a 0.5 s fade.
 - The game runs on the TV screen. Light CRT curve and scanlines, always readable, off in high-contrast mode.
-- Therapist panel: the options key (a gear) on the console.
-- The TV greets with an animated start screen: the friendly HD ghost gliding across the sky under the logo.
+- Settings: the options key (a gear) on the console opens them.
 - Day and night: a sun/moon key on the wall switches the room (and the games) between the cosy Halloween night and a sunny day; a small EN/PL key beside it switches the language.
-- EJECT button returns the cartridge to the shelf.
-- Big screen (on by default): a key on the console (and a panel setting) makes the TV fill the window while a game is on; after the insert the view zooms smoothly into the TV, and back out on EJECT.
+- The End key ("End" / "Zakończ"; a little house on the big-screen strip) ends the game: the summary shows, with "Play again" and "Back to the games". The game's own completion shows the same two buttons.
+- Big screen (on by default): a key on the console (and a setting) makes the TV fill the window from "How do you want to play?" to the end of the game; the view zooms smoothly into the TV, and back out on End.
 
 ## Games (one game = one mechanic = one therapy goal)
 1. GHOST HOP (must have). Every press makes a friendly ghost hop onto the next big pumpkin, which lights up. You cannot lose. Goal: cause and effect. Best signals: press, sound.
-2. CANDLE KEEPER (must have). A ghost carries a candle through the wind. Holding the signal long enough (the hold threshold) carries it to the next lantern. Stopping early is a rest, not a failure. Goal: holding a signal (long press, long voice sound, long breath out). Best signals: sound, blow, press.
+2. CANDLE KEEPER (must have). A ghost carries a candle through the wind. Holding the signal long enough (the hold threshold) carries it to the next lantern. Stopping early is a rest, not a failure. Goal: long holds (a long press or a long voice sound). Best signals: sound, press.
 3. MUSIC BOX (must have). Every repetition winds a haunted music box and plays the next phrase of a lullaby. Goal: counting repetitions of an exercise. Best signals: motion, press. Melodies: traditional public-domain lullabies in our own arrangement, synthesized in Web Audio.
 4. PUMPKIN CATCH (should have). Signal when the rolling pumpkin is over the trapdoor above the basket. The trapdoor is the window: wide, adjustable, no penalty; the pumpkin lights up over it and hops at a signal anywhere else. Goal: timing.
-5. POTION POT. The ghost wishes for an ingredient (a big picture in a thought bubble); a light moves from cubby to cubby of the ingredient cupboard at the therapist's game speed, and a signal while the wanted one is lit drops it into the cauldron. A wrong one wiggles and stays, no penalty; help after misses until the light waits on the wanted one. Goal: choosing by scanning (the single-switch skill behind communication aids and the console's own menu). Best signals: press, sound, motion.
-6. GHOST GLIDE. The ghost glides over the autumn landscape: it rises while the signal is on and drifts down softly when it is off. Lift it to touch the paper lanterns that float in at three heights (with the voice, each shows a letter to say). A missed lantern comes back and waits; landing is a rest. Goal: holding and timing. Best signals: press, sound, blow.
+5. POTION POT. The ghost wishes for an ingredient (a big picture in a thought bubble); a light moves from cubby to cubby of the ingredient cupboard at the therapist's game speed, and a signal while the wanted one is lit drops it into the cauldron. A wrong one wiggles and stays, no penalty; help after misses until the light waits on the wanted one. Goal: choosing (by scanning: the single-switch skill behind communication aids). Best signals: press, sound, motion.
+6. GHOST GLIDE. The ghost glides over the autumn landscape: it rises while the signal is on and drifts down softly when it is off. Lift it to touch the paper lanterns that float in at three heights (with the voice, each shows a letter to say). A missed lantern comes back and waits; landing is a rest. Goal: holding and timing. Best signals: press, sound.
 
 GHOST HOP and CANDLE KEEPER share the same world and the same ghost.
 
 ## Therapist settings and session
-- Panel contains: signal source (press, sound, blowing, phone movement), microphone calibration and sensitivity, the target angle, the three filters, repetition target, timing window, scanning speed, language, high contrast, reduced motion, big screen, sound volume, the link for the parent and the guide (`guide.html`, EN and PL).
+- Settings, radically simple: the top shows only language (EN/PL), day or night, volume, high contrast and "Reset to default settings" (with a confirmation). Everything else is in a collapsed "Advanced settings (for therapists)" section: the voice (calibration, sensitivity), the signal timing filters, a test area, repetitions, letters or numbers on the steps, the timing window, game speed, the music box song, one-switch scanning and its speed, phone movement and its angle, less movement on screen, big screen, the link for the parent and the guide (`guide.html`, EN and PL).
 - All settings travel in the URL. The therapist copies a link and sends it to the parent. No accounts.
 - Session summary after a game: number of repetitions, session time, longest hold.
 - English by default, with a Polish toggle.

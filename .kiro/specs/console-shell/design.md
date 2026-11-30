@@ -6,6 +6,8 @@ The console shell wires together everything the Skeleton Key template needs to r
 
 Everything in this feature follows the project-wide architecture: pure TypeScript logic (`Shell_Flow`, `Scanner`, `Discovery` list builder, `Manifest_Validator`, `Settings_Codec`, `Session_Tracker`, `I18n`) with Phaser confined to `skeleton/src/console/` and each cartridge's `scene.ts`. Games only ever see `press`/`release`/`hold` events from the already-implemented `SignalEngine` (`skeleton/src/engine/signal-engine.ts`); this feature does not change the engine, only consumes it.
 
+Requirements 29-34 later made the console simple and fool-proof; see "Simple and fool-proof (Requirements 29-34)" near the end. Where that section differs from an earlier one (the Shell_Flow table, the routing rule, the scanning), it applies.
+
 Out of scope for this feature (per requirements Scope notes): the full insert animation, the full therapist panel, the full settings/session/i18n modules, and the real GHOST HOP / CANDLE KEEPER / MUSIC BOX games (placeholders only).
 
 ## Architecture
@@ -365,13 +367,13 @@ For any Scanner state and Shelf size greater than zero, moving the Scanner in a 
 
 ### Property 9: Shell_Flow is a total, single-state function
 
-For any `ShellState` and any `ShellEvent` not defined for that state in the transition table, `reduceShellFlow` SHALL return a state deeply equal to the input state. For any sequence of `ShellEvent` values applied in order starting from `createShellFlow()`, after every step the resulting state SHALL be in exactly one of the four screens, and `cartridgeId` SHALL be non-null if and only if the screen is `inserting`, `playing` or `summary`.
+For any `ShellState` and any `ShellEvent` not defined for that state in the transition table, `reduceShellFlow` SHALL return a state deeply equal to the input state. For any sequence of `ShellEvent` values applied in order starting from `createShellFlow()`, after every step the resulting state SHALL be in exactly one of the five screens (`home`, `inserting`, `choosing`, `playing`, `summary`), `cartridgeId` SHALL be non-null if and only if the screen is not `home`, and the state SHALL enter `playing` only through `controlChosen` (or `replay` from a summary).
 
-**Validates: Requirements 5.9, 5.10**
+**Validates: Requirements 5.9, 5.10, 31.1**
 
 ### Property 10: Shell_Flow returns to Home after a full cycle
 
-For any cartridge id, starting from `createShellFlow()` and applying `pick`, `transitionEnd`, `eject`, `summaryDismissed` in that order SHALL return to the `home` screen.
+For any cartridge id, starting from `createShellFlow()` and applying `pick`, `transitionEnd`, `controlChosen`, `eject`, `summaryDismissed` in that order SHALL return to the `home` screen.
 
 **Validates: Requirements 5.11**
 
@@ -383,9 +385,9 @@ For the placeholder `Game_Logic` and any generated state, list of Signal_Events,
 
 ### Property 12: One signal completes the whole console flow
 
-For all `repetitionTarget` from 1 to 100, all `scanIntervalMs` in 500-5000, and all filter settings (`acceptanceDelayMs`, `ignoreRepeatMs`, `holdThresholdMs`) within their allowed ranges, driving the dispatch → Scanner → Shell_Flow → Game_Logic → completion-choice-Scanner chain with only `press`-producing raw on/off signals (through the SignalEngine with those filters) SHALL reach the Home screen again, and the number of accepted presses consumed by the placeholder Game_Logic to reach `isComplete` SHALL equal exactly `repetitionTarget`.
+For all `repetitionTarget` from 1 to 100, all `scanIntervalMs` in 500-5000, and all filter settings (`acceptanceDelayMs`, `ignoreRepeatMs`, `holdThresholdMs`) within their allowed ranges, with one-switch scanning on, driving the dispatch → Scanner → Shell_Flow → ways-to-play Scanner → Game_Logic → completion-choice-Scanner chain with only `press`-producing raw on/off signals (through the SignalEngine with those filters) SHALL pick the wanted game and the wanted way to play, play to completion and reach the Home screen again through "Back to the games" (screens `home`, `inserting`, `choosing`, `playing`, `home`), and the number of accepted presses consumed by the placeholder Game_Logic to reach `isComplete` SHALL equal exactly `repetitionTarget`.
 
-**Validates: Requirements 10.5, 17.7**
+**Validates: Requirements 10.5, 17.7, 29.4, 31.3**
 
 ### Property 13: Placeholder step equals the clamped press count
 
@@ -481,6 +483,103 @@ EJECT: after the summary the cartridge pops up out of the slot to the hover poin
 *For any* canvas, room TV and big-screen TV boxes, the transform is the identity at progress 0 and puts the room TV exactly on the big-screen TV at 1, its scale moves one way only, the dim only grows with the progress and stays at most `TV_ZOOM_DIM`, and a step moves the progress towards its target by at most the elapsed share of `TV_ZOOM_MS`, never past it. The reduced-motion fade lasts at most 500 ms and turns round once.
 
 **Validates: Requirements 27.1, 27.2, 27.3, 27.4**
+
+## Simple and fool-proof (Requirements 29-34)
+
+A therapist tested the console and we agreed: it had to be radically simpler, with nothing starting on its own and every step driven by a click. The design below is what the code does now.
+
+### The flow
+
+```
+home --pick--> inserting --transitionEnd / acceptedPress--> choosing --controlChosen--> playing
+playing --eject (End)--> summary --summaryDismissed (Back to the games)--> home
+playing --backToGames (the completion's Back to the games)--> home
+summary --replay (Play again)--> playing
+inserting / choosing --eject (End)--> home
+```
+
+- `shell-flow.ts` gains the `choosing` screen and the events `controlChosen`, `backToGames` and `replay`. `eject` means End: during a game it leads to the summary; before the game starts it goes straight home (there is nothing to sum up). `startStandalone` still goes to `inserting` from any screen, so a standalone page also asks how to play.
+- `signal-dispatch.ts`: home, choosing and summary send presses to the menu scanner only while it is active (one-switch scanning on); with scanning off a signal there does nothing. While playing, `completionShown` decides: the completion choice takes presses only with scanning on; otherwise every event goes to the game.
+
+### The controller's menus (`console-controller.ts`)
+
+- Home: with scanning on, `homeScanner` moves by time and a press picks (Requirement 3). With scanning off, `homeHighlight` starts empty and only `moveHighlight` (the arrow keys) and `focusCartridge` (keyboard focus on a game's button) move it; `pick` (a click) and `pickHighlighted` (Enter) start a game.
+- Choosing: `enterChoosing` reads the offered ways from `deps.controlOptions` and starts `choiceScanner` on the way played last (`preselectedControl`), so with scanning on one signal plays that way again. `chooseControl(source)` calls `deps.onControlChosen` (boot keeps the choice and starts its source inside the user's gesture), then `controlChosen` and `startGame`.
+- The completion choice and the summary: their scanners advance only with scanning on; the view gets `choiceIndex: null` otherwise, so no button is marked or focused. The summary's scanner starts on "Back to the games". `playAgain` on the summary replays (`replay`, the cartridge modules are cached) with the same way of playing; `backToGames` on the completion choice goes home.
+- `menuShown` is true unless a game is running; boot uses it to keep navigation keys out of the signal path.
+- The tutorial banner: `startGame` asks `deps.tutorialSeen(id)` for the mode (`first` or `reminder`) and calls `deps.markTutorialSeen(id)` on a first run; every game step adds the elapsed time and `syncTutorial` sends `view.setTutorial({ cartridgeId, source, mode })` or `null` when `tutorialVisible` changes. "Play again" is a reminder run.
+
+### Pure helpers
+
+- `control-choice.ts`: `controlOptions(env)` gives `press`, `sound` and, when `motionAvailable(env)` (phone movement on, a touch screen, a motion sensor), `motion`; `preselectedControl(options, last)`; `activeSignalSource(screen, settings)` is the source that listens: the chosen way only while `playing` (and on the `summary` with scanning on), else `press`; `isNavigationKey(code)` for arrows, Tab, Shift, Home and End.
+- `tutorial.ts`: `tutorialVisible(mode, repetitions, elapsedMs)` (first: fewer than `TUTORIAL_FIRST_REPETITIONS` = 3 repetitions; reminder: no repetition yet and less than `TUTORIAL_REMINDER_MS` = 4000 ms), `tutorialModeFor`, the memory helpers `parseSeenTutorials`, `addSeenTutorial` (game ids only, at most 64) and `formatSeenTutorials`, and `tutorialText(manifest, source, lang)` (the manifest's `howTo`, a general sentence for phone movement or a game without one).
+- `settings-store.ts` keeps the seen games under `skeleton-key.tutorials-seen`, with the storage passed in (still the only module that stores anything).
+- `console-settings.ts`: `scanning` (`scanning=1`) and `motionControl` (`motion=1`); `SignalSource` is `press | sound | motion`; `src=blow` decodes to `sound`; a motion source without `motionControl` clamps to `press`; an older `src=motion` link without `motion` turns `motionControl` on.
+- `manifest-validator.ts` checks the optional `howTo` (`press` and `voice`, each `en` and `pl`, non-empty, at most `HOW_TO_MAX_LENGTH` = 80 characters) and no longer accepts `blow`.
+
+### Boot (`boot.ts`)
+
+- `syncSource()` runs on every screen change and every change of the way of playing or of scanning: it starts and stops the press adapter, the microphone and the motion sensor for `activeSignalSource(screen, settings)`. While the settings panel is open the calibration and the motion test may keep the microphone or the sensor on; they stop when it closes. There is no start-on-first-gesture and no calibration prompt on load.
+- The press target leaves out the keydown of navigation keys while `ctl.menuShown`; their keyup still passes, so a key held from a game into a menu is released.
+- `syncTheatre()`: the big screen is on from `choosing` to the end of the game, so the zoom into the TV happens before "How do you want to play?".
+- A microphone that does not start: the scene shows `sound.error.short`, the panel gets the full reason and its steps (`reportSoundError`), and the way to play becomes tapping. The notice goes when the screen changes.
+- Phone movement is offered when `navigator.maxTouchPoints > 0` and `DeviceMotionEvent` exists, and the setting is on.
+
+### On screen (`console-scene.ts` and the pure art)
+
+- `art/tv-menu-layout.ts` (pure): `planTvMenu(tv, count, cssPerArt)` gives the logo band, the title band and one cell per game (`menuGrid`: one row up to 3, then 2x2, 3x2, 4x2, 3x3, 4x3; cells at most 150 x 120, centred; a short last row centred) and the name size (`nameFontArt`, aiming at 18 CSS px, at least 16); `planControlChoice(tv, count, cssPerArt)` gives the title band (two lines of kiro8) and the buttons side by side; `bannerFontArt(cssPerArt)` (at least 20 CSS px) and `bannerRect(tv, contentH, at)` (over the bottom of the TV, at most half of it; over the top when the manifest's `tutorialAt` is `top`, so the banner never hides a game's action: the ghost on its stump and the pumpkins, the resting glider, the ingredient cupboard).
+- The games menu: the painted sky of `tv-home-art.ts`, the logo at glyph scale 1, the title, and per game a dark plate (indigoDeep, a lit bevel; plum inside a gold frame when highlighted) with the cartridge and the name; the tallest name sets one cartridge size for all (twice the shelf size where every cell has room). Each cell is a DOM button `game:<id>` with `onFocus` (the highlight follows the keyboard). The flying ghost of the start screen is gone.
+- How do you want to play?: big buttons drawn like the TV's pixel buttons, each with its icon on a dark plate, its kiro8 name and a body-font hint; the marked one has the gold face. The DOM buttons `ctl:<source>` take Space with scanning off (`spaceActivates`: the keyup after a keydown on the same button), and the preselected one gets focus once the zoom has ended (`wantFocus`, retried in `setControlsHidden(false)`).
+- `art/control-icons.ts` (pure): `TAP_ICON` (2 frames), `VOICE_ICON` (3) and `TILT_ICON` (2) with `TAP_HINT_ANIM` (2 frames at 1.5/s), `VOICE_HINT_ANIM` (3 at 2/s) and `TILT_HINT_ANIM` (2 at 1/s), all idle loops in `ANIMATIONS`; frames share their colours.
+- The tutorial banner: a cream paper plaque (black with a white border in high contrast), the icon on its plate, the sentence in bold body font; drawn over the game while the TV is a hole.
+- End: `EJECT_LABEL_CELLS` is 7, so the key holds "Zakończ" at the glyph scale where the row has room; otherwise (the big-screen strip) a little house. It rests dimmed (lavender) when there is nothing to end. On a narrow phone the wider key leaves no room for the brand plate in the key row, so `planFront` puts it on the deck right of the slot instead of the vent grille. The theatre notice moved to the top of the TV, the banner has the bottom.
+- The arrow keys move the focus over the TV's buttons on the other menus too.
+
+### The settings panel
+
+The panel's top level holds language, day or night, volume, high contrast and "Reset to default settings" (a confirmation row; yes sends the panel event `settingsReset` with the device defaults, `decodeConsoleSettings('', context)`). Everything else is inside a `<details>` "Advanced settings (for therapists)" with a one-line explanation, closed again on every open: the voice and its calibration (always shown), signal timing, the test area (every source that is on feeds it), the games, scanning and its speed, phone movement with its angle and test, the screen options, and the link for the parent with the guide. The signal source radio is gone: the way to play is chosen on the TV.
+
+### Property 24: Scanning and the ways to play survive the link; blowing never comes back
+
+*For any* settings in range and both values of `scanning` and `motionControl`, encoding then decoding keeps them; a decoded motion source always has `motionControl` on; `src=blow` decodes to the voice and keeps the other values.
+
+**Validates: Requirements 29.1, 34.1, 34.2** (tests/property/console-settings.property.test.ts)
+
+### Property 25: The tutorial banner policy
+
+*For any* run where repetitions and time only grow, the banner shows on a first run exactly while fewer than 3 repetitions are done, on a later run exactly while no repetition is done and less than 4 s have passed, and once hidden it stays hidden; the memory of seen games round-trips, holds no duplicates and stays small.
+
+**Validates: Requirements 33.2, 33.3** (tests/property/tutorial.property.test.ts)
+
+### Property 26: The ways to play
+
+*For any* device and setting, tapping and the voice are always offered first; phone movement is offered exactly when it is on, the screen is a touch screen and there is a motion sensor; the preselected option is the way played last when it is offered, else tapping.
+
+**Validates: Requirements 31.2, 34.4** (tests/property/control-choice.property.test.ts)
+
+### Property 27: The microphone and the motion sensor never listen on the games list
+
+*For any* screen, way of playing and scanning value, the active source is tapping on `home`, `inserting` and `choosing`, the chosen way while `playing`, and on the `summary` the chosen way only with scanning on.
+
+**Validates: Requirements 29.5, 29.6** (tests/property/control-choice.property.test.ts)
+
+### Property 28: The games menu
+
+*For any* supported window (the room or the big screen) and 1-12 games, there is one cell per game, every cell lies inside the TV with whole art px, apart from the others and from the title, at least 44 CSS px on both sides, and the names are at least 16 CSS px tall.
+
+**Validates: Requirements 30.2, 30.3** (tests/property/tv-menu-layout.property.test.ts)
+
+### Property 29: The ways-to-play buttons and the banner
+
+*For any* supported window and two or three ways, the buttons lie inside the TV under the title, apart, and at least 80 CSS px on both sides, with hints of at least 16 CSS px; the banner lies over the bottom of the TV (or its top, when the game asks), at most half of it, with text of at least 20 CSS px.
+
+**Validates: Requirements 31.2, 33.4** (tests/property/tv-menu-layout.property.test.ts)
+
+### Property 30: Nothing starts on its own at Home
+
+*With* scanning off, *for any* sequence of raw signals, waits and taps outside the buttons, the console stays on Home and the highlight stays empty; Enter with no highlight does nothing; a click on any game then inserts that game.
+
+**Validates: Requirements 29.1, 29.2, 29.3** (tests/property/home-pick.property.test.ts)
 
 ## Error Handling
 

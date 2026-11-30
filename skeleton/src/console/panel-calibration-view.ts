@@ -1,4 +1,3 @@
-import { usesMicrophone } from '../settings/console-settings';
 import { type GateSettings } from '../adapters/level-gate';
 import { PressAdapter, type PressEventTarget } from '../adapters/press-adapter';
 import {
@@ -57,10 +56,10 @@ export interface PanelCalibrationViewHandle {
   pushLevel(level: number): void;
   /**
    * Feed the Sound_Adapter's raw on/off changes (the callback given to `adapter.start`).
-   * They reach the Test_Area through its filters, only while the panel is open and the source is sound.
+   * They reach the Test_Area through its filters while the panel is open.
    */
   pushSoundRaw(timestamp: number, on: boolean): void;
-  /** Feed the Motion_Adapter's raw on/off changes; they reach the Test_Area while the source is motion. */
+  /** Feed the Motion_Adapter's raw on/off changes; they reach the Test_Area while the panel is open. */
   pushMotionRaw(timestamp: number, on: boolean): void;
   destroy(): void;
 }
@@ -190,13 +189,6 @@ interface CalibrationRun {
   cancelled: boolean;
 }
 
-/** With the blow source the wizard asks for blowing, not for "the sound the child will make". */
-function blowWording(key: string, state: PanelState): string {
-  if (state.settings.signalSource !== 'blow') return key;
-  if (key === 'calibration.phase.sound') return 'calibration.phase.blow';
-  if (key === 'calibration.failure.separation') return 'calibration.failure.blow';
-  return key;
-}
 
 export function createPanelCalibrationView(props: PanelCalibrationViewProps): PanelCalibrationViewHandle {
   const { view } = props;
@@ -348,13 +340,12 @@ export function createPanelCalibrationView(props: PanelCalibrationViewProps): Pa
     }
   };
 
-  const feedRaw = (source: 'press' | 'sound' | 'motion', timestamp: number, on: boolean): void => {
+  const feedRaw = (_source: 'press' | 'sound' | 'motion', timestamp: number, on: boolean): void => {
     if (destroyed) return;
     const state = props.getState();
-    // The pad also tests the filters in motion mode, where the button press stays active.
-    const active = state.settings.signalSource;
-    const accepted = source === active || (source === 'press' && active === 'motion');
-    if (state.screen !== 'open' || !accepted) return;
+    // Every source that is on tries the filters here: the pad (a tap or a key), the microphone
+    // while it calibrates or listens, the motion sensor while its test is on.
+    if (state.screen !== 'open') return;
     // A DOM event may carry a time slightly before the last tick. Never go backwards.
     const at = Math.max(timestamp, lastTs);
     lastTs = at;
@@ -489,15 +480,14 @@ export function createPanelCalibrationView(props: PanelCalibrationViewProps): Pa
     if (destroyed) return;
     const l = lang(state);
 
-    // wizard
-    const isSound = usesMicrophone(state.settings.signalSource);
-    cal.hidden = !isSound;
+    // wizard (always there in the advanced settings: the voice is a way to play in every game)
+    cal.hidden = false;
     const phase = state.calibration;
     setText(calStatus, t(calibrationStatusKey(state.calibratedLevels), l));
     calAskFirst.hidden = !(state.calibratedLevels === null && phase.kind === 'idle');
     setText(calAskFirst, t(CALIBRATION_ASK_FIRST_KEY, l));
     calMessage.hidden = phase.kind === 'idle';
-    setText(calMessage, phase.kind === 'idle' ? '' : t(blowWording(calibrationPhaseMessageKey(phase), state), l));
+    setText(calMessage, phase.kind === 'idle' ? '' : t(calibrationPhaseMessageKey(phase), l));
     const running = phase.kind === 'running';
     calBar.hidden = !running;
     if (phase.kind === 'running') {
@@ -518,7 +508,7 @@ export function createPanelCalibrationView(props: PanelCalibrationViewProps): Pa
     meterLabelText.update(t('meter.label', l), hc);
     setText(legendGateText, t('meter.gate', l));
     setText(legendOffText, t('meter.offThreshold', l));
-    if (isSound) refreshMeter(state);
+    refreshMeter(state);
 
     // test area
     setText(padText, t('test.pad', l));

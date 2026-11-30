@@ -72,7 +72,7 @@ function waitingRun(settings: GameSettings = BASE): GhostGlideState {
 }
 
 describe('ghost-glide cartridge', () => {
-  it('has a valid manifest with EN and PL text, the three best signals and its label picture', () => {
+  it('has a valid manifest with EN and PL text, its best signals and its label picture', () => {
     const data: unknown = JSON.parse(readFileSync(resolve(__dirname, '../../apps/ghost-glide/cartridge.json'), 'utf8'));
     const result = validateManifest(data);
     expect(result.ok).toBe(true);
@@ -80,7 +80,7 @@ describe('ghost-glide cartridge', () => {
     expect(result.manifest.id).toBe('ghost-glide');
     expect(result.manifest.title).toEqual({ en: 'Ghost Glide', pl: 'Lot Duszka' });
     expect(result.manifest.therapyGoal).toEqual({ en: 'Holding and timing', pl: 'Utrzymanie i wyczucie czasu' });
-    expect(result.manifest.bestSignals).toEqual(['press', 'sound', 'blow']);
+    expect(result.manifest.bestSignals).toEqual(['press', 'sound']);
     expect(result.manifest.labelArt).toBe('glide');
   });
 });

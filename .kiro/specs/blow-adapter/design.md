@@ -1,5 +1,7 @@
 # Design Document: blow adapter
 
+> **Withdrawn (2026-11-30).** Blowing is no longer a way to play: a child blowing hard into the microphone can get dizzy. It is not a signal source, a manifest best signal or a choice in the panel any more, and an older link with `src=blow` opens with the voice (console-shell Requirement 34). `skeleton/src/adapters/blow-detector.ts` and `tests/unit/blow-detector.test.ts` stay in the repo as a documented, unused module: nothing wires it to a source. The Sound_Adapter keeps its generic `frameFilter` option.
+
 ## Overview
 
 The blow source is the sound source with one more step: a frame filter. The Sound_Adapter already reads a time-domain frame every 20 ms, computes its RMS level and passes it through the calibrated level gate with hysteresis. With `frameFilter`, the level is first multiplied by the filter's weight. The Blow_Filter returns 1 while a blow is on and 0 otherwise, so the gate (and the calibration meter) only ever see blowing. Everything after the gate is unchanged: the same on/off timeline reaches the signal engine as from any other adapter.

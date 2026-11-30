@@ -14,10 +14,9 @@ export const CALIBRATION_SOUND_MS = 3000;
 /** Time between level reads. 20 ms is 50 Hz, above the 30 Hz minimum. */
 export const SAMPLE_INTERVAL_MS = 20;
 
-/** Gate used until a calibration succeeds. */
 /**
- * Gate used until a calibration succeeds: low, so a quiet child's voice (or a
- * soft blow) counts without shouting. A calibration replaces it.
+ * Gate used until a calibration succeeds: low, so a quiet child's voice counts
+ * without shouting. A calibration replaces it.
  */
 export const DEFAULT_GATE_SETTINGS: GateSettings = { gate: 0.04, hysteresisMargin: 0.015 };
 
@@ -131,8 +130,8 @@ export interface SoundAdapterOptions {
   /** Gate used before the first successful calibration. */
   initialGate?: GateSettings;
   /**
-   * Weighs every frame's level before the gate, 0..1 (the "blow" source passes
-   * `createBlowFilter()`: only blowing gets through). No filter: every frame counts.
+   * Weighs every frame's level before the gate, 0..1 (for example `createBlowFilter()`
+   * of the unused blow detector: only blowing would get through). No filter: every frame counts.
    */
   frameFilter?: (frame: Float32Array<ArrayBuffer>, sampleRate: number, timestamp: number) => number;
   /** The release hangover in ms (default SOUND_RELEASE_MS; 0: off as soon as the level drops). */

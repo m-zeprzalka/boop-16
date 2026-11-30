@@ -22,8 +22,10 @@ describe('Candle Keeper cartridge (apps/candle-keeper/)', () => {
     const m = result.manifest;
     expect(m.id).toBe('candle-keeper');
     expect(m.title).toEqual({ en: 'Candle Keeper', pl: 'Strażnik Świecy' });
-    expect(m.therapyGoal).toEqual({ en: 'Holding a signal', pl: 'Podtrzymanie sygnału' });
-    expect(m.bestSignals).toEqual(['sound', 'blow', 'press']);
+    expect(m.therapyGoal).toEqual({ en: 'Long holds', pl: 'Długie przytrzymanie' });
+    expect(m.bestSignals).toEqual(['sound', 'press']);
+    expect(m.howTo?.press.en).toMatch(/^Hold your finger down/);
+    expect(m.howTo?.voice.en).toMatch(/^Make a long sound/);
     expect(m.labelArt).toBe('candle');
   });
 

@@ -4,5 +4,9 @@
   "therapyGoal": { "en": "Timing", "pl": "Wyczucie czasu" },
   "bestSignals": ["press"],
   "labelColors": { "background": "#3f2319", "accent": "#ff8f2e", "text": "#fff3cf" },
-  "labelArt": "pumpkin"
+  "labelArt": "pumpkin",
+  "howTo": {
+    "press": { "en": "Tap when the pumpkin glows over the basket!", "pl": "Stuknij, gdy dynia zaświeci nad koszykiem!" },
+    "voice": { "en": "Say the letter when the pumpkin glows over the basket!", "pl": "Powiedz literę, gdy dynia zaświeci nad koszykiem!" }
+  }
 }

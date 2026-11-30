@@ -316,10 +316,15 @@ export function windowParts(win: Rect): WindowParts {
   };
 }
 
-/** The free width on the console front between the LED and the big screen key, for the plate and the ports. */
+/**
+ * The brand plate and the two ports: on the console front in the free width between the
+ * LED and the big screen key; where the key row is too full for it (a narrow phone, whose
+ * End key holds "Zakończ"), on the top deck to the right of the slot, where the vent grille
+ * would be.
+ */
 function planFront(layout: Layout): Pick<RoomPlan, 'brandPlate' | 'ports'> {
   if (layout.theatre) return { brandPlate: null, ports: [] };
-  const { bigScreen, led, eject } = layout.regions;
+  const { bigScreen, led, eject, slot, consoleBody: body } = layout.regions;
   const raster = rasterizeText(CONSOLE_BRAND, 'gold');
   const ink = inkBounds(raster.rows);
   if (ink.w === 0) return { brandPlate: null, ports: [] };
@@ -329,6 +334,11 @@ function planFront(layout: Layout): Pick<RoomPlan, 'brandPlate' | 'ports'> {
   const rowH = eject.h;
   const portW = 16;
   const portH = 9;
+  const plateAt = (x: number, top: number, scale: number, pad: number): RoomPlan['brandPlate'] => ({
+    rect: rectOf(x, top, ink.w * scale + 2 * pad, ink.h * scale + 2 * pad),
+    scale,
+    text: { x: x + pad - ink.x * scale, y: top + pad - ink.y * scale },
+  });
   for (let scale = Math.max(1, layout.glyphScale); scale >= 1; scale--) {
     const pad = 2 + scale;
     const w = ink.w * scale + 2 * pad;
@@ -339,17 +349,25 @@ function planFront(layout: Layout): Pick<RoomPlan, 'brandPlate' | 'ports'> {
     const blockH = withPorts ? h + 6 + portH : h;
     const top = rowY + Math.floor((rowH - blockH) / 2);
     const x = left + Math.floor((right - left - w) / 2);
-    const brandPlate = {
-      rect: rectOf(x, top, w, h),
-      scale,
-      text: { x: x + pad - ink.x * scale, y: top + pad - ink.y * scale },
-    };
     const portsY = top + h + 6;
     const mid = left + Math.floor((right - left) / 2);
     const ports = withPorts
       ? [rectOf(mid - 5 - portW, portsY, portW, portH), rectOf(mid + 5, portsY, portW, portH)]
       : [];
-    return { brandPlate, ports };
+    return { brandPlate: plateAt(x, top, scale, pad), ports };
+  }
+  // On the deck, right of the slot.
+  const deckTop = body.y + 2;
+  const deckBottom = eject.y - 3;
+  const deckLeft = slot.x + slot.w + 8;
+  const deckRight = body.x + body.w - 8;
+  const pad = 3;
+  const w = ink.w + 2 * pad;
+  const h = ink.h + 2 * pad;
+  if (w <= deckRight - deckLeft && h <= deckBottom - deckTop) {
+    const x = deckLeft + Math.floor((deckRight - deckLeft - w) / 2);
+    const top = deckTop + Math.floor((deckBottom - deckTop - h) / 2);
+    return { brandPlate: plateAt(x, top, 1, pad), ports: [] };
   }
   return { brandPlate: null, ports: [] };
 }

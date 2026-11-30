@@ -155,3 +155,30 @@ describe('every cartridge on the shelf is playable with one signal', () => {
     });
   }
 });
+
+describe('every cartridge tells the child what to do', () => {
+  const manifests = readdirSync(appsDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && existsSync(resolve(appsDir, e.name, 'cartridge.json')))
+    .map((e) => ({ folder: e.name, data: JSON.parse(readFileSync(resolve(appsDir, e.name, 'cartridge.json'), 'utf8')) as unknown }));
+
+  it.each(manifests.map((m) => [m.folder, m.data] as const))(
+    '%s has a short, friendly how-to sentence for tapping and for the voice, in EN and PL',
+    (_folder, data) => {
+      const result = validateManifest(data);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const howTo = result.manifest.howTo;
+      expect(howTo).toBeDefined();
+      for (const way of ['press', 'voice'] as const) {
+        for (const lang of ['en', 'pl'] as const) {
+          const text = howTo?.[way][lang] ?? '';
+          expect(text.length, `${way} ${lang}`).toBeGreaterThan(5);
+          expect(text, `${way} ${lang}`).toMatch(/!$/);
+          expect(text, `${way} ${lang}`).not.toMatch(/\b(therapy|treat|cure|diagnos|terapi|leczy)/i);
+        }
+      }
+      // Blowing was withdrawn: no cartridge names it.
+      expect(result.manifest.bestSignals as readonly string[]).not.toContain('blow');
+    },
+  );
+});

@@ -11,7 +11,9 @@ Apply to every feature, game and screen.
 - Games react only to three events: press, release, hold. Never to keys, pointer, microphone or motion directly.
 - A game never knows which source made the signal.
 - Every game must be completable with one signal for any filter settings in the allowed ranges (acceptance delay 0-2000 ms, ignore-repeat 0-3000 ms, hold threshold 300-5000 ms).
-- Menus work with one signal too: scanning highlight moves at a therapist-set speed, the signal picks. Mouse, touch and arrow keys also work directly.
+- Menus work with one signal too, through one-switch scanning, an Advanced option: a highlight moves over the games and every button at a therapist-set speed, and the signal picks. Without it (the default) menus never move or choose on their own: a click, a tap or the keyboard (arrows and Enter) chooses. Everything stays doable with one signal when scanning is on.
+- Nothing starts on its own: no highlight moves by itself and no signal picks a game unless scanning is on; the microphone and the motion sensor listen only during a game; the settings never open by themselves.
+- The way to play is chosen on the TV at the start of every game ("How do you want to play?"), and each game shows its tutorial banner.
 - The insert animation can be skipped by any signal.
 
 ## Game design
@@ -32,7 +34,7 @@ Apply to every feature, game and screen.
 - Audio is never recorded, stored or sent. Only a level is read.
 - Microphone is ignored while the app plays its own sound, plus 150 ms. No background music in sound mode.
 - No accounts. No data leaves the device. No LLM or AI at runtime.
-- Settings travel in the URL. The last settings may also be kept in localStorage on this device only, by the settings store module alone. Never store audio, calibration levels or personal data.
+- Settings travel in the URL. The last settings, and the ids of the games whose tutorial was already shown, may also be kept in localStorage on this device only, by the settings store module alone. Never store audio, calibration levels or personal data.
 - Not a medical device. No medical claims. Say "supports exercises set by a therapist".
 
 ## Content

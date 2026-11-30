@@ -30,7 +30,9 @@ function createMemoryStorage(): StorageLike & { data: Map<string, string> } {
 const RUNS = { numRuns: 200 };
 
 const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
-  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const, 'blow' as const),
+  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const),
+  scanning: fc.boolean(),
+  motionControl: fc.boolean(),
   scanIntervalMs: fc.integer({ min: 500, max: 5000 }),
   repetitionTarget: fc.integer({ min: 1, max: 100 }),
   language: fc.constantFrom('en' as const, 'pl' as const),
@@ -56,11 +58,11 @@ const ctxArb = fc.record({
   prefersReducedMotion: fc.boolean(),
 });
 
-const KEYS = ['v', 'src', 'scan', 'reps', 'contrast', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'foo', 'lang', 'reducedMotion'];
+const KEYS = ['v', 'src', 'scanning', 'motion', 'scan', 'reps', 'contrast', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'foo', 'lang', 'reducedMotion'];
 const valueArb = fc.oneof(
   fc.integer({ min: -100000, max: 100000 }).map(String),
   fc.constantFrom(
-    'press', 'sound', 'en', 'pl', '1', '0', 'true', 'false', '', 'abc', '1e9', 'NaN', 'Infinity', '%E0%A4%A', '-0.5',
+    'press', 'sound', 'motion', 'blow', 'en', 'pl', '1', '0', 'true', 'false', '', 'abc', '1e9', 'NaN', 'Infinity', '%E0%A4%A', '-0.5',
     'none', 'numbers', 'letters',
   ),
   fc.string(),
@@ -84,7 +86,9 @@ const nonLinkQueryArb = anyTextArb.filter((q) => !isSettingsLink(q));
 function inRange(s: ConsoleSettings): boolean {
   const int = (n: number, lo: number, hi: number) => Number.isInteger(n) && n >= lo && n <= hi;
   return (
-    (s.signalSource === 'press' || s.signalSource === 'sound') &&
+    (s.signalSource === 'press' || s.signalSource === 'sound' || (s.signalSource === 'motion' && s.motionControl)) &&
+    typeof s.scanning === 'boolean' &&
+    typeof s.motionControl === 'boolean' &&
     (s.language === 'en' || s.language === 'pl') &&
     typeof s.highContrast === 'boolean' &&
     typeof s.reducedMotion === 'boolean' &&

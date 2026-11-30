@@ -7,7 +7,10 @@ import {
   MAX_FLASH_HZ,
   POINTER_BOB_ANIM,
   PROGRESS_METER_ANIM,
+  TAP_HINT_ANIM,
+  TILT_HINT_ANIM,
   TV_STATIC_ANIM,
+  VOICE_HINT_ANIM,
   TV_WARM_UP_ANIM,
   frameAt,
   withinFlashLimit,
@@ -23,6 +26,9 @@ const CYCLES: ReadonlyArray<{ spec: AnimSpec; sequence: number[]; cycleMs: numbe
   { spec: TV_WARM_UP_ANIM, sequence: [0, 1, 2], cycleMs: 1000 },
   { spec: TV_STATIC_ANIM, sequence: [0, 1], cycleMs: 1000 },
   { spec: PROGRESS_METER_ANIM, sequence: [0, 1], cycleMs: 2000 },
+  { spec: TAP_HINT_ANIM, sequence: [0, 1], cycleMs: 4000 / 3 },
+  { spec: VOICE_HINT_ANIM, sequence: [0, 1, 2], cycleMs: 1500 },
+  { spec: TILT_HINT_ANIM, sequence: [0, 1], cycleMs: 2000 },
 ];
 
 /** Middle of frame step k, away from float-sensitive step boundaries. */

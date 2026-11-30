@@ -29,8 +29,9 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 ## Signal sources
 - press (must have): any keyboard key, a tap or click anywhere, or an assistive switch that acts as a key.
 - sound (must have): microphone level above a calibrated gate, with hysteresis. Audio is never recorded or sent.
-- motion (should have): phone tilt angle from a start position, using the gravity vector.
-- blow (breathing exercises): the sound adapter with the blow detector as a frame filter (`blow-detector.ts`): only frames with most energy below about 500 Hz and no pitch, for at least 100 ms, reach the calibrated gate, so voice, humming and hissing never count.
+- motion (should have): phone tilt angle from a start position, using the gravity vector. Offered as a way to play only when it is turned on in the Advanced settings (`motion=1`) and the device has a touch screen and a motion sensor.
+- blow: withdrawn on 2026-11-30 (blowing hard can make a child dizzy). An old `src=blow` link opens with the voice. `blow-detector.ts` stays as a documented, unused module with its tests; nothing wires it to a source.
+- Which source listens: only a game listens to the chosen way to play (`activeSignalSource` in `control-choice.ts`); on the games list and on "How do you want to play?" only a tap or a key is a signal. The microphone and the motion sensor start from the click that chooses them and stop when the game ends.
 - "sss"/"shh" sounds: a possible later adapter on the same engine.
 - Adapters are thin wrappers. They only turn a source into an on/off timeline for the engine.
 
@@ -42,11 +43,13 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 ## Audio
 - Sound effects and music are synthesized with Web Audio. No audio files.
 - Output limiter on all sound.
-- In sound and blow mode: no background music. The microphone is ignored while the app plays its own sound, plus 150 ms.
+- With the voice: no background music. The microphone is ignored while the app plays its own sound, plus 150 ms.
 - Soft by design: one voice peaks at a gain of 0.1 or less at full volume, no square or saw waves, default volume 50.
 
 ## Device and input safety
-- Space is always a signal (assistive switches send it), never a console-button action; Enter is the keyboard's menu key.
+- In a game Space is always a signal (assistive switches send it), never a console-button action; Enter is the keyboard's menu key.
+- While a menu is shown (the games list, "How do you want to play?", the completion choice, the summary) the arrow keys and Tab move between buttons and never count as a signal. With scanning off, Space on the focused way-to-play button chooses it (it was focused because it is the way played last).
+- Nothing starts on its own: with one-switch scanning off (the default) no highlight moves by itself and no signal chooses in a menu; the settings panel never opens by itself.
 - The Screen Wake Lock keeps the screen on while the console is open; touch guards stop the long-press menu, selection and double-tap zoom outside the therapist panel.
 - With the motion source, each game start makes the phone's position the rest position (`motion-rest.ts`).
 
@@ -75,6 +78,6 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 6. Progress never goes down. The repetition count in the summary equals the number of accepted signals: accepted presses, or accepted holds in a hold game, or catches in a timing game (a press outside the window is a try).
 7. The motion adapter counts one repetition for one pass over the target angle and back.
 8. Every cartridge on the shelf can be chosen with one signal at any scanning speed. Every valid `cartridge.json` appears on the shelf.
-9. Silence and frames that are never blow-like never turn the blow source on.
+9. With one-switch scanning off no signal and no time picks a game or moves a highlight; the microphone and the motion sensor never listen on the games list.
 10. The big-screen layout keeps the TV at 320 x 240, its keys apart and at least 44 CSS px, and the TV at least as large as in the whole-console layout.
 11. The three console keys are one height, the day/night and language keys are at least 44 CSS px and apart from every other key, and the zoom into the TV ends exactly on the big screen's TV, dimming once.

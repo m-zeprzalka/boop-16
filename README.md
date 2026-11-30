@@ -4,21 +4,23 @@
 
 [Wersja polska](README.pl.md)
 
-Skeleton Key is a friendly retro game console in the browser, the **OLINEK-16BIT**, with small Halloween games for children with motor or speech difficulties. Every game is played with **one on/off signal**, and the therapist chooses what that signal is: a button press (any key, a tap, or an assistive switch that acts as a key), the child's voice, blowing (for breathing exercises), or a movement of the phone. The therapist also sets the timing filters and the number of repetitions, then sends the parent a link, so the child can play the same exercise at home. It supports exercises set by a therapist.
+Skeleton Key is a friendly retro game console in the browser, the **OLINEK-16BIT**, with small Halloween games for children with motor or speech difficulties. Every game is played with **one on/off signal**: a tap (any key, a tap on the screen, or an assistive switch that acts as a key), the child's voice, or, on a phone or a tablet, a movement of the phone. You choose the way to play on the TV at the start of every game. A therapist can fine-tune the timing and the number of repetitions, then send the parent a link, so the child can play the same exercise at home. It supports exercises set by a therapist.
 
-It is also a template: the console, the signal engine, the therapist panel and the shared art live in `skeleton/`, and every game is a separate app in `apps/`. A new folder with a valid `cartridge.json` appears on the shelf by itself.
+It is also a template: the console, the signal engine, the settings panel and the shared art live in `skeleton/`, and every game is a separate app in `apps/`. A new folder with a valid `cartridge.json` appears on the shelf by itself.
 
 ## Try it
 
 **Live:** https://m-zeprzalka.github.io/kiroween-2026/
 
-Press any key, or allow the microphone and make a sound.
+Nothing starts on its own. Every step is a click or a tap:
 
-- Pick a cartridge on the shelf: the highlight moves by itself, and one signal picks the highlighted cartridge, which slides into the console. A click, a tap or the arrow keys and Enter also work.
-- After the cartridge clicks in, the view zooms smoothly into the TV, so the game fills the screen (the **big screen** key with four corners turns this off and on).
+1. **Choose a game** on the TV (or click a cartridge on the shelf). The cartridge slides into the console and the view zooms into the TV.
+2. **How do you want to play?** Tap **Tap** (tap the screen or press any key) or **Voice** (make a sound; the browser asks for the microphone now, and only now).
+3. **Follow the banner** on the TV. It tells you what to do, for example "Tap to make the ghost hop!".
+4. **End** (the orange key; a little house on the big-screen strip) stops the game and shows the summary, with **Play again** and **Back to the games**.
+
 - On the wall: a **sun/moon switch** for the day or night look of the console and every game, and a small **EN/PL** key.
-- The **options** key with the gear opens the **therapist panel**: signal source (button press, sound, blowing, phone movement), microphone calibration, the three timing filters, repetition target, timing window, scanning speed, language, day or night, high contrast, reduced motion, big screen, volume, "Copy link for parent" and the guide.
-- **EJECT** shows the session summary and puts the cartridge back on the shelf.
+- The **gear** key opens the settings: language, day or night, volume, high contrast and "Reset to default settings". Everything else waits in a folded **Advanced settings (for therapists)** section: microphone calibration and sensitivity, the timing filters, a test area, repetitions, letters or numbers on the steps, the timing window, game speed, the music box song, **one-switch scanning** (a highlight moves by itself and one signal picks), **phone movement** (phones and tablets), big screen, less movement, the link for the parent and the guide. With the defaults you never need them.
 - Each game also runs on its own page, for example `apps/music-box/`. `debug.html` shows the live microphone level, the gate and every signal event.
 
 **Guide for therapists and parents** (one page, EN and PL): [`guide.html`](https://m-zeprzalka.github.io/kiroween-2026/guide.html).
@@ -27,12 +29,12 @@ Press any key, or allow the microphone and make a sound.
 
 ## What is new
 
-- **One signal, four bodies.** A key or switch, the voice, blowing and a tilt of the phone all become the same on/off timeline. One pure signal engine turns it into `press`, `release` and `hold`, so every game works with every source, and a game never knows where the signal came from.
+- **Simple and fool-proof** (after a therapist tried it). Nothing moves, starts or listens until you click: the highlight no longer walks over the cartridges, a stray signal never starts a game, the microphone is on only during a game played with the voice, and the settings never open by themselves. The TV shows the games with their names, the way to play is chosen at the start of every game, every game has a friendly tutorial banner, EJECT is now **End**, and the settings show five things, with the rest folded away for therapists. One-switch scanning is still there, as an Advanced option. Blowing was withdrawn as a signal: a child blowing hard into the microphone can get dizzy.
+- **One signal, three bodies.** A key or switch, the voice and a tilt of the phone all become the same on/off timeline. One pure signal engine turns it into `press`, `release` and `hold`, so every game works with every source, and a game never knows where the signal came from.
 - **The therapist's timing, in every game.** Acceptance delay (tremor, accidental touches), ignore-repeat window (double hits) and hold threshold are applied once, in the engine, before any game sees a signal.
 - **One link instead of an account.** All settings travel in the URL. The therapist copies one link for the parent; nothing is stored on a server, because there is none.
 - **Playable with one signal, proven.** Property-based and invariant tests find every cartridge on disk and prove that it can be finished with one signal for any filter settings, that progress never goes down and that the summary counts every accepted signal.
-- **Breathing as a signal.** The blow source tells blowing (low-frequency noise with no pitch) from voice, humming and hissing, for breathing exercises such as Candle Keeper's long breath out.
-- **Made for the child who plays it.** Space from an assistive switch is always a signal, never a menu action; the screen never sleeps during a game; long touches open no menus; the game zooms to fill the screen on phones and tablets; a day and a night look; high contrast; reduced motion; soft, quiet sounds; defaults that suit small children (a quiet voice counts, a short hold, a small tilt, the alphabet on the steps); no losing and no flashing.
+- **Made for the child who plays it.** In a game, Space from an assistive switch is always a signal, never a menu action; the screen never sleeps during a game; long touches open no menus; the game zooms to fill the screen on phones and tablets; a day and a night look; high contrast; reduced motion; soft, quiet sounds; defaults that suit small children (a quiet voice counts, a short hold, a small tilt, the alphabet on the steps); no losing and no flashing.
 - **A template.** A new folder in `apps/` with a `cartridge.json` is a new cartridge on the shelf. The `new-cartridge` Kiro skill writes the spec and the files.
 
 ## The games
@@ -40,11 +42,11 @@ Press any key, or allow the microphone and make a sound.
 | Cartridge | What the child does | Therapy goal | Best signals |
 | --- | --- | --- | --- |
 | **Ghost Hop** | Every signal makes the friendly ghost hop onto the next big pumpkin, which lights up. Big letters (the whole alphabet by default) or numbers appear on clouds the moment it lands. You cannot lose. | Cause and effect | press, sound |
-| **Candle Keeper** | Hold the signal (a short 0.3 s by default): the glow ring over the ghost's head fills and the next lantern lights at once, with a big letter on its tag; then the ghost floats on. Stopping early is a rest, not a failure. With the blow source it is a breath out, like blowing on a candle. | Holding a signal | sound, blow, press |
+| **Candle Keeper** | Hold the signal (a short 0.3 s by default): the glow ring over the ghost's head fills and the next lantern lights at once, with a big letter on its tag; then the ghost floats on. Stopping early is a rest, not a failure. | Long holds | sound, press |
 | **Music Box** | Every repetition turns the key of a haunted music box one notch and plays the next phrase of a lullaby: nine traditional tunes, one chosen in the panel or a new one each game. Quick repetitions all count at once; at most one phrase waits. With the voice, a big card shows the letter to say. | Counting repetitions | motion, press |
 | **Pumpkin Catch** | Give the signal when the big rolling pumpkin is over the trapdoor above the basket, and it drops in. The trapdoor is the window (its width follows the Timing window setting) and the roll follows the Game speed. The pumpkin lights up over the trapdoor and hops at a signal anywhere else; after misses the trapdoor widens and the pumpkin waits. With the voice, a card shows the letter to say. | Timing | press |
-| **Ghost Glide** | While the signal is on, the ghost rises gently; when it is off, it drifts down like a feather. Lift it into the glow of the paper lanterns that float in at three heights. A missed lantern comes back and waits; landing is a rest. With the voice each lantern shows a letter to say. | Holding and timing | press, sound, blow |
-| **Potion Pot** | The ghost wishes for an ingredient (a big picture in a thought bubble). A light moves from cubby to cubby; a signal while the wanted one is lit drops it into the cauldron. A wrong one wiggles and stays; after misses the light waits on the wanted one. The finale: a rainbow and a witch's hat. | Choosing (scanning), the single-switch skill behind communication aids | press, sound, motion |
+| **Ghost Glide** | While the signal is on, the ghost rises gently; when it is off, it drifts down like a feather. Lift it into the glow of the paper lanterns that float in at three heights. A missed lantern comes back and waits; landing is a rest. With the voice each lantern shows a letter to say. | Holding and timing | press, sound |
+| **Potion Pot** | The ghost wishes for an ingredient (a big picture in a thought bubble). A light moves from cubby to cubby; a signal while the wanted one is lit drops it into the cauldron. A wrong one wiggles and stays; after misses the light waits on the wanted one. The finale: a rainbow and a witch's hat. | Choosing (by scanning, the single-switch skill behind communication aids) | press, sound, motion |
 
 Each session ends with a summary: repetitions, session time and the longest hold.
 
@@ -54,10 +56,10 @@ Each session ends with a summary: repetitions, session time and the longest hold
 signal source -> adapter -> signal engine (therapist filters) -> press / release / hold -> game
 ```
 
-- **Adapters** (`skeleton/src/adapters/`) turn a source into an on/off timeline: the press adapter (keys, pointer, touch), the sound adapter (microphone level over a calibrated gate, with hysteresis; with the blow detector as a frame filter for the blow source) and the motion adapter (the phone's tilt from a start position, from the gravity vector, with hysteresis).
+- **Adapters** (`skeleton/src/adapters/`) turn a source into an on/off timeline: the press adapter (keys, pointer, touch), the sound adapter (microphone level over a calibrated gate, with hysteresis) and the motion adapter (the phone's tilt from a start position, from the gravity vector, with hysteresis).
 - **The signal engine** (`skeleton/src/engine/`) is pure TypeScript with no DOM and no clock: it applies the acceptance delay, the ignore-repeat window and the hold threshold, and emits only `press`, `release` and `hold`. So every source works in every game, and a game never knows where the signal came from.
-- **The console** (`skeleton/src/console/`) finds the cartridges, scans the shelf, plays the insert animation, runs the game on the TV screen, and shows the therapist panel and the summary. All settings travel in the URL.
-- **A game** is a cartridge: `cartridge.json` (id, titles and therapy goal in EN and PL, best signals, label colours and art), `logic.ts` (pure: `create`, `update(state, events, elapsedMs)`, `progress`, `isComplete`), `scene.ts` (a Phaser scene that only draws the state and never reads input), `index.html` and `main.ts`. Apps import only from `skeleton/src/index.ts` and never from each other.
+- **The console** (`skeleton/src/console/`) finds the cartridges, shows them on the TV and the shelf, plays the insert animation, asks how to play, runs the game on the TV screen with its tutorial banner, and shows the settings and the summary. The microphone and the motion sensor listen only during a game. All settings travel in the URL.
+- **A game** is a cartridge: `cartridge.json` (id, titles and therapy goal in EN and PL, best signals, label colours and art, and `howTo`: one short sentence for tapping and one for the voice, for the tutorial banner), `logic.ts` (pure: `create`, `update(state, events, elapsedMs)`, `progress`, `isComplete`), `scene.ts` (a Phaser scene that only draws the state and never reads input), `index.html` and `main.ts`. Apps import only from `skeleton/src/index.ts` and never from each other.
 
 ### Add a new cartridge
 
@@ -84,13 +86,13 @@ npm run build        # static build for GitHub Pages in dist/
 
 Hosting: GitHub Pages serves the site under `/kiroween-2026/` (the default base path). Vercel serves it at the domain root: `vercel.json` builds with `BASE_PATH=/`, and any other root host can do the same.
 
-The microphone and the motion sensor need HTTPS (or localhost). On iPhone, the motion source asks for permission when the therapist taps "Enable motion".
+The microphone and the motion sensor need HTTPS (or localhost). Phone movement is offered on phones and tablets once it is turned on in the Advanced settings; on iPhone it asks for permission when you tap **Move**.
 
 ## Privacy
 
 No accounts. Nothing is recorded or sent. Everything runs on your device.
 
-The microphone gives only a level (and, for the blow source, two numbers about the shape of the sound), which are never stored. The last settings are kept in this browser's local storage, on this device only. There is no AI or LLM at runtime.
+The microphone gives only a level, which is never stored, and it is on only during a game played with the voice. The last settings, and which games already showed their tutorial, are kept in this browser's local storage, on this device only. There is no AI or LLM at runtime.
 
 ## Not a medical device
 
@@ -111,7 +113,7 @@ Not a medical device. It supports exercises set by a therapist.
 | [fast-check](https://fast-check.dev) | Property-based tests | MIT |
 | @types/node | Node types for the tests | MIT |
 
-All art is drawn in code as pixel arrays (the app icons too: they are rendered at build time) and all sound is synthesized in Web Audio: no image or audio files, no third-party characters or music. The three lullabies are traditional public-domain tunes in our own arrangement.
+All art is drawn in code as pixel arrays (the app icons too: they are rendered at build time) and all sound is synthesized in Web Audio: no image or audio files, no third-party characters or music. The lullabies are traditional public-domain tunes in our own arrangement.
 
 ## Disclosure
 

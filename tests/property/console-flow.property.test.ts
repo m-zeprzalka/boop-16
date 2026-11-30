@@ -23,7 +23,9 @@ import { logic as placeholder, type PlaceholderState } from '../helpers/placehol
 
 const CARTRIDGES = ['a', 'b', 'c', 'd'];
 const PLAY_AGAIN = 0;
-const EJECT = 1;
+const BACK_TO_GAMES = 1;
+/** The ways to play on "How do you want to play?" (tapping first, preselected). */
+const CONTROLS = ['press', 'sound'];
 const TAP_MS = 40;
 
 /** Runs the whole console flow with a fake clock. Only on/off taps drive it. */
@@ -35,6 +37,7 @@ function runFlow(cfg: {
   holdThresholdMs: number;
   shelfSize: number;
   wantedIndex: number;
+  wantedControl: number;
   playAgainFirst: boolean;
 }) {
   const engine = new SignalEngine({
@@ -62,8 +65,10 @@ function runFlow(cfg: {
   let pressesConsumedByGame = 0;
   let completedRuns = 0;
   let choiceScannerOn = false;
+  let controlScannerOn = false;
   const screens: string[] = [];
   let pickedId: string | null = null;
+  let pickedControl: string | null = null;
   let pendingChoice: number | null = null;
   let finalSummaryReps = -1;
 
@@ -79,8 +84,9 @@ function runFlow(cfg: {
     dispatchSignalEvents(
       events,
       {
+        // One-switch scanning on: every menu takes the signal (the games, the ways to play, the completion choice).
         scanner: {
-          active: flow.screen === 'playing' && complete,
+          active: flow.screen === 'home' || flow.screen === 'choosing' || (flow.screen === 'playing' && complete),
           onPress: () => {
             if (flow.screen === 'home') {
               const i = pickedIndex(scanner, scannerSize);
@@ -88,11 +94,15 @@ function runFlow(cfg: {
                 pickedId = CARTRIDGES[i]!;
                 apply({ type: 'pick', cartridgeId: pickedId });
               }
+            } else if (flow.screen === 'choosing') {
+              pickedControl = CONTROLS[pickedIndex(scanner, scannerSize) ?? 0]!;
+              apply({ type: 'controlChosen' });
             } else {
               pendingChoice = pickedIndex(scanner, scannerSize);
             }
           },
         },
+        completionShown: flow.screen === 'playing' && complete,
         shellFlow: { onPress: () => apply({ type: 'acceptedPress' }) },
         gameLogic: {
           active: game !== null && !complete,
@@ -109,6 +119,12 @@ function runFlow(cfg: {
     void at;
 
     // Console-side reactions after dispatch (what the console frame loop does).
+    if (flow.screen === 'choosing' && !controlScannerOn) {
+      controlScannerOn = true;
+      scanner = createScanner(); // starts on the way played last: tapping
+      scannerTime = at;
+      scannerSize = CONTROLS.length;
+    }
     if (flow.screen === 'playing' && game === null) {
       game = placeholder.create(settings);
       tracker = createSessionTracker();
@@ -122,7 +138,7 @@ function runFlow(cfg: {
         scannerSize = 2;
         choiceScannerOn = false;
       } else {
-        apply({ type: 'eject' });
+        apply({ type: 'backToGames' });
       }
     }
     if (flow.screen === 'playing' && game !== null && placeholder.isComplete(game) && !choiceScannerOn) {
@@ -142,7 +158,9 @@ function runFlow(cfg: {
     const delay = cfg.acceptanceDelayMs;
     let start = Math.max(now, lastPress === null ? 0 : lastPress + cfg.ignoreRepeatMs - delay);
     const scanning =
-      flow.screen === 'home' || (flow.screen === 'playing' && game !== null && placeholder.isComplete(game));
+      flow.screen === 'home' ||
+      flow.screen === 'choosing' ||
+      (flow.screen === 'playing' && game !== null && placeholder.isComplete(game));
     if (scanning && wantedScan !== null) {
       for (let k = 0; k < scannerSize + 1; k++) {
         const s = advanceScanner(scanner, start + delay - scannerTime, scannerSize, cfg.scanIntervalMs);
@@ -169,6 +187,8 @@ function runFlow(cfg: {
   tap(cfg.wantedIndex);
   // Inserting: any press skips.
   tap(null);
+  // How do you want to play?: the wanted way with one press.
+  tap(cfg.wantedControl);
   // Playing: one press per repetition until complete.
   let guard = 0;
   while (!(game !== null && placeholder.isComplete(game)) && guard++ < 1000) tap(null);
@@ -179,17 +199,16 @@ function runFlow(cfg: {
     while (!(game !== null && placeholder.isComplete(game)) && guard++ < 1000) tap(null);
   }
   finalSummaryReps = tracker.summary.repetitions;
-  tap(EJECT);
-  // Summary: dismissed (the back-to-shelf button), then Home again.
-  apply({ type: 'summaryDismissed' });
+  // "Back to the games" on the completion choice: Home again.
+  tap(BACK_TO_GAMES);
 
-  return { flow, screens, pickedId, pressesConsumedByGame, completedRuns, finalSummaryReps };
+  return { flow, screens, pickedId, pickedControl, pressesConsumedByGame, completedRuns, finalSummaryReps };
 }
 
 describe('Console flow property', () => {
   // Feature: console-shell, Property 12: One signal completes the whole console flow
   // **Validates: Requirements 10.5, 17.7**
-  it('one signal picks, plays to completion, ejects and returns to Home for any settings in range', () => {
+  it('one signal picks a game and a way to play, plays to completion and returns to Home for any settings in range', () => {
     fc.assert(
       fc.property(
         fc.record({
@@ -200,14 +219,16 @@ describe('Console flow property', () => {
           holdThresholdMs: fc.integer({ min: 300, max: 5000 }),
           shelfSize: fc.integer({ min: 1, max: CARTRIDGES.length }),
           wantedIndex: fc.integer({ min: 0, max: CARTRIDGES.length - 1 }),
+          wantedControl: fc.integer({ min: 0, max: CONTROLS.length - 1 }),
           playAgainFirst: fc.boolean(),
         }),
         (cfg) => {
           const wanted = cfg.wantedIndex % cfg.shelfSize;
           const r = runFlow({ ...cfg, wantedIndex: wanted });
-          expect(r.screens).toEqual(['home', 'inserting', 'playing', 'summary', 'home']);
+          expect(r.screens).toEqual(['home', 'inserting', 'choosing', 'playing', 'home']);
           expect(r.flow).toEqual({ screen: 'home', cartridgeId: null });
           expect(r.pickedId).toBe(CARTRIDGES[wanted]);
+          expect(r.pickedControl).toBe(CONTROLS[cfg.wantedControl]);
           // Accepted presses consumed by the placeholder equal the target per completed run.
           expect(r.completedRuns).toBe(cfg.playAgainFirst ? 2 : 1);
           expect(r.pressesConsumedByGame).toBe(cfg.target * r.completedRuns);

@@ -1,4 +1,4 @@
-import { SONG_IDS, usesMicrophone, type ConsoleSettings } from '../settings/console-settings';
+import { SONG_IDS, type ConsoleSettings } from '../settings/console-settings';
 import type { SoundAdapterErrorReason } from '../adapters/sound-adapter';
 import { isInAppBrowser, micHelpKeys, micPlatform } from './mic-help';
 import {
@@ -16,8 +16,13 @@ import { createPixelHeading, type PixelHeading } from './heading-blitter';
 import type { PanelEvent, PanelState } from './panel-reducer';
 
 /**
- * Therapist panel view (plain DOM, no Phaser). It draws a modal dialog over the
+ * Settings panel view (plain DOM, no Phaser). It draws a modal dialog over the
  * canvas parent with a normal mouse, touch and keyboard form for adults.
+ *
+ * Radically simple at the top: language, day or night, volume, high contrast and
+ * "Reset to default settings" (with a confirmation). Everything else waits in a
+ * collapsed "Advanced settings (for therapists)" section, closed every time the
+ * panel opens, so nothing changes by accident; with the defaults it is never needed.
  * It owns no state: it reads `getState()`, sends `PanelEvent`s through
  * `dispatch`, and redraws only the nodes whose bound value changed.
  * It knows nothing about boot wiring, storage or the microphone.
@@ -36,21 +41,21 @@ export interface TherapistPanelViewProps {
   readonly dispatch: (event: PanelEvent) => void;
   /** Element that receives focus when the panel closes (the hatch button). */
   readonly getHatchElement?: () => HTMLElement | null;
-  /** Called from the click that chose the sound source (start the Sound_Adapter here). */
+  /** Called from "Try the microphone again" (a user gesture): the voice is the way to play again. */
   readonly onRequestSoundSource?: () => void;
-  /** Called from the click that chose the motion source (ask for motion access here: a user gesture). */
-  readonly onRequestMotionSource?: () => void;
+  /** The default settings for this device ("Reset to default settings"). */
+  readonly getDefaults?: () => ConsoleSettings;
 }
 
 /** Empty containers that tasks 10.2 and 10.3 fill with the wizard, test area and link controls. */
 export interface TherapistPanelSlots {
-  /** Calibration wizard and Level_Meter. Shown only while the source is sound. */
+  /** Calibration wizard and Level_Meter (the voice). */
   readonly calibration: HTMLElement;
   /** Test_Area. */
   readonly test: HTMLElement;
   /** Copy link button and read-only link field. */
   readonly link: HTMLElement;
-  /** Motion access, start position and the live angle meter. Shown only while the source is motion. */
+  /** Motion access, start position and the live angle meter. Shown while phone movement is turned on. */
   readonly motion: HTMLElement;
 }
 
@@ -61,12 +66,15 @@ export interface TherapistPanelView {
   close(): void;
   /** Redraws changed nodes and syncs visibility with `state.screen`. */
   render(state: PanelState): void;
-  /** Shows the localized microphone error and sets the source back to press. */
-  /** Shows a microphone error (an I18n key, default `sound.error`, and the browser's error name) and switches to press. */
-  reportSoundError(key?: string, detail?: string, reason?: SoundAdapterErrorReason): void;
+  /**
+   * Shows a microphone error (an I18n key, default `sound.error`, and the browser's error name)
+   * with the steps to turn the microphone on, and (unless `switchToPress` is false) sets the
+   * way to play back to tapping.
+   */
+  reportSoundError(key?: string, detail?: string, reason?: SoundAdapterErrorReason, switchToPress?: boolean): void;
   /** True while a microphone error (and its help) is shown. */
   hasMicrophoneError(): boolean;
-  /** Clears the error and chooses the last microphone source again (sound or blow). */
+  /** Clears the error and chooses the voice again. */
   retryMicrophone(): void;
   isOpen(): boolean;
   readonly root: HTMLElement;
@@ -87,6 +95,8 @@ type NumericField =
   | 'motionAngle'
   | 'timingWindow'
   | 'gameSpeed';
+
+type ToggleField = 'highContrast' | 'reducedMotion' | 'bigScreen' | 'repetitionsAuto' | 'scanning' | 'motionControl';
 
 interface SliderSpec {
   readonly field: NumericField;
@@ -308,6 +318,24 @@ const CSS = `
 .sk-panel .sk-mic-help ol{margin:0;padding-left:22px;line-height:1.45;display:flex;flex-direction:column;gap:6px}
 .sk-panel .sk-mic-help button{align-self:flex-start}
 
+.sk-panel .sk-top{padding-top:22px}
+.sk-panel .sk-reset-confirm:not([hidden]){display:flex;flex-direction:column;gap:12px;padding:12px 14px;background:var(--sk-ink);
+  box-shadow:inset 0 0 0 2px var(--sk-pumpkin)}
+.sk-panel .sk-reset-confirm p{margin:0;font-weight:700}
+.sk-panel .sk-reset-buttons{display:flex;flex-wrap:wrap;gap:12px}
+.sk-panel .sk-reset-yes{background:var(--sk-ember)}
+.sk-panel details.sk-advanced{display:flex;flex-direction:column}
+.sk-panel details.sk-advanced > summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 14px;
+  cursor:pointer;background:var(--sk-plum);line-height:0;
+  box-shadow:inset 2px 2px 0 0 var(--sk-lilac),inset -2px -2px 0 0 var(--sk-ink),${NOTCHED('var(--sk-edge)')},${DROP}}
+.sk-panel details.sk-advanced > summary::-webkit-details-marker{display:none}
+.sk-panel details.sk-advanced > summary::before{content:"";flex:none;width:2px;height:2px;margin:0 6px 12px 0;
+  background:var(--sk-gold);box-shadow:${pixelIconShadow(CURSOR_ICON, 'var(--sk-gold)')}}
+.sk-panel details.sk-advanced[open] > summary::before{transform:rotate(90deg) translate(4px,-6px)}
+.sk-panel .sk-advanced-desc{margin:14px 4px 0}
+.sk-panel .sk-advanced-body{display:flex;flex-direction:column;gap:34px;margin-top:30px}
+.sk-panel.sk-contrast details.sk-advanced > summary{background:#000;box-shadow:inset 0 0 0 2px #fff}
+
 .sk-panel.sk-contrast{${paletteCssVariables(true)}
   --sk-edge:#fff;background:#000}
 .sk-panel.sk-contrast .sk-sheet{background:#000;box-shadow:0 0 0 2px #fff}
@@ -439,7 +467,7 @@ function createPixelWords(token: PaletteToken): PixelWords {
   };
 }
 
-const FOCUSABLE = 'button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'button,input,select,textarea,a[href],summary,[tabindex]:not([tabindex="-1"])';
 
 let instanceCounter = 0;
 
@@ -470,8 +498,6 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   let soundErrorText = 'sound.error';
   let soundErrorDetail: string | undefined;
   let soundErrorReason: SoundAdapterErrorReason | undefined;
-  /** The microphone source the therapist chose last, for "Try again". */
-  let lastMicSource: 'sound' | 'blow' = 'sound';
   let lastScreen: PanelState['screen'] | undefined;
 
   const lang = (s: PanelState): Lang => s.settings.language;
@@ -608,20 +634,20 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   const retryMicrophone = (): void => {
     soundError = false;
     // Inside the click: a user gesture, which the browser's microphone prompt may need.
-    send({ type: 'settingChanged', field: 'signalSource', value: lastMicSource });
+    send({ type: 'settingChanged', field: 'signalSource', value: 'sound' });
     props.onRequestSoundSource?.();
     render(props.getState());
   };
   micRetry.addEventListener('click', retryMicrophone);
 
-  const section = (groupKey: string): HTMLElement => {
+  const section = (groupKey: string, parent: HTMLElement = sheet): HTMLElement => {
     const sec = el('section');
     const heading = el('h3');
     heading.id = `${id}-${groupKey}`;
     pixelWords(heading, groupKey, 'gold');
     sec.setAttribute('aria-labelledby', heading.id);
     sec.appendChild(heading);
-    sheet.appendChild(sec);
+    parent.appendChild(sec);
     return sec;
   };
 
@@ -664,7 +690,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     return desc.id;
   };
 
-  const buildChoice = <F extends 'signalSource' | 'language' | 'stepReveal' | 'theme' | 'song'>(
+  const buildChoice = <F extends 'language' | 'stepReveal' | 'theme' | 'song'>(
     parent: HTMLElement,
     field: F,
     labelKey: string,
@@ -759,12 +785,9 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     return row;
   };
 
-  const buildToggle = (
-    parent: HTMLElement,
-    field: 'highContrast' | 'reducedMotion' | 'bigScreen' | 'repetitionsAuto',
-    labelKey: string,
-  ): void => {
+  const buildToggle = (parent: HTMLElement, field: ToggleField, labelKey: string, descKey?: string): HTMLElement => {
     const row = el('div', 'sk-row');
+    row.id = `${id}-${field}`;
     const label = el('label', 'sk-toggle');
     const text = el('span');
     pixelWords(text, labelKey);
@@ -787,64 +810,96 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
       },
     );
     row.appendChild(label);
+    const descId = descFor(row, descKey);
+    if (descId !== undefined) input.setAttribute('aria-describedby', descId);
     parent.appendChild(row);
+    return row;
+  };
+
+  /** A plain button with a pixel caption that wraps between words; its accessible name is the caption's text. */
+  const buildButton = (parent: HTMLElement, i18nKey: string, className?: string): HTMLButtonElement => {
+    const button = el('button', className);
+    button.type = 'button';
+    pixelWords(button, i18nKey);
+    bindText(button, i18nKey, 'aria-label');
+    parent.appendChild(button);
+    return button;
   };
 
   // ---- sections ----------------------------------------------------------
-  const signalSection = section('panel.group.signal');
-  buildChoice(
-    signalSection,
-    'signalSource',
-    'control.signalSource',
-    'control.signalSource.desc',
-    [
-      { value: 'press', labelKey: 'control.signalSource.press' },
-      { value: 'sound', labelKey: 'control.signalSource.sound' },
-      { value: 'motion', labelKey: 'control.signalSource.motion' },
-      { value: 'blow', labelKey: 'control.signalSource.blow' },
-    ],
-    (value) => {
-      soundError = false;
-      // Inside the click handler: a user gesture, which the microphone and iOS motion access need.
-      if (value === 'sound' || value === 'blow') {
-        lastMicSource = value;
-        props.onRequestSoundSource?.();
-      }
-      if (value === 'motion') props.onRequestMotionSource?.();
-      render(props.getState());
-    },
-  );
-  const sensitivityRow = buildSlider(signalSection, SLIDERS.sensitivity);
+  // The top level: what anyone may change. No heading: it is the panel itself.
+  const top = el('section', 'sk-top');
+  top.setAttribute('aria-labelledby', `${id}-title`);
+  sheet.appendChild(top);
+  buildChoice(top, 'language', 'control.language', undefined, [
+    { value: 'en', labelKey: 'control.language.en' },
+    { value: 'pl', labelKey: 'control.language.pl' },
+  ]);
+  buildChoice(top, 'theme', 'control.theme', undefined, [
+    { value: 'night', labelKey: 'control.theme.night' },
+    { value: 'day', labelKey: 'control.theme.day' },
+  ]);
+  buildSlider(top, SLIDERS.volume);
+  buildToggle(top, 'highContrast', 'control.highContrast', 'control.highContrast.desc');
+
+  // "Reset to default settings", with a confirmation, so it never happens by accident.
+  const resetRow = el('div', 'sk-row');
+  const resetButton = buildButton(resetRow, 'panel.reset');
+  const resetConfirm = el('div', 'sk-reset-confirm');
+  resetConfirm.hidden = true;
+  resetConfirm.setAttribute('role', 'group');
+  const resetQuestion = el('p');
+  resetQuestion.id = `${id}-reset-question`;
+  bindText(resetQuestion, 'panel.reset.confirm');
+  resetConfirm.setAttribute('aria-labelledby', resetQuestion.id);
+  const resetButtons = el('div', 'sk-reset-buttons');
+  const resetYes = buildButton(resetButtons, 'panel.reset.yes', 'sk-reset-yes');
+  const resetNo = buildButton(resetButtons, 'panel.reset.no');
+  resetConfirm.append(resetQuestion, resetButtons);
+  resetRow.appendChild(resetConfirm);
+  top.appendChild(resetRow);
+  const showResetConfirm = (show: boolean): void => {
+    resetConfirm.hidden = !show;
+    resetButton.hidden = show;
+    (show ? resetNo : resetButton).focus();
+  };
+  resetButton.addEventListener('click', () => showResetConfirm(true));
+  resetNo.addEventListener('click', () => showResetConfirm(false));
+  resetYes.addEventListener('click', () => {
+    const defaults = props.getDefaults?.();
+    if (defaults !== undefined) send({ type: 'settingsReset', defaults });
+    showResetConfirm(false);
+  });
+
+  // Advanced settings (for therapists): collapsed, and closed again every time the panel opens.
+  const advanced = el('details', 'sk-advanced');
+  const advancedSummary = el('summary');
+  pixelWords(advancedSummary, 'panel.advanced', 'gold');
+  advanced.appendChild(advancedSummary);
+  const advancedDesc = el('p', 'sk-desc sk-advanced-desc');
+  bindText(advancedDesc, 'panel.advanced.desc');
+  advanced.appendChild(advancedDesc);
+  const advancedBody = el('div', 'sk-advanced-body');
+  advanced.appendChild(advancedBody);
+  sheet.appendChild(advanced);
+
+  const voiceSection = section('panel.group.voice', advancedBody);
+  buildSlider(voiceSection, SLIDERS.sensitivity);
   const calibrationSlot = el('div', 'sk-slot');
   calibrationSlot.id = `${id}-calibration`;
-  signalSection.appendChild(calibrationSlot);
-  const motionAngleRow = buildSlider(signalSection, SLIDERS.motionAngle);
-  const motionSlot = el('div', 'sk-slot');
-  motionSlot.id = `${id}-motion`;
-  signalSection.appendChild(motionSlot);
-  bind(
-    (s) => s.settings.signalSource,
-    (s) => {
-      const isSound = usesMicrophone(s.settings.signalSource);
-      const isMotion = s.settings.signalSource === 'motion';
-      sensitivityRow.hidden = !isSound;
-      calibrationSlot.hidden = !isSound;
-      motionAngleRow.hidden = !isMotion;
-      motionSlot.hidden = !isMotion;
-    },
-  );
+  voiceSection.appendChild(calibrationSlot);
 
-  const filterSection = section('panel.group.filters');
+  const filterSection = section('panel.group.filters', advancedBody);
   buildSlider(filterSection, SLIDERS.acceptanceDelayMs);
   buildSlider(filterSection, SLIDERS.ignoreRepeatMs);
   buildSlider(filterSection, SLIDERS.holdThresholdMs);
 
-  const testSection = section('panel.group.test');
+  const testSection = section('panel.group.test', advancedBody);
   const testSlot = el('div', 'sk-slot');
   testSlot.id = `${id}-test`;
   testSection.appendChild(testSlot);
 
-  const gameSection = section('panel.group.game');
+  const gameSection = section('panel.group.game', advancedBody);
   buildToggle(gameSection, 'repetitionsAuto', 'control.repetitionsAuto');
   buildSlider(gameSection, SLIDERS.repetitionTarget);
   buildChoice(gameSection, 'stepReveal', 'control.stepReveal', 'control.stepReveal.desc', [
@@ -861,23 +916,36 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     'control.song.desc',
     SONG_IDS.map((value) => ({ value, labelKey: `song.${value}` })),
   );
-  buildSlider(gameSection, SLIDERS.scanIntervalMs);
 
-  const displaySection = section('panel.group.display');
-  buildChoice(displaySection, 'language', 'control.language', undefined, [
-    { value: 'en', labelKey: 'control.language.en' },
-    { value: 'pl', labelKey: 'control.language.pl' },
-  ]);
-  buildChoice(displaySection, 'theme', 'control.theme', undefined, [
-    { value: 'night', labelKey: 'control.theme.night' },
-    { value: 'day', labelKey: 'control.theme.day' },
-  ]);
-  buildToggle(displaySection, 'highContrast', 'control.highContrast');
+  const scanningSection = section('panel.group.scanning', advancedBody);
+  buildToggle(scanningSection, 'scanning', 'control.scanning', 'control.scanning.desc');
+  const scanSpeedRow = buildSlider(scanningSection, SLIDERS.scanIntervalMs);
+  bind(
+    (s) => String(s.settings.scanning),
+    (s) => {
+      scanSpeedRow.hidden = !s.settings.scanning;
+    },
+  );
+
+  const motionSection = section('panel.group.motion', advancedBody);
+  buildToggle(motionSection, 'motionControl', 'control.motionControl', 'control.motionControl.desc');
+  const motionAngleRow = buildSlider(motionSection, SLIDERS.motionAngle);
+  const motionSlot = el('div', 'sk-slot');
+  motionSlot.id = `${id}-motion`;
+  motionSection.appendChild(motionSlot);
+  bind(
+    (s) => String(s.settings.motionControl),
+    (s) => {
+      motionAngleRow.hidden = !s.settings.motionControl;
+      motionSlot.hidden = !s.settings.motionControl;
+    },
+  );
+
+  const displaySection = section('panel.group.display', advancedBody);
   buildToggle(displaySection, 'reducedMotion', 'control.reducedMotion');
   buildToggle(displaySection, 'bigScreen', 'control.bigScreen');
-  buildSlider(displaySection, SLIDERS.volume);
 
-  const linkSection = section('panel.group.link');
+  const linkSection = section('panel.group.link', advancedBody);
   const linkSlot = el('div', 'sk-slot');
   linkSlot.id = `${id}-link`;
   linkSection.appendChild(linkSlot);
@@ -946,6 +1014,10 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     lastScreen = 'open';
     root.classList.add('sk-open');
     root.scrollTop = 0;
+    // The advanced settings start closed and the reset unconfirmed, every time.
+    advanced.open = false;
+    resetConfirm.hidden = true;
+    resetButton.hidden = false;
     root.addEventListener('keydown', onKeyDown);
     document.addEventListener('focusin', onFocusIn);
     focusables()[0]?.focus();
@@ -970,12 +1042,13 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     render,
     hasMicrophoneError: () => soundError,
     retryMicrophone,
-    reportSoundError(key?: string, detail?: string, reason?: SoundAdapterErrorReason): void {
+    reportSoundError(key?: string, detail?: string, reason?: SoundAdapterErrorReason, switchToPress = true): void {
       soundError = true;
       soundErrorText = key ?? 'sound.error';
       soundErrorDetail = detail;
       soundErrorReason = reason;
-      send({ type: 'settingChanged', field: 'signalSource', value: 'press' });
+      if (switchToPress) send({ type: 'settingChanged', field: 'signalSource', value: 'press' });
+      else render(props.getState());
     },
     isOpen: () => opened,
     root,

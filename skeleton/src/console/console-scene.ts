@@ -1,8 +1,10 @@
 /**
- * ConsoleScene: the Phaser scene that draws the console (Home screen, TV frame,
- * shelf, EJECT, hatch, summary). It renders state and reports user actions. It
- * holds no flow rules: Shell_Flow, Scanner, Session_Tracker and the signal
- * pipeline live in pure modules and are driven by boot.ts (task 6.4).
+ * ConsoleScene: the Phaser scene that draws the console (Home screen with the
+ * games menu on the TV, the shelf, "How do you want to play?", the tutorial
+ * banner, End, the options key, the completion and the summary). It renders
+ * state and reports user actions. It holds no flow rules: Shell_Flow, the menus,
+ * Session_Tracker and the signal pipeline live in pure modules and are driven by
+ * boot.ts (task 6.4).
  *
  * ## Interface
  *
@@ -10,12 +12,15 @@
  * game config. `props` (ConsoleSceneProps):
  *   - shelf               entries to draw, one cartridge each (from buildShelf)
  *   - settings            initial language, highContrast, reducedMotion
- *   - onPickCartridge(id)       click / tap / Enter on a cartridge button
- *   - onPickHighlighted()       Enter key in Home, picks the highlighted entry
+ *   - onPickCartridge(id)       click / tap / Enter on a game on the TV menu or the shelf
+ *   - onPickHighlighted()       Enter key in Home (not on a button), picks the highlighted game
  *   - onMoveHighlight(dir)      arrow keys in Home: 1 = next, -1 = previous
- *   - onEject()                 EJECT button, or the "EJECT" completion choice
- *   - onSummaryDismiss()        "back to shelf" button on the Summary
- *   - onPlayAgain()             "play again" completion choice
+ *   - onFocusCartridge(i)       keyboard focus reached game i's button
+ *   - onChooseControl(source)   a way to play chosen on "How do you want to play?"
+ *   - onEject()                 the End key
+ *   - onSummaryDismiss()        "Back to the games" on the Summary
+ *   - onPlayAgain()             "Play again" on the completion choice or the Summary
+ *   - onBackToGames()           "Back to the games" on the completion choice
  *   - onHatchToggle()           the options key (a gear: the therapist panel)
  *   - onBigScreenToggle()       the big screen key
  *   - onThemeToggle()           the day/night key on the wall
@@ -35,7 +40,9 @@
  *   - setHighlightIndex(i|null) shelf Highlight (null: none)
  *   - setSummary(summary|null)  Session_Summary for the `summary` screen
  *   - setCompletion(view|null)  game complete: summary + choice index
- *                               (0 = play again, 1 = EJECT) shown on the TV
+ *                               (0 = play again, 1 = back to the games, null = none) shown on the TV
+ *   - setControlChoice(view|null) "How do you want to play?" (its buttons, the marked one)
+ *   - setTutorial(view|null)    the tutorial banner over the bottom of the running game
  *   - setPanelOpen(open)        therapist panel open/closed (dims the console)
  *   - setSettings(partial)      language / highContrast / reducedMotion; all
  *                               text and colours are redrawn
@@ -98,15 +105,31 @@ import { POINTER_BOB_ANIM, frameAt } from './art/motion';
 import { hexOf, toInt, type PaletteToken, type RoomTheme } from './art/palette';
 import { GLYPH_H, measureText, rasterizeText, wrapText } from './art/font';
 import { SPRITES, SPRITE_PALETTE, type SpriteName } from './art/sprites';
-import { LABEL_ACCENT, LABEL_BG, cartridgeShell, cartridgeSize, labelPictureSprite } from './art/cartridge-art';
+import {
+  CART_MIN_H,
+  CART_MIN_W,
+  LABEL_ACCENT,
+  LABEL_BG,
+  LABEL_PICTURE_H,
+  LABEL_PICTURE_W,
+  cartridgeShell,
+  cartridgeSize,
+  labelPictureSprite,
+} from './art/cartridge-art';
 import { HD_GHOST, HD_GHOST_ANIM_SPECS, hdGhostSprite } from '../art/ghost';
+import { CONTROL_ICONS, controlIconFor, controlIconSize, type ControlIconName } from './art/control-icons';
+import { bannerFontArt, bannerRect, BANNER_MARGIN, BANNER_PAD, planControlChoice, planTvMenu } from './art/tv-menu-layout';
+import { spriteTextureData } from './art/sprites';
+import type { ControlChoiceView, TutorialView } from './console-controller';
+import { tutorialText } from './tutorial';
+import type { SignalSource } from '../settings/console-settings';
 import { gameTextureData } from '../art/game-palette';
 import { getSharedBeepPlayer } from './beep';
 import { CONSOLE_BRAND } from './brand';
 import { planCaption, planShelfMessage } from './caption-plan';
 import type { ShelfEntry } from './discovery';
 import { inkBounds, paintRoom, paintScreenGlow, planRoom, rasterToRgba, type RoomPlan, type RoomRaster } from './room-art';
-import { HOME_GHOST_SCALE, TV_HOME, ghostFlightAt, ghostTrailAt, paintLogo, paintTvHome } from './tv-home-art';
+import { paintLogo, paintTvHome } from './tv-home-art';
 import { createShellFlow, type ShellState } from './shell-flow';
 import { registerArt, spriteKey, textTexture } from './texture-factory';
 import {
@@ -137,13 +160,15 @@ export interface ConsoleViewSettings {
   readonly bigScreen?: boolean;
   /** The look of the room and the games: the Halloween night (default) or a sunny day. */
   readonly theme?: 'night' | 'day';
+  /** One-switch scanning: the highlights move by themselves (the keyboard focus then does not follow them). */
+  readonly scanning?: boolean;
 }
 
 /** The completion choice shown on the TV when the game is complete. */
 export interface CompletionView {
   readonly summary: SessionSummary;
-  /** 0 = play again, 1 = EJECT. */
-  readonly choiceIndex: 0 | 1;
+  /** The scanning highlight: 0 = play again, 1 = back to the games; null without scanning. */
+  readonly choiceIndex: 0 | 1 | null;
   /** True when the Game_Logic reported isComplete. */
   readonly targetReached: boolean;
 }
@@ -168,9 +193,15 @@ export interface ConsoleSceneProps {
   readonly onPickCartridge: (id: string) => void;
   readonly onPickHighlighted: () => void;
   readonly onMoveHighlight: (direction: 1 | -1) => void;
+  /** Keyboard focus reached game `index` (the TV menu or the shelf). */
+  readonly onFocusCartridge?: (index: number) => void;
+  /** A way to play was chosen on "How do you want to play?". */
+  readonly onChooseControl?: (source: SignalSource) => void;
   readonly onEject: () => void;
   readonly onSummaryDismiss: () => void;
   readonly onPlayAgain: () => void;
+  /** "Back to the games" on the completion choice. */
+  readonly onBackToGames?: () => void;
   readonly onHatchToggle: () => void;
   /** The big screen button: turns the big-screen setting on or off. */
   readonly onBigScreenToggle?: () => void;
@@ -227,6 +258,9 @@ const TEXT_GAP = 3;
 /** The two soft notes of the insert chime (Hz) and the gap between them (ms). */
 const CHIME_NOTES = [523, 784] as const;
 const CHIME_GAP_MS = 110;
+
+/** The ids of the TV's menu buttons (the ways to play, the completion choice, the summary's buttons). */
+const TV_MENU_IDS = /^(ctl:|play-again|back-to-games|summary-play-again|dismiss)/;
 
 /** What the Summary shows before the controller sets one (never negative). */
 const EMPTY_SUMMARY: SessionSummary = { repetitions: 0, activeMs: 0, longestHoldMs: 0 };
@@ -309,11 +343,22 @@ interface ButtonSpec {
   readonly rect: Rect;
   readonly label: string;
   readonly onClick: () => void;
+  /** Called when the button gets keyboard focus. */
+  readonly onFocus?: () => void;
+  /**
+   * Space on the focused button chooses it (the ways to play with scanning off). Elsewhere
+   * Space is always the child's signal and the buttons ignore it.
+   */
+  readonly spaceActivates?: boolean;
 }
 
 interface DomButton {
   readonly element: HTMLButtonElement;
   handler: () => void;
+  onFocus: (() => void) | undefined;
+  spaceActivates: boolean;
+  /** A Space keydown on this button that its keyup may complete. */
+  spaceArmed: boolean;
 }
 
 class DomButtons {
@@ -345,6 +390,8 @@ class DomButtons {
         this.buttons.set(spec.id, entry);
       }
       entry.handler = spec.onClick;
+      entry.onFocus = spec.onFocus;
+      entry.spaceActivates = spec.spaceActivates === true;
       entry.element.setAttribute('aria-label', spec.label);
       entry.element.title = spec.label;
       const css = toCss(spec.rect);
@@ -365,8 +412,18 @@ class DomButtons {
   /** True when the last activation came from the keyboard (Enter), not from a pointer. */
   lastByKeyboard = false;
 
-  focus(id: string): void {
-    this.buttons.get(id)?.element.focus();
+  /** Moves keyboard focus to a button; false when it is missing or cannot take focus now (hidden). */
+  focus(id: string): boolean {
+    const element = this.buttons.get(id)?.element;
+    if (element === undefined) return false;
+    element.focus();
+    return document.activeElement === element;
+  }
+
+  /** The id of the focused console button, or null. */
+  focusedId(): string | null {
+    for (const [id, entry] of this.buttons) if (entry.element === document.activeElement) return id;
+    return null;
   }
 
   /** Hides or shows every button (focus stays where it is; a hidden button cannot be clicked). */
@@ -406,15 +463,34 @@ class DomButtons {
     element.addEventListener('blur', () => {
       element.style.outline = 'none';
       element.style.boxShadow = 'none';
+      entry.spaceArmed = false;
     });
-    const entry: DomButton = { element, handler: spec.onClick };
+    const entry: DomButton = {
+      element,
+      handler: spec.onClick,
+      onFocus: spec.onFocus,
+      spaceActivates: spec.spaceActivates === true,
+      spaceArmed: false,
+    };
+    element.addEventListener('focus', () => entry.onFocus?.());
     // Space is always the child's signal (most assistive switches send Space), never a menu
     // action: the button ignores it and the key reaches the press adapter. Enter still works.
-    const keepSpace = (event: KeyboardEvent): void => {
-      if (event.code === 'Space' || event.key === ' ') event.preventDefault();
-    };
-    element.addEventListener('keydown', keepSpace);
-    element.addEventListener('keyup', keepSpace);
+    // A button that takes Space (a way to play, with scanning off) chooses on the keyup that
+    // follows a keydown on it, never on a keyup left over from a key pressed elsewhere.
+    const isSpace = (event: KeyboardEvent): boolean => event.code === 'Space' || event.key === ' ';
+    element.addEventListener('keydown', (event) => {
+      if (!isSpace(event)) return;
+      event.preventDefault();
+      if (entry.spaceActivates && !event.repeat) entry.spaceArmed = true;
+    });
+    element.addEventListener('keyup', (event) => {
+      if (!isSpace(event)) return;
+      event.preventDefault();
+      if (!entry.spaceActivates || !entry.spaceArmed) return;
+      entry.spaceArmed = false;
+      this.lastByKeyboard = true;
+      entry.handler();
+    });
     element.addEventListener('click', (event) => {
       // detail 0: Enter on a focused button. Anything else is a mouse or touch click, which
       // must not leave focus behind on a console button.
@@ -447,7 +523,17 @@ export class ConsoleScene extends Phaser.Scene {
   private highlightIndex: number | null = 0;
   private summary: SessionSummary | null = null;
   private summaryTargetReached = false;
+  /** The summary's scanning highlight (0 play again, 1 back to the games), null without scanning. */
+  private summaryChoice: 0 | 1 | null = null;
   private completion: CompletionView | null = null;
+  /** "How do you want to play?" while the screen is `choosing`. */
+  private controlChoice: ControlChoiceView | null = null;
+  /** The tutorial banner over the running game, or null. */
+  private tutorial: TutorialView | null = null;
+  /** The banner's animated icon and its frame. */
+  private hintIcon: { readonly image: Phaser.GameObjects.Image; readonly name: ControlIconName; frame: number; readonly scale: number } | null = null;
+  /** A button that should get keyboard focus as soon as the buttons show (after the zoom). */
+  private wantFocus: string | null = null;
   private panelOpen = false;
   private noticeKey: string | null = null;
 
@@ -472,10 +558,6 @@ export class ConsoleScene extends Phaser.Scene {
   /** The HD ghost on the TV picture (Home, insert title, completion), animated with `frameAt`. */
   private homeGhost: Phaser.GameObjects.Image | null = null;
   private homeGhostFrame = 0;
-  /** On the Home picture the ghost flies (`ghostFlightAt`) from this TV origin; null where it only floats. */
-  private flightOrigin: { x: number; y: number } | null = null;
-  /** The soft sparkle trail behind the flying ghost. */
-  private homeTrail: Phaser.GameObjects.Graphics | null = null;
   private idleMs = 0;
   /** The dim over the room while the view zooms into the TV (0 = none). */
   private dim = 0;
@@ -532,7 +614,9 @@ export class ConsoleScene extends Phaser.Scene {
       } else if (next.screen !== 'inserting' && this.transition.running) {
         this.transition.skip();
       }
-      if (previous.screen === 'summary' && next.screen === 'home' && previous.cartridgeId !== null) {
+      // Back to the games from anywhere (the summary, the completion choice, End before a game):
+      // the cartridge pops up out of the slot and glides back to the shelf.
+      if (previous.screen !== 'home' && next.screen === 'home' && previous.cartridgeId !== null) {
         this.playReturn(previous.cartridgeId);
       } else if (next.screen === 'home') {
         this.clearMoving();
@@ -546,9 +630,28 @@ export class ConsoleScene extends Phaser.Scene {
     this.redraw();
   }
 
-  setSummary(summary: SessionSummary | null, targetReached = false): void {
+  setSummary(summary: SessionSummary | null, targetReached = false, choiceIndex: 0 | 1 | null = null): void {
     this.summary = summary;
     this.summaryTargetReached = targetReached;
+    this.summaryChoice = choiceIndex;
+    this.redraw();
+  }
+
+  /** "How do you want to play?": the ways to play and the marked one. Its preselected button gets focus (scanning off). */
+  setControlChoice(view: ControlChoiceView | null): void {
+    const entering = view !== null && this.controlChoice === null;
+    this.controlChoice = view;
+    if (entering && view !== null && !view.scanning) {
+      const source = view.options[view.preselected];
+      if (source !== undefined) this.wantFocus = `ctl:${source}`;
+    }
+    if (view === null && this.wantFocus?.startsWith('ctl:') === true) this.wantFocus = null;
+    this.redraw();
+  }
+
+  /** The tutorial banner over the running game, or null to hide it. */
+  setTutorial(view: TutorialView | null): void {
+    this.tutorial = view;
     this.redraw();
   }
 
@@ -594,6 +697,13 @@ export class ConsoleScene extends Phaser.Scene {
   /** Hides the DOM buttons (while the canvas moves during the zoom, they would not line up). */
   setControlsHidden(hidden: boolean): void {
     this.dom?.setHidden(hidden);
+    // A hidden button cannot take focus: the preselected way to play gets it once the zoom ends.
+    if (!hidden) this.applyWantedFocus();
+  }
+
+  private applyWantedFocus(): void {
+    if (this.wantFocus === null || this.dom === null) return;
+    if (this.dom.focus(this.wantFocus)) this.wantFocus = null;
   }
 
   setNotice(key: string | null): void {
@@ -663,11 +773,6 @@ export class ConsoleScene extends Phaser.Scene {
     this.props.onFrame?.(delta);
   }
 
-  /** The Home ghost flies and leaves a trail only with motion on and colours on (static in high contrast). */
-  private get homeFlies(): boolean {
-    return !this.settings.reducedMotion && !this.settings.highContrast;
-  }
-
   /** The look of the room and the TV pictures. */
   private get theme(): RoomTheme {
     return this.settings.theme === 'day' ? 'day' : 'night';
@@ -686,34 +791,6 @@ export class ConsoleScene extends Phaser.Scene {
       }
     }
     return key;
-  }
-
-  /** The sparkles behind the flying ghost: steady colours that move with it, nothing fades or blinks. */
-  private drawTrail(): void {
-    const g = this.homeTrail;
-    const origin = this.flightOrigin;
-    if (g === null || origin === null) return;
-    g.clear();
-    if (!this.homeFlies) return;
-    const day = this.theme === 'day';
-    const tones = {
-      bright: this.colour('cream'),
-      mid: this.colour(day ? 'gold' : 'mint'),
-      faint: this.colour(day ? 'cream' : 'periwinkle'),
-    } as const;
-    for (const dot of ghostTrailAt(this.idleMs)) {
-      const x = origin.x + dot.x;
-      const y = origin.y + dot.y;
-      g.fillStyle(tones[dot.tone], 1);
-      if (dot.size === 3) {
-        g.fillRect(x - 1, y, 3, 1);
-        g.fillRect(x, y - 1, 1, 3);
-      } else if (dot.size === 2) {
-        g.fillRect(x, y, 2, 1);
-      } else {
-        g.fillRect(x, y, 1, 1);
-      }
-    }
   }
 
   /** The moving cartridge shows only above the slot mouth's lower edge (all of it where there is no slot). */
@@ -755,7 +832,7 @@ export class ConsoleScene extends Phaser.Scene {
     this.ready = false;
   }
 
-  /** The ghost on the TV floats (4 frames at 2 a second) and, on the Home picture, flies; still under reduced motion. */
+  /** The ghost on the TV floats (4 frames at 2 a second); still under reduced motion. */
   private animateIdle(delta: number): void {
     if (Number.isFinite(delta) && delta > 0) this.idleMs += delta;
     const ghost = this.homeGhost;
@@ -764,11 +841,6 @@ export class ConsoleScene extends Phaser.Scene {
       if (frame !== this.homeGhostFrame) {
         this.homeGhostFrame = frame;
         ghost.setTexture(this.hdGhostKey(frame));
-      }
-      if (this.flightOrigin !== null && this.homeFlies) {
-        const p = ghostFlightAt(this.idleMs);
-        ghost.setPosition(this.flightOrigin.x + p.x, this.flightOrigin.y + p.y);
-        this.drawTrail();
       }
     }
     // Ghost pointer beside the highlighted spine bobs up 2 art px (<= 2 Hz; static when reduced).
@@ -789,32 +861,65 @@ export class ConsoleScene extends Phaser.Scene {
         menu.setX(this.menuPointerBaseX + frame * POINTER_BOB_PX);
       }
     }
+    // The tutorial banner's icon: a calm loop of the same colours (frame 0 under reduced motion).
+    const hint = this.hintIcon;
+    if (hint !== null) {
+      const frame = frameAt(CONTROL_ICONS[hint.name].anim, this.idleMs, this.settings.reducedMotion);
+      if (frame !== hint.frame) {
+        hint.frame = frame;
+        hint.image.setTexture(this.iconKey(hint.name, frame));
+      }
+    }
+  }
+
+  /** Texture key of a ways-to-play icon frame in the current mode (generated once). */
+  private iconKey(name: ControlIconName, frame: number): string {
+    const hc = this.settings.highContrast;
+    const frames = CONTROL_ICONS[name].frames;
+    const index = Math.max(0, Math.min(frames.length - 1, Math.floor(frame)));
+    const key = `icon:${name}:${index}${hc ? ':hc' : ''}`;
+    if (!this.textures.exists(key)) {
+      const sprite = frames[index] ?? frames[0];
+      if (sprite !== undefined) {
+        const { data, palette } = spriteTextureData(sprite, hc);
+        this.textures.generate(key, { data: [...data], palette: palette as unknown as Phaser.Types.Create.Palette, pixelWidth: 1 });
+      }
+    }
+    return key;
   }
 
   // ----- keyboard -----------------------------------------------------------
 
   private handleKey(event: KeyboardEvent): void {
-    if (this.shell.screen !== 'home' || this.panelOpen || this.props.shelf.length === 0) return;
-    switch (event.key) {
-      case 'ArrowRight':
-      case 'ArrowDown':
+    if (this.panelOpen) return;
+    const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    if (this.shell.screen === 'home') {
+      if (this.props.shelf.length === 0) return;
+      if (direction !== 0) {
         event.preventDefault();
-        this.props.onMoveHighlight(1);
-        break;
-      case 'ArrowLeft':
-      case 'ArrowUp':
-        event.preventDefault();
-        this.props.onMoveHighlight(-1);
-        break;
-      case 'Enter':
+        this.props.onMoveHighlight(direction);
+        // Without scanning the arrows also move the keyboard focus, so Enter starts that game.
+        const entry = this.highlightIndex === null ? undefined : this.props.shelf[this.highlightIndex];
+        if (this.settings.scanning !== true && entry !== undefined) this.dom?.focus(`game:${entry.manifest.id}`);
+        return;
+      }
+      if (event.key === 'Enter') {
         // A focused button handles Enter itself through its click event.
         if (this.dom?.contains(event.target) === true) return;
         event.preventDefault();
         this.props.onPickHighlighted();
-        break;
-      default:
-        break;
+      }
+      return;
     }
+    // On the TV's other menus the arrows move the focus between their buttons.
+    if (direction === 0) return;
+    const ids = this.specs.map((spec) => spec.id).filter((id) => TV_MENU_IDS.test(id));
+    if (ids.length === 0) return;
+    event.preventDefault();
+    const at = ids.indexOf(this.dom?.focusedId() ?? '');
+    const next = at < 0 ? (direction === 1 ? 0 : ids.length - 1) : (at + direction + ids.length) % ids.length;
+    const id = ids[next];
+    if (id !== undefined) this.dom?.focus(id);
   }
 
   // ----- layout -------------------------------------------------------------
@@ -964,8 +1069,14 @@ export class ConsoleScene extends Phaser.Scene {
     return g;
   }
 
-  private addSpec(id: string, rect: Rect, label: string, onClick: () => void): void {
-    this.specs.push({ id, rect, label, onClick });
+  private addSpec(
+    id: string,
+    rect: Rect,
+    label: string,
+    onClick: () => void,
+    extra: Pick<ButtonSpec, 'onFocus' | 'spaceActivates'> = {},
+  ): void {
+    this.specs.push({ id, rect, label, onClick, ...extra });
   }
 
   // ----- redraw -------------------------------------------------------------
@@ -975,10 +1086,9 @@ export class ConsoleScene extends Phaser.Scene {
     this.ensureArt();
     this.ensureRoom();
     this.homeGhost = null;
-    this.flightOrigin = null;
-    this.homeTrail = null;
     this.homePointer = null;
     this.menuPointer = null;
+    this.hintIcon = null;
     this.ledImage = null;
     this.layerScreen.removeAll(true);
     this.layerShelf.removeAll(true);
@@ -998,6 +1108,7 @@ export class ConsoleScene extends Phaser.Scene {
       this.dom?.focus(this.pendingFocus);
       this.pendingFocus = null;
     }
+    this.applyWantedFocus();
   }
 
   private isTvHole(): boolean {
@@ -1006,12 +1117,17 @@ export class ConsoleScene extends Phaser.Scene {
 
   // ----- TV picture -----------------------------------------------------------
 
-  /** Whatever the TV shows when the game is not on it. Nothing at all while the TV is a hole. */
+  /** Whatever the TV shows when the game is not on it. While the game runs, only the tutorial banner. */
   private drawScreen(): void {
-    if (this.isTvHole()) return;
     const tv = this.lay.regions.tvScreen;
+    if (this.isTvHole()) {
+      if (this.tutorial !== null) this.drawTutorialBanner(tv, this.tutorial);
+      return;
+    }
     if (this.shell.screen === 'home') {
-      this.drawHomePicture(tv);
+      this.drawGamesMenu(tv);
+    } else if (this.shell.screen === 'choosing' && this.controlChoice !== null && !this.transition.running) {
+      this.drawControlChoice(tv, this.controlChoice);
     } else if (this.completion !== null) {
       this.drawCompletion(tv, this.completion);
     } else if (this.shell.screen === 'summary') {
@@ -1027,55 +1143,309 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   /**
-   * Home: the console's animated start screen. The painted sky and hills (moon or sun,
-   * by the look), the outlined 16-bit logo with its four-colour stripe, the HD ghost
-   * gliding across the sky with a soft sparkle trail, and the purpose line on the front
-   * hill. Static (the ghost resting in the middle, no trail) under reduced motion and
-   * in high contrast.
+   * Home: the games menu on the TV, like a many-in-one cartridge. The painted sky and
+   * hills (moon or sun, by the look), the small console logo, "Choose a game", and a
+   * big labelled cartridge per game (the cartridge picture and the game's name in the
+   * body font, >= 16 CSS px), each a DOM-mirrored button. Nothing moves on its own:
+   * the highlighted cell (keyboard or scanning) gets the gold frame.
    */
-  private drawHomePicture(tv: Rect): void {
+  private drawGamesMenu(tv: Rect): void {
     const hc = this.settings.highContrast;
     const layer = this.layerScreen;
     layer.add(this.add.image(tv.x, tv.y, this.tvHomeKey()).setOrigin(0, 0));
+    const entries = this.props.shelf;
+    const plan = planTvMenu(tv, entries.length, this.lay.cssPerArt);
 
-    // The logo at the largest scale that fits, centred on its letters' ink.
-    const glyphs = inkBounds(rasterizeText(CONSOLE_BRAND, 'gold').rows);
-    const s = Math.max(1, Math.min(TV_LOGO_SCALE, Math.floor((tv.w - 36) / Math.max(1, glyphs.w))));
-    const { key, art } = this.logoKey(s);
-    const logoX = tv.x + Math.floor((tv.w - art.inkW) / 2);
-    const logoY = tv.y + TV_HOME.logoTop;
-    this.stamp(layer, key, logoX - art.inkX, logoY - art.inkY);
+    // The small console logo, centred at the top.
+    const { key, art } = this.logoKey(1);
+    this.stamp(layer, key, tv.x + Math.floor((tv.w - art.inkW) / 2) - art.inkX, plan.logo.y + 1 - art.inkY);
 
-    // The four-colour stripe under the logo, with an ink outline (yellow and white in high contrast).
-    const stripeY = logoY + art.inkH + 6;
-    const stripe = this.gfx(layer);
-    if (!hc) {
-      stripe.fillStyle(this.colour('ink'), 1);
-      stripe.fillRect(logoX - 1, stripeY - 1, art.inkW + 2, 2 * STRIPE_TOKENS.length + 2);
-    }
-    STRIPE_TOKENS.forEach((token, i) => {
-      stripe.fillStyle(hc ? (i % 2 === 0 ? 0xffff00 : 0xffffff) : this.colour(token), 1);
-      stripe.fillRect(logoX, stripeY + i * 2, art.inkW, 2);
+    this.tvTitle(layer, this.tr(entries.length === 0 ? 'shelf.empty' : 'home.title'), plan.title, 1);
+
+    // The names first: the tallest one sets the room every cartridge gets, so all are one size.
+    const names = entries.map((entry, index) => {
+      const cell = plan.cells[index];
+      return cell === undefined
+        ? null
+        : this.text(layer, cell.x + Math.floor(cell.w / 2), 0, this.localizedTitle(entry), plan.nameFontArt, this.cssHex('cream'), {
+            bold: true,
+            wrap: cell.w - 8,
+            originY: 0,
+          });
     });
+    const nameH = Math.max(0, ...names.map((name) => (name === null ? 0 : Math.ceil(name.height))));
+    const cellH = plan.cells[0]?.h ?? 0;
+    const cellW = plan.cells[0]?.w ?? 0;
+    const roomH = cellH - 8 - nameH - 2;
+    const roomW = cellW - 8;
+    const cartScale = roomH >= 2 * CART_MIN_H && roomW >= 2 * CART_MIN_W ? 2 : 1;
 
-    // The trail first, then the ghost over it.
-    this.homeTrail = this.gfx(layer);
-    const frame = frameAt(HD_GHOST_ANIM_SPECS.idle, this.idleMs, this.settings.reducedMotion);
-    const at = ghostFlightAt(this.homeFlies ? this.idleMs : 0);
-    this.flightOrigin = { x: tv.x, y: tv.y };
-    const ghost = this.add.image(tv.x + at.x, tv.y + at.y, this.hdGhostKey(frame)).setOrigin(0, 0).setScale(HOME_GHOST_SCALE);
-    layer.add(ghost);
-    this.homeGhost = ghost;
-    this.homeGhostFrame = frame;
-    this.drawTrail();
+    entries.forEach((entry, index) => {
+      const cell = plan.cells[index];
+      const name = names[index];
+      if (cell === undefined || name === undefined || name === null) return;
+      const selected = this.highlightIndex === index && !this.panelOpen;
+      this.drawMenuCell(layer, cell, entry, selected, name, nameH, cartScale, hc);
+      if (this.panelOpen) return;
+      this.addSpec(
+        `game:${entry.manifest.id}`,
+        cell,
+        this.tr('a11y.game', { title: this.localizedTitle(entry) }),
+        () => this.props.onPickCartridge(entry.manifest.id),
+        { onFocus: () => this.props.onFocusCartridge?.(index) },
+      );
+    });
+  }
 
-    // The purpose line in the body font, cream on the dark front hill (a TEXT_PAIRS / DAY_TEXT_PAIRS pair).
-    this.text(layer, tv.x + tv.w / 2, tv.y + TV_HOME.textTop, this.tr('console.purpose'), this.bodyArtPx, this.cssHex('cream'), {
-      family: BODY_FONT,
-      bold: false,
-      wrap: tv.w - 40,
+  /**
+   * A heading on the TV picture in kiro8 at the largest TV scale whose lines fit the box
+   * (at most `maxLines`), centred: gold with an ember shadow at night, ink with a cream
+   * emboss by day (both readable), yellow in high contrast.
+   */
+  private tvTitle(layer: Phaser.GameObjects.Container, text: string, box: Rect, maxLines: number): void {
+    const gap = 3;
+    const fits = (scale: number, lines: readonly string[]): boolean =>
+      lines.length <= maxLines && lines.length * GLYPH_H * scale + (lines.length - 1) * gap <= box.h;
+    let scale = 1;
+    let lines: readonly string[] = wrapText(text, box.w, 1).slice(0, maxLines);
+    for (const candidate of [2, ...this.tvScales.filter((sc) => sc < 2)]) {
+      const wrapped = wrapText(text, box.w, candidate);
+      if (fits(candidate, wrapped)) {
+        scale = candidate;
+        lines = wrapped;
+        break;
+      }
+    }
+    const height = lines.length * GLYPH_H * scale + (lines.length - 1) * gap;
+    const day = this.theme === 'day' && !this.settings.highContrast;
+    this.pixelLines(layer, lines, box, box.y + Math.max(0, Math.floor((box.h - height) / 2)), day ? 'ink' : 'gold', scale, gap, day ? 'cream' : 'ember');
+  }
+
+  /**
+   * One game on the TV menu: a dark plate (a 16-bit menu window) with the cartridge
+   * picture and the game's name under it in cream. Highlighted: a plum plate inside a
+   * gold frame. High contrast: black with a white outline, yellow when highlighted.
+   */
+  private drawMenuCell(
+    layer: Phaser.GameObjects.Container,
+    cell: Rect,
+    entry: ShelfEntry,
+    selected: boolean,
+    name: Phaser.GameObjects.Text,
+    nameBandH: number,
+    cartScale: number,
+    hc: boolean,
+  ): void {
+    const g = this.gfx(layer);
+    if (!hc) {
+      // A hard 1-px ink drop shadow, the plate, its lit bevel.
+      g.fillStyle(this.colour('ink'), 1);
+      g.fillRect(cell.x + 1, cell.y + 1, cell.w, cell.h);
+    }
+    g.fillStyle(this.edgeColour, 1);
+    g.fillRect(cell.x, cell.y, cell.w, cell.h);
+    g.fillStyle(hc ? 0x000000 : this.colour(selected ? 'plum' : 'indigoDeep'), 1);
+    g.fillRect(cell.x + 1, cell.y + 1, cell.w - 2, cell.h - 2);
+    if (!hc) {
+      g.fillStyle(this.colour(selected ? 'lilac' : 'indigo'), 1);
+      g.fillRect(cell.x + 1, cell.y + 1, cell.w - 2, 1);
+      g.fillRect(cell.x + 1, cell.y + 1, 1, cell.h - 2);
+    }
+    if (selected) {
+      const frame = hc ? 0xffff00 : this.colour('gold');
+      this.frameRect(g, { x: cell.x + 1, y: cell.y + 1, w: cell.w - 2, h: cell.h - 2 }, frame);
+      this.frameRect(g, { x: cell.x + 2, y: cell.y + 2, w: cell.w - 4, h: cell.h - 4 }, frame);
+    }
+
+    // The name centred in the band at the bottom, then the cartridge (or its label picture) above it,
+    // at the menu's one scale (twice the shelf size where every cell has room for it).
+    const bandTop = cell.y + cell.h - 4 - nameBandH;
+    name.setY(bandTop + Math.floor((nameBandH - Math.ceil(name.height)) / 2));
+    const room: Rect = { x: cell.x + 4, y: cell.y + 4, w: cell.w - 8, h: bandTop - 2 - (cell.y + 4) };
+    const scale = cartScale;
+    if (room.h >= CART_MIN_H * scale && room.w >= CART_MIN_W * scale) {
+      const size = cartridgeSize({ w: Math.floor(room.w / scale) + 8, h: Math.floor(room.h / scale) + 6 });
+      const card: Rect = {
+        x: room.x + Math.floor((room.w - size.w * scale) / 2),
+        y: room.y + Math.floor((room.h - size.h * scale) / 2),
+        w: size.w * scale,
+        h: size.h * scale,
+      };
+      this.drawCardArt(g, entry, card, hc, Infinity, scale);
+    } else if (room.h >= LABEL_PICTURE_H && room.w >= LABEL_PICTURE_W) {
+      const picture = labelPictureSprite(entry.manifest.labelArt);
+      this.drawSpriteArt(
+        g,
+        picture.rows,
+        room.x + Math.floor((room.w - LABEL_PICTURE_W) / 2),
+        room.y + Math.floor((room.h - LABEL_PICTURE_H) / 2),
+        1,
+      );
+    }
+    layer.bringToTop(name);
+  }
+
+  /**
+   * "How do you want to play?": the question at the top and one big button per way to
+   * play, each with its icon on a dark plate, its name in kiro8 and a short hint in the
+   * body font. The marked button (the scanning highlight, or the way played last) has
+   * the gold face. With scanning off Enter or Space on the focused button chooses it.
+   */
+  private drawControlChoice(tv: Rect, choice: ControlChoiceView): void {
+    const layer = this.layerScreen;
+    this.drawScreenGlow(tv);
+    const plan = planControlChoice(tv, choice.options.length, this.lay.cssPerArt);
+    this.tvTitle(layer, this.tr('choose.title'), plan.title, 2);
+    choice.options.forEach((source, i) => {
+      const r = plan.buttons[i];
+      if (r === undefined) return;
+      const marked = choice.selected !== null ? choice.selected === i : i === choice.preselected;
+      this.drawControlButton(layer, r, source, marked, plan.hintFontArt);
+      if (this.panelOpen) return;
+      this.addSpec(`ctl:${source}`, r, this.tr(`a11y.choose.${source}`), () => this.props.onChooseControl?.(source), {
+        spaceActivates: !choice.scanning,
+      });
+    });
+  }
+
+  /** The face of a big TV button (as `pixelButton`); returns the face rect inside the outline and above the lip. */
+  private bigButtonFace(g: Phaser.GameObjects.Graphics, r: Rect, marked: boolean): Rect {
+    const hc = this.settings.highContrast;
+    g.fillStyle(this.colour('ink'), 1);
+    g.fillRect(r.x, r.y, r.w, r.h);
+    if (hc) {
+      if (marked) {
+        g.fillStyle(this.colour('gold'), 1);
+        g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+      } else {
+        this.frameRect(g, { x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 }, this.colour('cream'));
+        this.frameRect(g, { x: r.x + 2, y: r.y + 2, w: r.w - 4, h: r.h - 4 }, this.colour('cream'));
+      }
+      return { x: r.x + 3, y: r.y + 3, w: r.w - 6, h: r.h - 6 };
+    }
+    const lip = 3;
+    g.fillStyle(this.colour(marked ? 'pumpkin' : 'ember'), 1);
+    g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+    g.fillStyle(this.colour(marked ? 'gold' : 'pumpkin'), 1);
+    g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2 - lip);
+    g.fillStyle(this.colour(marked ? 'cream' : 'gold'), 1);
+    g.fillRect(r.x + 1, r.y + 1, r.w - 2, 1);
+    g.fillRect(r.x + 1, r.y + 1, 1, r.h - 2 - lip);
+    return { x: r.x + 2, y: r.y + 2, w: r.w - 4, h: r.h - 4 - lip };
+  }
+
+  /** One way to play as a big button: the icon on a dark plate, the name, the hint. */
+  private drawControlButton(layer: Phaser.GameObjects.Container, r: Rect, source: SignalSource, marked: boolean, hintPx: number): void {
+    const hc = this.settings.highContrast;
+    const g = this.gfx(layer);
+    const face = this.bigButtonFace(g, r, marked);
+    const ink: PaletteToken = hc && !marked ? 'cream' : 'ink';
+    const iconName = controlIconFor(source);
+    const icon = controlIconSize(iconName);
+
+    // The name: kiro8, the largest TV scale that fits one line.
+    const label = this.tr(`choose.${source}`);
+    let labelScale = 1;
+    for (const scale of [3, 2, 1]) {
+      if (measureText(label) * scale - scale <= face.w - 6) {
+        labelScale = scale;
+        break;
+      }
+    }
+    const labelH = GLYPH_H * labelScale;
+    const hint = this.text(layer, face.x + Math.floor(face.w / 2), 0, this.tr(`choose.${source}.hint`), hintPx, this.cssHex(ink), {
+      wrap: face.w - 8,
       originY: 0,
     });
+    let hintH = Math.ceil(hint.height);
+    // The icon as large as the rest leaves room for (3x, 2x or 1x), on its plate.
+    const plateFor = (scale: number): { w: number; h: number } => ({ w: icon.w * scale + 8, h: icon.h * scale + 8 });
+    const stackH = (scale: number, withHint: boolean): number =>
+      plateFor(scale).h + 6 + labelH + (withHint ? 4 + hintH : 0);
+    let withHint = true;
+    let iconScale = [3, 2, 1].find((sc) => plateFor(sc).w <= face.w - 8 && stackH(sc, true) <= face.h - 8);
+    if (iconScale === undefined) {
+      withHint = false;
+      hint.setVisible(false);
+      hintH = 0;
+      iconScale = [3, 2, 1].find((sc) => plateFor(sc).w <= face.w - 8 && stackH(sc, false) <= face.h - 4) ?? 1;
+    }
+    const plate = plateFor(iconScale);
+    const total = stackH(iconScale, withHint);
+    let y = face.y + Math.max(2, Math.floor((face.h - total) / 2));
+
+    const plateRect: Rect = { x: face.x + Math.floor((face.w - plate.w) / 2), y, w: plate.w, h: plate.h };
+    this.iconPlate(g, plateRect);
+    this.stamp(layer, this.iconKey(iconName, 0), plateRect.x + 4, plateRect.y + 4, iconScale);
+    y += plate.h + 6;
+
+    const labelW = measureText(label) * labelScale - labelScale;
+    this.stamp(layer, textTexture(this, label, ink, labelScale, hc), face.x + Math.floor((face.w - labelW) / 2), y);
+    y += labelH + 4;
+    if (withHint) {
+      hint.setY(y);
+      layer.bringToTop(hint);
+    }
+  }
+
+  /** The dark plate under a ways-to-play icon: indigoDeep with an ink outline (black and white in high contrast). */
+  private iconPlate(g: Phaser.GameObjects.Graphics, r: Rect): void {
+    const hc = this.settings.highContrast;
+    this.roundRect(g, r, hc ? 0xffffff : this.colour('ink'), 2);
+    g.fillStyle(hc ? 0x000000 : this.colour('indigoDeep'), 1);
+    g.fillRect(r.x + 2, r.y + 1, r.w - 4, r.h - 2);
+    g.fillRect(r.x + 1, r.y + 2, r.w - 2, r.h - 4);
+  }
+
+  /**
+   * The tutorial banner over the bottom of the running game: a cream paper plaque
+   * (black with a white border in high contrast) with a calm animated icon on a dark
+   * plate (a tapping finger, a sound wave or a tilting phone) and the game's sentence
+   * for this way of playing in bold body font, >= 20 CSS px. No flashing: the icon's
+   * frames keep their colours; under reduced motion it rests on frame 0.
+   */
+  private drawTutorialBanner(tv: Rect, tutorial: TutorialView): void {
+    const layer = this.layerScreen;
+    const hc = this.settings.highContrast;
+    const entry = this.entryById(tutorial.cartridgeId);
+    const sentence = tutorialText(entry?.manifest, tutorial.source, this.settings.language);
+    const fontPx = bannerFontArt(this.lay.cssPerArt);
+    const iconName = controlIconFor(tutorial.source);
+    const icon = controlIconSize(iconName);
+    const iconScale = Math.max(1, Math.min(2, Math.floor((fontPx * 2.6) / icon.h)));
+    const plate = { w: icon.w * iconScale + 6, h: icon.h * iconScale + 6 };
+    const textX = tv.x + BANNER_MARGIN + BANNER_PAD + plate.w + 6;
+    const wrap = tv.x + tv.w - BANNER_MARGIN - BANNER_PAD - textX;
+    const g = this.gfx(layer);
+    const label = this.text(layer, 0, 0, sentence, fontPx, hc ? '#ffffff' : this.cssHex('ink'), {
+      bold: true,
+      align: 'left',
+      originX: 0,
+      originY: 0,
+      wrap,
+    });
+    const r = bannerRect(tv, Math.max(plate.h, Math.ceil(label.height)), entry?.manifest.tutorialAt ?? 'bottom');
+    if (hc) {
+      g.fillStyle(0xffffff, 1);
+      g.fillRect(r.x, r.y, r.w, r.h);
+      g.fillStyle(0x000000, 1);
+      g.fillRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
+    } else {
+      // Cream paper, one ink outline, a lavender inner rule, a hard ink drop shadow (like the caption plaque).
+      g.fillStyle(this.colour('ink'), 1);
+      g.fillRect(r.x + 2, r.y + 2, r.w, r.h);
+      g.fillRect(r.x, r.y, r.w, r.h);
+      g.fillStyle(this.colour('cream'), 1);
+      g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+      this.frameRect(g, { x: r.x + 3, y: r.y + 3, w: r.w - 6, h: r.h - 6 }, this.colour('lavender'));
+    }
+    const plateRect: Rect = { x: r.x + BANNER_PAD, y: r.y + Math.floor((r.h - plate.h) / 2), w: plate.w, h: plate.h };
+    this.iconPlate(g, plateRect);
+    const frame = frameAt(CONTROL_ICONS[iconName].anim, this.idleMs, this.settings.reducedMotion);
+    const image = this.stamp(layer, this.iconKey(iconName, frame), plateRect.x + 3, plateRect.y + 3, iconScale);
+    this.hintIcon = { image, name: iconName, frame, scale: iconScale };
+    label.setPosition(textX, r.y + Math.floor((r.h - label.height) / 2));
+    layer.bringToTop(label);
   }
 
   private cssHex(token: PaletteToken): string {
@@ -1301,8 +1671,8 @@ export class ConsoleScene extends Phaser.Scene {
 
   /**
    * Completion: the friendly message in a dialog box (kiro8, within 4 lines),
-   * the "play again" and "EJECT" pixel buttons with the scanner's choice
-   * marked, and the session values in a strip below.
+   * the "Play again" and "Back to the games" pixel buttons (the scanning choice
+   * marked, none without scanning), and the session values in a strip below.
    */
   private drawCompletion(tv: Rect, view: CompletionView): void {
     const layer = this.layerScreen;
@@ -1335,14 +1705,14 @@ export class ConsoleScene extends Phaser.Scene {
     if (ghostH > 0) this.tvGhost(layer, d.x + Math.floor((d.w - ghostH) / 2), top, ghostScale);
     this.pixelLines(layer, message, d, top + ghostH + between, 'cream', F, gap);
 
-    const [again, eject] = this.lay.choiceButtons;
+    const [again, back] = this.lay.choiceButtons;
     this.pixelButton(layer, again, this.tr('button.playAgain'), view.choiceIndex === 0);
-    this.pixelButton(layer, eject, this.tr('button.eject'), view.choiceIndex === 1);
+    this.pixelButton(layer, back, this.tr('button.backToGames'), view.choiceIndex === 1);
     this.drawValueStrip(layer, this.lay.summaryButton, view.summary, lines);
 
     if (this.panelOpen) return;
     this.addSpec('play-again', again, this.tr('a11y.playAgain'), () => this.props.onPlayAgain());
-    this.addSpec('choice-eject', eject, this.tr('a11y.eject'), () => this.props.onEject());
+    this.addSpec('back-to-games', back, this.tr('a11y.backToGames'), () => this.props.onBackToGames?.());
   }
 
   /**
@@ -1387,8 +1757,9 @@ export class ConsoleScene extends Phaser.Scene {
 
   /**
    * Summary: one tall dialog with the heading, a row per value (kiro8 label,
-   * body-font number on the right), the friendly message, and the large
-   * "back to shelf" button. Picks the richest arrangement that fits: heading
+   * body-font number on the right), the friendly message, and the two large
+   * buttons "Play again" and "Back to the games" (the scanning choice marked,
+   * none without scanning). Picks the richest arrangement that fits: heading
    * and icons first, then a body-font message, then without icons, then
    * without the heading. No minus signs, scores or failure words: the values
    * come from buildSummaryLines.
@@ -1397,13 +1768,14 @@ export class ConsoleScene extends Phaser.Scene {
     const layer = this.layerScreen;
     const hc = this.settings.highContrast;
     const lines = buildSummaryLines(summary, targetReached, this.settings.language);
+    const again = this.lay.choiceButtons[1];
     const button = this.lay.summaryButton;
     const d = this.lay.dialog;
     const outer: Rect = {
       x: d.x - DIALOG_INSET,
       y: d.y - DIALOG_INSET,
       w: d.w + 2 * DIALOG_INSET,
-      h: button.y - 3 - (d.y - DIALOG_INSET),
+      h: again.y - 3 - (d.y - DIALOG_INSET),
     };
     this.drawScreenGlow(tv);
     this.dialogFrame(layer, outer);
@@ -1564,9 +1936,11 @@ export class ConsoleScene extends Phaser.Scene {
       chosen.texts.message.setPosition(box.x + Math.floor(box.w / 2), y + 1);
     }
 
-    this.pixelButton(layer, button, this.tr('button.backToShelf'), true);
+    this.pixelButton(layer, again, this.tr('button.playAgain'), this.summaryChoice === 0);
+    this.pixelButton(layer, button, this.tr('button.backToGames'), this.summaryChoice === 1);
     if (!this.panelOpen) {
-      this.addSpec('dismiss', button, this.tr('a11y.backToShelf'), () => this.props.onSummaryDismiss());
+      this.addSpec('summary-play-again', again, this.tr('a11y.playAgain'), () => this.props.onPlayAgain());
+      this.addSpec('dismiss', button, this.tr('a11y.backToGames'), () => this.props.onSummaryDismiss());
     }
   }
 
@@ -1610,7 +1984,12 @@ export class ConsoleScene extends Phaser.Scene {
       originY: 0,
     });
     const h = Math.max(area.h, Math.ceil(label.height) + 4);
-    const y = Math.max(0, Math.min(area.y, this.lay.artHeight - 1 - h));
+    // A tutorial banner at the top of the TV keeps its place: the notice goes to the bottom then.
+    const tv = this.lay.regions.tvScreen;
+    const bannerOnTop =
+      this.isTvHole() && this.tutorial !== null && this.entryById(this.tutorial.cartridgeId)?.manifest.tutorialAt === 'top';
+    const wantedY = bannerOnTop && this.lay.theatre ? tv.y + tv.h - 4 - h : area.y;
+    const y = Math.max(0, Math.min(wantedY, this.lay.artHeight - 1 - h));
     g.fillStyle(this.colour('pumpkin'), 1);
     g.fillRect(area.x, y, area.w, h);
     g.fillStyle(this.colour('ink'), 1);
@@ -1753,8 +2132,12 @@ export class ConsoleScene extends Phaser.Scene {
       if (home && !this.panelOpen) {
         const title = this.localizedTitle(entry);
         const goal = this.localizedGoal(entry);
-        this.addSpec(`cart:${entry.manifest.id}`, cell, this.tr('a11y.cartridge', { title, goal }), () =>
-          this.props.onPickCartridge(entry.manifest.id),
+        this.addSpec(
+          `cart:${entry.manifest.id}`,
+          cell,
+          this.tr('a11y.cartridge', { title, goal }),
+          () => this.props.onPickCartridge(entry.manifest.id),
+          { onFocus: () => this.props.onFocusCartridge?.(index) },
         );
       }
     });
@@ -1861,11 +2244,19 @@ export class ConsoleScene extends Phaser.Scene {
    * manifest's colours with the game's picture. High contrast: a white outline,
    * white ridges, a yellow band, the picture in the high-contrast rule.
    */
-  private drawCardArt(g: Phaser.GameObjects.Graphics, entry: ShelfEntry, card: Rect, hc: boolean, maxRows = Infinity): void {
+  private drawCardArt(
+    g: Phaser.GameObjects.Graphics,
+    entry: ShelfEntry,
+    card: Rect,
+    hc: boolean,
+    maxRows = Infinity,
+    scale = 1,
+  ): void {
     const colors = entry.manifest.labelColors;
     const bg = hc ? 0x000000 : hexToInt(colors.background);
     const accent = hc ? 0xffff00 : hexToInt(colors.accent);
-    const shell = cartridgeShell(card.w, card.h);
+    const s = Math.max(1, Math.floor(scale));
+    const shell = cartridgeShell(Math.floor(card.w / s), Math.floor(card.h / s));
     const rows = shell.rows;
     const clear = (c: number, r: number): boolean => {
       const ch = rows[r]?.charAt(c) ?? '';
@@ -1890,7 +2281,7 @@ export class ConsoleScene extends Phaser.Scene {
           }
         }
         g.fillStyle(color, 1);
-        g.fillRect(card.x + c, card.y + r, 1, 1);
+        g.fillRect(card.x + c * s, card.y + r * s, s, s);
       }
     }
     if (maxRows < rows.length) return;
@@ -1902,9 +2293,9 @@ export class ConsoleScene extends Phaser.Scene {
     this.drawSpriteArt(
       g,
       picture.rows,
-      card.x + area.x + Math.floor((area.w - pw) / 2),
-      card.y + area.y + Math.max(0, Math.floor((area.h - ph) / 2)),
-      1,
+      card.x + (area.x + Math.floor((area.w - pw) / 2)) * s,
+      card.y + (area.y + Math.max(0, Math.floor((area.h - ph) / 2))) * s,
+      s,
     );
   }
 
@@ -1966,8 +2357,10 @@ export class ConsoleScene extends Phaser.Scene {
     const token: PaletteToken = hc ? 'cream' : 'ink';
     const F = Math.max(1, this.lay.glyphScale);
 
-    if (empty) {
-      for (const line of planShelfMessage(cap, F, this.tr('shelf.empty'))) {
+    // No games, or none highlighted yet on the games list: a short line instead of a title.
+    const message = empty ? 'shelf.empty' : highlighted === undefined && this.shell.screen === 'home' ? 'home.hint' : null;
+    if (message !== null) {
+      for (const line of planShelfMessage(cap, F, this.tr(message))) {
         this.stamp(layer, textTexture(this, line.text, token, F, hc), line.x, line.y, 1);
       }
       return;
@@ -2045,11 +2438,12 @@ export class ConsoleScene extends Phaser.Scene {
       );
     }
 
-    this.drawEjectKey(layer, eject, hc);
-    const ejectInteractive =
-      (this.shell.screen === 'inserting' || this.shell.screen === 'playing') && !this.panelOpen;
+    // End works only while a game is in the console (before it starts, too); elsewhere it rests, dimmed.
+    const inGame = this.shell.screen === 'inserting' || this.shell.screen === 'choosing' || this.shell.screen === 'playing';
+    this.drawEjectKey(layer, eject, hc, inGame);
+    const ejectInteractive = inGame && !this.panelOpen;
     if (ejectInteractive) {
-      this.addSpec('eject', eject, this.tr('a11y.eject'), () => this.props.onEject());
+      this.addSpec('eject', eject, this.tr('a11y.end'), () => this.props.onEject());
     }
 
     if (bigScreen.w > 0 && bigScreen.h > 0) {
@@ -2157,8 +2551,10 @@ export class ConsoleScene extends Phaser.Scene {
       g.fillRect(sx + 13, sy, 7, 1);
       g.fillStyle(this.colour('ember'), 1);
       g.fillRect(sx + 13, sy + 4, 7, 1);
+      // The vent grille, unless the brand plate sits on the deck there (a narrow phone).
+      const plateOnDeck = this.plan.brandPlate !== null && this.plan.brandPlate.rect.y < eject.y;
       const v0 = slot.x + slot.w + 14;
-      const v1 = r.x + r.w - 12;
+      const v1 = plateOnDeck ? v0 : r.x + r.w - 12;
       for (let x = v0; x < v1; x += 3) {
         g.fillStyle(this.colour('plum'), 1);
         g.fillRect(x, r.y + 4, 1, deck - 6);
@@ -2329,23 +2725,33 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   /**
-   * The big pumpkin EJECT key with its kiro8 label; on the slim big-screen strip,
-   * where the word does not fit, the eject symbol (a triangle over a bar).
+   * The big pumpkin End key with its kiro8 label ("End" / "Zakończ"); where the word
+   * does not fit (the slim big-screen strip), a little house: back to the games.
    */
-  private drawEjectKey(layer: Phaser.GameObjects.Container, r: Rect, hc: boolean): void {
+  private drawEjectKey(layer: Phaser.GameObjects.Container, r: Rect, hc: boolean, active: boolean): void {
     if (r.w <= 2 || r.h <= 5) return;
     const g = this.gfx(layer);
-    const faceH = this.keyCap(
-      g,
-      r,
-      hc ? 0xffff00 : this.colour('pumpkin'),
-      hc ? 0xffff00 : this.colour('gold'),
-      hc ? 0xffffff : this.colour('ember'),
-    );
-    const label = this.tr('button.eject');
+    // Active: the pumpkin key (yellow in high contrast). Resting: a quiet lavender key (black with a white word).
+    const faceH = active
+      ? this.keyCap(
+          g,
+          r,
+          hc ? 0xffff00 : this.colour('pumpkin'),
+          hc ? 0xffff00 : this.colour('gold'),
+          hc ? 0xffffff : this.colour('ember'),
+        )
+      : this.keyCap(
+          g,
+          r,
+          hc ? 0x000000 : this.colour('lavender'),
+          hc ? 0xffffff : this.colour('cream'),
+          hc ? 0xffffff : this.colour('lilac'),
+        );
+    const token: PaletteToken = active ? 'ink' : hc ? 'cream' : 'plum';
+    const label = this.tr('button.end');
     const len = Math.max(1, [...label].length);
     if (r.w < len * 8 + 2 * EJECT_LABEL_PAD_X) {
-      this.drawEjectSymbol(g, r, hc ? 0x000000 : this.colour('ink'));
+      this.drawHomeSymbol(g, r, active ? (hc ? 0x000000 : this.colour('ink')) : hc ? 0xffffff : this.colour('plum'), active);
       return;
     }
     // The layout widens the key so the caption fits at the glyph scale (>= 16 CSS px).
@@ -2357,26 +2763,36 @@ export class ConsoleScene extends Phaser.Scene {
     const ink = inkBounds(rasterizeText(label, 'ink').rows);
     this.stamp(
       layer,
-      textTexture(this, label, 'ink', s, hc),
+      textTexture(this, label, token, s, hc),
       r.x + Math.floor((r.w - ink.w * s) / 2) - ink.x * s,
       r.y + 1 + Math.floor((faceH - ink.h * s) / 2) - ink.y * s,
       1,
     );
   }
 
-  /** The eject symbol: an upward triangle over a bar, centred on the key face. */
-  private drawEjectSymbol(g: Phaser.GameObjects.Graphics, r: Rect, colour: number): void {
-    const size = Math.max(6, Math.floor(Math.min(r.w, r.h - 4) * 0.55));
-    const half = Math.floor(size / 2);
+  /** A little house (back to the games): a roof over a box with a door, centred on the key face. */
+  private drawHomeSymbol(g: Phaser.GameObjects.Graphics, r: Rect, colour: number, active: boolean): void {
+    const size = Math.max(8, Math.floor(Math.min(r.w - 6, r.h - 8) * 0.6));
     const cx = r.x + Math.floor(r.w / 2);
-    const triH = Math.max(3, Math.floor(size * 0.55));
-    const top = r.y + Math.floor((r.h - 4 - (triH + 2 + Math.max(2, Math.floor(size / 6)))) / 2);
+    const roofH = Math.max(3, Math.floor(size * 0.45));
+    const bodyW = Math.max(4, Math.floor(size * 0.7)) & ~1;
+    const bodyH = Math.max(3, size - roofH);
+    const top = r.y + Math.floor((r.h - 4 - (roofH + bodyH)) / 2);
     g.fillStyle(colour, 1);
-    for (let row = 0; row < triH; row++) {
-      const w = Math.max(1, Math.round(((row + 1) / triH) * size));
+    for (let row = 0; row < roofH; row++) {
+      const w = Math.max(2, Math.round(((row + 1) / roofH) * (size + 2)));
       g.fillRect(cx - Math.floor(w / 2), top + row, w, 1);
     }
-    g.fillRect(cx - half, top + triH + 2, size, Math.max(2, Math.floor(size / 6)));
+    const bx = cx - bodyW / 2;
+    const by = top + roofH;
+    g.fillRect(bx, by, bodyW, bodyH);
+    // The door: a hole in the face colour (the key's cap shows through).
+    const doorW = Math.max(2, Math.floor(bodyW / 3));
+    const doorH = Math.max(2, Math.floor(bodyH * 0.6));
+    const hc = this.settings.highContrast;
+    const face = active ? (hc ? 0xffff00 : this.colour('pumpkin')) : hc ? 0x000000 : this.colour('lavender');
+    g.fillStyle(face, 1);
+    g.fillRect(cx - Math.floor(doorW / 2), by + bodyH - doorH, doorW, doorH);
   }
 
   /**

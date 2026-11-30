@@ -78,6 +78,7 @@ describe('Ghost Hop summary invariant', () => {
           ctl.start('ghost-hop');
           await flush();
           ctl.transitionEnded();
+          ctl.chooseControl('press');
           expect(ctl.shell.screen).toBe('playing');
 
           let t = 0;

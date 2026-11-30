@@ -21,7 +21,7 @@ A map from each Kiro feature to the real files in this repo. Every path below ex
 | Spec | Type | Status | Files |
 | --- | --- | --- | --- |
 | `signal-engine` | Feature, requirements-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
-| `console-shell` | Feature, requirements-first; later requirements added to the spec with their tasks: 20 (the full insert and eject animation), 21 (big screen), 22 (the OLINEK-16BIT look), 23 (switch safety, wake lock, touch guards, soft sound, session time) | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `console-shell` | Feature, requirements-first; later requirements added to the spec with their tasks: 20 (the full insert and eject animation), 21 (big screen), 22 (the OLINEK-16BIT look), 23 (switch safety, wake lock, touch guards, soft sound, session time), 24-28 (the room, day and night, the zoom), 29-34 (simple and fool-proof: nothing starts on its own, the games menu on the TV, "How do you want to play?", End, the tutorial banner, blowing withdrawn) | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `therapist-panel` | Feature, requirements-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `retro-redesign` | Feature, design-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `ghost-hop` | Feature, requirements-first; Requirement 22 (pumpkin steps and reveal clouds, no graves) | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
@@ -31,7 +31,7 @@ A map from each Kiro feature to the real files in this repo. Every path below ex
 | `pumpkin-catch` | Feature, design-first (the `new-cartridge` skill's flow); later: the trapdoor is the window, the "now!" glow, the miss hop | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
 | `ghost-glide` | Feature, design-first (the `new-cartridge` skill's flow) | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
 | `potion-pot` | Feature, design-first (the `new-cartridge` skill's flow) | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
-| `blow-adapter` | Quick spec | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `blow-adapter` | Quick spec; withdrawn on 2026-11-30 (blowing hard can make a child dizzy), the detector kept as an unused module | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `pwa-offline` | Quick spec | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 
 Each spec's correctness properties are property-based tests tagged `// Feature: <spec>, Property N: <title>`.
@@ -69,7 +69,7 @@ Both files pass `kiro-cli agent validate --path <file>`.
 
 ## Property-based and invariant tests
 
-- `tests/property/`: fast-check properties of the engine, adapters (press, sound and motion give the same events for the same on/off timeline), the blow detector (frames that are never blow-like never turn it on), settings codec, scanner, shell flow, panel, layout (including the big-screen layout), art, the PNG encoder and every game's logic.
+- `tests/property/`: fast-check properties of the engine, adapters (press, sound and motion give the same events for the same on/off timeline), settings codec, scanner, shell flow, panel, layout (including the big-screen layout), the games menu and the ways-to-play layout (`tv-menu-layout.property.test.ts`), the tutorial policy (`tutorial.property.test.ts`), the ways to play and which source listens (`control-choice.property.test.ts`), nothing starting on its own at Home (`home-pick.property.test.ts`), art, the PNG encoder and every game's logic. The unused blow detector keeps its unit tests (`tests/unit/blow-detector.test.ts`).
 - `tests/invariants/`: every cartridge found in `apps/*/cartridge.json` completes with one signal for any filter settings, its progress never goes down and its summary counts every accepted signal; plus the public API, art, storage and screenshot-harness boundaries.
 - Run: `npm test`, `npm run test:skeleton`, `npm run test:invariants`.
 

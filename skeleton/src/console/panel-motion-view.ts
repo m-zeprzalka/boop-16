@@ -9,7 +9,7 @@ import type { TherapistPanelView } from './therapist-panel-view';
  * line, "Enable motion" (asks for motion access from this click, as iOS needs),
  * "Set start position", and a live meter of the phone's angle from the start
  * position with the target-angle line and the lower off line. It fills
- * `view.slots.motion` and is shown only while the source is motion. Only the
+ * `view.slots.motion` and is shown while phone movement is turned on. Only the
  * angle is read; nothing is stored.
  *
  * It reuses the Level_Meter look of the calibration view (`sk-meter-*`).
@@ -119,7 +119,7 @@ export function createPanelMotionView(props: PanelMotionViewProps): PanelMotionV
     const l = lang(state);
     const hc = state.settings.highContrast;
     const motionStatus = props.getStatus();
-    box.hidden = state.settings.signalSource !== 'motion';
+    box.hidden = !state.settings.motionControl;
     setText(status, t(STATUS_KEY[motionStatus], l));
     enableButton.hidden = motionStatus === 'ready' || motionStatus === 'unsupported';
     startButton.hidden = motionStatus !== 'ready';

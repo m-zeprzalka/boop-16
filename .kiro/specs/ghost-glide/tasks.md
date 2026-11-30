@@ -1,6 +1,6 @@
 # Implementation Plan: GHOST GLIDE (game 5)
 
-- [x] 1. `apps/ghost-glide/cartridge.json` ("Ghost Glide" / "Lot Duszka", "Holding and timing" / "Utrzymanie i wyczucie czasu", press, sound, blow), `index.html`, `main.ts`
+- [x] 1. `apps/ghost-glide/cartridge.json` ("Ghost Glide" / "Lot Duszka", "Holding and timing" / "Utrzymanie i wyczucie czasu", press, sound; blow at first, withdrawn on 2026-11-30), `index.html`, `main.ts`
   - _Requirements: 8.1, 8.3_
 - [x] 2. `apps/ghost-glide/logic.ts`: the ghost's lift and fall in 20-ms steps, the settings mapping (glow from the Timing window, rise from the hold threshold, flight from the game speed), the lantern (approach, return, wait, drift), catches with one lantern per press, the spawn rule, the finale, labels, sound cues, chime and jingle
   - _Requirements: 1.1-1.6, 2.1-2.6, 3.1-3.5, 4.1, 4.2, 5.1, 5.2, 6.1, 6.2_

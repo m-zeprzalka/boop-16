@@ -10,12 +10,14 @@ function run(
   events: readonly SignalEvent[],
   scannerActive: boolean,
   gameActive = true,
+  completionShown?: boolean,
 ): Counts {
   const c: Counts = { scanner: 0, shell: 0, game: 0, gameEvents: [] };
   dispatchSignalEvents(
     events,
     {
       scanner: { active: scannerActive, onPress: () => void c.scanner++ },
+      ...(completionShown === undefined ? {} : { completionShown }),
       shellFlow: { onPress: () => void c.shell++ },
       gameLogic: {
         active: gameActive,
@@ -35,11 +37,17 @@ const release: SignalEvent = { type: 'release', timestamp: 2 };
 const hold: SignalEvent = { type: 'hold', timestamp: 3 };
 
 // [screen, event, scannerActive, expected scanner, shell, game calls]
+// A menu (home, choosing, summary) takes a signal only while its scanner is active (one-switch
+// scanning on); with scanning off a signal there does nothing at all.
 const table: Array<[ShellScreen, SignalEvent, boolean, number, number, number]> = [
-  ['home', press, false, 1, 0, 0],
+  ['home', press, false, 0, 0, 0],
   ['home', press, true, 1, 0, 0],
   ['home', release, false, 0, 0, 0],
   ['home', hold, true, 0, 0, 0],
+  ['choosing', press, false, 0, 0, 0],
+  ['choosing', press, true, 1, 0, 0],
+  ['choosing', release, true, 0, 0, 0],
+  ['choosing', hold, true, 0, 0, 0],
   ['inserting', press, false, 0, 1, 0],
   ['inserting', press, true, 0, 1, 0],
   ['inserting', release, false, 0, 0, 0],
@@ -51,7 +59,7 @@ const table: Array<[ShellScreen, SignalEvent, boolean, number, number, number]> 
   ['playing', release, true, 0, 0, 0],
   ['playing', hold, true, 0, 0, 0],
   ['summary', press, false, 0, 0, 0],
-  ['summary', press, true, 0, 0, 0],
+  ['summary', press, true, 1, 0, 0],
   ['summary', release, false, 0, 0, 0],
   ['summary', hold, true, 0, 0, 0],
 ];
@@ -79,6 +87,16 @@ describe('dispatchSignalEvents routing table', () => {
   });
 
   it('calls the scanner once per press in a batch', () => {
-    expect(run('home', [press, release, press], false).scanner).toBe(2);
+    expect(run('home', [press, release, press], true).scanner).toBe(2);
+  });
+
+  it('with the completion choice shown and scanning off, a signal reaches neither the menu nor the game', () => {
+    const c = run('playing', [press, release, hold], false, true, true);
+    expect([c.scanner, c.shell, c.game]).toEqual([0, 0, 0]);
+  });
+
+  it('with the completion choice shown and scanning on, a press picks', () => {
+    const c = run('playing', [press, release], true, true, true);
+    expect([c.scanner, c.shell, c.game]).toEqual([1, 0, 0]);
   });
 });

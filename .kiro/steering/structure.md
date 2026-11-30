@@ -14,7 +14,8 @@ skeleton/                  the template: everything that is not a game
   src/adapters/            press, sound and motion adapters (thin wrappers)
   src/settings/            therapist settings and URL encoding
   src/session/             session summary
-  src/console/             console, shelf, insert animation, TV frame (Phaser scenes); console art in src/console/art/
+  src/console/             console, shelf, insert animation, TV frame (Phaser scenes); console art in src/console/art/;
+                           pure flow helpers: shell flow, menus (control-choice.ts), tutorial policy (tutorial.ts)
   src/art/                 shared game art (pure): game palette, HD ghost, autumn-night tiles, row layout,
                            Candle Keeper tiles and path, Music Box tiles, Pumpkin Catch tiles, Potion Pot tiles
   src/i18n/                EN and PL strings
@@ -43,7 +44,7 @@ docs/kiro-log/             our daily evidence log
 - `logic.ts`, everything in `skeleton/src/engine/`, `skeleton/src/art/` and `skeleton/src/console/art/`, and the settings, session and i18n modules must not import Phaser or the DOM.
 - Game art shared by apps lives in `skeleton/src/art/`; apps reach it only through `skeleton/src/index.ts`. Console art stays in `skeleton/src/console/art/`.
 - Phaser code lives only in `scene.ts` files and `skeleton/src/console/`.
-- Console brand text "KIRO-8" lives in one constant.
+- Console brand text "OLINEK-16BIT" lives in one constant (`brand.ts`).
 - PUMPKIN CATCH follows the same layout as the fourth app: `apps/pumpkin-catch/`.
 - Tests go in `tests/unit`, `tests/property` (fast-check) and `tests/invariants`. They never import Phaser.
 - Daily evidence goes in `docs/kiro-log/`.

@@ -1,19 +1,13 @@
 /**
- * The TV's start screen (the Home picture): the console's calm, animated title
- * screen. Pure: no Phaser, no DOM, so it is unit-tested; the console scene
- * uploads the painted background once and moves only the ghost and its trail.
+ * The painted background of the TV's games menu (the Home picture) and the
+ * outlined console logo. Pure: no Phaser, no DOM, so it is unit-tested; the
+ * console scene uploads the painted background once and draws the menu over it
+ * ("Choose a game", the small logo, the grid of labelled cartridges).
  *
  * Night: a deep indigo sky with stars and a big smiling moon, rolling hills with a
  * cottage, round trees and two little lit pumpkins. Day: a blue sky with soft clouds
- * and a smiling sun over green hills. The logo with its four-colour stripe sits at the
- * top, the purpose line on the dark front hill at the bottom (cream on indigoDeep or
- * on dayLeafDeep, both above 7:1).
- *
- * The friendly HD ghost (`HD_GHOST`, drawn at 2x) glides across the sky on a lazy
- * figure-eight with a gentle bob (`ghostFlightAt`) and leaves a short trail of soft
- * sparkles behind it (`ghostTrailAt`). Motion only moves pixels: every sparkle keeps
- * its colour, nothing appears or fades, so nothing flashes. Reduced motion and high
- * contrast show the ghost resting in the middle with no trail.
+ * and a smiling sun over green hills. The front hill at the bottom is one dark colour
+ * (indigoDeep or dayLeafDeep), so cream text on it stays above 7:1.
  */
 import type { Rect } from './art/layout';
 import type { RoomTheme } from './art/palette';
@@ -35,75 +29,6 @@ export const TV_HOME = Object.freeze({
   /** Top of the purpose line. */
   textTop: 197,
 });
-
-/** The ghost on the start screen: `HD_GHOST` frames (32x32) drawn at this scale. */
-export const HOME_GHOST_SCALE = 2;
-/** The drawn ghost's side, art px. */
-export const HOME_GHOST_SIZE = 32 * HOME_GHOST_SCALE;
-
-/**
- * The flight: one lazy figure-eight every `periodMs` round (`cx`, `cy`), `ax` px to
- * each side and `ay` px up and down, with a `bob` px bob every `bobMs`. The ghost's
- * fastest is about 2 * pi * ax / period = 45 px a second: a slow glide.
- */
-export const GHOST_FLIGHT = Object.freeze({
-  periodMs: 14_000,
-  cx: 128,
-  cy: 96,
-  ax: 100,
-  ay: 16,
-  bob: 4,
-  bobMs: 1_800,
-});
-
-/** The trail: this many sparkles, one every `TRAIL_STEP_MS` of the path behind the ghost. */
-export const TRAIL_LENGTH = 6;
-export const TRAIL_STEP_MS = 120;
-
-/** One sparkle of the trail: its centre (TV px), its size (3 = a small plus, 2 = a dot pair, 1 = a dot) and its tone. */
-export interface TrailDot {
-  readonly x: number;
-  readonly y: number;
-  readonly size: 1 | 2 | 3;
-  readonly tone: 'bright' | 'mid' | 'faint';
-}
-
-function finiteMs(ms: number): number {
-  return Number.isFinite(ms) ? ms : 0;
-}
-
-/** Even TV px, so the 2x ghost's pixels sit on the art grid in step with its own pixels. */
-function even(v: number): number {
-  return 2 * Math.round(v / 2);
-}
-
-/**
- * The top-left of the 64x64 ghost (TV px, even numbers) at `ms` into the flight.
- * Pure and periodic; `ghostFlightAt(0)` is the resting place in the middle, used
- * under reduced motion and in high contrast.
- */
-export function ghostFlightAt(ms: number): Point {
-  const t = finiteMs(ms);
-  const f = GHOST_FLIGHT;
-  const phase = (2 * Math.PI * t) / f.periodMs;
-  const x = f.cx + f.ax * Math.sin(phase);
-  const y = f.cy + f.ay * Math.sin(2 * phase) + f.bob * Math.sin((2 * Math.PI * t) / f.bobMs);
-  return { x: even(x), y: even(y) };
-}
-
-/** The sparkles behind the ghost at `ms`: the path's earlier places, under the ghost's hem. */
-export function ghostTrailAt(ms: number): readonly TrailDot[] {
-  const t = finiteMs(ms);
-  const dots: TrailDot[] = [];
-  for (let k = 1; k <= TRAIL_LENGTH; k++) {
-    const p = ghostFlightAt(t - k * TRAIL_STEP_MS);
-    const size: TrailDot['size'] = k <= 2 ? 3 : k <= 4 ? 2 : 1;
-    const tone: TrailDot['tone'] = k <= 2 ? 'bright' : k <= 4 ? 'mid' : 'faint';
-    // Under the hem, a little lower each step: the trail drifts down as it thins.
-    dots.push({ x: p.x + HOME_GHOST_SIZE / 2, y: p.y + HOME_GHOST_SIZE - 14 + Math.floor(k / 2), size, tone });
-  }
-  return dots;
-}
 
 // ---------------------------------------------------------------------------
 // The painted background

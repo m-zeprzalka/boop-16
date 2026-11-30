@@ -1,85 +1,10 @@
-// The TV start screen (console-shell Requirement 28): the flight, the trail, the painted picture and the logo.
+// The TV games menu's painted background and the logo (console-shell Requirements 28, 30).
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
 import { rasterizeText } from '../../skeleton/src/console/art/font';
 import { contrastRatio, roomHexOf, DAY_TEXT_PAIRS } from '../../skeleton/src/console/art/palette';
 import { CONSOLE_BRAND } from '../../skeleton/src/console/brand';
 import { CLEAR, DAY_INDEX, ROOM_COLOURS, TOKEN_INDEX } from '../../skeleton/src/console/room-art';
-import {
-  GHOST_FLIGHT,
-  HOME_GHOST_SIZE,
-  TRAIL_LENGTH,
-  TV_HOME,
-  TV_HOME_H,
-  TV_HOME_W,
-  ghostFlightAt,
-  ghostTrailAt,
-  paintLogo,
-  paintTvHome,
-} from '../../skeleton/src/console/tv-home-art';
-
-const msArb = fc.double({ min: -1e7, max: 1e7, noNaN: true });
-
-describe('the TV start screen: the flying ghost', () => {
-  it('rests in the middle at time 0 (the still picture under reduced motion and in high contrast)', () => {
-    const p = ghostFlightAt(0);
-    expect(p.x).toBe(GHOST_FLIGHT.cx);
-    expect(p.y).toBe(GHOST_FLIGHT.cy);
-  });
-
-  it('always flies inside the picture, under the logo and its stripe, above the front hill', () => {
-    fc.assert(
-      fc.property(msArb, (ms) => {
-        const p = ghostFlightAt(ms);
-        expect(p.x).toBeGreaterThanOrEqual(4);
-        expect(p.x + HOME_GHOST_SIZE).toBeLessThanOrEqual(TV_HOME_W - 4);
-        expect(p.y).toBeGreaterThanOrEqual(TV_HOME.logoTop + 24 + 6 + 8 + 4);
-        expect(p.y + HOME_GHOST_SIZE).toBeLessThanOrEqual(TV_HOME.groundTop);
-      }),
-      { numRuns: 300 },
-    );
-  });
-
-  it('moves on whole even pixels (the 2x ghost stays on the art grid) and glides: at most 2 px a frame', () => {
-    fc.assert(
-      fc.property(fc.double({ min: 0, max: 1e6, noNaN: true }), (ms) => {
-        const a = ghostFlightAt(ms);
-        const b = ghostFlightAt(ms + 1000 / 60);
-        expect(a.x % 2).toBe(0);
-        expect(a.y % 2).toBe(0);
-        expect(Math.abs(b.x - a.x)).toBeLessThanOrEqual(2);
-        expect(Math.abs(b.y - a.y)).toBeLessThanOrEqual(2);
-      }),
-      { numRuns: 300 },
-    );
-  });
-
-  it('repeats its flight every period', () => {
-    for (const ms of [0, 1234, 5678, 9000]) {
-      const lcm = GHOST_FLIGHT.periodMs * GHOST_FLIGHT.bobMs;
-      expect(ghostFlightAt(ms + lcm)).toEqual(ghostFlightAt(ms));
-    }
-  });
-
-  it('leaves a short trail of steady sparkles inside the picture, thinning behind the ghost', () => {
-    fc.assert(
-      fc.property(msArb, (ms) => {
-        const dots = ghostTrailAt(ms);
-        expect(dots).toHaveLength(TRAIL_LENGTH);
-        for (const d of dots) {
-          expect(d.x).toBeGreaterThanOrEqual(1);
-          expect(d.x).toBeLessThan(TV_HOME_W - 1);
-          expect(d.y).toBeGreaterThanOrEqual(1);
-          expect(d.y).toBeLessThan(TV_HOME_H - 1);
-        }
-        // Each sparkle keeps its size and tone at every moment: it moves, it never blinks.
-        expect(dots.map((d) => `${d.size}${d.tone}`)).toEqual(ghostTrailAt(0).map((d) => `${d.size}${d.tone}`));
-        for (let i = 1; i < dots.length; i++) expect(dots[i]!.size).toBeLessThanOrEqual(dots[i - 1]!.size);
-      }),
-      { numRuns: 200 },
-    );
-  });
-});
+import { TV_HOME, TV_HOME_H, TV_HOME_W, paintLogo, paintTvHome } from '../../skeleton/src/console/tv-home-art';
 
 describe('the TV start screen: the painted picture', () => {
   it.each([
@@ -105,7 +30,7 @@ describe('the TV start screen: the painted picture', () => {
     expect(hc).toEqual(new Set([TOKEN_INDEX.ink, TOKEN_INDEX.cream]));
   });
 
-  it('keeps the purpose line readable: the front hill under it is one colour at least 7:1 against cream', () => {
+  it('keeps text on the front hill readable: the front hill is one colour at least 7:1 against cream', () => {
     for (const theme of ['night', 'day'] as const) {
       const r = paintTvHome(TV_HOME_W, TV_HOME_H, theme, false);
       const band = new Set<number>();
