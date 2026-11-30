@@ -1,0 +1,587 @@
+import { describe, expect, it } from 'vitest';
+import { logic as placeholderLogic } from '../helpers/placeholder-logic';
+import { logic as ghostHopLogic, type GhostHopState } from '../../apps/ghost-hop/logic';
+import type { GameLogic, GameSettings, StepReveal } from '../../skeleton/src/cartridge';
+import { loadCartridgeModules } from '../../skeleton/src/console/cartridge-loader';
+import {
+  createConsoleController,
+  type ControllerView,
+  type LoadedCartridge,
+} from '../../skeleton/src/console/console-controller';
+import type { ShelfEntry } from '../../skeleton/src/console/discovery';
+import { SignalEngine, type SignalEvent } from '../../skeleton/src/engine/signal-engine';
+import type { SessionSummary } from '../../skeleton/src/session/session-tracker';
+import { DEFAULT_CONSOLE_SETTINGS, type ConsoleSettings } from '../../skeleton/src/settings/console-settings';
+import type { ShellState } from '../../skeleton/src/console/shell-flow';
+
+function entry(id: string): ShelfEntry {
+  return {
+    folder: id,
+    manifest: {
+      id,
+      title: { en: id, pl: id },
+      therapyGoal: { en: 'g', pl: 'g' },
+      bestSignals: ['press'],
+      labelColors: { background: '#000000', accent: '#ffffff', text: '#ffffff' },
+      labelArt: 'default',
+    },
+  };
+}
+
+/** A fake game with an ending: complete at the target, ready after CELEBRATION_MS or a press while complete. */
+interface CelebrationState {
+  readonly position: number;
+  readonly target: number;
+  readonly celebrationMs: number;
+  readonly ready: boolean;
+  /** All elapsed time the logic was given, to see that it keeps stepping. */
+  readonly elapsedMs: number;
+}
+
+const CELEBRATION_MS = 1000;
+
+const celebrationLogic: GameLogic<CelebrationState> = {
+  create: (s) => ({ position: 0, target: s.repetitionTarget, celebrationMs: 0, ready: false, elapsedMs: 0 }),
+  update(state, events, elapsedMs) {
+    let { position, celebrationMs, ready } = state;
+    for (const e of events) {
+      if (e.type !== 'press') continue;
+      if (position < state.target) position += 1;
+      else ready = true;
+    }
+    if (position === state.target && !ready) {
+      celebrationMs += elapsedMs;
+      if (celebrationMs >= CELEBRATION_MS) ready = true;
+    }
+    return { position, target: state.target, celebrationMs, ready, elapsedMs: state.elapsedMs + elapsedMs };
+  },
+  progress: (s) => s.position / s.target,
+  isComplete: (s) => s.position === s.target,
+  isReadyForSummary: (s) => s.ready,
+};
+
+function setup(
+  opts: {
+    load?: 'ok' | 'null' | 'reject';
+    target?: number;
+    logic?: GameLogic<never>;
+    stepReveal?: StepReveal;
+    language?: 'en' | 'pl';
+  } = {},
+) {
+  const log: string[] = [];
+  const shells: ShellState[] = [];
+  const highlights: Array<number | null> = [];
+  const warnings: string[] = [];
+  const summaries: Array<{ repetitions: number; targetReached: boolean | undefined }> = [];
+  /** Every summary the view was given, whole (the eject summary and the completion view). */
+  const ejectSummaries: SessionSummary[] = [];
+  const completionSummaries: SessionSummary[] = [];
+  let getState: () => unknown = () => null;
+  const view: ControllerView = {
+    setShellState: (s) => shells.push(s),
+    setHighlightIndex: (i) => highlights.push(i),
+    setSummary: (summary, targetReached) => {
+      if (summary !== null) {
+        summaries.push({ repetitions: summary.repetitions, targetReached });
+        ejectSummaries.push(summary);
+      }
+    },
+    setCompletion: (c) => {
+      if (c !== null) completionSummaries.push(c.summary);
+      log.push(c === null ? 'completion:none' : `completion:${c.choiceIndex}`);
+    },
+    setPanelOpen: () => undefined,
+    skipTransition: () => log.push('skip'),
+  };
+  const settings: ConsoleSettings = {
+    ...DEFAULT_CONSOLE_SETTINGS,
+    repetitionTarget: opts.target ?? 2,
+    scanIntervalMs: 1000,
+    stepReveal: opts.stepReveal ?? DEFAULT_CONSOLE_SETTINGS.stepReveal,
+    language: opts.language ?? DEFAULT_CONSOLE_SETTINGS.language,
+  };
+  const engine = new SignalEngine({ acceptanceDelayMs: 0, ignoreRepeatMs: 0, holdThresholdMs: 1000 });
+  const logic = (opts.logic ?? placeholderLogic) as GameLogic<unknown>;
+  const ctl = createConsoleController({
+    shelf: [entry('a'), entry('b')],
+    settings,
+    view,
+    engine,
+    loadCartridge: async () => {
+      if (opts.load === 'reject') throw new Error('boom');
+      return opts.load === 'null' ? null : ({ logic, scene: class {} } as LoadedCartridge);
+    },
+    mountGame: (_loaded, read) => {
+      getState = read;
+      log.push('mount');
+    },
+    unmountGame: () => log.push('unmount'),
+    warn: (m) => warnings.push(m),
+  });
+  let t = 0;
+  const tick = (ms: number) => {
+    t += ms;
+    ctl.frame(ms, t);
+  };
+  const tap = () => {
+    ctl.onRaw(t, true);
+    ctl.onRaw(t + 1, false);
+    tick(16);
+  };
+  /** Two whole presses that reach the controller in the same frame. */
+  const doubleTap = () => {
+    ctl.onRaw(t, true);
+    ctl.onRaw(t + 1, false);
+    ctl.onRaw(t + 2, true);
+    ctl.onRaw(t + 3, false);
+    tick(16);
+  };
+  /** One on-period of `ms` (the engine's hold threshold is 1000 ms), then the release in the next frame. */
+  const holdFor = (ms: number) => {
+    ctl.onRaw(t, true);
+    tick(ms);
+    ctl.onRaw(t, false);
+    tick(16);
+  };
+  const state = () => getState() as CelebrationState;
+  return {
+    ctl, log, shells, highlights, warnings, summaries, ejectSummaries, completionSummaries, settings,
+    tick, tap, doubleTap, holdFor, state, now: () => t,
+  };
+}
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+/** Home -> pick the first cartridge -> skip the transition -> playing. */
+async function play(s: ReturnType<typeof setup>): Promise<void> {
+  s.ctl.start();
+  s.tap();
+  await flush();
+  s.tap();
+  expect(s.ctl.shell.screen).toBe('playing');
+}
+
+describe('console controller', () => {
+  it('scans the shelf and picks the highlighted entry with one press', () => {
+    const s = setup();
+    s.ctl.start();
+    s.tick(1000); // highlight moves to entry b
+    expect(s.highlights.at(-1)).toBe(1);
+    s.tap();
+    expect(s.ctl.shell).toEqual({ screen: 'inserting', cartridgeId: 'b' });
+  });
+
+  it('plays a whole game with presses only, then ejects back to Home', async () => {
+    const s = setup({ target: 2 });
+    s.ctl.start();
+    s.tap(); // pick a
+    await flush();
+    s.tap(); // skip the transition
+    expect(s.ctl.shell.screen).toBe('playing');
+    expect(s.log).toContain('mount');
+    s.tap();
+    s.tap(); // second press completes the game
+    expect(s.ctl.completionActive).toBe(true);
+    expect(s.ctl.gameSummary.repetitions).toBe(2);
+    s.tick(1000); // choice moves to EJECT
+    s.tap();
+    expect(s.ctl.shell.screen).toBe('summary');
+    expect(s.log).toContain('unmount');
+    s.tap(); // press dismisses the summary
+    expect(s.ctl.shell).toEqual({ screen: 'home', cartridgeId: null });
+  });
+
+  it('"play again" starts a new state and a new tracker', async () => {
+    const s = setup({ target: 1 });
+    s.ctl.start();
+    s.tap();
+    await flush();
+    s.tap();
+    s.tap();
+    expect(s.ctl.completionActive).toBe(true);
+    s.tap(); // choice 0 = play again
+    expect(s.ctl.completionActive).toBe(false);
+    expect(s.ctl.shell.screen).toBe('playing');
+    expect(s.ctl.gameSummary.repetitions).toBe(0);
+  });
+
+  it('pauses scanner and signals while the panel is open', () => {
+    const s = setup();
+    s.ctl.start();
+    s.ctl.toggleHatch();
+    s.tick(5000);
+    s.tap();
+    expect(s.ctl.shell.screen).toBe('home');
+    expect(s.highlights.at(-1)).toBe(0);
+    s.ctl.toggleHatch();
+    s.tick(1000);
+    expect(s.highlights.at(-1)).toBe(1);
+  });
+
+  it.each(['null', 'reject'] as const)('falls back to Home with a warning when loading gives %s', async (load) => {
+    const s = setup({ load });
+    s.ctl.start();
+    s.ctl.pick('a');
+    await flush();
+    expect(s.ctl.shell.screen).toBe('home');
+    expect(s.warnings).toHaveLength(1);
+  });
+
+  it('starts Inserting for a known standalone id and Home with a warning for an unknown one', () => {
+    const known = setup();
+    known.ctl.start('b');
+    expect(known.ctl.shell).toEqual({ screen: 'inserting', cartridgeId: 'b' });
+    const unknown = setup();
+    unknown.ctl.start('zzz');
+    expect(unknown.ctl.shell.screen).toBe('home');
+    expect(unknown.warnings).toHaveLength(1);
+  });
+
+  it('EJECT works while inserting', () => {
+    const s = setup();
+    s.ctl.start('a');
+    s.ctl.eject();
+    expect(s.ctl.shell.screen).toBe('summary');
+  });
+});
+
+describe('console controller: ready-gated completion', () => {
+  const logic = celebrationLogic as GameLogic<never>;
+
+  it('opens the completion view only when the game is ready, stepping the game meanwhile', async () => {
+    const s = setup({ target: 1, logic });
+    await play(s);
+    s.tap(); // the completing press
+    expect(s.state().position).toBe(1);
+    expect(s.ctl.completionActive).toBe(false);
+    const before = s.state().elapsedMs;
+    s.tick(500);
+    expect(s.state().elapsedMs).toBe(before + 500);
+    expect(s.ctl.completionActive).toBe(false);
+    s.tick(600); // the celebration ends
+    expect(s.ctl.completionActive).toBe(true);
+    expect(s.log.at(-1)).toBe('completion:0');
+    expect(s.ctl.gameSummary.repetitions).toBe(1);
+  });
+
+  it('gives the celebration no elapsed time while the panel is open', async () => {
+    const s = setup({ target: 1, logic });
+    await play(s);
+    s.tap();
+    const before = s.state().celebrationMs;
+    s.ctl.toggleHatch();
+    s.tick(5000);
+    expect(s.state().celebrationMs).toBe(before);
+    expect(s.ctl.completionActive).toBe(false);
+    s.ctl.toggleHatch();
+    s.tick(CELEBRATION_MS);
+    expect(s.ctl.completionActive).toBe(true);
+  });
+
+  it('marks the target reached when EJECT comes while complete but not ready', async () => {
+    const s = setup({ target: 1, logic });
+    await play(s);
+    s.tap();
+    expect(s.ctl.completionActive).toBe(false);
+    s.ctl.eject();
+    expect(s.ctl.shell.screen).toBe('summary');
+    expect(s.summaries.at(-1)).toEqual({ repetitions: 1, targetReached: true });
+  });
+
+  it('does not mark the target reached when EJECT comes before completion', async () => {
+    const s = setup({ target: 2, logic });
+    await play(s);
+    s.tap();
+    s.ctl.eject();
+    expect(s.summaries.at(-1)).toEqual({ repetitions: 1, targetReached: false });
+  });
+
+  it('a press that ends the celebration is not counted and picks no choice', async () => {
+    const s = setup({ target: 1, logic });
+    await play(s);
+    s.tap(); // completes
+    s.tick(100);
+    s.tap(); // ends the celebration
+    expect(s.ctl.completionActive).toBe(true);
+    expect(s.ctl.shell.screen).toBe('playing');
+    expect(s.state()).toMatchObject({ position: 1, ready: true });
+    expect(s.ctl.gameSummary.repetitions).toBe(1);
+    // The completion view shows choice 0 and nothing was chosen: no play again, no eject.
+    expect(s.log.filter((l) => l.startsWith('completion:'))).toEqual(['completion:0']);
+  });
+
+  it('counts only the press that completes the game when a second one comes in the same frame', async () => {
+    const s = setup({ target: 1, logic });
+    await play(s);
+    s.doubleTap(); // completes, then ends the celebration
+    expect(s.state()).toMatchObject({ position: 1, ready: true });
+    expect(s.ctl.completionActive).toBe(true);
+    expect(s.ctl.gameSummary.repetitions).toBe(1);
+  });
+
+  it('a logic without isReadyForSummary opens the completion view on isComplete, as before', async () => {
+    const s = setup({ target: 2 });
+    await play(s);
+    s.doubleTap(); // both presses move the placeholder and complete it
+    expect(s.ctl.completionActive).toBe(true);
+    expect(s.ctl.gameSummary.repetitions).toBe(2);
+    s.ctl.eject();
+    expect(s.summaries.at(-1)).toEqual({ repetitions: 2, targetReached: true });
+  });
+});
+
+/** A fake game that keeps the step reveal it was created with and records every `create` call. */
+interface RevealState {
+  readonly position: number;
+  readonly target: number;
+  readonly reveal: StepReveal;
+  readonly language: 'en' | 'pl';
+}
+
+function revealLogic(creates: GameSettings[]): GameLogic<RevealState> {
+  return {
+    create(s) {
+      creates.push(s);
+      return { position: 0, target: s.repetitionTarget, reveal: s.stepReveal, language: s.language };
+    },
+    update(state, events) {
+      let position = state.position;
+      for (const e of events) if (e.type === 'press' && position < state.target) position += 1;
+      return position === state.position ? state : { ...state, position };
+    },
+    progress: (s) => s.position / s.target,
+    isComplete: (s) => s.position === s.target,
+  };
+}
+
+describe('console controller: step reveal (ghost-hop 8.8, 8.10)', () => {
+  it('passes the current stepReveal and language to Game_Logic.create', async () => {
+    const creates: GameSettings[] = [];
+    const s = setup({ target: 1, logic: revealLogic(creates) as GameLogic<never>, stepReveal: 'numbers', language: 'pl' });
+    await play(s);
+    expect(creates).toHaveLength(1);
+    expect(creates[0]).toMatchObject({ stepReveal: 'numbers', language: 'pl', repetitionTarget: 1 });
+    expect(s.state() as unknown as RevealState).toMatchObject({ reveal: 'numbers', language: 'pl' });
+  });
+
+  it('a change while a game runs keeps the running state and reaches the next create (play again)', async () => {
+    const creates: GameSettings[] = [];
+    const s = setup({ target: 1, logic: revealLogic(creates) as GameLogic<never>, stepReveal: 'numbers' });
+    await play(s);
+    const read = () => s.state() as unknown as RevealState;
+    const running = read();
+
+    s.ctl.updateSettings({ ...s.settings, stepReveal: 'letters' });
+    s.tick(16);
+    expect(creates).toHaveLength(1);
+    expect(read()).toBe(running);
+    s.tap(); // completes the running game with its own reveal kind
+    expect(read()).toMatchObject({ position: 1, reveal: 'numbers' });
+    expect(s.ctl.completionActive).toBe(true);
+
+    s.tap(); // choice 0 = play again
+    expect(creates).toHaveLength(2);
+    expect(creates[1]?.stepReveal).toBe('letters');
+    expect(read()).toMatchObject({ position: 0, reveal: 'letters' });
+  });
+});
+
+/** A fake hold game: a hold lights one lantern, `repetitions` is the lit count; ready after a short ending. */
+interface HoldGameState {
+  readonly lit: number;
+  readonly target: number;
+  readonly open: boolean;
+  readonly celebrationMs: number;
+  readonly ready: boolean;
+}
+
+const HOLD_CELEBRATION_MS = 500;
+
+/** The fake hold game, with or without `repetitions` (without it the summary keeps the tracker count). */
+function makeHoldLogic(withRepetitions: boolean): GameLogic<HoldGameState> {
+  const base: GameLogic<HoldGameState> = {
+    create: (s) => ({ lit: 0, target: s.repetitionTarget, open: false, celebrationMs: 0, ready: false }),
+    update(state, events, elapsedMs) {
+      let { lit, open, celebrationMs, ready } = state;
+      for (const e of events) {
+        if (e.type === 'press') {
+          if (lit >= state.target) ready = true; // a press during the ending ends it
+          else open = true;
+        } else if (e.type === 'release') {
+          open = false;
+        } else if (open && lit < state.target) {
+          lit += 1; // the hold
+        }
+      }
+      if (lit >= state.target && !open && !ready) {
+        celebrationMs += elapsedMs;
+        if (celebrationMs >= HOLD_CELEBRATION_MS) ready = true;
+      }
+      return { lit, target: state.target, open, celebrationMs, ready };
+    },
+    progress: (s) => s.lit / s.target,
+    isComplete: (s) => s.lit >= s.target,
+    isReadyForSummary: (s) => s.ready,
+  };
+  return withRepetitions ? { ...base, repetitions: (s) => s.lit } : base;
+}
+
+describe('console controller: repetitions from the logic (candle-keeper 11.2, 11.3, 11.4)', () => {
+  /** Two lanterns with a rest between: a hold, a short tap (a rest, no lantern), a longer hold, the ending. */
+  async function twoLanterns(logic: GameLogic<HoldGameState>) {
+    const s = setup({ target: 2, logic: logic as GameLogic<never> });
+    await play(s);
+    s.holdFor(1200);
+    s.tap();
+    s.holdFor(1500);
+    s.tick(HOLD_CELEBRATION_MS);
+    return s;
+  }
+
+  it('the completion view, the eject summary and gameSummary show repetitions(state)', async () => {
+    const s = await twoLanterns(makeHoldLogic(true));
+    // The same run without `repetitions` shows the Session_Tracker's own summary.
+    const tracked = (await twoLanterns(makeHoldLogic(false))).ctl.gameSummary;
+    expect(tracked.repetitions).toBe(3); // three accepted presses
+    expect(tracked.longestHoldMs).toBe(1500);
+    const expected: SessionSummary = { ...tracked, repetitions: 2 }; // two holds, two lanterns
+
+    expect(s.ctl.completionActive).toBe(true);
+    expect(s.ctl.gameSummary).toEqual(expected);
+    expect(s.completionSummaries.at(-1)).toEqual(expected);
+    s.tick(1000); // choice moves to EJECT
+    s.tap();
+    expect(s.ctl.shell.screen).toBe('summary');
+    expect(s.ejectSummaries.at(-1)).toEqual(expected);
+    expect(s.summaries.at(-1)).toEqual({ repetitions: 2, targetReached: true });
+  });
+
+  it('EJECT while complete but still in the ending marks the target reached with repetitions(state)', async () => {
+    const s = setup({ target: 1, logic: makeHoldLogic(true) as GameLogic<never> });
+    await play(s);
+    s.tap(); // a rest: a press, no lantern
+    s.holdFor(1200); // completes; the ending has not finished
+    expect(s.ctl.completionActive).toBe(false);
+    s.ctl.eject();
+    expect(s.ctl.shell.screen).toBe('summary');
+    expect(s.summaries.at(-1)).toEqual({ repetitions: 1, targetReached: true });
+    expect(s.ejectSummaries.at(-1)).toMatchObject({ longestHoldMs: 1200, activeMs: 1200 });
+  });
+
+  it('a logic without repetitions (the placeholder fixture) keeps the accepted-press count', async () => {
+    const s = setup({ target: 3 });
+    await play(s);
+    s.holdFor(1200);
+    s.tap();
+    expect(s.ctl.gameSummary).toEqual({ repetitions: 2, activeMs: 1200, longestHoldMs: 1200 });
+    s.ctl.eject();
+    expect(s.summaries.at(-1)).toEqual({ repetitions: 2, targetReached: false });
+  });
+});
+
+/** A fake game that records every non-empty batch of events it receives. */
+function recordingLogic(batches: SignalEvent[][]): GameLogic<{ readonly n: number }> {
+  return {
+    create: () => ({ n: 0 }),
+    update(state, events) {
+      if (events.length > 0) batches.push([...events]);
+      return state;
+    },
+    progress: () => 0,
+    isComplete: () => false,
+  };
+}
+
+describe('console controller: a direct press is a tap (candle-keeper 12.1, 12.2)', () => {
+  it('the logic receives a press then a release at one timestamp', async () => {
+    const batches: SignalEvent[][] = [];
+    const s = setup({ logic: recordingLogic(batches) as GameLogic<never> });
+    await play(s);
+    batches.length = 0;
+    const at = s.now();
+    s.ctl.directPress(at);
+    s.tick(16);
+    expect(batches).toEqual([[{ type: 'press', timestamp: at }, { type: 'release', timestamp: at }]]);
+  });
+
+  it('the real Ghost Hop logic still hops once', async () => {
+    const s = setup({ target: 3, logic: ghostHopLogic as GameLogic<never> });
+    await play(s);
+    s.ctl.directPress(s.now());
+    s.tick(16);
+    expect((s.state() as unknown as GhostHopState).position).toBe(1);
+    expect(s.ctl.gameSummary.repetitions).toBe(1);
+  });
+
+  it('still picks the highlighted Scanner choice: a shelf cartridge, then play again', async () => {
+    const s = setup({ target: 1 });
+    s.ctl.start();
+    s.ctl.directPress(s.now());
+    s.tick(16);
+    expect(s.ctl.shell).toEqual({ screen: 'inserting', cartridgeId: 'a' });
+    await flush();
+    s.tap(); // skip the transition
+    s.tap(); // completes the placeholder
+    expect(s.ctl.completionActive).toBe(true);
+    s.ctl.directPress(s.now());
+    s.tick(16);
+    expect(s.ctl.completionActive).toBe(false); // choice 0 = play again
+    expect(s.ctl.gameSummary.repetitions).toBe(0);
+  });
+
+  it('the tracker counts one repetition and keeps the longest hold and the active time', async () => {
+    const s = setup({ target: 5 });
+    await play(s);
+    s.holdFor(1200);
+    expect(s.ctl.gameSummary).toEqual({ repetitions: 1, activeMs: 1200, longestHoldMs: 1200 });
+    s.ctl.directPress(s.now());
+    s.tick(16);
+    s.tick(500); // no press is left open, so no active time builds up
+    expect(s.ctl.gameSummary).toEqual({ repetitions: 2, activeMs: 1200, longestHoldMs: 1200 });
+  });
+});
+
+describe('loadCartridgeModules', () => {
+  const e = entry('ghost-hop');
+  const logicLoaders = { '/apps/ghost-hop/logic.ts': async () => ({ logic: placeholderLogic }) };
+
+  it('rejects when scene.ts is missing', async () => {
+    await expect(loadCartridgeModules(e, logicLoaders, {})).rejects.toThrow('scene.ts not found');
+  });
+
+  it('accepts a default-exported scene class', async () => {
+    class S {}
+    const loaded = await loadCartridgeModules(e, logicLoaders, {
+      '/apps/ghost-hop/scene.ts': async () => ({ default: S }),
+    });
+    expect(loaded.scene).toBe(S);
+    expect(loaded.logic).toBe(placeholderLogic);
+  });
+
+  it('treats a signal held across a panel close as off until the next change to on', () => {
+    const s = setup();
+    s.ctl.start();
+    s.ctl.setPanelOpen(true, 10);
+    s.ctl.onRaw(20, true); // the signal turns on inside the panel and stays on across the close
+    s.ctl.setPanelOpen(false, 30);
+    s.tick(100);
+    expect(s.ctl.shell.screen).toBe('home');
+    s.ctl.onRaw(200, false);
+    s.ctl.onRaw(210, true);
+    s.tick(100);
+    expect(s.ctl.shell.screen).toBe('inserting');
+  });
+
+  it('gives the game path nothing from a press made while the panel is open', () => {
+    const s = setup();
+    s.ctl.start();
+    s.ctl.setPanelOpen(true, 10);
+    s.ctl.onRaw(20, true);
+    s.ctl.onRaw(30, false);
+    s.tick(500);
+    s.ctl.setPanelOpen(false, 600);
+    s.tick(16);
+    expect(s.ctl.shell.screen).toBe('home');
+  });
+});
