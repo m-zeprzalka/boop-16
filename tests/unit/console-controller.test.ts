@@ -13,6 +13,9 @@ import { SignalEngine, type SignalEvent } from '../../skeleton/src/engine/signal
 import type { SessionSummary } from '../../skeleton/src/session/session-tracker';
 import { DEFAULT_CONSOLE_SETTINGS, type ConsoleSettings } from '../../skeleton/src/settings/console-settings';
 import type { ShellState } from '../../skeleton/src/console/shell-flow';
+import type { ControlChoiceView, TutorialView } from '../../skeleton/src/console/console-controller';
+import type { SignalSource } from '../../skeleton/src/settings/console-settings';
+import { TUTORIAL_REMINDER_MS } from '../../skeleton/src/console/tutorial';
 
 function entry(id: string): ShelfEntry {
   return {
@@ -67,6 +70,10 @@ function setup(
     logic?: GameLogic<never>;
     stepReveal?: StepReveal;
     language?: 'en' | 'pl';
+    /** One-switch scanning (default on here: most of these tests drive the menus with signals). */
+    scanning?: boolean;
+    controls?: readonly SignalSource[];
+    seen?: readonly string[];
   } = {},
 ) {
   const log: string[] = [];
@@ -77,6 +84,10 @@ function setup(
   /** Every summary the view was given, whole (the eject summary and the completion view). */
   const ejectSummaries: SessionSummary[] = [];
   const completionSummaries: SessionSummary[] = [];
+  const choices: Array<ControlChoiceView | null> = [];
+  const tutorials: Array<TutorialView | null> = [];
+  const chosen: SignalSource[] = [];
+  const marked: string[] = [];
   let getState: () => unknown = () => null;
   const view: ControllerView = {
     setShellState: (s) => shells.push(s),
@@ -93,6 +104,8 @@ function setup(
     },
     setPanelOpen: () => undefined,
     skipTransition: () => log.push('skip'),
+    setControlChoice: (c) => choices.push(c),
+    setTutorial: (v) => tutorials.push(v),
   };
   const settings: ConsoleSettings = {
     ...DEFAULT_CONSOLE_SETTINGS,
@@ -101,6 +114,7 @@ function setup(
     scanIntervalMs: 1000,
     stepReveal: opts.stepReveal ?? DEFAULT_CONSOLE_SETTINGS.stepReveal,
     language: opts.language ?? DEFAULT_CONSOLE_SETTINGS.language,
+    scanning: opts.scanning ?? true,
   };
   const engine = new SignalEngine({ acceptanceDelayMs: 0, ignoreRepeatMs: 0, holdThresholdMs: 1000 });
   const logic = (opts.logic ?? placeholderLogic) as GameLogic<unknown>;
@@ -119,6 +133,10 @@ function setup(
     },
     unmountGame: () => log.push('unmount'),
     warn: (m) => warnings.push(m),
+    controlOptions: () => opts.controls ?? ['press', 'sound'],
+    onControlChosen: (source) => chosen.push(source),
+    tutorialSeen: (id) => (opts.seen ?? []).includes(id) || marked.includes(id),
+    markTutorialSeen: (id) => marked.push(id),
   });
   let t = 0;
   const tick = (ms: number) => {
@@ -148,18 +166,21 @@ function setup(
   const state = () => getState() as CelebrationState;
   return {
     ctl, log, shells, highlights, warnings, summaries, ejectSummaries, completionSummaries, settings,
+    choices, tutorials, chosen, marked,
     tick, tap, doubleTap, holdFor, state, now: () => t,
   };
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-/** Home -> pick the first cartridge -> skip the transition -> playing. */
+/** Home -> pick the first cartridge -> skip the transition -> choose tapping (scanning: one press) -> playing. */
 async function play(s: ReturnType<typeof setup>): Promise<void> {
   s.ctl.start();
   s.tap();
   await flush();
   s.tap();
+  expect(s.ctl.shell.screen).toBe('choosing');
+  s.tap(); // the scanning highlight starts on the way played last: tapping
   expect(s.ctl.shell.screen).toBe('playing');
 }
 
@@ -179,17 +200,27 @@ describe('console controller', () => {
     s.tap(); // pick a
     await flush();
     s.tap(); // skip the transition
+    expect(s.ctl.shell.screen).toBe('choosing');
+    s.tap(); // choose tapping
     expect(s.ctl.shell.screen).toBe('playing');
     expect(s.log).toContain('mount');
     s.tap();
     s.tap(); // second press completes the game
     expect(s.ctl.completionActive).toBe(true);
     expect(s.ctl.gameSummary.repetitions).toBe(2);
-    s.tick(1000); // choice moves to EJECT
+    s.tick(1000); // choice moves to "Back to the games"
     s.tap();
-    expect(s.ctl.shell.screen).toBe('summary');
+    expect(s.ctl.shell).toEqual({ screen: 'home', cartridgeId: null });
     expect(s.log).toContain('unmount');
-    s.tap(); // press dismisses the summary
+  });
+
+  it('End during a game shows the summary; a scanned press there goes back to the games', async () => {
+    const s = setup({ target: 3 });
+    await play(s);
+    s.tap();
+    s.ctl.eject();
+    expect(s.ctl.shell.screen).toBe('summary');
+    s.tap(); // the summary's highlight starts on "Back to the games"
     expect(s.ctl.shell).toEqual({ screen: 'home', cartridgeId: null });
   });
 
@@ -199,6 +230,7 @@ describe('console controller', () => {
     s.tap();
     await flush();
     s.tap();
+    s.tap(); // choose tapping
     s.tap();
     expect(s.ctl.completionActive).toBe(true);
     s.tap(); // choice 0 = play again
@@ -239,11 +271,17 @@ describe('console controller', () => {
     expect(unknown.warnings).toHaveLength(1);
   });
 
-  it('EJECT works while inserting', () => {
+  it('End before the game starts goes straight back to the games', () => {
     const s = setup();
     s.ctl.start('a');
     s.ctl.eject();
-    expect(s.ctl.shell.screen).toBe('summary');
+    expect(s.ctl.shell).toEqual({ screen: 'home', cartridgeId: null });
+    s.ctl.start('a');
+    s.ctl.transitionEnded();
+    expect(s.ctl.shell.screen).toBe('choosing');
+    s.ctl.eject();
+    expect(s.ctl.shell).toEqual({ screen: 'home', cartridgeId: null });
+    expect(s.choices.at(-1)).toBeNull();
   });
 });
 
@@ -451,8 +489,7 @@ describe('console controller: repetitions from the logic (candle-keeper 11.2, 11
     expect(s.ctl.completionActive).toBe(true);
     expect(s.ctl.gameSummary).toEqual(expected);
     expect(s.completionSummaries.at(-1)).toEqual(expected);
-    s.tick(1000); // choice moves to EJECT
-    s.tap();
+    s.ctl.eject(); // End on the completion choice: the summary
     expect(s.ctl.shell.screen).toBe('summary');
     expect(s.ejectSummaries.at(-1)).toEqual(expected);
     expect(s.summaries.at(-1)).toEqual({ repetitions: 2, targetReached: true });
@@ -523,6 +560,9 @@ describe('console controller: a direct press is a tap (candle-keeper 12.1, 12.2)
     expect(s.ctl.shell).toEqual({ screen: 'inserting', cartridgeId: 'a' });
     await flush();
     s.tap(); // skip the transition
+    s.ctl.directPress(s.now()); // chooses the highlighted way to play: tapping
+    s.tick(16);
+    expect(s.ctl.shell.screen).toBe('playing');
     s.tap(); // completes the placeholder
     expect(s.ctl.completionActive).toBe(true);
     s.ctl.directPress(s.now());
@@ -584,5 +624,158 @@ describe('loadCartridgeModules', () => {
     s.ctl.setPanelOpen(false, 600);
     s.tick(16);
     expect(s.ctl.shell.screen).toBe('home');
+  });
+});
+
+describe('console controller: nothing starts on its own (scanning off, the default)', () => {
+  it('the highlight never moves by itself and no signal picks a game', () => {
+    const s = setup({ scanning: false });
+    s.ctl.start();
+    expect(s.highlights.at(-1)).toBeNull();
+    for (let i = 0; i < 20; i++) {
+      s.tick(1000);
+      s.tap();
+      s.holdFor(1200);
+      s.ctl.directPress(s.now());
+    }
+    expect(s.ctl.shell.screen).toBe('home');
+    expect(s.highlights.every((h) => h === null)).toBe(true);
+  });
+
+  it('a click picks; the arrow keys and the focus move the highlight; Enter picks the highlighted one', () => {
+    const s = setup({ scanning: false });
+    s.ctl.start();
+    s.ctl.moveHighlight(1);
+    expect(s.highlights.at(-1)).toBe(0);
+    s.ctl.moveHighlight(1);
+    expect(s.highlights.at(-1)).toBe(1);
+    s.ctl.focusCartridge(0);
+    expect(s.highlights.at(-1)).toBe(0);
+    s.tick(5000);
+    expect(s.highlights.at(-1)).toBe(0);
+    s.ctl.pickHighlighted();
+    expect(s.ctl.shell).toEqual({ screen: 'inserting', cartridgeId: 'a' });
+  });
+
+  it('after the insert the game waits on "How do you want to play?" until a way is chosen', async () => {
+    const s = setup({ scanning: false });
+    s.ctl.start();
+    s.ctl.pick('b');
+    await flush();
+    s.ctl.transitionEnded();
+    expect(s.ctl.shell.screen).toBe('choosing');
+    expect(s.choices.at(-1)).toEqual({ options: ['press', 'sound'], selected: null, preselected: 0, scanning: false });
+    for (let i = 0; i < 10; i++) {
+      s.tick(3000);
+      s.tap();
+    }
+    expect(s.ctl.shell.screen).toBe('choosing');
+    expect(s.log).not.toContain('mount');
+    s.ctl.chooseControl('sound');
+    expect(s.chosen).toEqual(['sound']);
+    expect(s.ctl.shell).toEqual({ screen: 'playing', cartridgeId: 'b' });
+    expect(s.log).toContain('mount');
+    expect(s.choices.at(-1)).toBeNull();
+  });
+
+  it('the choice screen starts on the way played last and offers only the given ways', async () => {
+    const s = setup({ scanning: false, controls: ['press', 'sound', 'motion'] });
+    s.ctl.updateSettings({ ...s.settings, scanning: false, signalSource: 'sound' });
+    s.ctl.start('a');
+    await flush();
+    s.ctl.transitionEnded();
+    expect(s.choices.at(-1)).toMatchObject({ options: ['press', 'sound', 'motion'], preselected: 1 });
+    s.ctl.chooseControl('motion');
+    expect(s.ctl.shell.screen).toBe('playing');
+  });
+
+  it('the completion choice and the summary take no signal: only a click', async () => {
+    const s = setup({ scanning: false, target: 1 });
+    s.ctl.start('a');
+    await flush();
+    s.ctl.transitionEnded();
+    s.ctl.chooseControl('press');
+    s.tap();
+    expect(s.ctl.completionActive).toBe(true);
+    expect(s.log.at(-1)).toBe('completion:null');
+    for (let i = 0; i < 5; i++) {
+      s.tick(3000);
+      s.tap();
+    }
+    expect(s.ctl.completionActive).toBe(true);
+    s.ctl.eject();
+    expect(s.ctl.shell.screen).toBe('summary');
+    for (let i = 0; i < 5; i++) {
+      s.tick(3000);
+      s.tap();
+    }
+    expect(s.ctl.shell.screen).toBe('summary');
+    s.ctl.playAgain();
+    expect(s.ctl.shell.screen).toBe('playing');
+    await flush();
+    expect(s.log.filter((l) => l === 'mount')).toHaveLength(2);
+    s.ctl.backToGames();
+    expect(s.ctl.shell).toEqual({ screen: 'home', cartridgeId: null });
+  });
+
+  it('menuShown is true everywhere but a running game', async () => {
+    const s = setup({ scanning: false, target: 1 });
+    s.ctl.start('a');
+    expect(s.ctl.menuShown).toBe(true);
+    await flush();
+    s.ctl.transitionEnded();
+    expect(s.ctl.menuShown).toBe(true);
+    s.ctl.chooseControl('press');
+    expect(s.ctl.menuShown).toBe(false);
+    s.tap();
+    expect(s.ctl.menuShown).toBe(true); // the completion choice
+  });
+});
+
+describe('console controller: the tutorial banner', () => {
+  async function playWith(s: ReturnType<typeof setup>, id = 'a'): Promise<void> {
+    s.ctl.start(id);
+    await flush();
+    s.ctl.transitionEnded();
+    s.ctl.chooseControl('press');
+  }
+
+  it('on a first run it shows for three repetitions and the game is remembered', async () => {
+    const s = setup({ scanning: false, target: 10 });
+    await playWith(s);
+    expect(s.tutorials.at(-1)).toEqual({ cartridgeId: 'a', source: 'press', mode: 'first' });
+    expect(s.marked).toEqual(['a']);
+    s.tap();
+    s.tap();
+    s.tick(10_000);
+    expect(s.tutorials.at(-1)).not.toBeNull();
+    s.tap();
+    expect(s.tutorials.at(-1)).toBeNull();
+  });
+
+  it('on a later run it is a short reminder: until the first repetition or about 4 s', async () => {
+    const first = setup({ scanning: false, target: 10, seen: ['a'] });
+    await playWith(first);
+    expect(first.tutorials.at(-1)).toMatchObject({ mode: 'reminder' });
+    first.tap();
+    expect(first.tutorials.at(-1)).toBeNull();
+
+    const idle = setup({ scanning: false, target: 10, seen: ['a'] });
+    await playWith(idle);
+    idle.tick(TUTORIAL_REMINDER_MS - 100);
+    expect(idle.tutorials.at(-1)).not.toBeNull();
+    idle.tick(200);
+    expect(idle.tutorials.at(-1)).toBeNull();
+  });
+
+  it('hides when the game ends and names the way of playing', async () => {
+    const s = setup({ scanning: false, target: 10 });
+    s.ctl.start('b');
+    await flush();
+    s.ctl.transitionEnded();
+    s.ctl.chooseControl('sound');
+    expect(s.tutorials.at(-1)).toEqual({ cartridgeId: 'b', source: 'sound', mode: 'first' });
+    s.ctl.eject();
+    expect(s.tutorials.at(-1)).toBeNull();
   });
 });

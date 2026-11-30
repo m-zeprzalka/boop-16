@@ -1,34 +1,69 @@
 /**
  * Console controller: the orchestration of the console, without Phaser and
- * without the DOM. It owns the Shell_Flow state, the shelf Scanner, the
- * completion-choice Scanner, the Game_Logic state and the Session_Tracker, and
- * it steps them from the frame time and the Signal_Events.
+ * without the DOM. It owns the Shell_Flow state, the menus (the games, the ways
+ * to play, the completion choice and the summary's buttons) with their scanners,
+ * the Game_Logic state, the Session_Tracker and the tutorial banner, and it steps
+ * them from the frame time and the Signal_Events.
+ *
+ * Nothing starts on its own: with one-switch scanning off (the default) no
+ * highlight moves by itself and no signal chooses in a menu; only a click, a tap
+ * or the keyboard does (`pick`, `chooseControl`, `playAgain`, `backToGames`).
+ * With scanning on, each menu's highlight moves at the scanning speed and a
+ * signal picks the highlighted entry.
  *
  * boot.ts supplies the real pieces (Phaser scene as `view`, lazy cartridge
  * loader, game scene mounting). Tests supply fakes and a fake clock.
  *
- * Requirements: 2.9, 5.x, 6.4, 8.4, 8.5, 8.9, 9.x, 10.x, 11.5, 13.10, 15.6, 16.2, 16.7.
+ * Requirements: 2.9, 5.x, 6.4, 8.4, 8.5, 8.9, 9.x, 10.x, 11.5, 13.10, 15.6, 16.2, 16.7, 29-33.
  */
 import type { GameLogic, GameSettings, Manifest } from '../cartridge';
 import { EN_ALPHABET, PL_ALPHABET } from '../art/scene-layout';
 import type { SignalEngine, SignalEvent } from '../engine/signal-engine';
 import { createSessionTracker, updateSessionTracker, type SessionSummary, type SessionTrackerState } from '../session/session-tracker';
-import type { ConsoleSettings } from '../settings/console-settings';
+import type { ConsoleSettings, SignalSource } from '../settings/console-settings';
 import { diffSettings } from '../settings/settings-sync';
 import type { ShelfEntry } from './discovery';
 import { dispatchSignalEvents } from './signal-dispatch';
 import { createSignalGate, gatePanelChange, gateRaw, gateSignalEvents, type SignalGateState } from './signal-gate';
 import { advanceScanner, createScanner, moveScanner, pickedIndex, type ScannerState } from './scanner';
 import { createShellFlow, reduceShellFlow, type ShellEvent, type ShellState } from './shell-flow';
+import { preselectedControl } from './control-choice';
+import { tutorialVisible, type TutorialMode } from './tutorial';
+
+/** The "How do you want to play?" picture: its buttons and which one is marked. */
+export interface ControlChoiceView {
+  /** The ways to play, in their order on the TV. */
+  readonly options: readonly SignalSource[];
+  /** The option the scanning highlight is on (scanning on), else null. */
+  readonly selected: number | null;
+  /** The option that starts focused: the way the child played last. */
+  readonly preselected: number;
+  /** One-switch scanning is on: the highlight moves and a signal picks. */
+  readonly scanning: boolean;
+}
+
+/** The tutorial banner over the game: which game and which way of playing (it picks the sentence). */
+export interface TutorialView {
+  readonly cartridgeId: string;
+  readonly source: SignalSource;
+  /** `first` on the game's first run on this device, else `reminder`. */
+  readonly mode: TutorialMode;
+}
 
 /** What the controller needs from the console scene. ConsoleScene satisfies it. */
 export interface ControllerView {
   setShellState(state: ShellState): void;
+  /** The highlighted game on the games menu and the shelf, or null for none. */
   setHighlightIndex(index: number | null): void;
-  setSummary(summary: SessionSummary | null, targetReached?: boolean): void;
-  setCompletion(view: { readonly summary: SessionSummary; readonly choiceIndex: 0 | 1; readonly targetReached: boolean } | null): void;
+  /** The summary after End; `choiceIndex` is the scanning highlight (0 play again, 1 back), null without scanning. */
+  setSummary(summary: SessionSummary | null, targetReached?: boolean, choiceIndex?: 0 | 1 | null): void;
+  setCompletion(
+    view: { readonly summary: SessionSummary; readonly choiceIndex: 0 | 1 | null; readonly targetReached: boolean } | null,
+  ): void;
   setPanelOpen(open: boolean): void;
   skipTransition(): void;
+  setControlChoice?(view: ControlChoiceView | null): void;
+  setTutorial?(view: TutorialView | null): void;
 }
 
 /** A cartridge whose files have been loaded (types erased at the load boundary). */
@@ -48,7 +83,21 @@ export interface ControllerDeps {
   readonly mountGame: (loaded: LoadedCartridge, getState: () => unknown) => void;
   readonly unmountGame: () => void;
   readonly warn: (message: string) => void;
+  /** The ways to play offered on "How do you want to play?" (default: a tap or a key, and the voice). */
+  readonly controlOptions?: () => readonly SignalSource[];
+  /**
+   * A way to play was chosen (a click, a tap, Enter or Space on its button, or a scanning
+   * signal). boot persists it and starts its source here, inside the user's gesture.
+   */
+  readonly onControlChosen?: (source: SignalSource) => void;
+  /** True when this game's tutorial was already shown on this device. */
+  readonly tutorialSeen?: (cartridgeId: string) => boolean;
+  /** Remembers that this game's tutorial was shown. */
+  readonly markTutorialSeen?: (cartridgeId: string) => void;
 }
+
+/** The ways to play when boot gives none. */
+const DEFAULT_CONTROLS: readonly SignalSource[] = ['press', 'sound'];
 
 const EMPTY_SUMMARY: SessionSummary = { repetitions: 0, activeMs: 0, longestHoldMs: 0 };
 
@@ -67,9 +116,18 @@ export interface ConsoleController {
   pick(cartridgeId: string): void;
   pickHighlighted(): void;
   moveHighlight(direction: 1 | -1): void;
+  /** Keyboard focus reached a game's button: with scanning off the highlight follows it. */
+  focusCartridge(index: number): void;
+  /** A way to play was chosen on "How do you want to play?": the game starts. */
+  chooseControl(source: SignalSource): void;
+  /** End: during a game, the game ends and the summary shows; before it starts, back to the games. */
   eject(): void;
+  /** The summary's "Back to the games". */
   dismissSummary(): void;
+  /** "Play again" on the completion choice or the summary: the same game, the same way of playing. */
   playAgain(): void;
+  /** "Back to the games" on the completion choice or the summary. */
+  backToGames(): void;
   toggleHatch(): void;
   /**
    * Opens or closes the therapist panel on the signal gate (signal-gate.ts).
@@ -89,6 +147,8 @@ export interface ConsoleController {
   readonly panelOpen: boolean;
   readonly completionActive: boolean;
   readonly gameSummary: SessionSummary;
+  /** True unless a game is running (a menu, the insert, a summary or the completion choice is shown). */
+  readonly menuShown: boolean;
 }
 
 /** The console's repetition target when neither the therapist nor the cartridge sets one. */
@@ -172,20 +232,41 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
   };
 
   let shell: ShellState = createShellFlow();
-  let scanner: ScannerState = createScanner();
-  let completionScanner: ScannerState | null = null; // non-null = completion choice shown
   let panelOpen = false;
   let lastTs = 0;
   let pending: SignalEvent[] = [];
   let gate: SignalGateState = createSignalGate();
+
+  // ----- menus ----------------------------------------------------------------
+  // Home: with scanning on the highlight follows `homeScanner`; with scanning off it is
+  // `homeHighlight`, moved only by the arrow keys or the keyboard focus (null at first).
+  let homeScanner: ScannerState = createScanner();
+  let homeHighlight: number | null = null;
+  let shownHighlight: number | null | undefined;
+  // How do you want to play?
+  let choiceOptions: readonly SignalSource[] = DEFAULT_CONTROLS;
+  let choicePreselected = 0;
+  let choiceScanner: ScannerState = createScanner();
+  let shownChoiceKey: string | undefined;
+  // The completion choice (non-null = shown) and the summary's buttons.
+  let completionScanner: ScannerState | null = null;
+  let shownCompletion: 0 | 1 | null | undefined;
+  let summaryScanner: ScannerState = createScanner();
+  let summaryShown: { readonly summary: SessionSummary; readonly targetReached: boolean } | null = null;
+  let shownSummaryChoice: 0 | 1 | null | undefined;
 
   let loadToken = 0;
   let loaded: LoadedCartridge | null = null;
   let gameMounted = false;
   let gameState: unknown = null;
   let tracker: SessionTrackerState = createSessionTracker();
-  let shownHighlight: number | null | undefined;
-  let shownChoice: 0 | 1 | undefined;
+
+  // ----- tutorial banner --------------------------------------------------------
+  let tutorialMode: TutorialMode = 'first';
+  let tutorialElapsedMs = 0;
+  let shownTutorial: boolean | undefined;
+
+  const scanning = (): boolean => settings.scanning === true;
 
   function setShell(next: ShellState): void {
     shell = next;
@@ -201,27 +282,96 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
     return loaded !== null && gameMounted ? gameSummaryOf(loaded.logic, gameState, tracker) : tracker.summary;
   }
 
-  // ----- highlight ----------------------------------------------------------
+  // ----- home highlight -----------------------------------------------------
+
+  function homeIndex(): number | null {
+    if (shelf.length === 0) return null;
+    return scanning() ? pickedIndex(homeScanner, shelf.length) : homeHighlight;
+  }
 
   function syncHighlight(): void {
-    const index = pickedIndex(scanner, shelf.length);
+    const index = homeIndex();
     if (index === shownHighlight) return;
     shownHighlight = index;
     view.setHighlightIndex(index);
   }
 
   function enterHome(): void {
-    scanner = createScanner();
+    homeScanner = createScanner();
+    homeHighlight = null;
     shownHighlight = undefined;
     syncHighlight();
   }
 
-  function syncChoice(): void {
+  // ----- the ways to play ---------------------------------------------------
+
+  function syncControlChoice(): void {
+    if (shell.screen !== 'choosing') return;
+    const selected = scanning() ? pickedIndex(choiceScanner, choiceOptions.length) : null;
+    const key = `${choiceOptions.join(',')}|${selected ?? '-'}|${choicePreselected}|${scanning()}`;
+    if (key === shownChoiceKey) return;
+    shownChoiceKey = key;
+    view.setControlChoice?.({ options: choiceOptions, selected, preselected: choicePreselected, scanning: scanning() });
+  }
+
+  function enterChoosing(): void {
+    const offered = deps.controlOptions?.() ?? DEFAULT_CONTROLS;
+    choiceOptions = offered.length > 0 ? offered : DEFAULT_CONTROLS;
+    choicePreselected = preselectedControl(choiceOptions, settings.signalSource);
+    // The scanning highlight starts on the way the child played last: one signal plays that way again.
+    choiceScanner = { index: choicePreselected, elapsedInSlotMs: 0 };
+    shownChoiceKey = undefined;
+    syncControlChoice();
+  }
+
+  function leaveChoosing(): void {
+    shownChoiceKey = undefined;
+    view.setControlChoice?.(null);
+  }
+
+  // ----- completion and summary choices ---------------------------------------
+
+  function syncCompletion(): void {
     if (completionScanner === null) return;
-    const index = (pickedIndex(completionScanner, 2) ?? 0) as 0 | 1;
-    if (index === shownChoice) return;
-    shownChoice = index;
+    const index = scanning() ? ((pickedIndex(completionScanner, 2) ?? 0) as 0 | 1) : null;
+    if (index === shownCompletion) return;
+    shownCompletion = index;
     view.setCompletion({ summary: currentSummary(), choiceIndex: index, targetReached: true });
+  }
+
+  function syncSummary(): void {
+    if (summaryShown === null) return;
+    const index = scanning() ? ((pickedIndex(summaryScanner, 2) ?? 1) as 0 | 1) : null;
+    if (index === shownSummaryChoice) return;
+    shownSummaryChoice = index;
+    view.setSummary(summaryShown.summary, summaryShown.targetReached, index);
+  }
+
+  function clearSummary(): void {
+    summaryShown = null;
+    shownSummaryChoice = undefined;
+    view.setSummary(null);
+  }
+
+  // ----- tutorial -------------------------------------------------------------
+
+  function syncTutorial(): void {
+    const id = shell.cartridgeId;
+    const visible =
+      shell.screen === 'playing' &&
+      gameMounted &&
+      completionScanner === null &&
+      id !== null &&
+      tutorialVisible(tutorialMode, currentSummary().repetitions, tutorialElapsedMs);
+    if (visible === shownTutorial) return;
+    shownTutorial = visible;
+    view.setTutorial?.(visible && id !== null ? { cartridgeId: id, source: settings.signalSource, mode: tutorialMode } : null);
+  }
+
+  function hideTutorial(): void {
+    if (shownTutorial === false) return;
+    shownTutorial = false;
+    view.setTutorial?.(null);
   }
 
   // ----- cartridge loading and game lifetime --------------------------------
@@ -231,10 +381,12 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
     loadToken += 1;
     loaded = null;
     completionScanner = null;
-    shownChoice = undefined;
+    shownCompletion = undefined;
     tracker = createSessionTracker();
+    hideTutorial();
+    leaveChoosing();
     view.setCompletion(null);
-    view.setSummary(null);
+    clearSummary();
     setShell(createShellFlow());
     enterHome();
   }
@@ -270,14 +422,27 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
     );
   }
 
-  function startGame(): void {
-    if (loaded === null || gameMounted || shell.screen !== 'playing') return;
+  /** A new run of the game in the console: its state, the tracker and the tutorial banner. */
+  function newRun(mode: TutorialMode): void {
+    if (loaded === null) return;
     gameState = loaded.logic.create(gameSettingsForPlay());
     tracker = createSessionTracker();
     completionScanner = null;
-    shownChoice = undefined;
+    shownCompletion = undefined;
+    tutorialMode = mode;
+    tutorialElapsedMs = 0;
+    shownTutorial = undefined;
+  }
+
+  function startGame(): void {
+    if (loaded === null || gameMounted || shell.screen !== 'playing') return;
+    const id = shell.cartridgeId;
+    const seen = id !== null && deps.tutorialSeen?.(id) === true;
+    newRun(seen ? 'reminder' : 'first');
+    if (id !== null && !seen) deps.markTutorialSeen?.(id);
     gameMounted = true;
     deps.mountGame(loaded, () => gameState);
+    syncTutorial();
   }
 
   function unmount(): void {
@@ -293,12 +458,14 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
     const before = gameState;
     gameState = loaded.logic.update(before, events, deltaMs);
     tracker = updateSessionTracker(tracker, trackedEvents(loaded.logic, before, events, gameState), deltaMs);
+    tutorialElapsedMs += deltaMs;
     // The completion view waits for the game's ending; until then the game keeps stepping.
     if (completionScanner === null && readyForSummary(loaded.logic, gameState)) {
       completionScanner = createScanner();
-      shownChoice = undefined;
-      syncChoice();
+      shownCompletion = undefined;
+      syncCompletion();
     }
+    syncTutorial();
   }
 
   // ----- actions ------------------------------------------------------------
@@ -313,13 +480,35 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
 
   function pickHighlighted(): void {
     if (shell.screen !== 'home' || panelOpen) return;
-    const index = pickedIndex(scanner, shelf.length);
+    const index = homeIndex();
     const entry = index === null ? undefined : shelf[index];
     if (entry !== undefined) pick(entry.manifest.id);
   }
 
+  function chooseControl(source: SignalSource): void {
+    if (shell.screen !== 'choosing' || panelOpen || !choiceOptions.includes(source)) return;
+    // boot persists the choice and starts its source here, inside the click.
+    deps.onControlChosen?.(source);
+    if (settings.signalSource !== source) {
+      settings = { ...settings, signalSource: source };
+      gameSettings = toGameSettings(settings);
+    }
+    leaveChoosing();
+    apply({ type: 'controlChosen' });
+    startGame();
+  }
+
   function eject(): void {
-    if (shell.screen !== 'inserting' && shell.screen !== 'playing') return;
+    if (shell.screen === 'inserting' || shell.screen === 'choosing') {
+      // Before the game starts there is nothing to sum up: straight back to the games.
+      loadToken += 1; // cancels a load still in flight
+      loaded = null;
+      leaveChoosing();
+      apply({ type: 'eject' });
+      enterHome();
+      return;
+    }
+    if (shell.screen !== 'playing') return;
     const summary = gameMounted ? currentSummary() : EMPTY_SUMMARY;
     // Reached when the completion view is shown, or when the game is complete but its ending still plays.
     const targetReached =
@@ -328,51 +517,103 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
     loaded = null;
     unmount();
     completionScanner = null;
-    shownChoice = undefined;
+    shownCompletion = undefined;
+    hideTutorial();
     view.setCompletion(null);
-    view.setSummary(summary, targetReached);
+    // The scanning highlight starts on "Back to the games": the child chose to end.
+    summaryScanner = { index: 1, elapsedInSlotMs: 0 };
+    summaryShown = { summary, targetReached };
+    shownSummaryChoice = undefined;
+    syncSummary();
     apply({ type: 'eject' });
   }
 
   function dismissSummary(): void {
     if (shell.screen !== 'summary') return;
     tracker = createSessionTracker(); // the summary is discarded (13.10)
-    view.setSummary(null);
+    clearSummary();
     apply({ type: 'summaryDismissed' });
     enterHome();
   }
 
   function playAgain(): void {
+    if (panelOpen) return;
+    if (shell.screen === 'summary') {
+      const entry = shelf.find((e) => e.manifest.id === shell.cartridgeId);
+      if (entry === undefined) return;
+      tracker = createSessionTracker();
+      clearSummary();
+      apply({ type: 'replay' });
+      beginLoad(entry); // the modules are cached: the game starts as soon as they resolve
+      return;
+    }
     if (shell.screen !== 'playing' || completionScanner === null || loaded === null) return;
-    completionScanner = null;
-    shownChoice = undefined;
-    gameState = loaded.logic.create(gameSettingsForPlay());
-    tracker = createSessionTracker();
+    newRun('reminder');
     view.setCompletion(null);
+    syncTutorial();
   }
 
-  function chooseCompletion(): void {
-    if (completionScanner === null) return;
-    if ((pickedIndex(completionScanner, 2) ?? 0) === 0) playAgain();
-    else eject();
+  function backToGames(): void {
+    if (panelOpen) return;
+    if (shell.screen === 'summary') {
+      dismissSummary();
+      return;
+    }
+    if (shell.screen === 'inserting' || shell.screen === 'choosing') {
+      eject();
+      return;
+    }
+    if (shell.screen !== 'playing') return;
+    loadToken += 1;
+    loaded = null;
+    unmount();
+    completionScanner = null;
+    shownCompletion = undefined;
+    tracker = createSessionTracker();
+    hideTutorial();
+    view.setCompletion(null);
+    apply({ type: 'backToGames' });
+    enterHome();
   }
 
+  /** A signal while a menu takes signals (one-switch scanning on): it picks the highlighted entry. */
   function onScannerPress(): void {
-    if (shell.screen === 'home') pickHighlighted();
-    else if (shell.screen === 'playing') chooseCompletion();
+    switch (shell.screen) {
+      case 'home':
+        pickHighlighted();
+        return;
+      case 'choosing': {
+        const source = choiceOptions[pickedIndex(choiceScanner, choiceOptions.length) ?? 0];
+        if (source !== undefined) chooseControl(source);
+        return;
+      }
+      case 'playing':
+        if (completionScanner === null) return;
+        if ((pickedIndex(completionScanner, 2) ?? 0) === 0) playAgain();
+        else backToGames();
+        return;
+      case 'summary':
+        if ((pickedIndex(summaryScanner, 2) ?? 1) === 0) playAgain();
+        else dismissSummary();
+        return;
+      default:
+        return;
+    }
   }
 
   function onShellPress(): void {
     view.skipTransition();
     // The scene may not be ready yet to run a transition; make sure we leave Inserting.
-    if (shell.screen === 'inserting') apply({ type: 'acceptedPress' });
-    if (shell.screen === 'playing') startGame();
+    if (shell.screen === 'inserting') {
+      apply({ type: 'acceptedPress' });
+      enterChoosing();
+    }
   }
 
   function transitionEnded(): void {
     if (shell.screen !== 'inserting') return;
     apply({ type: 'transitionEnd' });
-    startGame();
+    enterChoosing();
   }
 
   // ----- signal gate --------------------------------------------------------
@@ -424,20 +665,23 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
     processGamePath(events, delta);
   }
 
-  /** Steps Scanner, Shell_Flow, Game_Logic and Session_Tracker by `delta` ms and the given game-path events. */
+  /** Steps the menus, Shell_Flow, Game_Logic and Session_Tracker by `delta` ms and the given game-path events. */
   function processGamePath(events: readonly SignalEvent[], delta: number): void {
     const screen = shell.screen;
-    if (screen === 'summary') {
-      if (events.some((e) => e.type === 'press')) dismissSummary();
-      return;
-    }
-
+    const scan = scanning();
+    // The highlights move by themselves only with one-switch scanning on.
     if (screen === 'home') {
-      scanner = advanceScanner(scanner, delta, shelf.length, settings.scanIntervalMs);
+      if (scan) homeScanner = advanceScanner(homeScanner, delta, shelf.length, settings.scanIntervalMs);
       syncHighlight();
+    } else if (screen === 'choosing') {
+      if (scan) choiceScanner = advanceScanner(choiceScanner, delta, choiceOptions.length, settings.scanIntervalMs);
+      syncControlChoice();
     } else if (screen === 'playing' && completionScanner !== null) {
-      completionScanner = advanceScanner(completionScanner, delta, 2, settings.scanIntervalMs);
-      syncChoice();
+      if (scan) completionScanner = advanceScanner(completionScanner, delta, 2, settings.scanIntervalMs);
+      syncCompletion();
+    } else if (screen === 'summary') {
+      if (scan) summaryScanner = advanceScanner(summaryScanner, delta, 2, settings.scanIntervalMs);
+      syncSummary();
     }
 
     let stepped = false;
@@ -445,11 +689,13 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
       events,
       {
         scanner: {
+          // A menu takes signals only with scanning on; the completion choice only once it shows.
           get active(): boolean {
-            return completionScanner !== null;
+            return scan && (screen !== 'playing' || completionScanner !== null);
           },
           onPress: onScannerPress,
         },
+        completionShown: completionScanner !== null,
         shellFlow: { onPress: onShellPress },
         gameLogic: {
           get active(): boolean {
@@ -506,13 +752,27 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
     pick,
     pickHighlighted,
     moveHighlight(direction: 1 | -1): void {
-      if (shell.screen !== 'home' || panelOpen) return;
-      scanner = moveScanner(scanner, direction, shelf.length);
+      if (shell.screen !== 'home' || panelOpen || shelf.length === 0) return;
+      if (scanning()) {
+        homeScanner = moveScanner(homeScanner, direction, shelf.length);
+      } else {
+        const n = shelf.length;
+        homeHighlight =
+          homeHighlight === null ? (direction === 1 ? 0 : n - 1) : (((homeHighlight + direction) % n) + n) % n;
+      }
       syncHighlight();
     },
+    focusCartridge(index: number): void {
+      if (shell.screen !== 'home' || panelOpen || scanning()) return;
+      if (!Number.isInteger(index) || index < 0 || index >= shelf.length) return;
+      homeHighlight = index;
+      syncHighlight();
+    },
+    chooseControl,
     eject,
     dismissSummary,
     playAgain,
+    backToGames,
     updateSettings(next: ConsoleSettings): void {
       const change = diffSettings(settings, next);
       settings = next;
@@ -526,6 +786,18 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
           },
           lastTs,
         );
+      }
+      if (change.scanning) {
+        // Scanning on or off: every menu starts again from its first (or preselected) entry.
+        homeScanner = createScanner();
+        homeHighlight = null;
+        if (shell.screen === 'choosing') choiceScanner = { index: choicePreselected, elapsedInSlotMs: 0 };
+        if (completionScanner !== null) completionScanner = createScanner();
+        summaryScanner = { index: 1, elapsedInSlotMs: 0 };
+        if (shell.screen === 'home') syncHighlight();
+        syncControlChoice();
+        syncCompletion();
+        syncSummary();
       }
       // scanIntervalMs is read from `settings` on every frame: the next Highlight move uses it (3.15).
     },
@@ -545,6 +817,9 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
     },
     get gameSummary(): SessionSummary {
       return currentSummary();
+    },
+    get menuShown(): boolean {
+      return !(shell.screen === 'playing' && gameMounted && completionScanner === null);
     },
   };
 }

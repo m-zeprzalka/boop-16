@@ -116,6 +116,7 @@ describe('Candle Keeper summary', () => {
           ctl.start('candle-keeper');
           await flush();
           ctl.transitionEnded();
+          ctl.chooseControl('press');
           expect(ctl.shell.screen).toBe('playing');
 
           let t = 0;
@@ -325,6 +326,7 @@ async function consoleRun(
   ctl.start(entry.manifest.id);
   await flush();
   ctl.transitionEnded();
+  ctl.chooseControl('press');
   expect(ctl.shell.screen).toBe('playing');
 
   let t = 0;
@@ -415,7 +417,8 @@ describe('Candle Keeper summary: tracker values and the direct press', () => {
       let getState: () => unknown = () => null;
       const ctl = createConsoleController({
         shelf,
-        settings: { ...DEFAULT_CONSOLE_SETTINGS, repetitionTarget: target },
+        // One-switch scanning on: part 2 picks a shelf cartridge with a signal.
+        settings: { ...DEFAULT_CONSOLE_SETTINGS, repetitionTarget: target, scanning: true },
         view: {
           setShellState: () => undefined,
           setHighlightIndex: (index) => highlights.push(index),
@@ -456,6 +459,7 @@ describe('Candle Keeper summary: tracker values and the direct press', () => {
           ctl.start(GHOST_HOP_ENTRY.manifest.id);
           await flush();
           ctl.transitionEnded();
+          ctl.chooseControl('press');
           let now = 0;
           const frame = (deltaMs: number): void => {
             now += deltaMs;

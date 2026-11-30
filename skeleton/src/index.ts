@@ -109,6 +109,28 @@ export type { ScannerState } from './console/scanner';
 export { createShellFlow, reduceShellFlow } from './console/shell-flow';
 export type { ShellEvent, ShellScreen, ShellState } from './console/shell-flow';
 
+// The ways to play and the tutorial banner
+export {
+  activeSignalSource,
+  controlOptions,
+  isNavigationKey,
+  motionAvailable,
+  preselectedControl,
+} from './console/control-choice';
+export type { ControlEnvironment } from './console/control-choice';
+export {
+  TUTORIAL_FIRST_REPETITIONS,
+  TUTORIAL_MEMORY_MAX,
+  TUTORIAL_REMINDER_MS,
+  addSeenTutorial,
+  formatSeenTutorials,
+  parseSeenTutorials,
+  tutorialModeFor,
+  tutorialText,
+  tutorialVisible,
+} from './console/tutorial';
+export type { TutorialMode } from './console/tutorial';
+
 // Settings codec
 export {
   SETTINGS_LINK_VERSION,
@@ -124,11 +146,19 @@ export {
   decodeConsoleSettings,
   encodeConsoleSettings,
   isSignalSource,
+  usesMicrophone,
 } from './settings/console-settings';
 export type { ConsoleSettings, DecodeContext, SignalSource } from './settings/console-settings';
 
 // Settings store and resolver
-export { SETTINGS_STORAGE_KEY, readStoredSettingsText, writeStoredSettingsText } from './settings/settings-store';
+export {
+  SETTINGS_STORAGE_KEY,
+  TUTORIALS_STORAGE_KEY,
+  readSeenTutorialsText,
+  readStoredSettingsText,
+  writeSeenTutorialsText,
+  writeStoredSettingsText,
+} from './settings/settings-store';
 export type { StorageLike } from './settings/settings-store';
 export { resolveConsoleSettings } from './settings/settings-resolver';
 export { buildAddressWithQuery, diffSettings } from './settings/settings-sync';
@@ -150,7 +180,6 @@ export {
   calibrationPhaseMessageKey,
   calibrationStatusKey,
   computeGateForSensitivity,
-  needsCalibrationOnLoad,
   showsRetry,
   showsStart,
 } from './console/calibration-wizard';
@@ -221,6 +250,20 @@ export type { GhostAnim, Sprite, SpriteName, TextureData } from './console/art/s
 export { ART_GLYPH_H, ART_GLYPH_W, TEXT_LINE_BUDGET, computeLayout, toCssRect } from './console/art/layout';
 export type { Filtering, Layout, Orientation, Rect, RegionId, TextLineBudget, Viewport } from './console/art/layout';
 export {
+  BANNER_TEXT_MIN_CSS,
+  MENU_NAME_MIN_CSS,
+  MENU_TARGET_MIN_CSS,
+  artPxFor,
+  bannerFontArt,
+  bannerRect,
+  menuGrid,
+  planControlChoice,
+  planTvMenu,
+} from './console/art/tv-menu-layout';
+export type { ControlChoicePlan, TvMenuPlan } from './console/art/tv-menu-layout';
+export { CONTROL_ICONS, controlIconFor, controlIconSize } from './console/art/control-icons';
+export type { ControlIconName } from './console/art/control-icons';
+export {
   ANIMATIONS,
   GHOST_IDLE_ANIM,
   LAMP_GLOW_ANIM,
@@ -228,6 +271,9 @@ export {
   MAX_FLASH_HZ,
   POINTER_BOB_ANIM,
   PROGRESS_METER_ANIM,
+  TAP_HINT_ANIM,
+  TILT_HINT_ANIM,
+  VOICE_HINT_ANIM,
   TV_STATIC_ANIM,
   TV_WARM_UP_ANIM,
   frameAt,
@@ -472,6 +518,7 @@ export { registerServiceWorker } from './offline';
 export type {
   LocalizedText,
   SignalSourceKind,
+  HowTo,
   LabelColors,
   Manifest,
   GameSettings,

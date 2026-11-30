@@ -7,8 +7,13 @@
  * phaser-host.ts and console-scene.ts and is loaded with a dynamic import(), so
  * this module can be re-exported from the public API without a static Phaser import.
  *
- * The therapist panel (DOM views) opens from the hatch. While it is open, console-controller.ts
+ * The settings panel (DOM views) opens from the options key. While it is open, console-controller.ts
  * keeps every signal away from the game path (signal-gate.ts).
+ *
+ * Nothing starts on its own: the panel never opens by itself, and the microphone and the
+ * motion sensor listen only while a game is played with them (`activeSignalSource`); on the
+ * games list a tap or a key is the only signal. The way to play is chosen on the TV at the
+ * start of every game, and that click starts its source (the microphone needs the gesture).
  *
  * Requirements: 2.1, 2.4, 2.9, 2.10, 5.x, 6.4, 8.x, 12.5, 12.12, 12.13, 15.x, 16.2, 16.7; therapist-panel 1, 2, 3.20-3.24, 4.10, 4.13, 8.1, 8.9, 8.10, 13.
  */
@@ -20,19 +25,27 @@ import { SoundAdapter, type SoundAdapterError } from '../adapters/sound-adapter'
 import { OWN_SOUND_MARGIN_MS, SignalEngine } from '../engine/signal-engine';
 import {
   clampConsoleSettings,
+  decodeConsoleSettings,
   encodeConsoleSettings,
   usesMicrophone,
   type ConsoleSettings,
   type SignalSource,
 } from '../settings/console-settings';
-import { createBlowFilter } from '../adapters/blow-detector';
 import { resolveConsoleSettings, type ResolverContext } from '../settings/settings-resolver';
-import { readStoredSettingsText, writeStoredSettingsText, type StorageLike } from '../settings/settings-store';
+import {
+  readSeenTutorialsText,
+  readStoredSettingsText,
+  writeSeenTutorialsText,
+  writeStoredSettingsText,
+  type StorageLike,
+} from '../settings/settings-store';
 import { buildAddressWithQuery, diffSettings } from '../settings/settings-sync';
 import { getSharedBeepPlayer } from './beep';
 import { loadCartridgeModules, type ModuleLoaders } from './cartridge-loader';
 import { createConsoleController, type ConsoleController, type ControllerView } from './console-controller';
-import { needsCalibrationOnLoad, computeGateForSensitivity, soundErrorKey } from './calibration-wizard';
+import { computeGateForSensitivity, soundErrorKey } from './calibration-wizard';
+import { activeSignalSource, controlOptions, isNavigationKey } from './control-choice';
+import { addSeenTutorial, formatSeenTutorials, parseSeenTutorials } from './tutorial';
 import { buildShelf } from './discovery';
 import { createMotionRest } from './motion-rest';
 import { isOwnControl } from './own-control';
@@ -148,13 +161,19 @@ function exitPageFullscreen(): void {
   }
 }
 
-/** `window` as a PressEventTarget that leaves out events on the console's own buttons. */
-function createPressTarget(): PressEventTarget {
+/**
+ * `window` as a PressEventTarget that leaves out events on the console's own buttons and,
+ * while a menu is shown, the keys that move between buttons (arrows, Tab): choosing with the
+ * keyboard never counts as a signal. Only their keydown is left out, so a key held from a
+ * game into a menu still gets its release.
+ */
+function createPressTarget(menuShown: () => boolean): PressEventTarget {
   const wrapped = new Map<PressEventListener, EventListener>();
   return {
     addEventListener(type, listener): void {
       const wrapper: EventListener = (event) => {
         if (isOwnControlEvent(event)) return;
+        if (event.type === 'keydown' && menuShown() && isNavigationKey((event as KeyboardEvent).code)) return;
         listener(event as unknown as PressEventLike);
       };
       wrapped.set(listener, wrapper);
@@ -234,7 +253,8 @@ export async function startConsole(
   const { createPhaserHost } = await import('./phaser-host');
 
   let controller: ConsoleController | undefined;
-  let signalMode: SignalSource = settings.signalSource;
+  /** The source that feeds the signal engine now (a tap or a key on every menu; see syncSource). */
+  let signalMode: SignalSource = 'press';
   let shellScreen: ShellScreen = 'home';
   let onShellScreen = (_screen: ShellScreen): void => undefined;
   let toggleBigScreen = (): void => undefined;
@@ -253,13 +273,17 @@ export async function startConsole(
         reducedMotion: settings.reducedMotion,
         bigScreen: settings.bigScreen,
         theme: settings.theme,
+        scanning: settings.scanning,
       },
       onPickCartridge: (id) => controller?.pick(id),
       onPickHighlighted: () => controller?.pickHighlighted(),
       onMoveHighlight: (direction) => controller?.moveHighlight(direction),
+      onFocusCartridge: (index) => controller?.focusCartridge(index),
+      onChooseControl: (source) => controller?.chooseControl(source),
       onEject: () => controller?.eject(),
       onSummaryDismiss: () => controller?.dismissSummary(),
       onPlayAgain: () => controller?.playAgain(),
+      onBackToGames: () => controller?.backToGames(),
       onHatchToggle: () => togglePanel(),
       onBigScreenToggle: () => toggleBigScreen(),
       onThemeToggle: () => {
@@ -291,11 +315,18 @@ export async function startConsole(
       }
     },
     setHighlightIndex: (index) => scene.setHighlightIndex(index),
-    setSummary: (summary, targetReached) => scene.setSummary(summary, targetReached),
+    setSummary: (summary, targetReached, choiceIndex) => scene.setSummary(summary, targetReached, choiceIndex),
     setCompletion: (completion) => scene.setCompletion(completion),
     setPanelOpen: (open) => scene.setPanelOpen(open),
     skipTransition: () => scene.skipTransition(),
+    setControlChoice: (choice) => scene.setControlChoice(choice),
+    setTutorial: (tutorial) => scene.setTutorial(tutorial),
   };
+
+  // Phone movement is offered only on a touch device with a motion sensor, when it is turned on.
+  const touchDevice = typeof navigator !== 'undefined' && (navigator.maxTouchPoints ?? 0) > 0;
+  const motionSensor = (globalThis as { DeviceMotionEvent?: unknown }).DeviceMotionEvent !== undefined;
+  const seenTutorials = (): readonly string[] => parseSeenTutorials(readSeenTutorialsText(storage));
 
   const ctl = createConsoleController({
     shelf,
@@ -307,6 +338,15 @@ export async function startConsole(
       host.mountGame({ scene: loaded.scene, getState, soundVolume: settings.volume / 100 }),
     unmountGame: () => host.unmountGame(),
     warn: (message) => console.warn(message),
+    controlOptions: () => controlOptions({ motionControl: settings.motionControl, touch: touchDevice, motionSensor }),
+    // Inside the click (or key) that chose: the choice is kept for next time, and the
+    // game's screen change then starts its source (syncSource) in the same gesture.
+    onControlChosen: (source) => {
+      applySettings({ ...settings, signalSource: source });
+      panelView?.render(panelState);
+    },
+    tutorialSeen: (id) => seenTutorials().includes(id),
+    markTutorialSeen: (id) => writeSeenTutorialsText(storage, formatSeenTutorials(addSeenTutorial(seenTutorials(), id))),
   });
   controller = ctl;
 
@@ -319,7 +359,8 @@ export async function startConsole(
 
   // Signal source (15.1 - 15.4). In motion mode the press adapter stays active too: the engine
   // hears the signal on while the key (or tap) or the tilt is on (motion-adapter 2.3).
-  const press = new PressAdapter({ target: createPressTarget() });
+  const press = new PressAdapter({ target: createPressTarget(() => ctl.menuShown) });
+  let pressRunning = false;
   let pressOn = false;
   let motionOn = false;
   const onRaw = (timestamp: number, on: boolean): void => {
@@ -328,7 +369,6 @@ export async function startConsole(
   };
   let sound: SoundAdapter | null = null;
   let soundStarting: Promise<void> | null = null;
-  let removeGestureListeners = (): void => undefined;
   // Calibration levels live in panelState.calibratedLevels and the Gate here: memory only,
   // never in the URL, the Settings_Store or any other storage (therapist-panel 8.9).
   let soundGate: GateSettings | null = null;
@@ -348,10 +388,11 @@ export async function startConsole(
   function dispatchPanel(event: PanelEvent): void {
     const before = panelState;
     panelState = reducePanel(panelState, event);
-    if (event.type === 'settingChanged' && panelState.settings !== before.settings) {
+    if ((event.type === 'settingChanged' || event.type === 'settingsReset') && panelState.settings !== before.settings) {
       applySettings(panelState.settings);
     }
     syncPanelGate();
+    if (event.type === 'close' && before.screen === 'open') afterPanelClosed();
   }
 
   function openPanel(): void {
@@ -364,14 +405,24 @@ export async function startConsole(
     if (acceptsGameSignals(panelState)) openPanel();
   }
 
+  /** The settings closed: whatever the calibration or the motion test started stops unless a game needs it. */
+  function afterPanelClosed(): void {
+    syncSource();
+  }
+
   // ----- sound source ------------------------------------------------------
   function fallBackToPress(error?: SoundAdapterError): void {
-    if (!usesMicrophone(settings.signalSource)) return;
-    // The message says why (blocked, an in-app browser, busy, no microphone) and what to do.
     const key = soundErrorKey(error?.reason);
-    if (panelView === null || !panelView.isOpen()) scene.setNotice(key);
-    // Shows the microphone error in the panel and sets the source to press: the same path as
-    // a change from the panel, which stops the microphone, restarts the press adapter and persists.
+    // The calibration in the settings asked for the microphone: the settings show the error.
+    if (!usesMicrophone(settings.signalSource) || !usesMicrophone(signalMode)) {
+      panelView?.reportSoundError(key, error?.name, error?.reason, false);
+      return;
+    }
+    // A short, clear line on the screen; the full reason and the steps to turn the microphone
+    // on wait in the settings (the gear). The game goes on with tapping.
+    if (panelView === null || !panelView.isOpen()) scene.setNotice('sound.error.short');
+    // Shows the microphone error in the panel and sets the way to play to tapping: the same path
+    // as a change from the panel, which stops the microphone, restarts the press adapter and persists.
     if (panelView !== null) panelView.reportSoundError(key, error?.name, error?.reason);
     else applySettings({ ...settings, signalSource: 'press' });
   }
@@ -389,17 +440,14 @@ export async function startConsole(
 
   /**
    * Starts the Sound_Adapter unless it already runs. Must be called from a user gesture
-   * (the sound radio, the wizard start button or the first click or key on load).
+   * (the Voice button of "How do you want to play?", Play again, or the calibration's start button).
    */
   function ensureSoundStarted(): Promise<void> {
     if (sound !== null && soundStarting !== null) return soundStarting;
-    removeGestureListeners();
     const adapter = new SoundAdapter({
       onError: fallBackToPress,
       onLevel: (level) => calibrationView?.pushLevel(level),
       initialGate: currentSoundGate(),
-      // Breathing exercises: only blowing reaches the gate, never voice, humming or hissing.
-      frameFilter: signalMode === 'blow' ? createBlowFilter() : undefined,
     });
     sound = adapter;
     const starting = adapter.start(onSoundRaw);
@@ -408,28 +456,22 @@ export async function startConsole(
   }
 
   function startPress(): void {
+    if (pressRunning) return;
+    pressRunning = true;
     press.start(onRaw);
   }
 
-  /** On load the microphone may only be requested from a user gesture. */
-  function startSoundOnFirstGesture(): void {
-    const onGesture = (): void => {
-      removeGestureListeners();
-      if (usesMicrophone(settings.signalSource)) void ensureSoundStarted();
-    };
-    window.addEventListener('pointerdown', onGesture, true);
-    window.addEventListener('keydown', onGesture, true);
-    removeGestureListeners = () => {
-      window.removeEventListener('pointerdown', onGesture, true);
-      window.removeEventListener('keydown', onGesture, true);
-      removeGestureListeners = () => undefined;
-    };
+  function stopPress(): void {
+    if (!pressRunning) return;
+    pressRunning = false;
+    press.stop();
+    pressOn = false;
   }
 
   /** Stops the adapter and releases the microphone. */
   function stopSound(): void {
-    removeGestureListeners();
-    sound?.stop(); // releases the microphone
+    if (sound === null) return;
+    sound.stop(); // releases the microphone
     sound = null;
     soundStarting = null;
   }
@@ -438,7 +480,6 @@ export async function startConsole(
   let motion: MotionAdapter | null = null;
   let motionStatus: MotionStatus = 'waiting';
   let motionView: PanelMotionViewHandle | null = null;
-  let removeMotionGestureListeners = (): void => undefined;
   /** No reading this long after access was given: the device has no motion sensor. */
   const MOTION_SENSOR_WAIT_MS = 1500;
 
@@ -480,73 +521,54 @@ export async function startConsole(
   }
 
   /**
-   * Asks for motion access (iOS needs it from a user gesture: the radio click, the panel's
-   * "Enable motion" button or the first click or key on load), then starts the adapter.
+   * Asks for motion access (iOS needs it from a user gesture: the Move button of "How do you
+   * want to play?" or the settings' "Turn on the motion sensor" button), then starts the adapter.
    */
   let motionRequesting = false;
   function ensureMotionStarted(): void {
     if (motion !== null || motionRequesting) return;
     motionRequesting = true;
-    removeMotionGestureListeners();
     void requestMotionPermission(motionApi()).then((permission) => {
       motionRequesting = false;
-      if (signalMode !== 'motion') return;
+      if (signalMode !== 'motion' && panelView?.isOpen() !== true) return;
       if (permission === 'granted') startMotionAdapter();
       else setMotionStatus(permission === 'denied' ? 'denied' : 'unsupported');
     });
   }
 
-  /** On load in motion mode: start at once where no permission is needed, else on the first gesture. */
-  function startMotionOnLoad(): void {
-    const api = motionApi();
-    if (api === undefined) {
-      setMotionStatus('unsupported');
-      return;
-    }
-    if (typeof api.requestPermission !== 'function') {
-      startMotionAdapter();
-      return;
-    }
-    const onGesture = (): void => {
-      removeMotionGestureListeners();
-      if (signalMode === 'motion') ensureMotionStarted();
-    };
-    window.addEventListener('pointerup', onGesture, true);
-    window.addEventListener('keyup', onGesture, true);
-    removeMotionGestureListeners = () => {
-      window.removeEventListener('pointerup', onGesture, true);
-      window.removeEventListener('keyup', onGesture, true);
-      removeMotionGestureListeners = () => undefined;
-    };
-  }
-
   function stopMotion(): void {
-    removeMotionGestureListeners();
-    motion?.stop();
+    if (motion === null) return;
+    motion.stop();
     motion = null;
     motionOn = false;
     setMotionStatus('waiting');
   }
 
-  /** Switches the adapter that feeds the engine. The old source's signal is reported off. */
-  function switchSource(mode: SignalSource): void {
-    if (mode === signalMode) return;
-    const from = signalMode;
-    signalMode = mode;
-    const at = performance.now();
-    if (usesMicrophone(from)) stopSound();
-    if (from === 'motion') stopMotion();
-    if (usesMicrophone(mode)) {
-      // Voice and blowing use different frame filters: a switch between them restarts the microphone.
-      press.stop();
+  /**
+   * Starts and stops the signal sources for the screen (`activeSignalSource`): the chosen way
+   * of playing during a game, a tap or a key everywhere else. The microphone and the motion
+   * sensor never run on the games list. While the settings are open the calibration and the
+   * motion test may keep them on; they stop when the settings close. The old source's signal
+   * is reported off.
+   */
+  function syncSource(): void {
+    const mode = activeSignalSource(shellScreen, settings);
+    const tools = panelView?.isOpen() === true;
+    if (mode !== signalMode) {
+      signalMode = mode;
       pressOn = false;
-      ctl.onRaw(at, false);
+      motionOn = false;
+      ctl.onRaw(performance.now(), false);
+    }
+    if (mode === 'sound') {
+      stopPress();
       void ensureSoundStarted();
     } else {
-      ctl.onRaw(at, false);
-      if (usesMicrophone(from)) startPress();
-      if (mode === 'motion') ensureMotionStarted();
+      startPress();
+      if (!tools) stopSound();
     }
+    if (mode === 'motion') ensureMotionStarted();
+    else if (!tools) stopMotion();
   }
 
   /**
@@ -568,15 +590,9 @@ export async function startConsole(
       });
     }
     if (change.volume) beeps.setVolume(next.volume / 100);
-    if (change.signalSource) {
-      // Levels measured for the voice do not fit blowing (and back): calibrate again for the new source.
-      if (usesMicrophone(next.signalSource)) {
-        soundGate = null;
-        if (panelState.calibratedLevels !== null) panelState = { ...panelState, calibratedLevels: null };
-      }
-      switchSource(next.signalSource);
-    }
+    if (change.signalSource || change.scanning) syncSource();
     if (change.theme) host.setViewSettings({ theme: next.theme });
+    if (change.scanning) host.setViewSettings({ scanning: next.scanning });
     if (change.bigScreen) {
       host.setViewSettings({ bigScreen: next.bigScreen });
       syncTheatre();
@@ -593,8 +609,9 @@ export async function startConsole(
     parent: panelParent,
     getState: () => panelState,
     dispatch: dispatchPanel,
-    onRequestSoundSource: () => void ensureSoundStarted(),
-    onRequestMotionSource: () => ensureMotionStarted(),
+    // "Try the microphone again": the voice is the way to play again; it listens once a game is on.
+    onRequestSoundSource: () => syncSource(),
+    getDefaults: () => decodeConsoleSettings('', readContext()),
   });
   calibrationView = createPanelCalibrationView({
     view: panelView,
@@ -622,9 +639,9 @@ export async function startConsole(
   });
 
   // ----- big screen -----------------------------------------------------------
-  /** The TV fills the window while a game is on, when the big-screen setting is on. */
+  /** The TV fills the window from "How do you want to play?" to the end of the game, when the big-screen setting is on. */
   function syncTheatre(): void {
-    host.setTheatre(settings.bigScreen && shellScreen === 'playing');
+    host.setTheatre(settings.bigScreen && (shellScreen === 'choosing' || shellScreen === 'playing'));
   }
   toggleBigScreen = () => {
     const on = !settings.bigScreen;
@@ -637,6 +654,9 @@ export async function startConsole(
 
   onShellScreen = (screen) => {
     syncTheatre();
+    // A microphone notice belongs to the game it happened in.
+    if (screen !== 'playing') scene.setNotice(null);
+    syncSource();
     if (screen === 'playing' && signalMode === 'motion' && motion !== null && motion.hasReadings) {
       if (motionRest.gameStarted(performance.now(), motionOn)) motion.setStartPosition();
     }
@@ -656,18 +676,10 @@ export async function startConsole(
     window,
   });
 
-  if (usesMicrophone(signalMode)) {
-    // No microphone without a gesture: the first click or key starts it.
-    startSoundOnFirstGesture();
-  } else {
-    startPress();
-    if (signalMode === 'motion') startMotionOnLoad();
-  }
+  // On the games list only a tap or a key is a signal: no microphone, no motion sensor, no panel.
+  startPress();
 
   ctl.start(options.standaloneCartridgeId);
-
-  // Sound mode on load without levels: open the panel on the wizard, asking to calibrate (8.1).
-  if (needsCalibrationOnLoad(settings.signalSource, panelState.calibratedLevels)) openPanel();
 
   return {
     getSettings: () => settings,
@@ -679,8 +691,7 @@ export async function startConsole(
       wakeLock.stop();
       stopMicWatch();
       removeTouchGuards();
-      removeGestureListeners();
-      press.stop();
+      stopPress();
       sound?.stop();
       stopMotion();
       motionView?.destroy();

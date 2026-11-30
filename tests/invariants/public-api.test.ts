@@ -45,7 +45,11 @@ describe('public API', () => {
       'readStoredSettingsText', 'writeStoredSettingsText', 'resolveConsoleSettings',
       'selectSummaryMessage', 'createPanelState', 'reducePanel', 'acceptsGameSignals',
       'computeGateForSensitivity', 'calibrationPhaseMessageKey', 'calibrationStatusKey',
-      'needsCalibrationOnLoad', 'showsRetry', 'showsStart',
+      'showsRetry', 'showsStart',
+      'controlOptions', 'preselectedControl', 'activeSignalSource', 'motionAvailable', 'isNavigationKey',
+      'tutorialModeFor', 'tutorialVisible', 'tutorialText', 'parseSeenTutorials', 'addSeenTutorial',
+      'readSeenTutorialsText', 'writeSeenTutorialsText', 'TUTORIALS_STORAGE_KEY',
+      'planTvMenu', 'planControlChoice', 'bannerRect', 'CONTROL_ICONS',
       'createSignalGate', 'gateSignalEvents', 'gatePanelChange', 'gateRaw',
       'pluralKeyPl', 'repetitionsCountKey',
     ]) {
