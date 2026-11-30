@@ -9,33 +9,39 @@ import {
   HD_GHOST_ANIM_SPECS,
   HD_GHOST_SIZE,
   HUD_FRAME,
+  MUSIC_BOX_DAY_TILES,
   MUSIC_BOX_METRICS,
   MUSIC_BOX_TILES,
   PROGRESS_HUD,
   SPARKLE_TWINKLE_ANIM,
   SPRITES,
   frameAt,
-  gameTextureData,
+  gameLook,
   gameToInt,
   getSharedBeepPlayer,
   hdGhostSprite,
+  lookKeySuffix,
+  lookTextureData,
+  lookToInt,
   musicBoxSprite,
   musicKeySprite,
   noteSlotSprite,
   progressCountText,
   pumpkinSprite,
+  stageWindowSprite,
   tightTextSprite,
 } from '../../skeleton/src/index';
-import type { GameSceneCtor, GameToken, PhraseNote, Sprite, ViewSettings } from '../../skeleton/src/index';
+import type { GameLook, GameSceneCtor, GameToken, PhraseNote, Sprite, ViewSettings } from '../../skeleton/src/index';
 import { KEY_CLICK, KEY_NOTCHES, keyNotch, soundCues } from './logic';
 import type { MusicBoxState } from './logic';
 import { melodyAt, phraseNotes } from './melodies';
 
 /*
  * MUSIC BOX, render only. A haunted music box stands on a shelf on a little
- * stage at night: plum curtains, a scalloped valance, indigo wallpaper, a soft
- * pool of lamp light behind the box, a candle on its holder and a friendly
- * pumpkin. The box's lid is open; on its gold turntable our friendly ghost is
+ * stage at night: plum curtains, a scalloped valance, indigo wallpaper, a
+ * window behind the box with the night sky, a few stars and a sleepy moon, a
+ * soft pool of lamp light behind the box, a candle on its holder and a
+ * friendly pumpkin. The box's lid is open; on its gold turntable our friendly ghost is
  * the dancer. A big wind-up key sits on the box's right side.
  *
  * Everything is drawn on the 320 x 240 TV grid in whole art pixels from the
@@ -53,11 +59,18 @@ import { melodyAt, phraseNotes } from './melodies';
  * - The Finale plays the whole melody: the dancer turns and sparkles fall
  *   gently over the stage. The scene keeps drawing under the Completion_View.
  *
+ * Day (the console's `theme` is `day`): the same stage in daylight, drawn with
+ * the day tiles (`MUSIC_BOX_DAY_TILES`): soft lavender wallpaper with cream
+ * diamonds, the window full of blue sky with a little sun and a cloud, and a
+ * sunlit pool behind the box; the box, the curtains, the candle and the notes
+ * are as at night. The theme is read every frame; a switch swaps the textures
+ * only.
+ *
  * Reduced motion: no floating notes (one still note above the box while it
  * plays), no sparkles, the dancer stays in one happy pose while it plays and
  * at rest otherwise, no flame sway; the key, the note row and every sound stay.
- * High contrast: the game palette's HC mapping; no wallpaper dither, light pool
- * or curtains' folds, the box and the key in light tones.
+ * High contrast: the game palette's HC mapping; no wallpaper dither, window,
+ * light pool or curtains' folds, the box and the key in light tones.
  *
  * Sound, only through the shared beep player (one limiter; `onSound` lets the
  * console ignore the microphone while the box plays, plus 150 ms): the
@@ -67,11 +80,11 @@ import { melodyAt, phraseNotes } from './melodies';
 const VIEW_W = GAME_VIEW_W;
 const VIEW_H = GAME_VIEW_H;
 const KEY = 'music-box';
-const HC = ':hc';
 
 const DEPTH = {
   wall: 0,
   pool: 1,
+  window: 1.5,
   skirting: 2,
   shelf: 5,
   slots: 5.5,
@@ -104,6 +117,9 @@ const PUMPKIN_RIGHT = SHELF_X + M.shelf.w - 18;
 const POOL_W = MUSIC_BOX_TILES.lightPool.rows[0]!.length;
 const POOL_H = MUSIC_BOX_TILES.lightPool.rows.length;
 const SKIRTING_Y = VIEW_H - MUSIC_BOX_TILES.skirting.rows.length;
+/** The stage window: centred behind the box, its top under the valance's bobbles, its foot behind the lid. */
+const WINDOW_X = Math.round((VIEW_W - M.window.w) / 2);
+const WINDOW_Y = 20;
 
 /** The repetition row: up to 10 note slots under the shelf, 14 px apart. */
 const ROW_MAX = 10;
@@ -161,6 +177,7 @@ class MusicBoxScene extends Phaser.Scene {
 
   private pool?: Phaser.GameObjects.Image;
   private wall?: Phaser.GameObjects.TileSprite;
+  private window?: Phaser.GameObjects.Image;
   private box?: Phaser.GameObjects.Image;
   private key?: Phaser.GameObjects.Image;
   private dancer?: Phaser.GameObjects.Image;
@@ -185,7 +202,10 @@ class MusicBoxScene extends Phaser.Scene {
   private prevState: MusicBoxState | null = null;
   private target = 0;
   private melodyIndex = -1;
-  private highContrast = false;
+  /** The look drawn now: night, day or high contrast (`gameLook` of the view settings). */
+  private look: GameLook = 'night';
+  /** Every texture's sprite per look, so a look's textures are generated on its first use. */
+  private readonly builders = new Map<string, (look: GameLook) => Sprite>();
   private ready = false;
 
   constructor(args: { getState: () => MusicBoxState; soundVolume: number; getViewSettings: () => ViewSettings }) {
@@ -196,7 +216,7 @@ class MusicBoxScene extends Phaser.Scene {
 
   create(): void {
     const vs = this.getViewSettings();
-    this.highContrast = vs.highContrast;
+    this.look = gameLook(vs);
     this.registerTextures();
 
     this.wall = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, this.tex('wall')).setOrigin(0, 0).setDepth(DEPTH.wall);
@@ -206,6 +226,8 @@ class MusicBoxScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setDepth(DEPTH.pool);
     this.track(this.pool, 'lightPool');
+    this.window = this.add.image(WINDOW_X, WINDOW_Y, this.tex('window')).setOrigin(0, 0).setDepth(DEPTH.window);
+    this.track(this.window, 'window');
     this.track(this.add.image(0, SKIRTING_Y, this.tex('skirting')).setOrigin(0, 0).setDepth(DEPTH.skirting), 'skirting');
 
     this.track(this.add.image(SHELF_X, SHELF_Y, this.tex('shelf')).setOrigin(0, 0).setDepth(DEPTH.shelf), 'shelf');
@@ -222,6 +244,7 @@ class MusicBoxScene extends Phaser.Scene {
     this.key = this.add.image(KEY_X, KEY_Y, this.tex('key0')).setOrigin(0, 0).setDepth(DEPTH.key);
     this.dancer = this.add.image(DANCER_X, DANCER_Y, this.tex('ghost:idle:0')).setOrigin(0, 0).setDepth(DEPTH.dancer);
     this.stillNote = this.add.image(NOTE_FROM_X + 26, NOTE_FROM_Y - 6, this.tex('note0')).setOrigin(0, 0).setDepth(DEPTH.notes);
+    this.track(this.stillNote, 'note0');
 
     const curtainW = M.curtain.w;
     this.track(this.add.image(0, 0, this.tex('curtainLeft')).setOrigin(0, 0).setDepth(DEPTH.curtains), 'curtainLeft');
@@ -238,7 +261,7 @@ class MusicBoxScene extends Phaser.Scene {
     const state = this.getState();
     const now = this.game.loop.time;
     this.startRun(state, now);
-    this.applyMode(vs.highContrast);
+    this.applyLook(this.look);
     this.ready = true;
     this.draw(state, now, vs);
   }
@@ -247,7 +270,9 @@ class MusicBoxScene extends Phaser.Scene {
     if (!this.ready) return;
     const state = this.getState();
     const vs = this.getViewSettings();
-    if (vs.highContrast !== this.highContrast) this.applyMode(vs.highContrast);
+    // High contrast and the day/night theme may change while the box plays: swap the look only.
+    const look = gameLook(vs);
+    if (look !== this.look) this.applyLook(look);
     // A new run (play again, or a new target or melody): draw it at once from the start.
     if (state.target !== this.target || state.melodyIndex !== this.melodyIndex || (this.prevState !== null && state.turns < this.prevState.turns)) {
       this.startRun(state, time);
@@ -297,27 +322,43 @@ class MusicBoxScene extends Phaser.Scene {
   // ---- textures ----------------------------------------------------------------------
 
   private tex(name: string): string {
-    return this.highContrast ? `${KEY}:${name}${HC}` : `${KEY}:${name}`;
+    return `${KEY}:${name}${lookKeySuffix(this.look)}`;
   }
 
   private track(obj: Skinned, base: string): void {
     this.skinned.push({ obj, base });
   }
 
+  /**
+   * Register texture `name` with its sprite per look, and generate it for the
+   * look drawn now; another look's texture is generated when that look is
+   * first drawn (`applyLook`).
+   */
+  private regLooks(name: string, build: (look: GameLook) => Sprite): void {
+    if (!this.builders.has(name)) this.builders.set(name, build);
+    this.generate(name, this.look);
+  }
+
+  private generate(name: string, look: GameLook): void {
+    const key = `${KEY}:${name}${lookKeySuffix(look)}`;
+    const build = this.builders.get(name);
+    if (build === undefined || this.textures.exists(key)) return;
+    const { data, palette } = lookTextureData(build(look), look);
+    this.textures.generate(key, { data, palette: palette as unknown as Phaser.Types.Create.Palette, pixelWidth: 1 });
+  }
+
+  /** `regLooks` for a sprite that only tells high contrast apart (the night's sprite by day). */
   private regModes(name: string, build: (highContrast: boolean) => Sprite): void {
-    for (const hc of [false, true]) {
-      const key = `${KEY}:${name}${hc ? HC : ''}`;
-      if (this.textures.exists(key)) continue;
-      const { data, palette } = gameTextureData(build(hc), hc);
-      this.textures.generate(key, { data, palette: palette as unknown as Phaser.Types.Create.Palette, pixelWidth: 1 });
-    }
+    this.regLooks(name, (look) => build(look === 'highContrast'));
   }
 
   private registerTextures(): void {
-    const reg = (name: string, sprite: Sprite): void => this.regModes(name, () => sprite);
+    const reg = (name: string, sprite: Sprite): void => this.regLooks(name, () => sprite);
     const T = MUSIC_BOX_TILES;
-    reg('wall', T.wall);
-    reg('lightPool', T.lightPool);
+    const D = MUSIC_BOX_DAY_TILES;
+    this.regLooks('wall', (look) => (look === 'day' ? D.wall : T.wall));
+    this.regLooks('lightPool', (look) => (look === 'day' ? D.lightPool : T.lightPool));
+    this.regLooks('window', (look) => stageWindowSprite(look === 'day' ? 'day' : 'night'));
     reg('skirting', T.skirting);
     reg('shelf', T.shelf);
     reg('corbel', T.corbel);
@@ -348,13 +389,20 @@ class MusicBoxScene extends Phaser.Scene {
     return this.tex(name);
   }
 
-  /** Swap every mode-dependent object to the current mode; the room's glow drops out in high contrast. */
-  private applyMode(highContrast: boolean): void {
-    this.highContrast = highContrast;
-    this.cameras.main.setBackgroundColor(gameToInt('indigoDeep', highContrast));
+  /**
+   * Draw in `look` from now on: generate its textures the first time and swap
+   * every look-dependent object; the wall, the window and the room's glow drop
+   * out in high contrast. Nothing of the run changes.
+   */
+  private applyLook(look: GameLook): void {
+    this.look = look;
+    for (const name of this.builders.keys()) this.generate(name, look);
+    const highContrast = look === 'highContrast';
+    this.cameras.main.setBackgroundColor(lookToInt('indigoDeep', look));
     for (const { obj, base } of this.skinned) obj.setTexture(this.tex(base));
     this.pool?.setVisible(!highContrast);
     this.wall?.setVisible(!highContrast);
+    this.window?.setVisible(!highContrast);
     this.hudFrameKey = '';
   }
 
