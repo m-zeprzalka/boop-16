@@ -1,0 +1,21 @@
+# Implementation Plan: GHOST GLIDE (game 5)
+
+- [x] 1. `apps/ghost-glide/cartridge.json` ("Ghost Glide" / "Lot Duszka", "Holding and timing" / "Utrzymanie i wyczucie czasu", press, sound, blow), `index.html`, `main.ts`
+  - _Requirements: 8.1, 8.3_
+- [x] 2. `apps/ghost-glide/logic.ts`: the ghost's lift and fall in 20-ms steps, the settings mapping (glow from the Timing window, rise from the hold threshold, flight from the game speed), the lantern (approach, return, wait, drift), catches with one lantern per press, the spawn rule, the finale, labels, sound cues, chime and jingle
+  - _Requirements: 1.1-1.6, 2.1-2.6, 3.1-3.5, 4.1, 4.2, 5.1, 5.2, 6.1, 6.2_
+- [x] 3. Check the design against the generic one-signal players before any art: a simulation of the `every-cartridge` and `one-signal` drivers over the extreme filters, speeds and windows (worst case about 24 s per lantern, against the 65-s bound)
+  - _Requirements: 3.3_
+- [x] 4. `apps/ghost-glide/tiles.ts`: the paper lantern (plain and with a face, and its high-contrast shape), the label in ink, the glow with its rim at exactly the radius (one accent ring in high contrast), the small lantern, the celebration's sky
+  - _Requirements: 4.3, 7.3-7.6_
+- [x] 5. The cartridge label picture `glide` in `LABEL_PICTURES` (`skeleton/src/console/art/cartridge-art.ts`)
+  - _Requirements: 8.2_
+- [x] 6. `apps/ghost-glide/scene.ts`: the parallax world (night, day, high contrast), the ghost's poses and shadow, the lantern, its glow and label, the catch puff, the trail, the celebration, the progress display, the sounds
+  - _Requirements: 5.3, 6.3, 7.1-7.8_
+- [x] 7. Tests: `tests/unit/ghost-glide-logic.test.ts`, `tests/property/ghost-glide-logic.property.test.ts` (Properties 1-6), `tests/unit/ghost-glide-tiles.test.ts`; the label-art test checks the label pictures the shelf draws
+  - _Requirements: 9.1_
+- [x] 8. Screenshot harness `gg-*` scenario in `scripts/screenshots.mjs` (start, waiting, catch, rising, celebration), timed from the game's own help so it is the same whenever the clock was paused
+  - _Requirements: 9.2_
+- [x] 9. Screenshot review at 1280x720, 1024x768 and 390x844 in night, day and high contrast: the cottage stands on the far hills' crest, the resting ghost's shadow peeks out, the scenario sets its own length
+  - _Requirements: 7.1-7.7_
+- [x] 10. Checkpoint: `npm run typecheck`, `npm test`, `npm run build`
