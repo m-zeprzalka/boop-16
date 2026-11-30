@@ -64,8 +64,10 @@ import type { PumpkinCatchState } from './logic';
  *   short jingle plays. The scene keeps drawing under the Completion_View.
  *
  * Everything is drawn on the 320 x 240 TV grid in whole art pixels from the
- * shared art (`NIGHT_WORLD`, `pumpkinSprite`, `HD_GHOST`, `PUMPKIN_CATCH_TILES`),
- * every texture generated once per mode. The scene reads `getState()` and
+ * shared art (`NIGHT_WORLD`, `DAY_WORLD`, `pumpkinSprite`, `HD_GHOST`,
+ * `PUMPKIN_CATCH_TILES`), every texture generated with `lookTextureData` once
+ * per look (night, `:day` and `:hc` keys), the first time that look is drawn.
+ * The scene reads `getState()` and
  * `getViewSettings()` every frame and reads no input.
  *
  * Day (the console's `theme` is `day`): the same patch in the sun, with the

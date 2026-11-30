@@ -46,8 +46,9 @@ import { melodyAt, phraseNotes } from './melodies';
  *
  * Everything is drawn on the 320 x 240 TV grid in whole art pixels from the
  * shared game-art module (`MUSIC_BOX_TILES`, `HD_GHOST`, a Candle Keeper
- * flame, a graveyard pumpkin), every texture generated once with
- * `gameTextureData` under a normal and a `:hc` key. The scene reads
+ * flame, a small pumpkin), every texture generated with `lookTextureData`
+ * once per look (night, `:day` and `:hc` keys), the first time that look is
+ * drawn. The scene reads
  * `getState()` and `getViewSettings()` every frame and reads no input.
  *
  * - Every accepted press turns the key one notch at once (4 frames per turn)

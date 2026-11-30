@@ -66,8 +66,9 @@ import type { GhostHopState } from './logic';
  * GHOST HOP, render only. The friendly ghost hops along a row of big pumpkins
  * through a cosy autumn night that scrolls with the camera. Everything is
  * drawn on the 320 x 240 TV grid in whole art pixels from the shared game-art
- * module (`NIGHT_WORLD`, `HD_GHOST`), every texture generated once with
- * `gameTextureData` under a normal and a `:hc` key. The scene reads
+ * module (`NIGHT_WORLD`, `DAY_WORLD`, `HD_GHOST`), every texture generated
+ * with `lookTextureData` once per look (night, `:day` and `:hc` keys), the
+ * first time that look is drawn. The scene reads
  * `getState()` and `getViewSettings()` every frame and reads no input.
  *
  * Parallax layers, far to near (each shifts by its own whole-pixel fraction

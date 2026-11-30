@@ -69,8 +69,9 @@ import type { CandleKeeperState } from './logic';
  * windy path through the autumn night of GHOST HOP to a little old house on a
  * hill. Everything is drawn on the 320 x 240 TV grid in whole art pixels from
  * the shared game-art module (`NIGHT_WORLD`, `CANDLE_KEEPER_TILES`,
- * `HD_GHOST`), every texture generated once with `gameTextureData` under a
- * normal and a `:hc` key. The scene reads `getState()` and `getViewSettings()`
+ * `DAY_WORLD`, `HD_GHOST`), every texture generated with `lookTextureData`
+ * once per look (night, `:day` and `:hc` keys), the first time that look is
+ * drawn. The scene reads `getState()` and `getViewSettings()`
  * every frame and reads no input.
  *
  * Parallax layers, far to near (each shifts by its own whole-pixel fraction
