@@ -13,3 +13,17 @@
 - [x] 6. Tests: logic unit and property tests (Properties 1-4), tiles; the generic invariant tests learn that a timing game counts its catches (a miss is a try)
   - _Requirements: 1.4, 2.4, 5.2_
 - [x] 7. Checkpoint: `npm run typecheck`, `npm test`, `npm run test:invariants`, `npm run build`; screenshots in all three modes
+
+## Feedback round: the trapdoor is the window
+
+- [x] 8. Logic: the shelf in art px (`SHELF_PX`, `BASKET_PX`), the trapdoor width from the Timing window (`doorPxForWindow`, 40-72 px), `doorWidthPx`, the help (two 8-px steps, then the pumpkin waits on the trapdoor), `overDoor`, `isWaiting`, `missTotal`; the whole-shelf window removed
+  - _Requirements: 1.1, 1.2, 2.1-2.6, 6.4_
+- [x] 9. Tiles: `trapdoorSprite(width, look)` (shut, lit, open), `catchZoneSprite(width, now, highContrast)` over exactly the trapdoor's span with edge ticks, `nowHaloSprite`, `pumpkinHopLift` and `PUMPKIN_HOP_MS`, a 64-px basket; exported through the public API
+  - _Requirements: 4.2, 6.1, 6.2_
+- [x] 10. Scene: the trapdoor and its glow exactly as wide as the window, the "now!" cue, the miss hop, the drop through the trapdoor it was caught over; reduced motion and high contrast
+  - _Requirements: 4.2, 4.3, 4.5, 6.1-6.3_
+- [x] 11. Tests: unit and property tests (Properties 3-5 new), tiles, public API; the generic invariant drivers bound a run by play time per repetition and feed events with their elapsed time
+  - _Requirements: 2.6, 7.2_
+- [x] 12. Screenshot harness `pc-*` scenario in `scripts/screenshots.mjs` and its static check
+  - _Requirements: 7.1_
+- [x] 13. Checkpoint: `npm run typecheck`, `npm test`, `npm run build`; `pc-*` screenshots at 1280x720 and 390x844 in all three modes

@@ -32,6 +32,12 @@ const RUNS = { numRuns: 100 };
 const MIN_OFF_GAP_MS = 500;
 
 /**
+ * Play time allowed per repetition: one signal in most games (at most about 10 s here); a timing game
+ * may need three misses, one slowest 12-s lap of its target and one more signal (see every-cartridge).
+ */
+const PLAY_BOUND_MS_PER_REP = 65_000;
+
+/**
  * The next on-period of a one-signal player: it starts at least the ignore-repeat window after the
  * previous press and at least MIN_OFF_GAP_MS + `extraGap` after the previous off, and it lasts longer
  * than the acceptance delay plus the hold threshold, so each on-period gives one press and one hold.
@@ -62,7 +68,7 @@ describe('One-signal invariants', () => {
       // Feature: candle-keeper: on-periods outlast the hold threshold so a hold game finishes too, and a
       // logic with `repetitions` counts the holds it received before completion (Req 11.1, 20.5).
       // Feature: pumpkin-catch: a timing game may need more than one press per repetition (a miss is a
-      // try, with no penalty); it counts its catches, and its help makes the next press a sure catch.
+      // try, with no penalty); it counts its catches, and its help makes the pumpkin wait on the trapdoor.
       // Every game with `repetitions` reaches exactly the target, and no more.
       it('completes with one signal for any filter settings and tracker count equals accepted presses', async () => {
         const logic = await loadLogic(id);
@@ -155,16 +161,21 @@ describe('One-signal invariants', () => {
             let holds = 0;
             let lastPress = -Infinity;
             let lastOff = -MIN_OFF_GAP_MS;
-            let guard = 0;
-            // A timing game may need a few tries per repetition (its help makes every 4th press a sure catch).
-            while (!logic.isComplete(game) && guard++ < 5 * target + 5) {
+            let clock = 0;
+            // A timing game may need a few tries per repetition and time for its target to come round
+            // (after three misses in a row Pumpkin Catch's pumpkin waits on the trapdoor), so each event
+            // reaches the game with the time since the one before, and the bound is play time.
+            while (!logic.isComplete(game) && clock < target * PLAY_BOUND_MS_PER_REP) {
               const { onAt, pressAt, offAt } = nextOnPeriod(filters, lastPress, lastOff, 0, 0);
               const evs = [...engine.advanceTo(onAt), ...engine.setRaw(true, onAt), ...engine.advanceTo(offAt), ...engine.setRaw(false, offAt)];
               for (const e of evs) {
                 if (e.type === 'press' && !logic.isComplete(game)) accepted += 1;
                 if (e.type === 'hold' && !logic.isComplete(game)) holds += 1;
-                game = logic.update(game, [e], 0);
+                game = logic.update(game, [e], Math.max(0, e.timestamp - clock));
+                clock = Math.max(clock, e.timestamp);
               }
+              game = logic.update(game, [], offAt - clock);
+              clock = offAt;
               lastPress = pressAt;
               lastOff = offAt;
             }

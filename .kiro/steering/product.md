@@ -29,7 +29,7 @@ Built for the Kiroween 2026 hackathon (Skeleton Crew category: a template plus a
 1. GHOST HOP (must have). Every press makes a friendly ghost hop to the next gravestone. You cannot lose. Goal: cause and effect. Best signals: press, sound.
 2. CANDLE KEEPER (must have). A ghost carries a candle through the wind. Holding the signal long enough (the hold threshold) carries it to the next lantern. Stopping early is a rest, not a failure. Goal: holding a signal (long press, long voice sound, long breath out). Best signals: sound, press.
 3. MUSIC BOX (must have). Every repetition winds a haunted music box and plays the next phrase of a lullaby. Goal: counting repetitions of an exercise. Best signals: motion, press. Melodies: traditional public-domain lullabies in our own arrangement, synthesized in Web Audio.
-4. PUMPKIN CATCH (should have). Signal when the pumpkin passes the basket. Wide, adjustable window, no penalty. Goal: timing.
+4. PUMPKIN CATCH (should have). Signal when the rolling pumpkin is over the trapdoor above the basket. The trapdoor is the window: wide, adjustable, no penalty; the pumpkin lights up over it and hops at a signal anywhere else. Goal: timing.
 
 GHOST HOP and CANDLE KEEPER share the same world and the same ghost.
 

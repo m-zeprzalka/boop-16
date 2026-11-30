@@ -10,6 +10,7 @@ import {
   PROGRESS_HUD,
   PUMPKIN_CATCH_METRICS,
   PUMPKIN_CATCH_TILES,
+  PUMPKIN_HOP_MS,
   SPRITES,
   STAR_TWINKLE_ANIM,
   catchZoneSprite,
@@ -19,28 +20,38 @@ import {
   getSharedBeepPlayer,
   hdGhostSprite,
   moonSprite,
+  nowHaloSprite,
   progressCountText,
+  pumpkinHopLift,
   pumpkinSprite,
   tightTextSprite,
+  trapdoorSprite,
 } from '../../skeleton/src/index';
 import type { GameSceneCtor, GameToken, HdGhostAnim, Sprite, ViewSettings } from '../../skeleton/src/index';
-import { BASKET_POS, DROP_MS, PUMPKIN_CATCH_JINGLE, catchChime, halfWindow, soundCues } from './logic';
+import { BASKET_PX, DROP_MS, PUMPKIN_CATCH_JINGLE, SHELF_PX, catchChime, doorWidthPx, overDoor, soundCues } from './logic';
 import type { PumpkinCatchState } from './logic';
 
 /*
  * PUMPKIN CATCH, render only. A moonlit pumpkin patch: the night sky, the big
  * friendly moon and the hills of GHOST HOP's world, a wooden shelf on posts
- * across the patch, and under a little trapdoor in the shelf a wicker basket
+ * across the patch, and under a double trapdoor in the shelf a wicker basket
  * with our friendly ghost beside it. A lit pumpkin rolls along the shelf from
- * left to right; a steady warm glow on the shelf round the trapdoor shows the
- * catch window, and a small gold arrow points at it.
+ * left to right. The trapdoor is the catch window, to the pixel: it is as wide
+ * as the logic's window (`doorWidthPx`, from the Timing window and the help),
+ * a steady warm glow stands on the shelf over exactly its span, and a small
+ * gold arrow points at it.
  *
- * - A catch: the trapdoor swings open and the pumpkin drops into the basket
+ * - "Now!": while the pumpkin is over the trapdoor it glows (the brighter
+ *   pumpkin, a warm halo rising behind it over the shelf, the trapdoor's edging
+ *   lit and the glow over it brighter). In high contrast the halo is one
+ *   accent ring. Steady: switched on as it rolls on and off as it rolls off.
+ * - A catch: the trapdoor opens and the pumpkin drops into the basket
  *   (DROP_MS), a soft chime rises with the count, the ghost waves, and the next
  *   pumpkin rolls in from the left.
- * - A miss: nothing bad happens. The pumpkin rolls on and round again, and the
- *   glow grows wider with every miss in a row (the logic's help), until the
- *   whole shelf glows and any signal catches.
+ * - A miss: nothing bad happens. The pumpkin gives a little friendly hop
+ *   (PUMPKIN_HOP_MS) and rolls on; the first misses in a row widen the
+ *   trapdoor a little, and after three the pumpkin rolls on to the trapdoor
+ *   and waits there, glowing, for the signal (the logic's help).
  * - The celebration: every pumpkin in the basket glows, the ghost waves, a
  *   short jingle plays. The scene keeps drawing under the Completion_View.
  *
@@ -49,11 +60,13 @@ import type { PumpkinCatchState } from './logic';
  * every texture generated once per mode. The scene reads `getState()` and
  * `getViewSettings()` every frame and reads no input.
  *
- * Reduced motion: the pumpkin slides without turning, a catch puts it in the
- * basket at once (no drop, no open door), the ghost stays still, no star
- * twinkle. High contrast: the HC palette, no hills, halo or glow dither (the
- * window is a solid accent bar). Sound only through the shared beep player:
- * the catch chime and the jingle; a miss makes no sound.
+ * Reduced motion: the pumpkin slides without turning, a miss lifts it 2 px
+ * for the hop's time with no arc, a catch puts it in the basket at once (no
+ * drop, no open door), the ghost stays still, no star twinkle. High contrast:
+ * the HC palette, no hills or moon halo, no glow dither (the window is a solid
+ * accent bar with edge ticks, the "now!" halo an accent ring). Sound only
+ * through the shared beep player: the catch chime and the jingle; a miss
+ * makes no sound.
  */
 
 const VIEW_W = GAME_VIEW_W;
@@ -64,7 +77,7 @@ const HC = ':hc';
 const DEPTH = {
   sky: 0,
   stars: 1,
-  halo: 2,
+  moonHalo: 2,
   moon: 3,
   farHills: 4,
   nearHills: 5,
@@ -77,6 +90,7 @@ const DEPTH = {
   basketFront: 12,
   ghost: 13,
   zone: 14,
+  halo: 14.5,
   shelf: 15,
   door: 16,
   pumpkin: 17,
@@ -91,17 +105,17 @@ const SKY_H = 180;
 const GROUND_Y = 178;
 /** The shelf's top surface: the rolling pumpkin's bottom row sits on it. */
 const SHELF_Y = 120;
-/** The track: place 0 is just off the left edge, place 1 just off the right edge. */
+/** The track: place 0 is just off the left edge, place 1 just off the right edge (the logic's SHELF_PX). */
 const TRACK_X0 = -16;
-const TRACK_LEN = VIEW_W + 32;
+const TRACK_LEN = SHELF_PX;
 const PUMPKIN = 14;
-const BASKET_X = Math.round(TRACK_X0 + BASKET_POS * TRACK_LEN);
-const DOOR_X = BASKET_X - Math.floor(M.door.w / 2);
+/** The middle of the trapdoor and the basket: the logic's BASKET_PX along the shelf. */
+const BASKET_X = TRACK_X0 + BASKET_PX;
 const BASKET_LEFT = BASKET_X - Math.floor(M.basket.w / 2);
 const BASKET_TOP = SHELF_Y + 22;
-const GHOST_X = BASKET_LEFT + M.basket.w + 2;
+const GHOST_X = BASKET_LEFT + M.basket.w + 4;
 const GHOST_Y = BASKET_TOP + M.basket.h - HD_GHOST_SIZE - 2;
-const POST_XS = [22, 104, BASKET_X + 40, 300] as const;
+const POST_XS = [22, 104, 300] as const;
 const MOON_X = 236;
 const MOON_Y = 16;
 
@@ -109,7 +123,7 @@ const MOON_Y = 16;
 const QUARTER_TURN_PX = Math.round((Math.PI * PUMPKIN) / 4);
 /** How many caught pumpkins peek over the rim. */
 const SHOWN_CAUGHT = 3;
-const CAUGHT_SLOTS: readonly number[] = [-12, 0, 12];
+const CAUGHT_SLOTS: readonly number[] = [-16, 0, 16];
 /** The ghost waves for this long after a catch. */
 const WAVE_MS = 900;
 
@@ -150,6 +164,8 @@ function trackX(pos: number): number {
 interface Drop {
   readonly fromX: number;
   readonly start: number;
+  /** The trapdoor's width when the pumpkin was caught: the open door keeps it while the pumpkin drops. */
+  readonly doorW: number;
 }
 
 type Skinned = Phaser.GameObjects.Components.Texture & Phaser.GameObjects.GameObject;
@@ -159,7 +175,7 @@ class PumpkinCatchScene extends Phaser.Scene {
   private readonly getViewSettings: () => ViewSettings;
   private readonly skinned: Array<{ obj: Skinned; base: string }> = [];
 
-  private halo?: Phaser.GameObjects.Image;
+  private moonHalo?: Phaser.GameObjects.Image;
   private farHills?: Phaser.GameObjects.TileSprite;
   private nearHills?: Phaser.GameObjects.TileSprite;
   private twinkles: Phaser.GameObjects.Image[] = [];
@@ -168,7 +184,7 @@ class PumpkinCatchScene extends Phaser.Scene {
   private door?: Phaser.GameObjects.Image;
   private ghost?: Phaser.GameObjects.Image;
   private zone?: Phaser.GameObjects.Image;
-  private zoneBar?: Phaser.GameObjects.Graphics;
+  private halo?: Phaser.GameObjects.Image;
   private caughtImgs: Phaser.GameObjects.Image[] = [];
 
   private hudPlate?: Phaser.GameObjects.Graphics;
@@ -178,6 +194,7 @@ class PumpkinCatchScene extends Phaser.Scene {
 
   private drop: Drop | null = null;
   private waveSince = Number.NEGATIVE_INFINITY;
+  private hopSince = Number.NEGATIVE_INFINITY;
   private prevState: PumpkinCatchState | null = null;
   private lastX = trackX(0);
   private target = 0;
@@ -207,11 +224,11 @@ class PumpkinCatchScene extends Phaser.Scene {
     const haloW = GRAVEYARD.moonHalo.rows[0]!.length;
     const haloH = GRAVEYARD.moonHalo.rows.length;
     const moonW = moonSprite(false).rows[0]!.length;
-    this.halo = this.add
+    this.moonHalo = this.add
       .image(MOON_X + Math.floor(moonW / 2) - Math.floor(haloW / 2), MOON_Y + Math.floor(moonW / 2) - Math.floor(haloH / 2), this.tex('moonHalo'))
       .setOrigin(0, 0)
-      .setDepth(DEPTH.halo);
-    this.track(this.halo, 'moonHalo');
+      .setDepth(DEPTH.moonHalo);
+    this.track(this.moonHalo, 'moonHalo');
     this.farHills = this.add.tileSprite(0, 92, VIEW_W, 96, this.tex('farHills')).setOrigin(0, 0).setDepth(DEPTH.farHills);
     this.track(this.farHills, 'farHills');
     this.farHills.tilePositionX = 40;
@@ -244,9 +261,11 @@ class PumpkinCatchScene extends Phaser.Scene {
     this.ghost = this.add.image(GHOST_X, GHOST_Y, this.tex('ghost:idle:0')).setOrigin(0, 0).setDepth(DEPTH.ghost);
 
     this.zone = this.add.image(BASKET_X, SHELF_Y, this.tex('starSmall')).setOrigin(0.5, 1).setDepth(DEPTH.zone);
-    this.zoneBar = this.add.graphics().setDepth(DEPTH.zone);
+    this.halo = this.add.image(0, 0, this.tex('nowHalo')).setOrigin(0.5, 0.5).setDepth(DEPTH.halo).setVisible(false);
+    this.track(this.halo, 'nowHalo');
     this.track(this.add.tileSprite(0, SHELF_Y, VIEW_W, M.plank.h, this.tex('plank')).setOrigin(0, 0).setDepth(DEPTH.shelf), 'plank');
-    this.door = this.add.image(DOOR_X, SHELF_Y, this.tex('doorShut')).setOrigin(0, 0).setDepth(DEPTH.door);
+    // Origin at the top middle: the door's span is centred on BASKET_X whatever its (even) width.
+    this.door = this.add.image(BASKET_X, SHELF_Y, this.tex('starSmall')).setOrigin(0.5, 0).setDepth(DEPTH.door);
     const marker = this.add
       .image(BASKET_X - 3, SHELF_Y - PUMPKIN - 12, this.tex('marker'))
       .setOrigin(0, 0)
@@ -272,10 +291,13 @@ class PumpkinCatchScene extends Phaser.Scene {
     if (state.target !== this.target || (prev !== null && state.caught < prev.caught)) this.startRun(state);
     else if (prev !== null && prev !== state) {
       if (state.caught > prev.caught) {
-        // The caught pumpkin drops from where it was drawn; the ghost waves.
-        this.drop = vs.reducedMotion ? null : { fromX: this.lastX, start: time };
+        // The caught pumpkin drops from where it was drawn, through the door it was caught over; the ghost waves.
+        this.drop = vs.reducedMotion ? null : { fromX: this.lastX, start: time, doorW: doorWidthPx(prev) };
         this.waveSince = time;
+        this.hopSince = Number.NEGATIVE_INFINITY;
       }
+      // A signal while the pumpkin was elsewhere: it gives a little friendly hop.
+      if (state.missTotal > prev.missTotal) this.hopSince = time;
       this.playCues(prev, state);
     }
     this.prevState = state;
@@ -286,6 +308,7 @@ class PumpkinCatchScene extends Phaser.Scene {
     this.target = state.target;
     this.drop = null;
     this.waveSince = Number.NEGATIVE_INFINITY;
+    this.hopSince = Number.NEGATIVE_INFINITY;
     this.prevState = state;
     this.hudFrameKey = '';
   }
@@ -339,9 +362,8 @@ class PumpkinCatchScene extends Phaser.Scene {
     reg('basketFront', T.basketFront);
     reg('plank', T.plank);
     reg('post', T.post);
-    reg('doorShut', T.doorShut);
-    reg('doorOpen', T.doorOpen);
     reg('marker', T.marker);
+    this.regModes('nowHalo', (hc) => nowHaloSprite(hc));
     const anims: readonly HdGhostAnim[] = ['idle', 'wave'];
     for (const anim of anims) {
       HD_GHOST[anim].forEach((sprite, i) => this.regModes(`ghost:${anim}:${i}`, (hc) => hdGhostSprite(sprite, hc)));
@@ -352,9 +374,17 @@ class PumpkinCatchScene extends Phaser.Scene {
     reg('meterFull', SPRITES.progressCellFull);
   }
 
-  private zoneTex(width: number): string {
-    const name = `zone:${width}`;
-    this.regModes(name, () => catchZoneSprite(width));
+  /** The glow over the trapdoor's span, per width and look (generated once each). */
+  private zoneTex(width: number, now: boolean): string {
+    const name = `zone:${now ? 'now' : 'calm'}:${width}`;
+    this.regModes(name, (hc) => catchZoneSprite(width, now, hc));
+    return this.tex(name);
+  }
+
+  /** The trapdoor, per width and look (generated once each). */
+  private doorTex(width: number, look: 'shut' | 'lit' | 'open'): string {
+    const name = `door:${look}:${width}`;
+    this.regModes(name, () => trapdoorSprite(width, look));
     return this.tex(name);
   }
 
@@ -368,7 +398,7 @@ class PumpkinCatchScene extends Phaser.Scene {
     this.highContrast = highContrast;
     this.cameras.main.setBackgroundColor(gameToInt('nightDeep', highContrast));
     for (const { obj, base } of this.skinned) obj.setTexture(this.tex(base));
-    this.halo?.setVisible(!highContrast);
+    this.moonHalo?.setVisible(!highContrast);
     this.farHills?.setVisible(!highContrast);
     this.nearHills?.setVisible(!highContrast);
     this.hudFrameKey = '';
@@ -449,47 +479,62 @@ class PumpkinCatchScene extends Phaser.Scene {
     const twinkle = this.tex(frameAt(STAR_TWINKLE_ANIM, time, rm) >= 1 ? 'twinkle1' : 'twinkle0');
     for (const star of this.twinkles) setTex(star, twinkle);
 
-    this.drawZone(state, vs);
-    this.drawPumpkin(state, time, rm);
+    const now = overDoor(state) && !state.celebrating;
+    this.drawZone(state, time, now);
+    this.drawPumpkin(state, time, rm, now);
     this.drawBasket(state, caught, time, rm);
     this.drawGhost(state, time, rm);
     this.drawHud(caught, vs);
   }
 
-  /** The catch window: a steady warm glow on the shelf, as wide as the window that catches now. */
-  private drawZone(state: PumpkinCatchState, vs: ViewSettings): void {
-    const width = Math.min(TRACK_LEN, Math.round(2 * halfWindow(state) * TRACK_LEN));
+  /**
+   * The catch window: the trapdoor, exactly as wide as the window that catches
+   * now, and the steady glow over exactly its span; both brighter while the
+   * pumpkin is over the door ("now!"). While a caught pumpkin drops, the door
+   * stays open at the width it was caught through.
+   */
+  private drawZone(state: PumpkinCatchState, time: number, now: boolean): void {
+    const width = doorWidthPx(state);
     const done = state.caught >= state.target;
+    const drop = this.drop;
+    const dropping = drop !== null && time - drop.start < DROP_MS;
     if (this.zone) {
-      setTex(this.zone, this.zoneTex(width));
-      this.zone.setVisible(!vs.highContrast && !done);
+      setTex(this.zone, this.zoneTex(width, now));
+      // While the door stands open for a drop its glow rests; it comes back on as the door shuts.
+      this.zone.setVisible(!done && !dropping);
     }
-    const bar = this.zoneBar;
-    if (bar) {
-      bar.clear();
-      if (vs.highContrast && !done) {
-        bar.fillStyle(gameToInt('gold', true), 1);
-        bar.fillRect(Math.max(0, BASKET_X - Math.floor(width / 2)), SHELF_Y - 2, Math.min(VIEW_W, width), 2);
-      }
+    if (this.door) {
+      if (dropping && drop !== null) setTex(this.door, this.doorTex(drop.doorW, 'open'));
+      else setTex(this.door, this.doorTex(width, now ? 'lit' : 'shut'));
     }
   }
 
-  /** The rolling pumpkin, turning a quarter turn every QUARTER_TURN_PX; none once every pumpkin is caught. */
-  private drawPumpkin(state: PumpkinCatchState, time: number, rm: boolean): void {
+  /**
+   * The rolling pumpkin, turning a quarter turn every QUARTER_TURN_PX and
+   * lifted by its hop after a miss; glowing, with the halo behind it, while it
+   * is over the trapdoor. None once every pumpkin is caught.
+   */
+  private drawPumpkin(state: PumpkinCatchState, time: number, rm: boolean, now: boolean): void {
     const img = this.pumpkin;
     if (img === undefined) return;
     const x = trackX(state.pos);
     this.lastX = x;
     const show = state.caught < state.target;
     img.setVisible(show);
-    if (!show) return;
-    const quarter = rm ? 0 : Math.floor((x - TRACK_X0) / QUARTER_TURN_PX) % 4;
-    img.setPosition(x, SHELF_Y - PUMPKIN / 2).setAngle(quarter * 90);
+    this.halo?.setVisible(show && now);
+    if (show) {
+      const quarter = rm ? 0 : Math.floor((x - TRACK_X0) / QUARTER_TURN_PX) % 4;
+      const lift = pumpkinHopLift(time - this.hopSince, rm);
+      const y = SHELF_Y - PUMPKIN / 2;
+      setTex(img, this.tex(now ? 'pumpkinGlow' : 'pumpkinLit'));
+      img.setPosition(x, y - lift).setAngle(quarter * 90);
+      this.halo?.setPosition(x, y - lift);
+      if (time - this.hopSince >= PUMPKIN_HOP_MS) this.hopSince = Number.NEGATIVE_INFINITY;
+    }
 
-    // The trapdoor is open while a caught pumpkin drops through it.
+    // The caught pumpkin drops through the open trapdoor into the basket.
     const drop = this.drop;
     const dropping = drop !== null && time - drop.start < DROP_MS;
-    if (this.door) setTex(this.door, this.tex(dropping ? 'doorOpen' : 'doorShut'));
     if (this.falling) {
       this.falling.setVisible(dropping);
       if (dropping && drop !== null) {
@@ -497,6 +542,7 @@ class PumpkinCatchScene extends Phaser.Scene {
         const slide = Math.min(1, u * 3);
         const fx = Math.round(drop.fromX + (BASKET_X - drop.fromX) * slide);
         const fy = Math.round(SHELF_Y - PUMPKIN / 2 + (BASKET_TOP + M.basket.rimY - (SHELF_Y - PUMPKIN / 2)) * u * u);
+        setTex(this.falling, this.tex('pumpkinGlow'));
         this.falling.setPosition(fx, fy).setAngle(0);
       }
     }
