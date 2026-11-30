@@ -489,6 +489,8 @@ async function main() {
     codec.clampConsoleSettings({
       ...codec.DEFAULT_CONSOLE_SETTINGS,
       language: lang,
+      // The harness sets each run's length itself (reps=N in the link), never the games' automatic length.
+      repetitionsAuto: false,
       repetitionTarget: REPETITION_TARGET,
       highContrast: mode === 'high-contrast',
       reducedMotion: mode === 'reduced-motion',
