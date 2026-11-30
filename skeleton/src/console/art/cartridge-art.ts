@@ -312,6 +312,30 @@ const LABEL_PICTURES: Readonly<Record<string, Sprite>> = Object.freeze({
     [BASKET, 5, 7],
     [['mmmmmmmmmmmmmmmmmmmmmm'], 0, 15],
   ]),
+  // POTION POT: the friendly cauldron with a bubbling mint potion, bubbles rising, two stars.
+  potion: compose([
+    [STAR, 2, 2],
+    [STAR, 19, 1],
+    [['.kk.', 'kcmk', '.kk.'], 9, 0],
+    [['.k.', 'kmk', '.k.'], 4, 2],
+    [['.k.', 'kmk', '.k.'], 15, 2],
+    [
+      [
+        '.kkkkkkkkkkkkkkkk.',
+        'kvvvvvvvvvvvvvvvvk',
+        'kkmmmmcmmmmmmmmmkk',
+        '.kuiiiiiiiiiiiidk.',
+        'kggggggggggggggoek',
+        'kuiiivkiiikviiiddk',
+        'kuiiiiivvviiiiiddk',
+        '.kuiiiiiiiiiiiddk.',
+        '..kkkkkkkkkkkkkk..',
+        '...kik......kik...',
+      ],
+      2,
+      4,
+    ],
+  ]),
   default: compose([[KEY, 3, 4]]),
 });
 

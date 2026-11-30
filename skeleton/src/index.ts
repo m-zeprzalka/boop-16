@@ -416,6 +416,41 @@ export {
 } from './art/index';
 export type { PumpkinCatchTiles } from './art/index';
 
+// Potion Pot art: ingredients, cauldron and potion, thought bubble, cupboard, hat, rainbow (pure, Phaser-free)
+export {
+  BUBBLE_TAIL,
+  INGREDIENT_SIZE,
+  POTION_BUBBLE_ANIM,
+  POTION_INGREDIENTS,
+  POTION_POT_ANIMS,
+  POTION_POT_METRICS,
+  POTION_POT_TILES,
+  POTION_SPARKLE,
+  POTION_SPARKLE_ANIM,
+  POTION_SPLASH_ANIM,
+  POTION_WIGGLE_MS,
+  bigIngredientSprite,
+  cauldronSprite,
+  cubbyDimSprite,
+  cubbyDoorSprite,
+  cubbyLightSprite,
+  cubbyX,
+  cupboardSprite,
+  highContrastBubble,
+  ingredientSprite,
+  labelCardSprite,
+  openCubbies,
+  potionIconSprite,
+  potionSprite,
+  rainbowSprite,
+  shineSprite,
+  splashSprite,
+  thoughtBubbleSprite,
+  wiggleOffset,
+  witchHatSprite,
+} from './art/index';
+export type { PotionColour, PotionIngredient, PotionPotTiles } from './art/index';
+
 // Insert transition path (pure)
 export { slidePath } from './console/transition';
 export type { SlidePoint } from './console/transition';

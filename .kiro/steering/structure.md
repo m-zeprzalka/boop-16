@@ -16,7 +16,7 @@ skeleton/                  the template: everything that is not a game
   src/session/             session summary
   src/console/             console, shelf, insert animation, TV frame (Phaser scenes); console art in src/console/art/
   src/art/                 shared game art (pure): game palette, HD ghost, autumn-night tiles, row layout,
-                           Candle Keeper tiles and path, Music Box tiles, Pumpkin Catch tiles
+                           Candle Keeper tiles and path, Music Box tiles, Pumpkin Catch tiles, Potion Pot tiles
   src/i18n/                EN and PL strings
   src/cartridge.ts         the cartridge contract every game implements
   src/offline.ts           registerServiceWorker(): every page's entry script calls it (production builds only)
@@ -25,6 +25,7 @@ apps/ghost-hop/            game 1: cartridge.json, logic.ts, scene.ts, index.htm
 apps/candle-keeper/        game 2: same files
 apps/music-box/            game 3: same files, plus melodies.ts (the lullabies as note data)
 apps/pumpkin-catch/        game 4: same files
+apps/potion-pot/           game 5: same files
 index.html                 the console with the shelf of all cartridges
 tests/unit, tests/property, tests/invariants
 docs/kiro-log/             our daily evidence log
