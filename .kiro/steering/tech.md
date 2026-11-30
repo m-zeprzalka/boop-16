@@ -74,6 +74,6 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 5. Every game can be completed with one signal, for any filter settings in the allowed ranges.
 6. Progress never goes down. The repetition count in the summary equals the number of accepted signals: accepted presses, or accepted holds in a hold game, or catches in a timing game (a press outside the window is a try).
 7. The motion adapter counts one repetition for one pass over the target angle and back.
+8. Every cartridge on the shelf can be chosen with one signal at any scanning speed. Every valid `cartridge.json` appears on the shelf.
 9. Silence and frames that are never blow-like never turn the blow source on.
 10. The big-screen layout keeps the TV at 320 x 240, its keys apart and at least 44 CSS px, and the TV at least as large as in the whole-console layout.
-8. Every cartridge on the shelf can be chosen with one signal at any scanning speed. Every valid `cartridge.json` appears on the shelf.

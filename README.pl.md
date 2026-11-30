@@ -4,7 +4,7 @@
 
 [English version](README.md)
 
-Skeleton Key to przyjazna konsola retro w przeglądarce z małymi halloweenowymi grami dla dzieci z trudnościami ruchowymi lub mowy. W każdą grę gra się **jednym sygnałem włącz/wyłącz**, a terapeuta wybiera, czym jest ten sygnał: naciśnięciem przycisku (dowolny klawisz, dotyk ekranu albo przełącznik wspomagający działający jak klawisz), głosem dziecka albo ruchem telefonu. Terapeuta ustawia też filtry czasowe i liczbę powtórzeń, a potem wysyła rodzicowi link, żeby dziecko mogło zagrać w to samo ćwiczenie w domu. Wspiera ćwiczenia zadane przez terapeutę.
+Skeleton Key to przyjazna konsola retro w przeglądarce, **KIRO-16BIT**, z małymi halloweenowymi grami dla dzieci z trudnościami ruchowymi lub mowy. W każdą grę gra się **jednym sygnałem włącz/wyłącz**, a terapeuta wybiera, czym jest ten sygnał: naciśnięciem przycisku (dowolny klawisz, dotyk ekranu albo przełącznik wspomagający działający jak klawisz), głosem dziecka, dmuchaniem (ćwiczenia oddechowe) albo ruchem telefonu. Terapeuta ustawia też filtry czasowe i liczbę powtórzeń, a potem wysyła rodzicowi link, żeby dziecko mogło zagrać w to samo ćwiczenie w domu. Wspiera ćwiczenia zadane przez terapeutę.
 
 To także szablon: konsola, silnik sygnału, panel terapeuty i wspólna grafika są w `skeleton/`, a każda gra to osobna aplikacja w `apps/`. Nowy folder z poprawnym `cartridge.json` sam pojawia się na półce.
 
@@ -14,22 +14,36 @@ To także szablon: konsola, silnik sygnału, panel terapeuty i wspólna grafika 
 
 Naciśnij dowolny klawisz albo zezwól na mikrofon i wydaj dźwięk.
 
-- Wybierz kartridż na półce: podświetlenie przesuwa się samo, a jeden sygnał wybiera podświetlony kartridż. Działa też kliknięcie, dotyk albo strzałki i Enter.
-- Mała klapka z prawej strony konsoli otwiera **panel terapeuty**: źródło sygnału (przycisk, dźwięk, ruch telefonu), kalibracja dźwięku, trzy filtry czasowe, liczba powtórzeń, okno czasowe, szybkość skanowania, język (EN/PL), wysoki kontrast, mniej ruchu, głośność i „Kopiuj link dla rodzica".
+- Wybierz kartridż na półce: podświetlenie przesuwa się samo, a jeden sygnał wybiera podświetlony kartridż, który wsuwa się do konsoli. Działa też kliknięcie, dotyk albo strzałki i Enter.
+- Klawisz **dużego ekranu** na konsoli (cztery narożniki) sprawia, że w czasie gry telewizor wypełnia cały ekran.
+- Mała klapka z dziurką od klucza otwiera **panel terapeuty**: źródło sygnału (przycisk, dźwięk, dmuchanie, ruch telefonu), kalibracja mikrofonu, trzy filtry czasowe, cel powtórzeń, okno czasowe, szybkość skanowania, język (EN/PL), wysoki kontrast, ograniczony ruch, duży ekran, głośność, „Kopiuj link dla rodzica" i instrukcja.
 - **EJECT** pokazuje podsumowanie sesji i odkłada kartridż na półkę.
-- Każda gra działa też na własnej stronie, np. `apps/music-box/`.
-- `debug.html` pokazuje na żywo poziom mikrofonu, próg i każde zdarzenie sygnału.
+- Każda gra działa też na własnej stronie, np. `apps/music-box/`. `debug.html` pokazuje na żywo poziom mikrofonu, próg i każde zdarzenie sygnału.
+
+**Instrukcja dla terapeuty i rodzica** (jedna strona, EN i PL): [`guide.html`](https://m-zeprzalka.github.io/kiroween-2026/guide.html#pl).
+
+**Instalacja i tryb offline.** Skeleton Key to aplikacja webowa, którą można zainstalować. Otwórz ją raz z internetem, a potem wybierz „Zainstaluj aplikację" (Chrome, Edge, Android) albo Udostępnij, potem „Do ekranu początkowego" (Safari na iPhonie i iPadzie). Po pierwszej wizycie konsola, każda gra i linki z ustawieniami od terapeuty działają bez sieci. Aplikacja zapisuje tylko własne pliki i niczego nigdzie nie wysyła.
+
+## Co nowego
+
+- **Jeden sygnał, cztery sposoby.** Klawisz lub przełącznik, głos, dmuchanie i przechylenie telefonu dają tę samą oś czasu włącz/wyłącz. Jeden czysty silnik sygnału zamienia ją na `press`, `release` i `hold`, więc każda gra działa z każdym źródłem, a gra nigdy nie wie, skąd przyszedł sygnał.
+- **Czasy terapeuty w każdej grze.** Opóźnienie akceptacji (drżenie, przypadkowy dotyk), okno ignorowania powtórzeń (podwójne uderzenia) i próg przytrzymania są stosowane raz, w silniku, zanim gra zobaczy sygnał.
+- **Jeden link zamiast konta.** Wszystkie ustawienia są w adresie URL. Terapeuta kopiuje jeden link dla rodzica; nic nie jest zapisywane na serwerze, bo go nie ma.
+- **Da się przejść jednym sygnałem i to jest udowodnione.** Testy property-based i niezmienniki same znajdują każdy kartridż i dowodzą, że da się go ukończyć jednym sygnałem przy dowolnych ustawieniach filtrów, że postęp nigdy nie spada, a podsumowanie liczy każdy przyjęty sygnał.
+- **Oddech jako sygnał.** Źródło „dmuchanie" odróżnia dmuchanie (szum o niskich częstotliwościach, bez wysokości tonu) od głosu, mruczenia i syczenia, do ćwiczeń oddechowych, np. długiego wydechu w Strażniku Świecy.
+- **Zrobione dla dziecka, które gra.** Spacja z przełącznika wspomagającego zawsze jest sygnałem, nigdy akcją menu; ekran nie gaśnie w czasie gry; długi dotyk nie otwiera menu; duży ekran; wysoki kontrast; ograniczony ruch; ciche, łagodne dźwięki; nie da się przegrać, nic nie miga.
+- **Szablon.** Nowy folder w `apps/` z `cartridge.json` to nowy kartridż na półce. Skill Kiro `new-cartridge` pisze spec i pliki.
 
 ## Gry
 
 | Kartridż | Co robi dziecko | Cel terapii | Najlepsze sygnały |
 | --- | --- | --- | --- |
-| **Ghost Hop** (Skoczek Duszek) | Każdy sygnał to skok przyjaznego duszka dalej i zapalona dynia. Nie da się przegrać. | Przyczyna i skutek | przycisk, dźwięk |
-| **Candle Keeper** (Strażnik Świecy) | Przytrzymaj sygnał: pierścień blasku wokół świecy duszka się wypełnia, a gdy jest pełny, duszek leci dalej i zapala następną latarnię. Wcześniejsze puszczenie to odpoczynek, nie porażka. | Utrzymanie sygnału | dźwięk, przycisk |
-| **Music Box** (Pozytywka) | Każde powtórzenie przekręca kluczyk nawiedzonej pozytywki o jeden ząbek i gra kolejną frazę kołysanki („Twinkle Twinkle Little Star", „Kołysanka" Brahmsa, „Aaa, kotki dwa"). | Liczenie powtórzeń | ruch, przycisk |
-| **Pumpkin Catch** (Łap Dynię) | Daj sygnał, gdy toczona dynia jest nad koszykiem, a wpadnie do środka. Szerokie, regulowane okno; chybienie oznacza tylko kolejne okrążenie, a okno rośnie po chybieniach. | Wyczucie czasu | przycisk |
+| **Ghost Hop** (Skoczek Duszek) | Każdy sygnał to skok przyjaznego duszka na kolejną dużą dynię, która się zapala. Nad dyniami mogą pojawiać się liczby lub litery na chmurkach. Nie da się przegrać. | Przyczyna i skutek | przycisk, dźwięk |
+| **Candle Keeper** (Strażnik Świecy) | Przytrzymaj sygnał: pierścień blasku nad głową duszka się wypełnia, a gdy jest pełny, duszek leci dalej i zapala następną latarnię. Wcześniejsze puszczenie to odpoczynek, nie porażka. Ze źródłem „dmuchanie" to długi wydech, jak przy dmuchaniu na świeczkę. | Utrzymanie sygnału | dźwięk, dmuchanie, przycisk |
+| **Music Box** (Pozytywka) | Każde powtórzenie przekręca kluczyk nawiedzonej pozytywki o jeden ząbek i gra kolejną frazę kołysanki („Twinkle Twinkle Little Star", „Kołysanka" Brahmsa, „Aaa, kotki dwa"). Szybkie powtórzenia liczą się od razu; czeka najwyżej jedna fraza, więc muzyka cichnie zaraz po dziecku. | Liczenie powtórzeń | ruch, przycisk |
+| **Pumpkin Catch** (Łap Dynię) | Daj sygnał, gdy toczona dynia jest nad zapadnią nad koszykiem, a wpadnie do środka. Zapadnia to okno: jej szerokość zależy od ustawienia „Okno czasowe". Nad zapadnią dynia się rozświetla, a przy sygnale w innym miejscu podskakuje. Po jednym lub dwóch chybieniach zapadnia trochę się poszerza, a po trzech dynia czeka na niej na sygnał. | Wyczucie czasu | przycisk |
 
-Każda sesja kończy się podsumowaniem: powtórzenia, czas aktywności i najdłuższe przytrzymanie.
+Każda sesja kończy się podsumowaniem: powtórzenia, czas sesji i najdłuższe przytrzymanie.
 
 ## Jak działa szablon
 
@@ -37,7 +51,7 @@ Każda sesja kończy się podsumowaniem: powtórzenia, czas aktywności i najdł
 źródło sygnału -> adapter -> silnik sygnału (filtry terapeuty) -> press / release / hold -> gra
 ```
 
-- **Adaptery** (`skeleton/src/adapters/`) zamieniają źródło na oś czasu włącz/wyłącz: naciśnięcie (klawisze, wskaźnik, dotyk), dźwięk (poziom mikrofonu nad skalibrowanym progiem, z histerezą) i ruch (pochylenie telefonu względem pozycji startowej, z wektora grawitacji, z histerezą).
+- **Adaptery** (`skeleton/src/adapters/`) zamieniają źródło na oś czasu włącz/wyłącz: naciśnięcie (klawisze, wskaźnik, dotyk), dźwięk (poziom mikrofonu nad skalibrowanym progiem, z histerezą; dla dmuchania z detektorem dmuchania jako filtrem klatek) i ruch (pochylenie telefonu względem pozycji startowej, z wektora grawitacji, z histerezą).
 - **Silnik sygnału** (`skeleton/src/engine/`) to czysty TypeScript bez DOM i bez zegara: stosuje opóźnienie akceptacji, ignorowanie powtórzeń i próg przytrzymania, a wysyła tylko `press`, `release` i `hold`. Dlatego każde źródło działa w każdej grze, a gra nigdy nie wie, skąd przyszedł sygnał.
 - **Konsola** (`skeleton/src/console/`) znajduje kartridże, skanuje półkę, odtwarza animację wkładania, uruchamia grę na ekranie telewizora i pokazuje panel terapeuty oraz podsumowanie. Wszystkie ustawienia są w adresie URL.
 - **Gra** to kartridż: `cartridge.json` (id, tytuły i cel terapii po angielsku i polsku, najlepsze sygnały, kolory i grafika naklejki), `logic.ts` (czysta logika: `create`, `update(state, events, elapsedMs)`, `progress`, `isComplete`), `scene.ts` (scena Phasera, która tylko rysuje stan i nigdy nie czyta wejścia), `index.html` i `main.ts`. Aplikacje importują tylko z `skeleton/src/index.ts` i nigdy z siebie nawzajem.
@@ -65,13 +79,13 @@ npm run test:invariants  # każdy kartridż da się przejść jednym sygnałem
 npm run build        # statyczny build dla GitHub Pages w dist/
 ```
 
-Mikrofon i czujnik ruchu wymagają HTTPS (albo localhost). Na iPhonie źródło „ruch" prosi o zgodę, gdy terapeuta stuknie „Włącz ruch".
+Mikrofon i czujnik ruchu wymagają HTTPS (albo localhost). Na iPhonie źródło „ruch" prosi o zgodę, gdy terapeuta stuknie „Włącz czujnik ruchu".
 
 ## Prywatność
 
 Bez kont. Nic nie jest nagrywane ani wysyłane. Wszystko działa na Twoim urządzeniu.
 
-Z mikrofonu brany jest tylko poziom głośności, który nigdy nie jest zapisywany. Ostatnie ustawienia są w pamięci lokalnej tej przeglądarki, tylko na tym urządzeniu. Aplikacja nie używa AI ani LLM podczas działania.
+Z mikrofonu brany jest tylko poziom głośności (a przy dmuchaniu dwie liczby opisujące kształt dźwięku), które nigdy nie są zapisywane. Ostatnie ustawienia są w pamięci lokalnej tej przeglądarki, tylko na tym urządzeniu. Aplikacja nie używa AI ani LLM podczas działania.
 
 ## To nie jest wyrób medyczny
 
@@ -88,7 +102,7 @@ To nie jest wyrób medyczny. Wspiera ćwiczenia zadane przez terapeutę.
 | [fast-check](https://fast-check.dev) | Testy property-based | MIT |
 | @types/node | Typy Node do testów | MIT |
 
-Cała grafika jest rysowana w kodzie jako tablice pikseli, a cały dźwięk syntezowany w Web Audio: bez plików graficznych i dźwiękowych, bez cudzych postaci i muzyki. Trzy kołysanki to tradycyjne melodie z domeny publicznej we własnej aranżacji.
+Cała grafika jest rysowana w kodzie jako tablice pikseli (także ikony aplikacji, tworzone podczas budowania), a cały dźwięk syntezowany w Web Audio: bez plików graficznych i dźwiękowych, bez cudzych postaci i muzyki. Trzy kołysanki to tradycyjne melodie z domeny publicznej we własnej aranżacji.
 
 ## Licencja
 

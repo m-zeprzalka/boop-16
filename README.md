@@ -38,8 +38,8 @@ Press any key, or allow the microphone and make a sound.
 
 | Cartridge | What the child does | Therapy goal | Best signals |
 | --- | --- | --- | --- |
-| **Ghost Hop** | Every signal makes the friendly ghost hop to the next gravestone and light a pumpkin. You cannot lose. | Cause and effect | press, sound |
-| **Candle Keeper** | Hold the signal: the glow ring round the ghost's candle fills, and when it is full the ghost floats on and lights the next lantern. Stopping early is a rest, not a failure. | Holding a signal | sound, blow, press |
+| **Ghost Hop** | Every signal makes the friendly ghost hop onto the next big pumpkin, which lights up. Numbers or letters can appear on little clouds. You cannot lose. | Cause and effect | press, sound |
+| **Candle Keeper** | Hold the signal: the glow ring over the ghost's head fills, and when it is full the ghost floats on and lights the next lantern. Stopping early is a rest, not a failure. With the blow source it is a long breath out, like blowing on a candle. | Holding a signal | sound, blow, press |
 | **Music Box** | Every repetition turns the key of a haunted music box one notch and plays the next phrase of a lullaby (Twinkle Twinkle Little Star, Brahms' Lullaby, "Aaa, kotki dwa"). Quick repetitions all count at once; at most one phrase waits, so the music stops soon after the child does. | Counting repetitions | motion, press |
 | **Pumpkin Catch** | Give the signal when the rolling pumpkin is over the trapdoor above the basket, and it drops in. The trapdoor is the window: its width follows the Timing window setting. The pumpkin lights up over the trapdoor and hops at a signal anywhere else. After a miss or two the trapdoor widens a little, and after three the pumpkin waits on it for the signal. | Timing | press |
 
@@ -85,7 +85,7 @@ The microphone and the motion sensor need HTTPS (or localhost). On iPhone, the m
 
 No accounts. Nothing is recorded or sent. Everything runs on your device.
 
-The microphone gives only a level, which is never stored. The last settings are kept in this browser's local storage, on this device only. There is no AI or LLM at runtime.
+The microphone gives only a level (and, for the blow source, two numbers about the shape of the sound), which are never stored. The last settings are kept in this browser's local storage, on this device only. There is no AI or LLM at runtime.
 
 ## Not a medical device
 
@@ -106,7 +106,7 @@ Not a medical device. It supports exercises set by a therapist.
 | [fast-check](https://fast-check.dev) | Property-based tests | MIT |
 | @types/node | Node types for the tests | MIT |
 
-All art is drawn in code as pixel arrays and all sound is synthesized in Web Audio: no image or audio files, no third-party characters or music. The three lullabies are traditional public-domain tunes in our own arrangement.
+All art is drawn in code as pixel arrays (the app icons too: they are rendered at build time) and all sound is synthesized in Web Audio: no image or audio files, no third-party characters or music. The three lullabies are traditional public-domain tunes in our own arrangement.
 
 ## Disclosure
 

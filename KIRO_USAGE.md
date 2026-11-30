@@ -21,14 +21,16 @@ A map from each Kiro feature to the real files in this repo. Every path below ex
 | Spec | Type | Status | Files |
 | --- | --- | --- | --- |
 | `signal-engine` | Feature, requirements-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
-| `console-shell` | Feature, requirements-first; Requirement 20 (the full insert and eject animation) added to the spec before its code | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `console-shell` | Feature, requirements-first; later requirements added to the spec with their tasks: 20 (the full insert and eject animation), 21 (big screen), 22 (the KIRO-16BIT look), 23 (switch safety, wake lock, touch guards, soft sound, session time) | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `therapist-panel` | Feature, requirements-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `retro-redesign` | Feature, design-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
-| `ghost-hop` | Feature, requirements-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
-| `candle-keeper` | Feature, requirements-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `ghost-hop` | Feature, requirements-first; Requirement 22 (pumpkin steps and reveal clouds, no graves) | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `candle-keeper` | Feature, requirements-first; Requirements 22-23 (the glow ring over the ghost's head, the autumn night) | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `music-box` | Feature, design-first | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
 | `motion-adapter` | Quick spec | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
-| `pumpkin-catch` | Feature, design-first (the `new-cartridge` skill's flow) | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
+| `pumpkin-catch` | Feature, design-first (the `new-cartridge` skill's flow); later: the trapdoor is the window, the "now!" glow, the miss hop | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
+| `blow-adapter` | Quick spec | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `pwa-offline` | Quick spec | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 
 Each spec's correctness properties are property-based tests tagged `// Feature: <spec>, Property N: <title>`.
 
@@ -65,11 +67,11 @@ Both files pass `kiro-cli agent validate --path <file>`.
 
 ## Property-based and invariant tests
 
-- `tests/property/`: fast-check properties of the engine, adapters (press, sound and motion give the same events for the same on/off timeline), settings codec, scanner, shell flow, panel, art and every game's logic.
+- `tests/property/`: fast-check properties of the engine, adapters (press, sound and motion give the same events for the same on/off timeline), the blow detector (frames that are never blow-like never turn it on), settings codec, scanner, shell flow, panel, layout (including the big-screen layout), art, the PNG encoder and every game's logic.
 - `tests/invariants/`: every cartridge found in `apps/*/cartridge.json` completes with one signal for any filter settings, its progress never goes down and its summary counts every accepted signal; plus the public API, art, storage and screenshot-harness boundaries.
 - Run: `npm test`, `npm run test:skeleton`, `npm run test:invariants`.
 
 ## Evidence log
 
-- `docs/kiro-log/`: screenshots from the visual reviews (`redesign/`, `ghost-hop/`, `candle-keeper/`, `music-box/`, `pumpkin-catch/`, `console/`); daily entries go here with `/daily-log`.
+- `docs/kiro-log/`: screenshots from the visual reviews (`redesign/`, `ghost-hop/`, `candle-keeper/`, `music-box/`, `pumpkin-catch/`, `console/`, `kiro-16bit/`); daily entries go here with `/daily-log`.
 - `scripts/screenshots.mjs`: the screenshot harness used for the reviews (development only, not part of the build).
