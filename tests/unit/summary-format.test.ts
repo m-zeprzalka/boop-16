@@ -24,7 +24,7 @@ describe('formatDuration', () => {
   });
   it('shows the session time when the tracker has it', () => {
     const lines = buildSummaryLines({ repetitions: 2, activeMs: 400, longestHoldMs: 200, sessionMs: 72_000 }, false, 'pl');
-    expect(lines.rows[1]).toEqual({ label: 'Czas sesji', value: '1 min 12 s' });
+    expect(lines.rows[1]).toEqual({ label: 'Czas gry', value: '1 min 12 s' });
   });
 });
 

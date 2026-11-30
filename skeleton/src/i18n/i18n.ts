@@ -20,87 +20,103 @@ const STRINGS = {
   },
 
   // Buttons
-  'button.eject': { en: 'Eject', pl: 'Wysuń' },
-  'button.playAgain': { en: 'Play again', pl: 'Graj jeszcze raz' },
-  'button.backToShelf': { en: 'Back to shelf', pl: 'Wróć na półkę' },
-  'button.dismiss': { en: 'OK', pl: 'OK' },
-  'button.hatch': { en: 'Therapist', pl: 'Terapeuta' },
+  'button.end': { en: 'End', pl: 'Zakończ' },
+  'button.playAgain': { en: 'Play again', pl: 'Zagraj jeszcze raz' },
+  'button.backToGames': { en: 'Back to the games', pl: 'Wróć do gier' },
   'button.closePanel': { en: 'Close', pl: 'Zamknij' },
 
-  // Shelf
-  'shelf.empty': {
-    en: 'The shelf is empty. No cartridges found.',
-    pl: 'Półka jest pusta. Nie znaleziono kartridży.',
+  // Home: the games menu on the TV and the shelf
+  'home.title': { en: 'Choose a game', pl: 'Wybierz grę' },
+  'home.hint': {
+    en: 'Choose a game on the TV or on the shelf.',
+    pl: 'Wybierz grę na ekranie lub na półce.',
   },
-  'shelf.goalLabel': { en: 'Goal', pl: 'Cel' },
+  'shelf.empty': { en: 'No games found.', pl: 'Nie znaleziono gier.' },
 
-  // Insert and play
+  // Insert
   'insert.title': { en: 'Loading {title}', pl: 'Wczytywanie: {title}' },
-  'game.complete': {
-    en: 'Well done! All {count} repetitions are done.',
-    pl: 'Świetnie! Wszystkie powtórzenia ({count}) są gotowe.',
-  },
+
+  // How do you want to play?
+  'choose.title': { en: 'How do you want to play?', pl: 'Jak chcesz grać?' },
+  'choose.press': { en: 'Tap', pl: 'Klikanie' },
+  'choose.press.hint': { en: 'Tap the screen or press a key', pl: 'Stukaj w ekran lub naciśnij klawisz' },
+  'choose.sound': { en: 'Voice', pl: 'Głos' },
+  'choose.sound.hint': { en: 'Make a sound', pl: 'Wydaj dźwięk' },
+  'choose.motion': { en: 'Move', pl: 'Ruch' },
+  'choose.motion.hint': { en: 'Tilt the phone', pl: 'Przechyl telefon' },
+
+  // The tutorial banner, when a game has no sentence of its own
+  'tutorial.press': { en: 'Tap to play!', pl: 'Stuknij, aby grać!' },
+  'tutorial.voice': { en: 'Make a sound to play!', pl: 'Wydaj dźwięk, aby grać!' },
+  'tutorial.motion': { en: 'Tilt the phone, then bring it back!', pl: 'Przechyl telefon i wróć do startu!' },
 
   // Summary labels
-  'summary.title': { en: 'Summary', pl: 'Podsumowanie' },
+  'summary.title': { en: 'Well played!', pl: 'Dobra zabawa!' },
   'summary.repetitions': { en: 'Repetitions', pl: 'Powtórzenia' },
   'summary.activeTime': { en: 'Active time', pl: 'Czas aktywności' },
-  'summary.sessionTime': { en: 'Session time', pl: 'Czas sesji' },
+  'summary.sessionTime': { en: 'Session time', pl: 'Czas gry' },
   'summary.wholeSeconds': { en: '{sec} s', pl: '{sec} s' },
   'summary.minutesSeconds': { en: '{min} min {sec} s', pl: '{min} min {sec} s' },
   'summary.longestHold': { en: 'Longest hold', pl: 'Najdłuższe przytrzymanie' },
   'summary.seconds': { en: '{value} s', pl: '{value} s' },
 
-  // Hatch and therapist panel placeholder
-  'panel.title': { en: 'Therapist panel', pl: 'Panel terapeuty' },
-  'panel.placeholder': {
-    en: 'The therapist settings will appear here.',
-    pl: 'Ustawienia terapeuty pojawią się tutaj.',
-  },
-
-  // Summary messages and repetition counts (therapist-panel)
+  // Summary messages and repetition counts
   'summary.tryAgain': {
     en: 'Nice to see you! Let us try again next time.',
     pl: 'Miło Cię widzieć! Spróbujmy znowu następnym razem.',
   },
   'summary.praise': {
     en: 'Great effort! Every repetition counts.',
-    pl: 'Świetny wysiłek! Każde powtórzenie się liczy.',
+    pl: 'Świetnie! Każde powtórzenie się liczy.',
   },
   'summary.celebrate': {
-    en: 'Hooray! The whole exercise is finished!',
-    pl: 'Hurra! Całe ćwiczenie jest skończone!',
+    en: 'Hooray! You did the whole game!',
+    pl: 'Hurra! Cała gra skończona!',
   },
   'summary.repetitionsCount.one': { en: '{count} repetition', pl: '{count} powtórzenie' },
   'summary.repetitionsCount.few': { en: '{count} repetitions', pl: '{count} powtórzenia' },
   'summary.repetitionsCount.many': { en: '{count} repetitions', pl: '{count} powtórzeń' },
 
-  // Panel structure
+  // Settings panel
+  'panel.title': { en: 'Settings', pl: 'Ustawienia' },
   'panel.purpose': {
     en: 'This console supports exercises set by a therapist. It is not a medical device.',
     pl: 'Ta konsola wspiera ćwiczenia ustalone przez terapeutę. To nie jest wyrób medyczny.',
   },
-  'panel.group.signal': { en: 'Signal', pl: 'Sygnał' },
-  'panel.group.filters': { en: 'Timing filters', pl: 'Filtry czasowe' },
-  'panel.group.game': { en: 'Game and menu', pl: 'Gra i menu' },
-  'panel.group.display': { en: 'Display and sound', pl: 'Ekran i dźwięk' },
-  'panel.group.calibration': { en: 'Sound calibration', pl: 'Kalibracja dźwięku' },
-  'panel.group.test': { en: 'Test area', pl: 'Pole testowe' },
-  'panel.group.link': { en: 'Link for parent', pl: 'Link dla rodzica' },
+  'panel.reset': { en: 'Reset to default settings', pl: 'Przywróć ustawienia domyślne' },
+  'panel.reset.confirm': {
+    en: 'Set every setting back to its default?',
+    pl: 'Przywrócić wszystkie ustawienia domyślne?',
+  },
+  'panel.reset.yes': { en: 'Yes, reset', pl: 'Tak, przywróć' },
+  'panel.reset.no': { en: 'Cancel', pl: 'Anuluj' },
+  'panel.advanced': { en: 'Advanced settings (for therapists)', pl: 'Ustawienia zaawansowane (dla terapeuty)' },
+  'panel.advanced.desc': {
+    en: 'Fine-tuning of the signal and the games. You do not need it to play.',
+    pl: 'Dokładne ustawienia sygnału i gier. Do zabawy nie są potrzebne.',
+  },
+  'panel.group.voice': { en: 'Voice and microphone', pl: 'Głos i mikrofon' },
+  'panel.group.filters': { en: 'Signal timing', pl: 'Czas sygnału' },
+  'panel.group.test': { en: 'Try the signal', pl: 'Wypróbuj sygnał' },
+  'panel.group.game': { en: 'Games', pl: 'Gry' },
+  'panel.group.scanning': { en: 'Scanning', pl: 'Skanowanie' },
+  'panel.group.motion': { en: 'Phone movement', pl: 'Ruch telefonu' },
+  'panel.group.display': { en: 'Screen', pl: 'Ekran' },
+  'panel.group.link': { en: 'Link for the parent', pl: 'Link dla rodzica' },
   'panel.guide': { en: 'Guide for therapists and parents', pl: 'Instrukcja dla terapeuty i rodzica' },
 
   // Controls: labels
-  'control.signalSource': { en: 'Signal source', pl: 'Źródło sygnału' },
-  'control.signalSource.press': { en: 'Button press', pl: 'Naciśnięcie przycisku' },
-  'control.signalSource.sound': { en: 'Sound', pl: 'Dźwięk' },
-  'control.signalSource.motion': { en: 'Phone movement', pl: 'Ruch telefonu' },
-  'control.signalSource.blow': { en: 'Blowing', pl: 'Dmuchanie' },
-  'control.motionAngle': { en: 'Target angle', pl: 'Kąt docelowy' },
-  'control.timingWindow': { en: 'Timing window', pl: 'Okno czasowe' },
+  'control.motionControl': { en: 'Phone movement as a way to play', pl: 'Ruch telefonu jako sposób gry' },
+  'control.motionControl.desc': {
+    en: 'Adds a Move button on phones and tablets: the child tilts the phone.',
+    pl: 'Na telefonie i tablecie dodaje przycisk Ruch: dziecko przechyla telefon.',
+  },
+  'control.motionAngle': { en: 'Tilt angle', pl: 'Kąt przechylenia' },
+  'control.timingWindow': { en: 'Catch window', pl: 'Okno złapania' },
   'control.gameSpeed': { en: 'Game speed', pl: 'Tempo gry' },
   'control.gameSpeed.desc': {
-    en: 'How fast things move in a game (a rolling pumpkin, a flight). Lower is slower and easier.',
-    pl: 'Jak szybko coś porusza się w grze (toczona dynia, lot). Niżej znaczy wolniej i łatwiej.',
+    en: 'How fast things move in a game. Lower is slower and easier.',
+    pl: 'Jak szybko rzeczy poruszają się w grze. Niżej znaczy wolniej i łatwiej.',
   },
   'control.repetitionsAuto': {
     en: 'Automatic length (the alphabet in letter games)',
@@ -121,68 +137,73 @@ const STRINGS = {
   'song.kotek': { en: 'Wlazł kotek na płotek', pl: 'Wlazł kotek na płotek' },
   'song.bridge': { en: 'London Bridge', pl: 'Most londyński' },
   'song.macdonald': { en: 'Old MacDonald', pl: 'Stary MacDonald' },
-  'control.acceptanceDelay': { en: 'Acceptance delay', pl: 'Opóźnienie akceptacji' },
-  'control.ignoreRepeat': { en: 'Ignore-repeat window', pl: 'Okno ignorowania powtórzeń' },
-  'control.holdThreshold': { en: 'Hold threshold', pl: 'Próg przytrzymania' },
-  'control.repetitionTarget': { en: 'Repetition target', pl: 'Cel powtórzeń' },
-  'control.scanInterval': { en: 'Scanning speed', pl: 'Szybkość skanowania' },
+  'control.acceptanceDelay': { en: 'Wait before it counts', pl: 'Czekaj, zanim się liczy' },
+  'control.ignoreRepeat': { en: 'Pause after a signal', pl: 'Przerwa po sygnale' },
+  'control.holdThreshold': { en: 'Hold length', pl: 'Długość przytrzymania' },
+  'control.repetitionTarget': { en: 'Repetitions in a game', pl: 'Powtórzenia w grze' },
+  'control.scanning': { en: 'One-switch scanning', pl: 'Skanowanie jednym przyciskiem' },
+  'control.scanning.desc': {
+    en: 'A light moves over the games and buttons by itself, and the signal picks. Off: only a click or a tap chooses.',
+    pl: 'Podświetlenie samo przechodzi po grach i przyciskach, a sygnał wybiera. Wyłączone: wybiera tylko kliknięcie lub stuknięcie.',
+  },
+  'control.scanInterval': { en: 'Scanning speed', pl: 'Tempo skanowania' },
   'control.language': { en: 'Language', pl: 'Język' },
   'control.language.en': { en: 'English', pl: 'English' },
   'control.language.pl': { en: 'Polski', pl: 'Polski' },
   'control.highContrast': { en: 'High contrast', pl: 'Wysoki kontrast' },
-  'control.reducedMotion': { en: 'Reduced motion', pl: 'Ograniczony ruch' },
+  'control.reducedMotion': { en: 'Less movement on screen', pl: 'Mniej ruchu na ekranie' },
   'control.bigScreen': { en: 'Big screen while playing', pl: 'Duży ekran w czasie gry' },
-  'control.theme': { en: 'Time of day', pl: 'Pora dnia' },
+  'control.theme': { en: 'Day or night', pl: 'Dzień czy noc' },
   'control.theme.night': { en: 'Night', pl: 'Noc' },
   'control.theme.day': { en: 'Day', pl: 'Dzień' },
   'a11y.theme.toDay': { en: 'Switch to day', pl: 'Przełącz na dzień' },
   'a11y.theme.toNight': { en: 'Switch to night', pl: 'Przełącz na noc' },
   'a11y.language.toPl': { en: 'Polski: switch to Polish', pl: 'Polski: przełącz na polski' },
   'a11y.language.toEn': { en: 'English: switch to English', pl: 'English: przełącz na angielski' },
-  'a11y.options': { en: 'Options for the therapist', pl: 'Opcje dla terapeuty' },
+  'a11y.options': { en: 'Settings', pl: 'Ustawienia' },
   'control.volume': { en: 'Volume', pl: 'Głośność' },
-  'control.sensitivity': { en: 'Sensitivity', pl: 'Czułość' },
-  'control.stepReveal': { en: 'Show on each step', pl: 'Pokaż na każdym kroku' },
+  'control.sensitivity': { en: 'Microphone sensitivity', pl: 'Czułość mikrofonu' },
+  'control.stepReveal': { en: 'Letters or numbers on the steps', pl: 'Litery lub liczby na krokach' },
   'control.stepReveal.none': { en: 'Nothing', pl: 'Nic' },
   'control.stepReveal.numbers': { en: 'Numbers', pl: 'Liczby' },
   'control.stepReveal.letters': { en: 'Letters', pl: 'Litery' },
 
   // Controls: one-sentence descriptions
-  'control.signalSource.desc': {
-    en: 'Choose what the child does to give the signal.',
-    pl: 'Wybierz, co robi dziecko, aby dać sygnał.',
+  'control.highContrast.desc': {
+    en: 'Black, white and yellow, for children who see less.',
+    pl: 'Czarny, biały i żółty, dla dzieci, które słabiej widzą.',
   },
   'control.timingWindow.desc': {
-    en: 'How wide the catch window is in timing games. Wider is easier.',
-    pl: 'Jak szerokie jest okno złapania w grach na wyczucie czasu. Szersze jest łatwiejsze.',
+    en: 'How wide the catch area is in timing games. Wider is easier.',
+    pl: 'Jak szerokie jest miejsce złapania w grach na czas. Szersze jest łatwiejsze.',
   },
   'control.motionAngle.desc': {
     en: 'How far the phone must tilt from the start position to count.',
-    pl: 'Jak bardzo telefon musi się przechylić od pozycji startowej, by zaliczyć ruch.',
+    pl: 'Jak mocno telefon musi się przechylić od pozycji startowej, żeby się liczyło.',
   },
   'control.acceptanceDelay.desc': {
-    en: 'The signal must last this long before it counts.',
-    pl: 'Sygnał musi trwać tak długo, zanim zostanie zaliczony.',
+    en: 'The signal must last this long to count. It helps with touches by accident.',
+    pl: 'Sygnał musi trwać tyle, żeby się liczył. Pomaga przy przypadkowych dotknięciach.',
   },
   'control.ignoreRepeat.desc': {
-    en: 'New presses are ignored for this time after a press.',
-    pl: 'Nowe naciśnięcia są ignorowane przez ten czas po naciśnięciu.',
+    en: 'After a signal counts, new ones are ignored for this time. It helps with shaky hands.',
+    pl: 'Po zaliczonym sygnale kolejne są pomijane przez ten czas. Pomaga przy drżeniu rąk.',
   },
   'control.holdThreshold.desc': {
-    en: 'How long a signal must last to count as a hold.',
-    pl: 'Jak długo sygnał musi trwać, by zaliczyć przytrzymanie.',
+    en: 'How long a signal must last to count as a hold in the hold games.',
+    pl: 'Jak długo trzeba trzymać sygnał w grach z przytrzymaniem.',
   },
   'control.repetitionTarget.desc': {
-    en: 'How many repetitions finish the game.',
+    en: 'How many repetitions finish a game.',
     pl: 'Ile powtórzeń kończy grę.',
   },
   'control.scanInterval.desc': {
-    en: 'How long the highlight stays on each cartridge.',
-    pl: 'Jak długo podświetlenie zostaje na każdym kartridżu.',
+    en: 'How long the light stays on each game or button.',
+    pl: 'Jak długo podświetlenie zostaje na każdej grze lub przycisku.',
   },
   'control.sensitivity.desc': {
-    en: 'A higher value lets quieter sounds count.',
-    pl: 'Wyższa wartość pozwala zaliczać cichsze dźwięki.',
+    en: 'Higher: quieter sounds count too.',
+    pl: 'Wyżej: liczą się też cichsze dźwięki.',
   },
   'control.stepReveal.desc': {
     en: 'Shows a number or a letter on each step the child reaches.',
@@ -199,16 +220,16 @@ const STRINGS = {
 
   // Calibration wizard
   'calibration.status.notCalibrated': {
-    en: 'Not calibrated. Default sensitivity is used.',
-    pl: 'Brak kalibracji. Używana jest czułość domyślna.',
+    en: 'Not calibrated yet. The usual sensitivity is used.',
+    pl: 'Jeszcze bez kalibracji. Używana jest zwykła czułość.',
   },
   'calibration.status.calibrated': {
     en: 'Calibrated for this visit.',
     pl: 'Skalibrowano na tę wizytę.',
   },
   'calibration.askFirst': {
-    en: 'Please do a quick calibration first.',
-    pl: 'Najpierw wykonaj szybką kalibrację.',
+    en: 'For the best result, calibrate the microphone for this room.',
+    pl: 'Dla najlepszego wyniku skalibruj mikrofon w tym pokoju.',
   },
   'calibration.start': { en: 'Start calibration', pl: 'Rozpocznij kalibrację' },
   'calibration.retry': { en: 'Try again', pl: 'Spróbuj ponownie' },
@@ -220,14 +241,6 @@ const STRINGS = {
     en: 'Now make the sound the child will make.',
     pl: 'Teraz wydaj dźwięk, który będzie wydawać dziecko.',
   },
-  'calibration.phase.blow': {
-    en: 'Now blow into the microphone, like blowing out a candle.',
-    pl: 'Teraz dmuchnij w mikrofon, jak przy zdmuchiwaniu świeczki.',
-  },
-  'calibration.failure.blow': {
-    en: 'The blowing was too close to the room noise. Blow closer to the microphone, then try again. The previous setting is kept.',
-    pl: 'Dmuchanie było zbyt podobne do hałasu w pomieszczeniu. Dmuchnij bliżej mikrofonu i spróbuj ponownie. Poprzednie ustawienie zostało zachowane.',
-  },
   'calibration.progress': { en: 'Calibration progress', pl: 'Postęp kalibracji' },
   'calibration.success': {
     en: 'Calibration done. The microphone is ready.',
@@ -235,83 +248,91 @@ const STRINGS = {
   },
   'calibration.failure.separation': {
     en: 'The sound was too close to the room noise. Make a louder sound or move closer, then try again. The previous setting is kept.',
-    pl: 'Dźwięk był zbyt podobny do hałasu w pomieszczeniu. Wydaj głośniejszy dźwięk lub podejdź bliżej i spróbuj ponownie. Poprzednie ustawienie zostało zachowane.',
+    pl: 'Dźwięk był zbyt podobny do hałasu w pokoju. Wydaj głośniejszy dźwięk lub podejdź bliżej i spróbuj ponownie. Poprzednie ustawienie zostało zachowane.',
   },
   'calibration.failure.samples': {
-    en: 'The microphone did not give enough sound data. Check the microphone and try again. The previous setting is kept.',
-    pl: 'Mikrofon nie dostarczył dość danych o dźwięku. Sprawdź mikrofon i spróbuj ponownie. Poprzednie ustawienie zostało zachowane.',
+    en: 'The microphone gave too little sound. Check the microphone and try again. The previous setting is kept.',
+    pl: 'Mikrofon dał za mało dźwięku. Sprawdź mikrofon i spróbuj ponownie. Poprzednie ustawienie zostało zachowane.',
   },
 
   // Level meter
   'meter.label': { en: 'Sound level', pl: 'Poziom dźwięku' },
+  'meter.gate': { en: 'Counts from here', pl: 'Liczy się od tego miejsca' },
+  'meter.offThreshold': { en: 'Ends below here', pl: 'Kończy się poniżej' },
 
   // Motion source
-  'motion.enable': { en: 'Enable motion', pl: 'Włącz czujnik ruchu' },
-  'motion.setStart': { en: 'Set start position', pl: 'Ustaw pozycję startową' },
-  'motion.meter': { en: 'Angle from start', pl: 'Kąt od startu' },
+  'motion.enable': { en: 'Turn on the motion sensor', pl: 'Włącz czujnik ruchu' },
+  'motion.setStart': { en: 'Set the start position', pl: 'Ustaw pozycję startową' },
+  'motion.meter': { en: 'Angle from the start', pl: 'Kąt od startu' },
   'motion.meter.value': { en: '{angle}° of {target}°', pl: '{angle}° z {target}°' },
   'motion.status.waiting': {
-    en: 'Tap Enable motion to use the phone as the signal.',
-    pl: 'Dotknij: Włącz czujnik ruchu, aby sygnałem był ruch telefonu.',
+    en: 'Tap Turn on the motion sensor to try it here.',
+    pl: 'Stuknij Włącz czujnik ruchu, aby to wypróbować.',
   },
   'motion.status.ready': {
-    en: 'Motion is on. Hold the phone in the rest position and tap Set start position.',
-    pl: 'Czujnik ruchu działa. Trzymaj telefon w pozycji spoczynkowej i dotknij: Ustaw pozycję startową.',
+    en: 'The sensor is on. Hold the phone at rest and tap Set the start position.',
+    pl: 'Czujnik działa. Trzymaj telefon spokojnie i stuknij Ustaw pozycję startową.',
   },
   'motion.status.denied': {
-    en: 'Motion access was not allowed. The button press still works.',
-    pl: 'Nie zezwolono na dostęp do ruchu. Naciśnięcie przycisku nadal działa.',
+    en: 'The phone did not allow the motion sensor. Tapping still works.',
+    pl: 'Telefon nie pozwolił na czujnik ruchu. Klikanie nadal działa.',
   },
   'motion.status.unsupported': {
-    en: 'No motion sensor on this device. The button press still works.',
-    pl: 'To urządzenie nie ma czujnika ruchu. Naciśnięcie przycisku nadal działa.',
+    en: 'This device has no motion sensor. Tapping still works.',
+    pl: 'To urządzenie nie ma czujnika ruchu. Klikanie nadal działa.',
   },
-  'meter.gate': { en: 'Gate', pl: 'Próg' },
-  'meter.offThreshold': { en: 'Off threshold', pl: 'Próg wyłączenia' },
 
   // Test area
   'test.pad': {
-    en: 'Test pad. Press here to try the filters.',
-    pl: 'Pole testowe. Naciśnij tutaj, aby wypróbować filtry.',
+    en: 'Try it here: tap, press or hold.',
+    pl: 'Wypróbuj tutaj: stuknij, naciśnij lub przytrzymaj.',
   },
-  'test.count': { en: 'Accepted signals: {count}', pl: 'Zaliczone sygnały: {count}' },
-  'test.raw': { en: 'Raw signal', pl: 'Sygnał surowy' },
+  'test.count': { en: 'Signals that counted: {count}', pl: 'Zaliczone sygnały: {count}' },
+  'test.raw': { en: 'Signal now', pl: 'Sygnał teraz' },
   'test.raw.on': { en: 'on', pl: 'włączony' },
   'test.raw.off': { en: 'off', pl: 'wyłączony' },
-  'test.log': { en: 'Latest events', pl: 'Ostatnie zdarzenia' },
+  'test.log': { en: 'Latest signals', pl: 'Ostatnie sygnały' },
   'test.entry.press': { en: 'Press at {time} s', pl: 'Naciśnięcie po {time} s' },
   'test.entry.hold': { en: 'Hold at {time} s', pl: 'Przytrzymanie po {time} s' },
-  'test.empty': { en: 'No events yet.', pl: 'Brak zdarzeń.' },
-  'test.reset': { en: 'Reset test', pl: 'Wyzeruj test' },
+  'test.empty': { en: 'No signals yet.', pl: 'Jeszcze brak sygnałów.' },
+  'test.reset': { en: 'Start the test again', pl: 'Zacznij test od nowa' },
 
   // Copy link
-  'link.copy': { en: 'Copy link for parent', pl: 'Kopiuj link dla rodzica' },
-  'link.field': { en: 'Link with the current settings', pl: 'Link z bieżącymi ustawieniami' },
+  'link.copy': { en: 'Copy the link for the parent', pl: 'Kopiuj link dla rodzica' },
+  'link.field': { en: 'Link with these settings', pl: 'Link z tymi ustawieniami' },
   'link.copied': {
     en: 'Link copied. You can send it to the parent.',
     pl: 'Link skopiowany. Możesz go wysłać rodzicowi.',
   },
   'link.copyManually': {
-    en: 'The link could not be copied automatically. Please copy the selected text.',
-    pl: 'Nie udało się skopiować linku automatycznie. Skopiuj zaznaczony tekst.',
+    en: 'The link could not be copied by itself. Please copy the selected text.',
+    pl: 'Nie udało się skopiować linku. Skopiuj zaznaczony tekst.',
   },
 
-  // Sound error
+  // Microphone errors
+  'sound.error.short': {
+    en: 'The microphone did not start, so you play by tapping. Help: Settings (the gear).',
+    pl: 'Mikrofon się nie włączył, więc grasz klikaniem. Pomoc: Ustawienia (zębatka).',
+  },
   'sound.error': {
-    en: 'The microphone is not available. Switched to button press.',
-    pl: 'Mikrofon jest niedostępny. Przełączono na naciśnięcie przycisku.',
+    en: 'The microphone is not available. You play by tapping now.',
+    pl: 'Mikrofon jest niedostępny. Teraz grasz klikaniem.',
   },
   'sound.error.denied': {
-    en: 'The microphone is blocked for this page. Allow it in the browser (the icon next to the address, or the browser in the phone settings), then choose the source again. Switched to button press.',
-    pl: 'Mikrofon jest zablokowany dla tej strony. Zezwól na niego w przeglądarce (ikona obok adresu albo przeglądarka w ustawieniach telefonu) i wybierz źródło ponownie. Przełączono na naciśnięcie przycisku.',
+    en: 'The microphone is blocked for this page. Allow it in the browser (the icon next to the address, or the browser in the phone settings), then choose Voice again. You play by tapping now.',
+    pl: 'Mikrofon jest zablokowany dla tej strony. Zezwól na niego w przeglądarce (ikona obok adresu albo przeglądarka w ustawieniach telefonu) i znów wybierz Głos. Teraz grasz klikaniem.',
   },
   'sound.error.browser': {
-    en: 'This browser cannot use the microphone. If the link opened inside an app (Messenger, Facebook, Gmail), open it in Chrome or Safari. Switched to button press.',
-    pl: 'Ta przeglądarka nie ma dostępu do mikrofonu. Jeśli link otworzył się w aplikacji (Messenger, Facebook, Gmail), otwórz go w Chrome lub Safari. Przełączono na naciśnięcie przycisku.',
+    en: 'This browser cannot use the microphone. If the link opened inside an app (Messenger, Facebook, Gmail), open it in Chrome or Safari. You play by tapping now.',
+    pl: 'Ta przeglądarka nie ma dostępu do mikrofonu. Jeśli link otworzył się w aplikacji (Messenger, Facebook, Gmail), otwórz go w Chrome lub Safari. Teraz grasz klikaniem.',
   },
   'sound.error.busy': {
-    en: 'The microphone is busy. Close other apps that use it (a call, a recorder), then try again. Switched to button press.',
-    pl: 'Mikrofon jest zajęty. Zamknij inne aplikacje, które go używają (rozmowa, dyktafon), i spróbuj ponownie. Przełączono na naciśnięcie przycisku.',
+    en: 'The microphone is busy. Close other apps that use it (a call, a recorder), then try again. You play by tapping now.',
+    pl: 'Mikrofon jest zajęty. Zamknij inne aplikacje, które go używają (rozmowa, dyktafon), i spróbuj ponownie. Teraz grasz klikaniem.',
+  },
+  'sound.error.noDevice': {
+    en: 'No microphone was found. You play by tapping now.',
+    pl: 'Nie znaleziono mikrofonu. Teraz grasz klikaniem.',
   },
   'mic.help.title': { en: 'How to turn the microphone on', pl: 'Jak włączyć mikrofon' },
   'mic.retry': { en: 'Try the microphone again', pl: 'Spróbuj ponownie z mikrofonem' },
@@ -355,32 +376,22 @@ const STRINGS = {
     en: 'Reload the page and try again. If it still does not work, open the page in Chrome (Android) or Safari (iPhone).',
     pl: 'Odśwież stronę i spróbuj ponownie. Jeśli dalej nie działa, otwórz stronę w Chrome (Android) lub Safari (iPhone).',
   },
-  'sound.error.noDevice': {
-    en: 'No microphone was found. Switched to button press.',
-    pl: 'Nie znaleziono mikrofonu. Przełączono na naciśnięcie przycisku.',
-  },
 
   // Accessible labels
-  'a11y.eject': { en: 'Eject the cartridge', pl: 'Wysuń kartridż' },
-  'a11y.bigScreenOn': { en: 'Big screen: show only the TV while playing', pl: 'Duży ekran: w czasie gry tylko telewizor' },
-  'a11y.bigScreenOff': { en: 'Back to the whole console', pl: 'Wróć do całej konsoli' },
-  'a11y.hatch': {
-    en: 'Open the therapist panel',
-    pl: 'Otwórz panel terapeuty',
-  },
-  'a11y.closePanel': {
-    en: 'Close the therapist panel',
-    pl: 'Zamknij panel terapeuty',
-  },
-  'a11y.playAgain': { en: 'Play the game again', pl: 'Zagraj w grę jeszcze raz' },
-  'a11y.backToShelf': { en: 'Back to the shelf', pl: 'Wróć na półkę' },
-  'a11y.dismiss': { en: 'Close the summary', pl: 'Zamknij podsumowanie' },
+  'a11y.end': { en: 'End the game and go back to the games', pl: 'Zakończ grę i wróć do gier' },
+  'a11y.bigScreenOn': { en: 'Big screen: the TV fills the screen while playing', pl: 'Duży ekran: telewizor na cały ekran w czasie gry' },
+  'a11y.bigScreenOff': { en: 'Show the whole room', pl: 'Pokaż cały pokój' },
+  'a11y.closePanel': { en: 'Close the settings', pl: 'Zamknij ustawienia' },
+  'a11y.playAgain': { en: 'Play this game again', pl: 'Zagraj w tę grę jeszcze raz' },
+  'a11y.backToGames': { en: 'Back to the games', pl: 'Wróć do gier' },
+  'a11y.game': { en: 'Play {title}', pl: 'Zagraj: {title}' },
   'a11y.cartridge': {
     en: 'Cartridge: {title}. Goal: {goal}',
     pl: 'Kartridż: {title}. Cel: {goal}',
   },
-  'a11y.tvScreen': { en: 'TV screen', pl: 'Ekran telewizora' },
-  'a11y.shelf': { en: 'Cartridge shelf', pl: 'Półka z kartridżami' },
+  'a11y.choose.press': { en: 'Tap: tap the screen or press a key', pl: 'Klikanie: stukaj w ekran lub naciśnij klawisz' },
+  'a11y.choose.sound': { en: 'Voice: make a sound', pl: 'Głos: wydaj dźwięk' },
+  'a11y.choose.motion': { en: 'Move: tilt the phone', pl: 'Ruch: przechyl telefon' },
 } as const satisfies Record<string, Entry>;
 
 const TABLE: Readonly<Record<string, Entry>> = STRINGS;

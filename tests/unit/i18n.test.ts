@@ -99,4 +99,29 @@ describe('i18n wording', () => {
       expect(t('control.stepReveal.desc', lang).match(/[.!?]/g)).toHaveLength(1);
     }
   });
+
+  it('the first-time path reads plainly in both languages: choose a game, choose how to play, End', () => {
+    const pairs: Array<[string, string, string]> = [
+      ['home.title', 'Choose a game', 'Wybierz grę'],
+      ['choose.title', 'How do you want to play?', 'Jak chcesz grać?'],
+      ['choose.press', 'Tap', 'Klikanie'],
+      ['choose.sound', 'Voice', 'Głos'],
+      ['button.end', 'End', 'Zakończ'],
+      ['button.playAgain', 'Play again', 'Zagraj jeszcze raz'],
+      ['button.backToGames', 'Back to the games', 'Wróć do gier'],
+      ['panel.advanced', 'Advanced settings (for therapists)', 'Ustawienia zaawansowane (dla terapeuty)'],
+    ];
+    for (const [key, en, pl] of pairs) {
+      expect(t(key, 'en'), key).toBe(en);
+      expect(t(key, 'pl'), key).toBe(pl);
+    }
+  });
+
+  it('no string offers blowing or says eject any more', () => {
+    for (const key of STRING_KEYS) {
+      for (const lang of ['en', 'pl'] as const) {
+        expect(t(key, lang), key).not.toMatch(/\bblow|dmuch|\beject|wysuń/i);
+      }
+    }
+  });
 });
