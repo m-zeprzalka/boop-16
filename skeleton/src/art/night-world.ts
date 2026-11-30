@@ -46,6 +46,7 @@ import {
   REVEAL_CLOUD,
   ROW_METRICS,
   revealCloudWidth,
+  revealScaleOf,
   tightText,
 } from './scene-layout';
 
@@ -1627,6 +1628,52 @@ function tightInk(text: string, scale: number): { readonly pixels: ReadonlyArray
   return { pixels, width: layout.width * scale };
 }
 
+/** The big glyph scale of the reveals (GHOST HOP's clouds, CANDLE KEEPER's tags). */
+const BIG_REVEAL_SCALE = 4;
+
+/**
+ * The ink of a reveal (a letter or a number) at glyph scale `scale`, ready to
+ * set on a cloud or a tag: tight kiro8, relative to the ink's left edge and
+ * the glyph cell's row 0, with the diacritic row (an acute or a dot over a
+ * capital) lifted off the cap so the mark reads as its own:
+ * `REVEAL_MARK_LIFT` px at the big scale (4), 1 px at a smaller one. At the
+ * big scale an acute (two font px side by side) is drawn as a slanted stroke
+ * rising to the right, so Ć, Ń, Ó, Ś and Ź read as Polish letters, not as a
+ * bar over the capital. The ogonek stays as drawn, under the cap.
+ */
+export function revealInk(text: string, scale: number): { readonly pixels: ReadonlyArray<readonly [number, number]>; readonly width: number } {
+  const big = scale >= BIG_REVEAL_SCALE;
+  const lift = big ? REVEAL_MARK_LIFT : 1;
+  const layout = tightText(text);
+  const pixels: Array<[number, number]> = [];
+  for (const { ch, cellX } of layout.glyphs) {
+    const glyph = GLYPHS[ch];
+    if (glyph === undefined) continue;
+    const mark = [...(glyph[0] ?? '')].flatMap((cell, gx) => (cell === '#' ? [gx] : []));
+    const acute = big && mark.length === 2 && mark[1] === mark[0]! + 1;
+    glyph.forEach((row, gy) => {
+      [...row].forEach((cell, gx) => {
+        if (cell !== '#' || (acute && gy === 0)) return;
+        for (let sy = 0; sy < scale; sy++) {
+          for (let sx = 0; sx < scale; sx++) {
+            pixels.push([(cellX + gx) * scale + sx, gy * scale + sy - (gy === 0 ? lift : 0)]);
+          }
+        }
+      });
+    });
+    if (acute) {
+      // A stroke one glyph px thick, as wide as the mark, leaning one px per row: up and to the right.
+      const left = (cellX + mark[0]!) * scale;
+      const w = 2 * scale - (scale - 1);
+      for (let sy = 0; sy < scale; sy++) {
+        const x0 = left + (scale - 1 - sy);
+        for (let sx = 0; sx < w; sx++) pixels.push([x0 + sx, sy - lift]);
+      }
+    }
+  }
+  return { pixels, width: layout.width * scale };
+}
+
 /**
  * Tight kiro8 text as a sprite: `GLYPH_H * scale` rows (the whole glyph cell,
  * so lines of text share one baseline), as wide as the ink, every ink pixel
@@ -1639,61 +1686,77 @@ export function tightTextSprite(text: string, ink: string, scale: number): Sprit
   return toSprite(g);
 }
 
-/** Step of a reveal: 1 the empty cloud floating in, 2 the cloud with its number or letter. */
-export type RevealStep = 1 | 2;
+/**
+ * Art px a reveal lifts the diacritic row (acute, dot) off the cap's top bar
+ * at the big reveal scale, so the mark reads as its own (1 px at a smaller scale).
+ */
+export const REVEAL_MARK_LIFT = 2;
 
-/** Art px the cloud lifts the diacritic row (acute, dot) off the cap's top bar, so the mark reads as its own. */
-export const REVEAL_MARK_LIFT = 1;
+/** Corner radius of a cloud's body. */
+const CLOUD_BODY_R = 10;
+/** The body is inset this far at each side; round side lumps bulge out to the edge. */
+const CLOUD_BODY_INSET = 2;
+
+/** A circle of a cloud's silhouette: centre x, centre y and radius, in px of the cloud sprite. */
+type Lump = readonly [number, number, number];
 
 /**
- * The puffs on top of a cloud `w` px wide: centre x, centre y and radius, in
- * px of the cloud sprite (pixel centres at x + 0.5). Two puffs on a small
- * cloud, three on a wide one; the biggest puff sits a little left of the
- * middle, toward the moon.
+ * The round lumps of a cloud `w` px wide, round its body: the puffs on top
+ * (three on a one-glyph cloud, four on a wide one; the biggest a little left
+ * of the middle, toward the moon) and a lump on each side, lower on the
+ * right, so the outline billows like a cloud and never runs straight for long.
  */
-function cloudPuffs(w: number): ReadonlyArray<readonly [number, number, number]> {
-  if (w <= 32) {
-    return [
-      [w * 0.38, 8, 7.5],
-      [w * 0.7, 9.5, 6],
-    ];
-  }
-  return [
-    [w * 0.26, 9, 6.5],
-    [w * 0.5, 7.5, 7.5],
-    [w * 0.76, 9.5, 6],
-  ];
+function cloudLumps(w: number): readonly Lump[] {
+  const h = REVEAL_CLOUD.height;
+  const top: Lump[] =
+    w <= 48
+      ? [
+          [w * 0.26, 14, 8],
+          [w * 0.52, 10.5, 10.5],
+          [w * 0.79, 15, 7.5],
+        ]
+      : [
+          [w * 0.19, 15, 7.5],
+          [w * 0.41, 10.5, 10.5],
+          [w * 0.64, 12, 9.5],
+          [w * 0.85, 16, 7],
+        ];
+  return [...top, [6.5, h * 0.5, 6.5], [w - 6.5, h * 0.6, 6.5]];
 }
 
-/** Is pixel (x, y) inside the cloud `w` px wide: its round-cornered body or one of its puffs? */
+/** Is pixel (x, y) inside the cloud `w` px wide: its round-cornered body or one of its lumps? */
 function inCloud(x: number, y: number, w: number): boolean {
   const h = REVEAL_CLOUD.height;
   const top = REVEAL_CLOUD.bodyTop;
   const px = x + 0.5;
   const py = y + 0.5;
   if (x < 0 || x >= w || y < 0 || y >= h) return false;
-  const r = 7;
+  const r = CLOUD_BODY_R;
+  const left = CLOUD_BODY_INSET;
+  const right = w - CLOUD_BODY_INSET;
   const inBody = (): boolean => {
-    if (py < top) return false;
-    const cx = px < r ? r : px > w - r ? w - r : px;
+    if (py < top || px < left || px > right) return false;
+    const cx = px < left + r ? left + r : px > right - r ? right - r : px;
     const cy = py < top + r ? top + r : py > h - r ? h - r : py;
     return (px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r;
   };
-  return inBody() || cloudPuffs(w).some(([cx, cy, pr]) => (px - cx) * (px - cx) + (py - cy) * (py - cy) <= pr * pr);
+  return inBody() || cloudLumps(w).some(([cx, cy, pr]) => (px - cx) * (px - cx) + (py - cy) * (py - cy) <= pr * pr);
 }
 
 /**
- * The Reveal_Cloud for `text`: a small friendly cloud `revealCloudWidth(text)`
- * x `REVEAL_CLOUD.height` art px, floating over its step. `cream`, lit by the
+ * The Reveal_Cloud for `text`: a friendly cloud `revealCloudWidth(text)` x
+ * `REVEAL_CLOUD.height` art px, floating over its step. `cream`, lit by the
  * moon from the top-left, with a soft `lavender` shade along its lower and
- * right edge and a 1-px `ink` outline. Step 1 is the empty cloud as it floats
- * in; step 2 adds the text in `ink` (kiro8 at glyph scale 2, tight, centred),
- * at least 7:1 on cream. The whole glyph cell sits on the flat body below the
- * puffs, so an acute, a dot or an ogonek stays on the cloud; the mark row is
- * lifted one px off the cap. In high contrast the same sprite maps to a white
- * cloud with black text. Empty text gives an empty sprite.
+ * right edge and a 1-px `ink` outline. The text sits on it in `ink` (kiro8 at
+ * `revealScaleOf(text)`, tight, centred: a capital 20 x 24 art px), at least
+ * 7:1 on cream, shown with the cloud from its first frame. The whole glyph
+ * cell sits on the flat body below the puffs, so an acute, a dot or an
+ * ogonek stays on the cloud; the mark row is lifted off the cap. In
+ * high contrast the same sprite maps to a white cloud with black text. Empty
+ * text gives an empty sprite. `withText` false draws the bare cloud (the
+ * tests compare the two).
  */
-export function revealCloud(text: string, step: RevealStep): Sprite {
+export function revealCloud(text: string, withText = true): Sprite {
   const w = revealCloudWidth(text);
   if (w === 0) return { rows: [] };
   const h = REVEAL_CLOUD.height;
@@ -1702,19 +1765,19 @@ export function revealCloud(text: string, step: RevealStep): Sprite {
     for (let x = 0; x < w; x++) {
       if (!inCloud(x, y, w)) continue;
       // The soft shade: a scalloped band along the bottom and a thin band down the right side.
-      const nearBottom = !inCloud(x, y + 2, w) || (!inCloud(x, y + 3, w) && x % 7 >= 2 && x % 7 <= 4);
-      const nearRight = y > REVEAL_CLOUD.bodyTop + 4 && !inCloud(x + 2, y, w);
+      const nearBottom = !inCloud(x, y + 3, w) || (!inCloud(x, y + 4, w) && x % 9 >= 2 && x % 9 <= 5);
+      const nearRight = y > REVEAL_CLOUD.bodyTop + 4 && !inCloud(x + 3, y, w);
       set(g, x, y, nearBottom || nearRight ? 'v' : 'c');
     }
   }
   inkOutline4(g);
-  if (step === 2) {
-    const { pixels, width } = tightInk(text, ROW_METRICS.revealScale);
+  if (withText) {
+    const scale = revealScaleOf(text);
+    const { pixels, width } = revealInk(text, scale);
     const x0 = Math.floor((w - width) / 2);
-    const y0 = REVEAL_CLOUD.glyphTop;
-    for (const [x, y] of pixels) {
-      set(g, x0 + x, y0 + y - (y < ROW_METRICS.revealScale ? REVEAL_MARK_LIFT : 0), 'k');
-    }
+    // A smaller scale (a long number) sits on the same cap line as the big letters.
+    const y0 = REVEAL_CLOUD.glyphTop + (ROW_METRICS.revealScale - scale) * 4;
+    for (const [x, y] of pixels) set(g, x0 + x, y0 + y, 'k');
   }
   return toSprite(g);
 }

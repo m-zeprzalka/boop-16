@@ -15,7 +15,6 @@ import {
   NIGHT_WORLD,
   PROGRESS_HUD,
   REAIM_ARC,
-  REVEAL_STEP_MS,
   ROW_METRICS,
   SKY_DEPTH,
   SPRITES,
@@ -53,7 +52,6 @@ import type {
   GameSceneCtor,
   GameToken,
   HdGhostAnim,
-  RevealStep,
   RowLayout,
   Sprite,
   StepLook,
@@ -76,8 +74,8 @@ import type { GhostHopState } from './logic';
  *   0.0  night sky: an ordered-dither gradient of the night ramp, with stars
  *        that twinkle no faster than once a second (static, never scrolls)
  *   0.06 slow drifting night clouds in ordered dither (their own very slow
- *        drift too), behind the moon's face but over its halo; none in high
- *        contrast
+ *        drift too), behind the moon, its halo and the sun's rays, so nothing
+ *        in the sky ever covers them (`SKY_DEPTH`); none in high contrast
  *   <=0.1 the big friendly moon and its steady dithered halo pool (`moonRect`);
  *        on a long row the fraction shrinks so the moon never drifts under the
  *        step count
@@ -102,11 +100,11 @@ import type { GhostHopState } from './logic';
  * (HOP_MS after the press, at once under reduced motion) and stays lit: its
  * carved face glows, a steady dithered warm glow rings it and a light pool
  * lies on the path under it. At the end every step pumpkin switches to the
- * brighter steady Glow once. A reveal appears on a small Reveal_Cloud over its
- * step when the hop lands (`revealCloud`), in two gentle steps (REVEAL_STEP_MS
- * apart, at once under reduced motion: the empty cloud, then its number or
- * letter), and stays. The step count and the pixel meter sit top-left on a
- * small plate, clear of the moon and the row.
+ * brighter steady Glow once. A reveal appears on a big friendly Reveal_Cloud
+ * over its step the moment the hop lands (`revealCloud`): the cloud and its
+ * number or letter together, big and clear (kiro8 at glyph scale 4, a capital
+ * 20 x 24 art px, ink on cream), and it stays. The step count and the pixel
+ * meter sit top-left on a small plate, clear of the moon and the row.
  *
  * The ghost (task 10.3), the HD ghost drawn from the logic state alone, its
  * bottom-centre anchor on whole art pixels:
@@ -191,6 +189,10 @@ const DEPTH = {
   framing: 15,
   hud: 20,
 } as const;
+
+/** A new Reveal_Cloud appears this far below its place and settles up into it over CLOUD_SETTLE_MS. */
+const CLOUD_SETTLE_PX = 3;
+const CLOUD_SETTLE_MS = 200;
 
 /** A lit step's light pool: centred under the step, its bright core row a little above the step's foot. */
 const POOL_W = NIGHT_WORLD.lightPool.rows[0]?.length ?? 0;
@@ -852,10 +854,10 @@ class GhostHopScene extends Phaser.Scene {
     reg('meterFull', SPRITES.progressCellFull);
   }
 
-  /** The texture of the Reveal_Cloud for `text` at `step`, generated on first use (white with black text in HC). */
-  private cloudTex(text: string, step: RevealStep): string {
-    const name = `cloud:${text}:${step}`;
-    this.regLooks(name, () => revealCloud(text, step));
+  /** The texture of the Reveal_Cloud for `text`, generated on first use (white with black text in HC). */
+  private cloudTex(text: string): string {
+    const name = `cloud:${text}`;
+    this.regLooks(name, () => revealCloud(text));
     return this.tex(name);
   }
 
@@ -1234,14 +1236,17 @@ class GhostHopScene extends Phaser.Scene {
         item.cloud?.setVisible(false);
         continue;
       }
-      const landedAt = this.landedAt[i] ?? Number.NEGATIVE_INFINITY;
-      const step: RevealStep = vs.reducedMotion || time - landedAt >= REVEAL_STEP_MS ? 2 : 1;
-      const key = this.cloudTex(text, step);
+      // The cloud and its text appear together, the moment the hop lands, and settle up into
+      // place in a few whole-pixel steps (a move only, the text readable all the way; none
+      // under reduced motion).
+      const key = this.cloudTex(text);
       if (item.cloud === null) {
         item.cloud = this.add.image(0, 0, key).setOrigin(0, 0).setDepth(DEPTH.cloud);
       }
       setTex(item.cloud, key);
-      item.cloud.setPosition(box.x - scroll, box.y).setVisible(true);
+      const since = time - (this.landedAt[i] ?? Number.NEGATIVE_INFINITY);
+      const rise = vs.reducedMotion ? 0 : Math.round(CLOUD_SETTLE_PX * (1 - easeOut(clamp01(since / CLOUD_SETTLE_MS))));
+      item.cloud.setPosition(box.x - scroll, box.y + rise).setVisible(true);
     }
   }
 
@@ -1296,6 +1301,11 @@ class GhostHopScene extends Phaser.Scene {
 
 function clamp01(t: number): number {
   return t <= 0 ? 0 : t >= 1 ? 1 : t;
+}
+
+/** A cubic ease-out: fast first, gentle at the end. */
+function easeOut(t: number): number {
+  return 1 - (1 - t) * (1 - t) * (1 - t);
 }
 
 /** Set a texture only when it changes (most frames change nothing). */

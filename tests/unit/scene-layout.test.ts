@@ -7,7 +7,6 @@ import {
   PL_ALPHABET,
   PROGRESS_HUD,
   REVEAL_CLOUD,
-  REVEAL_STEP_MS,
   ROW_METRICS,
   STEP_VARIANTS,
   cameraOffset,
@@ -15,6 +14,7 @@ import {
   progressCountText,
   revealAt,
   revealCloudWidth,
+  revealScaleOf,
   revealRect,
   rowLayout,
   stepVariant,
@@ -132,11 +132,12 @@ describe('revealAt', () => {
     }
   });
 
-  it('sizes the Reveal_Cloud from the tight ink at glyph scale 2 plus its margins', () => {
+  it('sizes the Reveal_Cloud from the tight ink at glyph scale 4 (3 for "100") plus its margins', () => {
     const layout = rowLayout(100);
     expect(revealRect(layout, 7, 'A')).toMatchObject({ w: REVEAL_CLOUD.minWidth, h: REVEAL_CLOUD.height });
-    expect(revealRect(layout, 100, '100')).toMatchObject({ w: 30 + 2 * REVEAL_CLOUD.margin });
-    expect(layout.reveals[99]!.w).toBe(30 + 2 * REVEAL_CLOUD.margin);
+    expect(revealRect(layout, 42, '42')).toMatchObject({ w: 44 + 2 * REVEAL_CLOUD.margin });
+    expect(revealRect(layout, 100, '100')).toMatchObject({ w: 45 + 2 * REVEAL_CLOUD.margin });
+    expect(layout.reveals[99]!.w).toBe(45 + 2 * REVEAL_CLOUD.margin);
     expect(revealRect(layout, 7, '')).toBeNull();
     expect(revealRect(layout, 101, '1')).toBeNull();
   });
@@ -166,22 +167,28 @@ describe('tight text, Reveal_Clouds and the step count', () => {
     expect(tightText(progressCountText(100, 100)).width).toBeLessThanOrEqual(measureText('100 / 100'));
   });
 
-  it('sizes the cloud: one size for every letter, the ink plus margins for numbers, never wider than 44', () => {
+  // Feature: ghost-hop, Property 22: Reveals are big and clear and keep their clouds apart
+  // **Validates: Requirements 24.1, 24.2**
+  it('sizes the cloud: one size for every letter, the ink plus margins for numbers, never wider than 60', () => {
     expect(revealCloudWidth('')).toBe(0);
     expect(revealCloudWidth('7')).toBe(REVEAL_CLOUD.minWidth);
     expect(revealCloudWidth('I')).toBe(REVEAL_CLOUD.minWidth);
     expect(revealCloudWidth('W')).toBe(REVEAL_CLOUD.minWidth);
     expect(revealCloudWidth('Ż')).toBe(REVEAL_CLOUD.minWidth);
-    expect(revealCloudWidth('42')).toBe(22 + 2 * REVEAL_CLOUD.margin);
-    expect(revealCloudWidth('100')).toBe(30 + 2 * REVEAL_CLOUD.margin);
+    expect(revealCloudWidth('42')).toBe(44 + 2 * REVEAL_CLOUD.margin);
+    expect(revealCloudWidth('100')).toBe(45 + 2 * REVEAL_CLOUD.margin);
     for (const kind of ['numbers', 'letters'] as StepReveal[]) {
       for (const language of ['en', 'pl'] as const) {
-        for (let i = 1; i <= 100; i++) expect(revealCloudWidth(revealAt(kind, language, i))).toBeLessThanOrEqual(44);
+        for (let i = 1; i <= 100; i++) {
+          const text = revealAt(kind, language, i);
+          expect(revealCloudWidth(text)).toBeLessThanOrEqual(REVEAL_CLOUD.maxWidth);
+          // Big and clear: every letter and every number below 100 at glyph scale 4, "100" at 3.
+          expect(revealScaleOf(text), text).toBe(text === '100' ? 3 : 4);
+        }
       }
     }
-    // Neighbouring clouds never touch.
-    expect(44).toBeLessThan(ROW_METRICS.spacing);
-    expect(REVEAL_STEP_MS).toBeGreaterThanOrEqual(1000 / 3); // two steps, never more than 3 changes per second
+    // Neighbouring clouds keep 4 px of sky between them.
+    expect(REVEAL_CLOUD.maxWidth + 4).toBeLessThanOrEqual(ROW_METRICS.spacing);
   });
 
   it('writes the count as "reached / total" and reserves room for "100 / 100" at glyph scale 2', () => {

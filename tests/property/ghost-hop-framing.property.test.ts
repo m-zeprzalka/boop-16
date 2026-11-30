@@ -91,9 +91,10 @@ describe('Property 19: edge framing and clouds keep clear of the moon', () => {
     );
   });
 
-  it('no cloud is drawn in front of the moon, and the moon never drifts right of its rest', () => {
-    expect(SKY_DEPTH.clouds).toBeLessThan(SKY_DEPTH.moon);
-    expect(SKY_DEPTH.halo).toBeLessThan(SKY_DEPTH.clouds);
+  it('no cloud is drawn in front of the moon or its halo (the sun or its rays), and the moon never drifts right of its rest', () => {
+    // The sun and the moon, with their rays and glow, are drawn over everything else in the sky.
+    expect(SKY_DEPTH.clouds).toBeLessThan(SKY_DEPTH.halo);
+    expect(SKY_DEPTH.halo).toBeLessThan(SKY_DEPTH.moon);
     fc.assert(
       fc.property(caseArb, ({ count, offset }) => {
         const layout = rowLayout(count);

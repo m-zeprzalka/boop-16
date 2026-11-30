@@ -141,7 +141,7 @@ export {
   tightTextSprite,
   treeSprite,
 } from './night-world';
-export type { RevealStep, StepLook } from './night-world';
+export type { StepLook } from './night-world';
 
 export {
   EDGE_FRAMING,
@@ -163,7 +163,6 @@ export {
   PROGRESS_HUD,
   REAIM_ARC,
   REVEAL_CLOUD,
-  REVEAL_STEP_MS,
   ROW_METRICS,
   SKY_DEPTH,
   STEP_VARIANTS,

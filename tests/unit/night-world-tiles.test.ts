@@ -228,7 +228,7 @@ describe('reveals on a small cloud over the step', () => {
   it('sizes every cloud by its text and draws it inside the space the layout reserves', () => {
     const layout = rowLayout(100);
     for (const [index, text] of ALL_REVEALS) {
-      const sprite = revealCloud(text, 2);
+      const sprite = revealCloud(text);
       const box = revealRect(layout, index, text)!;
       expect(spriteWidth(sprite), text).toBe(revealCloudWidth(text));
       expect(spriteHeight(sprite), text).toBe(REVEAL_CLOUD.height);
@@ -236,14 +236,14 @@ describe('reveals on a small cloud over the step', () => {
       const slot = layout.reveals[index - 1]!;
       expect(box.x >= slot.x && box.x + box.w <= slot.x + slot.w, `${index} "${text}"`).toBe(true);
     }
-    expect(revealCloud('', 2).rows).toEqual([]);
+    expect(revealCloud('').rows).toEqual([]);
   });
 
   it('sets every glyph pixel on the cloud, at least one cloud pixel inside the outline', () => {
     const failures: string[] = [];
     for (const text of REVEAL_TEXTS) {
-      const bare = revealCloud(text, 1).rows;
-      const full = revealCloud(text, 2).rows;
+      const bare = revealCloud(text, false).rows;
+      const full = revealCloud(text).rows;
       full.forEach((row, y) => {
         [...row].forEach((ch, x) => {
           if (ch === bare[y]![x]) return;
@@ -263,7 +263,7 @@ describe('reveals on a small cloud over the step', () => {
 
   it('draws the cloud in cream with a lavender shade and one ink outline, the text in ink at 7:1 or more', () => {
     for (const text of ['7', '42', '100', 'Ą', 'Ż', 'W']) {
-      const chars = new Set(revealCloud(text, 2).rows.join('').replace(/\./g, ''));
+      const chars = new Set(revealCloud(text).rows.join('').replace(/\./g, ''));
       expect(chars, text).toEqual(new Set(['k', 'c', 'v']));
     }
     expect(gameContrastRatio('ink', 'cream', false)).toBeGreaterThanOrEqual(7);
@@ -273,41 +273,57 @@ describe('reveals on a small cloud over the step', () => {
 
   it('keeps high contrast white and black only, with the text at the full 21:1', () => {
     for (const text of ['42', '100', 'Ą']) {
-      const colours = new Set([...revealCloud(text, 2).rows.join('')].filter((ch) => ch !== '.').map(hcOf));
+      const colours = new Set([...revealCloud(text).rows.join('')].filter((ch) => ch !== '.').map(hcOf));
       expect(colours, text).toEqual(new Set([HC_COLOURS.hcInk, HC_COLOURS.hcBg]));
     }
     expect(gameContrastRatio('ink', 'cream', true)).toBe(21);
   });
 
-  it('shows step 1 as the empty cloud and step 2 with its text, the same size', () => {
-    const one = revealCloud('Ą', 1);
-    const two = revealCloud('Ą', 2);
-    expect(spriteHeight(one)).toBe(spriteHeight(two));
-    expect(spriteWidth(one)).toBe(spriteWidth(two));
+  it('draws the text with the cloud: the bare cloud is the same cloud, the text only adds ink', () => {
+    const bare = revealCloud('Ą', false);
+    const full = revealCloud('Ą');
+    expect(spriteHeight(bare)).toBe(spriteHeight(full));
+    expect(spriteWidth(bare)).toBe(spriteWidth(full));
     const inside = (s: Sprite): number => s.rows.join('').split('').filter((ch) => ch === 'k').length;
-    expect(inside(two)).toBeGreaterThan(inside(one));
-    // Step 1 changes only where the text will be: the cloud itself is the same.
-    one.rows.forEach((row, y) => [...row].forEach((ch, x) => {
-      if (two.rows[y]![x] !== 'k') expect(two.rows[y]![x], `${x},${y}`).toBe(ch);
+    expect(inside(full)).toBeGreaterThan(inside(bare));
+    bare.rows.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (full.rows[y]![x] !== 'k') expect(full.rows[y]![x], `${x},${y}`).toBe(ch);
     }));
+  });
+
+  // Feature: ghost-hop, Property 22: Reveals are big and clear and keep their clouds apart
+  // **Validates: Requirements 24.1, 24.4**
+  it('sets the reveal big and clear: a letter at glyph scale 4, its capital 20 x 24 art px', () => {
+    for (const letter of ['A', 'M', 'W', 'Ł']) {
+      const bare = revealCloud(letter, false).rows;
+      const ink: Array<[number, number]> = [];
+      revealCloud(letter).rows.forEach((row, y) =>
+        [...row].forEach((ch, x) => ch === 'k' && bare[y]![x] !== 'k' && ink.push([x, y])),
+      );
+      const xs = ink.map(([x]) => x);
+      const ys = ink.map(([, y]) => y);
+      expect(Math.max(...xs) - Math.min(...xs) + 1, letter).toBe(tightTextWidth(letter, 4));
+      expect(Math.max(...ys) - Math.min(...ys) + 1, letter).toBe(24);
+    }
   });
 
   it('keeps the ogonek on the cloud and lifts the acute and the dot clear of the cap', () => {
     for (const letter of ['Ą', 'Ę', 'Ć', 'Ń', 'Ó', 'Ś', 'Ź', 'Ż']) {
       expect(PL_ALPHABET).toContain(letter);
-      const bare = revealCloud(letter, 1).rows;
-      const ink = revealCloud(letter, 2).rows.flatMap((row, y) =>
+      const bare = revealCloud(letter, false).rows;
+      const ink = revealCloud(letter).rows.flatMap((row, y) =>
         [...row].some((ch, x) => ch === 'k' && bare[y]![x] !== 'k') ? [y] : [],
       );
       expect(Math.min(...ink), letter).toBeGreaterThanOrEqual(REVEAL_CLOUD.bodyTop);
       expect(Math.max(...ink), letter).toBeLessThan(REVEAL_CLOUD.height - 2);
       if (letter === 'Ą' || letter === 'Ę') continue;
-      // The mark's two rows, then REVEAL_MARK_LIFT rows with no ink, then the cap.
+      // The mark's four rows (one glyph row at scale 4), then REVEAL_MARK_LIFT rows with no ink, then the cap.
       const top = Math.min(...ink);
-      expect(REVEAL_MARK_LIFT).toBe(1);
-      expect(ink, letter).toContain(top + 1);
-      expect(ink, letter).not.toContain(top + 2);
+      expect(REVEAL_MARK_LIFT).toBe(2);
       expect(ink, letter).toContain(top + 3);
+      expect(ink, letter).not.toContain(top + 4);
+      expect(ink, letter).not.toContain(top + 5);
+      expect(ink, letter).toContain(top + 6);
     }
   });
 });
