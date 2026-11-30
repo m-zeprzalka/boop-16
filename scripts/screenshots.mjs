@@ -493,6 +493,9 @@ async function main() {
       highContrast: mode === 'high-contrast',
       reducedMotion: mode === 'reduced-motion',
       theme: mode === 'day' ? 'day' : 'night',
+      // A scenario that sets a length sets it as the therapist would (it goes in the link);
+      // otherwise each game picks its own default length (the alphabet for the letter games).
+      repetitionsAuto: !('repetitionTarget' in overrides),
       ...overrides,
     });
   /** The console page with the settings in its link, exactly as a therapist would share it. */
