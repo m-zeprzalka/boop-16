@@ -5,30 +5,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Skeleton Key: guide for therapists and parents</title>
     <style>
-      :root { --ink: #170e2b; --deep: #261b52; --indigo: #3a3486; --cream: #fff3cf; --gold: #ffd54f; --pumpkin: #ff8f2e; --mint: #a3f2d4; --lavender: #d8c6f4; }
+      /* The design system's type scale in the DOM (skeleton/src/console/art/typography.ts, DOM_TYPE):
+         Olinek Pixel at 2 CSS px per font px for text, 3 for titles; spacing in steps of 4, 8, 16, 24, 32, 48 px. */
+      :root {
+        --ink: #170e2b; --deep: #261b52; --indigo: #3a3486; --cream: #fff3cf; --gold: #ffd54f; --pumpkin: #ff8f2e;
+        --mint: #a3f2d4; --lavender: #d8c6f4; --plum: #5c2b66; --periwinkle: #8f9de6;
+        --font: "Olinek Pixel", ui-monospace, monospace;
+        --type-title: 700 30px/36px var(--font);
+        --type-heading: 700 20px/26px var(--font);
+        --type-body: 400 20px/26px var(--font);
+      }
       * { box-sizing: border-box; }
       html { background: var(--deep); }
-      body { margin: 0; color: var(--cream); font: 18px/1.55 "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
-      main { max-width: 760px; margin: 0 auto; padding: 24px 20px 56px; }
-      header { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: baseline; justify-content: space-between; border-bottom: 4px solid var(--indigo); padding-bottom: 12px; }
-      .brand { font: 700 28px/1.2 ui-monospace, "Courier New", monospace; color: var(--gold); letter-spacing: 2px; margin: 0; }
-      .stripe { height: 8px; margin: 6px 0 0; background: linear-gradient(var(--pumpkin) 0 25%, var(--gold) 25% 50%, var(--mint) 50% 75%, #8f9de6 75%); }
-      nav a { color: var(--cream); font-weight: 700; margin-left: 14px; display: inline-block; padding: 8px 4px; }
-      h2 { color: var(--gold); font-size: 26px; margin: 40px 0 8px; }
-      h3 { color: var(--mint); font-size: 20px; margin: 28px 0 6px; }
-      p, li { margin: 6px 0; }
-      ol, ul { padding-left: 24px; }
-      a { color: var(--gold); }
-      .box { background: var(--ink); border: 2px solid var(--indigo); border-radius: 6px; padding: 12px 16px; margin: 14px 0; }
-      table { border-collapse: collapse; width: 100%; margin: 10px 0; }
-      th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 2px solid var(--indigo); }
-      th { color: var(--lavender); }
+      body {
+        margin: 0; color: var(--cream); font: var(--type-body);
+        -webkit-font-smoothing: none; font-kerning: none; font-variant-ligatures: none; font-synthesis: none; letter-spacing: 0;
+      }
+      main { max-width: 800px; margin: 0 auto; padding: 24px 16px 48px; }
+      header { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; justify-content: space-between; padding-bottom: 16px; border-bottom: 4px solid var(--indigo); }
+      .brand { font: var(--type-title); color: var(--gold); margin: 0; text-shadow: 3px 3px 0 #b9481c; }
+      .stripe { height: 8px; margin: 8px 0 0; background: linear-gradient(var(--pumpkin) 0 25%, var(--gold) 25% 50%, var(--mint) 50% 75%, var(--periwinkle) 75%); }
+      nav { display: flex; gap: 8px; }
+      nav a { color: var(--cream); font: var(--type-heading); display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; background: var(--plum); text-decoration: none; box-shadow: inset 2px 2px 0 var(--lavender), inset -2px -2px 0 var(--ink); }
+      nav a:hover { background: var(--indigo); }
+      h2 { color: var(--gold); font: var(--type-title); margin: 48px 0 16px; }
+      h3 { color: var(--mint); font: var(--type-heading); margin: 32px 0 8px; }
+      p, li { margin: 8px 0; }
+      strong { font-weight: 700; color: var(--gold); }
+      ol, ul { padding-left: 32px; }
+      a { color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+      a:focus-visible, nav a:focus-visible { outline: 4px solid var(--periwinkle); outline-offset: 2px; }
+      .box { background: var(--ink); padding: 16px; margin: 16px 0; box-shadow: inset 0 0 0 2px var(--indigo), 4px 4px 0 var(--ink); }
+      table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+      th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 2px solid var(--indigo); }
+      th { color: var(--lavender); font: var(--type-heading); }
       .lang { margin-top: 8px; }
-      kbd { background: var(--indigo); border-radius: 4px; padding: 1px 6px; font-family: ui-monospace, monospace; }
+      kbd { background: var(--indigo); padding: 0 8px; font: inherit; font-weight: 700; box-shadow: inset 0 -2px 0 var(--ink); }
+      @media (max-width: 479.98px) {
+        main { padding: 16px 12px 32px; }
+        th, td { padding: 8px 4px; }
+      }
       @media print {
         html, body { background: #fff; color: #000; }
-        h2, h3, .brand, a, th { color: #000; }
-        .box { background: #fff; border-color: #888; }
+        h2, h3, .brand, a, th, strong { color: #000; text-shadow: none; }
+        .box { background: #fff; box-shadow: inset 0 0 0 2px #888; }
         th, td { border-color: #ccc; }
         nav { display: none; }
         section.lang + section.lang { break-before: page; }

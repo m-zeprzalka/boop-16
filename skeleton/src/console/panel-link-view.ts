@@ -2,7 +2,7 @@ import { encodeConsoleSettings, type ConsoleSettings } from '../settings/console
 import { t } from '../i18n/i18n';
 import type { PanelEvent, PanelState } from './panel-reducer';
 import type { TherapistPanelView } from './therapist-panel-view';
-import { createPixelWords } from './heading-blitter';
+import { createTextLabel } from './panel-text';
 
 /**
  * "Copy link for parent" for the therapist panel (plain DOM, no Phaser).
@@ -76,7 +76,7 @@ export function createPanelLinkView(props: PanelLinkViewProps): PanelLinkViewHan
   button.type = 'button';
   button.className = 'sk-link-copy';
   // Pixel caption; its hidden full text is the button's accessible name.
-  const caption = createPixelWords({ token: 'cream', pixelSize: 2, document: doc });
+  const caption = createTextLabel({ token: 'cream', document: doc });
   button.appendChild(caption.element);
 
   const field = doc.createElement('input');

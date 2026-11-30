@@ -27,7 +27,10 @@
  * Every position is an integer art px. Nothing here changes over time.
  */
 import type { Layout, Rect } from './art/layout';
-import { rasterizeText } from './art/font';
+import { rasterizeText, type FontCut } from './art/font';
+
+/** The console's brand badge is set in the bold cut, like the logo on the TV. */
+export const BRAND_CUT: FontCut = 'bold';
 import {
   DAY_TOKENS,
   PALETTE_TOKENS,
@@ -325,7 +328,7 @@ export function windowParts(win: Rect): WindowParts {
 function planFront(layout: Layout): Pick<RoomPlan, 'brandPlate' | 'ports'> {
   if (layout.theatre) return { brandPlate: null, ports: [] };
   const { bigScreen, led, eject, slot, consoleBody: body } = layout.regions;
-  const raster = rasterizeText(CONSOLE_BRAND, 'gold');
+  const raster = rasterizeText(CONSOLE_BRAND, 'gold', BRAND_CUT);
   const ink = inkBounds(raster.rows);
   if (ink.w === 0) return { brandPlate: null, ports: [] };
   const left = Math.max(led.x + led.w, eject.x + eject.w) + 6;
@@ -419,10 +422,10 @@ export function planRoom(layout: Layout): RoomPlan {
   }
 
   // The lamp stands on the right end of the bookcase (landscape only), where the two wall
-  // keys leave room above it; else there is no lamp (a phone's band is full). The ghost
+  // keys leave room above it, on a desktop or a tablet; never on a phone (its band is full). The ghost
   // pointer over the first cartridges never meets it there.
   let lamp: Point | null = null;
-  if (landscape && bookcase.y - 3 - LAMP_H >= 2) {
+  if (landscape && !layout.phone && bookcase.y - 3 - LAMP_H >= 2) {
     const y = bookcase.y - 3 - LAMP_H;
     const clear = (x: number): boolean => {
       const r: Rect = { x: x - 2, y, w: LAMP_W + 4, h: LAMP_H };

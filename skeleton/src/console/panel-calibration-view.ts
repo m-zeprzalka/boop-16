@@ -19,7 +19,7 @@ import {
 } from './calibration-wizard';
 import type { PanelEvent, PanelState } from './panel-reducer';
 import type { TherapistPanelView } from './therapist-panel-view';
-import { createPixelWords, type PixelWords } from './heading-blitter';
+import { createTextLabel, type TextLabel } from './panel-text';
 
 /**
  * Calibration wizard, Level_Meter and Test_Area for the therapist panel (plain DOM, no Phaser).
@@ -76,8 +76,6 @@ const PROGRESS_STEP = 0.02;
 
 const STYLE_ID = 'sk-panel-calibration-style';
 
-/** CSS px per art px, the same as the therapist panel window. */
-const ART_PX = 2;
 
 /** Notched 1-art-px outline drawn outside the box (pixel-window corners), as in the panel. */
 const NOTCHED = (c: string): string => `0 -2px 0 0 ${c},0 2px 0 0 ${c},-2px 0 0 0 ${c},2px 0 0 0 ${c}`;
@@ -207,14 +205,14 @@ export function createPanelCalibrationView(props: PanelCalibrationViewProps): Pa
 
   // ---- wizard + meter DOM ------------------------------------------------
   /** Pixel caption inside a button; the hidden full text is the button's accessible name. */
-  const captioned = (button: HTMLButtonElement): PixelWords => {
-    const words = createPixelWords({ token: 'cream', pixelSize: ART_PX });
+  const captioned = (button: HTMLButtonElement): TextLabel => {
+    const words = createTextLabel({ token: 'cream' });
     button.appendChild(words.element);
     return words;
   };
   /** Wrapping pixel label in `node` (headings, labels, the accepted count). */
-  const pixelText = (node: HTMLElement, token: 'cream' | 'gold'): PixelWords => {
-    const words = createPixelWords({ token, pixelSize: ART_PX });
+  const pixelText = (node: HTMLElement, token: 'cream' | 'gold'): TextLabel => {
+    const words = createTextLabel({ token });
     node.appendChild(words.element);
     return words;
   };

@@ -1,6 +1,6 @@
 import { MOTION_ANGLE_MAX, motionHysteresisDeg } from '../adapters/motion-adapter';
 import { t, type Lang } from '../i18n/i18n';
-import { createPixelWords, type PixelWords } from './heading-blitter';
+import { createTextLabel, type TextLabel } from './panel-text';
 import type { PanelState } from './panel-reducer';
 import type { TherapistPanelView } from './therapist-panel-view';
 
@@ -38,7 +38,6 @@ export interface PanelMotionViewHandle {
   destroy(): void;
 }
 
-const ART_PX = 2;
 const STATUS_KEY: Readonly<Record<MotionStatus, string>> = {
   waiting: 'motion.status.waiting',
   ready: 'motion.status.ready',
@@ -68,8 +67,8 @@ export function createPanelMotionView(props: PanelMotionViewProps): PanelMotionV
   let destroyed = false;
   let angle = Number.NaN;
 
-  const captioned = (button: HTMLButtonElement): PixelWords => {
-    const words = createPixelWords({ token: 'cream', pixelSize: ART_PX });
+  const captioned = (button: HTMLButtonElement): TextLabel => {
+    const words = createTextLabel({ token: 'cream' });
     button.appendChild(words.element);
     return words;
   };
@@ -87,7 +86,7 @@ export function createPanelMotionView(props: PanelMotionViewProps): PanelMotionV
   actions.append(enableButton, startButton);
 
   const meterLabel = el('p', 'sk-meter-label');
-  const meterLabelText = createPixelWords({ token: 'cream', pixelSize: ART_PX });
+  const meterLabelText = createTextLabel({ token: 'cream' });
   meterLabel.appendChild(meterLabelText.element);
   const track = el('div', 'sk-meter-track');
   track.setAttribute('role', 'meter');

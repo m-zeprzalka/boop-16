@@ -103,7 +103,8 @@ import {
 } from './art/layout';
 import { POINTER_BOB_ANIM, frameAt } from './art/motion';
 import { hexOf, toInt, type PaletteToken, type RoomTheme } from './art/palette';
-import { GLYPH_H, measureText, rasterizeText, wrapText } from './art/font';
+import { CAP_HEIGHT, CELL_H, rasterizeText } from './art/font';
+import { SPACE, TYPE_SCALE, centreBlockY, setText, type TextAlign, type TextBlock, type TypeRole } from './art/typography';
 import { SPRITES, SPRITE_PALETTE, type SpriteName } from './art/sprites';
 import {
   CART_MIN_H,
@@ -118,7 +119,7 @@ import {
 } from './art/cartridge-art';
 import { HD_GHOST, HD_GHOST_ANIM_SPECS, hdGhostSprite } from '../art/ghost';
 import { CONTROL_ICONS, controlIconFor, controlIconSize, type ControlIconName } from './art/control-icons';
-import { bannerFontArt, bannerRect, BANNER_MARGIN, BANNER_PAD, planControlChoice, planTvMenu } from './art/tv-menu-layout';
+import { bannerFontScale, bannerRect, BANNER_MARGIN, BANNER_PAD, planControlChoice, planTvMenu, tvTitleScale } from './art/tv-menu-layout';
 import { spriteTextureData } from './art/sprites';
 import type { ControlChoiceView, TutorialView } from './console-controller';
 import { tutorialText } from './tutorial';
@@ -128,7 +129,7 @@ import { getSharedBeepPlayer } from './beep';
 import { CONSOLE_BRAND } from './brand';
 import { planCaption, planShelfMessage } from './caption-plan';
 import type { ShelfEntry } from './discovery';
-import { inkBounds, paintRoom, paintScreenGlow, planRoom, rasterToRgba, type RoomPlan, type RoomRaster } from './room-art';
+import { BRAND_CUT, inkBounds, paintRoom, paintScreenGlow, planRoom, rasterToRgba, type RoomPlan, type RoomRaster } from './room-art';
 import { paintLogo, paintTvHome } from './tv-home-art';
 import { createShellFlow, type ShellState } from './shell-flow';
 import { registerArt, spriteKey, textTexture } from './texture-factory';
@@ -226,15 +227,13 @@ const POINTER_BOB_PX = 2;
 
 /** The cartridge slides back from the slot to the shelf in this long (after the Summary). */
 const SLIDE_BACK_MS = EJECT_TOTAL_MS;
-/** Body font for descriptions, numbers and the notice (design: Pass 1, Type). */
-const BODY_FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
-/** Minimum CSS px of body text (Req 3.4). */
-const BODY_MIN_CSS = 16;
 
 /** Glyph scale of the brand on the TV Home picture. */
 const TV_LOGO_SCALE = 4;
 /** The four colours of the console's 16-bit stripe, top to bottom. */
 const STRIPE_TOKENS: readonly PaletteToken[] = ['pumpkin', 'gold', 'mint', 'periwinkle'];
+/** Art px from a games-menu tile's edge to its cartridge and name. */
+const MENU_CELL_PAD = 3;
 /** The HD ghost's side, art px (frames are 32x32). */
 const HD_GHOST_PX = 32;
 /** Art px an inserted cartridge stands up out of the slot mouth. */
@@ -505,15 +504,6 @@ class DomButtons {
 
 // ---------------------------------------------------------------------------
 // Scene
-
-interface TextOptions {
-  readonly bold?: boolean;
-  readonly align?: 'left' | 'center' | 'right';
-  readonly originX?: number;
-  readonly originY?: number;
-  readonly wrap?: number;
-  readonly family?: string;
-}
 
 export class ConsoleScene extends Phaser.Scene {
   private readonly props: ConsoleSceneProps;
@@ -962,9 +952,9 @@ export class ConsoleScene extends Phaser.Scene {
     return Math.max(1, Math.round(this.lay.prescale));
   }
 
-  /** Body-font size in art px for at least 16 CSS px. */
-  private get bodyArtPx(): number {
-    return Math.max(6, Math.ceil(BODY_MIN_CSS / this.lay.cssPerArt));
+  /** The font scale of a type role on this layout: the base scale F (>= 16 CSS px) plus the role's step. */
+  private scaleOf(role: TypeRole): number {
+    return Math.max(1, this.lay.glyphScale) + TYPE_SCALE[role].step;
   }
 
   // ----- art textures -------------------------------------------------------
@@ -1021,7 +1011,7 @@ export class ConsoleScene extends Phaser.Scene {
   /** The brand logo (outlined, extruded) at a glyph scale; returns its key and art. */
   private logoKey(scale: number): { key: string; art: ReturnType<typeof paintLogo> } {
     const hc = this.settings.highContrast;
-    const art = paintLogo(rasterizeText(CONSOLE_BRAND, 'gold').rows, scale, hc);
+    const art = paintLogo(rasterizeText(CONSOLE_BRAND, 'gold', BRAND_CUT).rows, scale, hc);
     const key = `room:logo:${scale}${hc ? ':hc' : ''}`;
     this.putRaster(key, art.raster, hc);
     return { key, art };
@@ -1037,30 +1027,39 @@ export class ConsoleScene extends Phaser.Scene {
     return t(key, this.settings.language, values);
   }
 
-  /** Body-font text (descriptions, numbers, notices), rendered at canvas resolution. */
-  private text(
+  /** Sets `text` in a type role at a font scale (wrapped to `maxW`, aligned inside it). Pure layout, nothing drawn. */
+  private setType(
+    text: string,
+    role: TypeRole,
+    scale: number,
+    maxW?: number,
+    align: TextAlign = 'left',
+    maxLines?: number,
+    balance = false,
+  ): TextBlock {
+    return setText(text, { role, scale, maxW, align, maxLines, balance });
+  }
+
+  /**
+   * Stamps a set text block with its top-left at (x, y) in `token`. An optional
+   * hard shadow (one font px down and right, never in high contrast) lifts a title
+   * off a picture. Every piece of console text goes through here.
+   */
+  private stampText(
     layer: Phaser.GameObjects.Container,
+    block: TextBlock,
     x: number,
     y: number,
-    content: string,
-    size: number,
-    color: string,
-    options: TextOptions = {},
-  ): Phaser.GameObjects.Text {
-    const style: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: options.family ?? BODY_FONT,
-      fontSize: `${size}px`,
-      fontStyle: options.bold === true ? 'bold' : 'normal',
-      color,
-      align: options.align ?? 'center',
-      // Rendered at canvas resolution, so text is never stretched by the camera zoom.
-      resolution: Math.max(2, this.prescale),
-    };
-    if (options.wrap !== undefined) style.wordWrap = { width: options.wrap, useAdvancedWrap: true };
-    const label = this.add.text(x, y, content, style);
-    label.setOrigin(options.originX ?? 0.5, options.originY ?? 0.5);
-    layer.add(label);
-    return label;
+    token: PaletteToken,
+    shadow?: PaletteToken,
+  ): void {
+    const hc = this.settings.highContrast;
+    for (const line of block.lines) {
+      if (shadow !== undefined && !hc) {
+        this.stamp(layer, textTexture(this, line.text, shadow, block.scale, hc, block.cut), x + line.x + block.scale, y + line.y + block.scale);
+      }
+      this.stamp(layer, textTexture(this, line.text, token, block.scale, hc, block.cut), x + line.x, y + line.y);
+    }
   }
 
   private gfx(layer: Phaser.GameObjects.Container): Phaser.GameObjects.Graphics {
@@ -1144,10 +1143,11 @@ export class ConsoleScene extends Phaser.Scene {
 
   /**
    * Home: the games menu on the TV, like a many-in-one cartridge. The painted sky and
-   * hills (moon or sun, by the look), the small console logo, "Choose a game", and a
-   * big labelled cartridge per game (the cartridge picture and the game's name in the
-   * body font, >= 16 CSS px), each a DOM-mirrored button. Nothing moves on its own:
-   * the highlighted cell (keyboard or scanning) gets the gold frame.
+   * hills (moon or sun, by the look), the small console logo, "Choose a game" (title),
+   * and a big labelled cartridge per game: the cartridge picture and the game's name
+   * (heading, bold, at the base scale; regular where a bold word would not fit its
+   * tile), each a DOM-mirrored button. Nothing moves on its own: the highlighted cell
+   * (keyboard or scanning) gets the gold frame.
    */
   private drawGamesMenu(tv: Rect): void {
     const hc = this.settings.highContrast;
@@ -1160,24 +1160,22 @@ export class ConsoleScene extends Phaser.Scene {
     const { key, art } = this.logoKey(1);
     this.stamp(layer, key, tv.x + Math.floor((tv.w - art.inkW) / 2) - art.inkX, plan.logo.y + 1 - art.inkY);
 
-    this.tvTitle(layer, this.tr(entries.length === 0 ? 'shelf.empty' : 'home.title'), plan.title, 1);
+    this.tvTitle(layer, this.tr(entries.length === 0 ? 'shelf.empty' : 'home.title'), plan.title, 1, plan.titleScale);
 
-    // The names first: the tallest one sets the room every cartridge gets, so all are one size.
-    const names = entries.map((entry, index) => {
-      const cell = plan.cells[index];
-      return cell === undefined
-        ? null
-        : this.text(layer, cell.x + Math.floor(cell.w / 2), 0, this.localizedTitle(entry), plan.nameFontArt, this.cssHex('cream'), {
-            bold: true,
-            wrap: cell.w - 8,
-            originY: 0,
-          });
-    });
-    const nameH = Math.max(0, ...names.map((name) => (name === null ? 0 : Math.ceil(name.height))));
+    // The names first: one role for every tile (bold where every name fits two lines), and the
+    // tallest name sets the room every cartridge gets, so all are one size.
+    const nameW = (plan.cells[0]?.w ?? 0) - 2 * MENU_CELL_PAD;
+    const setNames = (role: TypeRole): Array<TextBlock | null> =>
+      entries.map((entry, index) =>
+        plan.cells[index] === undefined ? null : this.setType(this.localizedTitle(entry), role, plan.nameScale, nameW, 'center', undefined, true),
+      );
+    let names = setNames('heading');
+    if (names.some((name) => name !== null && name.lines.length > 2)) names = setNames('caption');
+    const nameH = Math.max(0, ...names.map((name) => name?.h ?? 0));
     const cellH = plan.cells[0]?.h ?? 0;
     const cellW = plan.cells[0]?.w ?? 0;
-    const roomH = cellH - 8 - nameH - 2;
-    const roomW = cellW - 8;
+    const roomH = cellH - 2 * MENU_CELL_PAD - nameH - SPACE.xxs;
+    const roomW = cellW - 2 * MENU_CELL_PAD;
     const cartScale = roomH >= 2 * CART_MIN_H && roomW >= 2 * CART_MIN_W ? 2 : 1;
 
     entries.forEach((entry, index) => {
@@ -1198,27 +1196,17 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   /**
-   * A heading on the TV picture in kiro8 at the largest TV scale whose lines fit the box
-   * (at most `maxLines`), centred: gold with an ember shadow at night, ink with a cream
-   * emboss by day (both readable), yellow in high contrast.
+   * A title on the TV picture (the title role) at `scale`, or the base scale where it would
+   * need more than `maxLines` lines, centred in `box`: gold with an ember shadow at night,
+   * ink with a cream emboss by day (both readable), yellow in high contrast.
    */
-  private tvTitle(layer: Phaser.GameObjects.Container, text: string, box: Rect, maxLines: number): void {
-    const gap = 3;
-    const fits = (scale: number, lines: readonly string[]): boolean =>
-      lines.length <= maxLines && lines.length * GLYPH_H * scale + (lines.length - 1) * gap <= box.h;
-    let scale = 1;
-    let lines: readonly string[] = wrapText(text, box.w, 1).slice(0, maxLines);
-    for (const candidate of [2, ...this.tvScales.filter((sc) => sc < 2)]) {
-      const wrapped = wrapText(text, box.w, candidate);
-      if (fits(candidate, wrapped)) {
-        scale = candidate;
-        lines = wrapped;
-        break;
-      }
+  private tvTitle(layer: Phaser.GameObjects.Container, text: string, box: Rect, maxLines: number, scale: number): void {
+    let block = this.setType(text, 'title', scale, box.w, 'center', undefined, true);
+    if (block.lines.length > maxLines || block.h > box.h) {
+      block = this.setType(text, 'title', this.scaleOf('heading'), box.w, 'center', maxLines, true);
     }
-    const height = lines.length * GLYPH_H * scale + (lines.length - 1) * gap;
     const day = this.theme === 'day' && !this.settings.highContrast;
-    this.pixelLines(layer, lines, box, box.y + Math.max(0, Math.floor((box.h - height) / 2)), day ? 'ink' : 'gold', scale, gap, day ? 'cream' : 'ember');
+    this.stampText(layer, block, box.x, centreBlockY(block, box.y, box.h), day ? 'ink' : 'gold', day ? 'cream' : 'ember');
   }
 
   /**
@@ -1231,7 +1219,7 @@ export class ConsoleScene extends Phaser.Scene {
     cell: Rect,
     entry: ShelfEntry,
     selected: boolean,
-    name: Phaser.GameObjects.Text,
+    name: TextBlock,
     nameBandH: number,
     cartScale: number,
     hc: boolean,
@@ -1259,9 +1247,10 @@ export class ConsoleScene extends Phaser.Scene {
 
     // The name centred in the band at the bottom, then the cartridge (or its label picture) above it,
     // at the menu's one scale (twice the shelf size where every cell has room for it).
-    const bandTop = cell.y + cell.h - 4 - nameBandH;
-    name.setY(bandTop + Math.floor((nameBandH - Math.ceil(name.height)) / 2));
-    const room: Rect = { x: cell.x + 4, y: cell.y + 4, w: cell.w - 8, h: bandTop - 2 - (cell.y + 4) };
+    const pad = MENU_CELL_PAD;
+    const bandTop = cell.y + cell.h - pad - nameBandH;
+    const nameY = bandTop + Math.floor((nameBandH - name.h) / 2);
+    const room: Rect = { x: cell.x + pad, y: cell.y + pad, w: cell.w - 2 * pad, h: bandTop - SPACE.xxs - (cell.y + pad) };
     const scale = cartScale;
     if (room.h >= CART_MIN_H * scale && room.w >= CART_MIN_W * scale) {
       const size = cartridgeSize({ w: Math.floor(room.w / scale) + 8, h: Math.floor(room.h / scale) + 6 });
@@ -1282,7 +1271,7 @@ export class ConsoleScene extends Phaser.Scene {
         1,
       );
     }
-    layer.bringToTop(name);
+    this.stampText(layer, name, cell.x + pad, nameY, 'cream');
   }
 
   /**
@@ -1294,13 +1283,13 @@ export class ConsoleScene extends Phaser.Scene {
   private drawControlChoice(tv: Rect, choice: ControlChoiceView): void {
     const layer = this.layerScreen;
     this.drawScreenGlow(tv);
-    const plan = planControlChoice(tv, choice.options.length, this.lay.cssPerArt);
-    this.tvTitle(layer, this.tr('choose.title'), plan.title, 2);
+    const plan = planControlChoice(tv, choice.options.length, this.lay.cssPerArt, this.tr('choose.title'));
+    this.tvTitle(layer, this.tr('choose.title'), plan.title, 2, plan.titleScale);
     choice.options.forEach((source, i) => {
       const r = plan.buttons[i];
       if (r === undefined) return;
       const marked = choice.selected !== null ? choice.selected === i : i === choice.preselected;
-      this.drawControlButton(layer, r, source, marked, plan.hintFontArt);
+      this.drawControlButton(layer, r, source, marked, plan.hintScale);
       if (this.panelOpen) return;
       this.addSpec(`ctl:${source}`, r, this.tr(`a11y.choose.${source}`), () => this.props.onChooseControl?.(source), {
         spaceActivates: !choice.scanning,
@@ -1334,58 +1323,45 @@ export class ConsoleScene extends Phaser.Scene {
     return { x: r.x + 2, y: r.y + 2, w: r.w - 4, h: r.h - 4 - lip };
   }
 
-  /** One way to play as a big button: the icon on a dark plate, the name, the hint. */
-  private drawControlButton(layer: Phaser.GameObjects.Container, r: Rect, source: SignalSource, marked: boolean, hintPx: number): void {
-    const hc = this.settings.highContrast;
+  /**
+   * One way to play as a big button: the icon on a dark plate, the name (display, the
+   * largest of display, title and heading that fits one line) and the hint (body,
+   * wrapped), stacked with the spacing scale and centred on the face.
+   */
+  private drawControlButton(layer: Phaser.GameObjects.Container, r: Rect, source: SignalSource, marked: boolean, hintScale: number): void {
     const g = this.gfx(layer);
     const face = this.bigButtonFace(g, r, marked);
-    const ink: PaletteToken = hc && !marked ? 'cream' : 'ink';
+    const ink: PaletteToken = this.settings.highContrast && !marked ? 'cream' : 'ink';
     const iconName = controlIconFor(source);
     const icon = controlIconSize(iconName);
+    const inner = face.w - 2 * SPACE.s;
 
-    // The name: kiro8, the largest TV scale that fits one line.
-    const label = this.tr(`choose.${source}`);
-    let labelScale = 1;
-    for (const scale of [3, 2, 1]) {
-      if (measureText(label) * scale - scale <= face.w - 6) {
-        labelScale = scale;
-        break;
-      }
-    }
-    const labelH = GLYPH_H * labelScale;
-    const hint = this.text(layer, face.x + Math.floor(face.w / 2), 0, this.tr(`choose.${source}.hint`), hintPx, this.cssHex(ink), {
-      wrap: face.w - 8,
-      originY: 0,
-    });
-    let hintH = Math.ceil(hint.height);
+    // The name: the largest role whose one line fits the face.
+    const labelText = this.tr(`choose.${source}`);
+    const labels = (['display', 'title', 'heading'] as const).map((role) => this.setType(labelText, role, this.scaleOf(role), inner, 'center', undefined, true));
+    const label = labels.find((block) => block.lines.length === 1) ?? labels[labels.length - 1]!;
+    const hint = this.setType(this.tr(`choose.${source}.hint`), 'body', hintScale, inner, 'center', 3, true);
     // The icon as large as the rest leaves room for (3x, 2x or 1x), on its plate.
-    const plateFor = (scale: number): { w: number; h: number } => ({ w: icon.w * scale + 8, h: icon.h * scale + 8 });
+    const plateFor = (scale: number): { w: number; h: number } => ({ w: icon.w * scale + SPACE.s, h: icon.h * scale + SPACE.s });
     const stackH = (scale: number, withHint: boolean): number =>
-      plateFor(scale).h + 6 + labelH + (withHint ? 4 + hintH : 0);
+      plateFor(scale).h + SPACE.s + label.h + (withHint ? SPACE.xs + hint.h : 0);
     let withHint = true;
-    let iconScale = [3, 2, 1].find((sc) => plateFor(sc).w <= face.w - 8 && stackH(sc, true) <= face.h - 8);
+    let iconScale = [3, 2, 1].find((sc) => plateFor(sc).w <= inner && stackH(sc, true) <= face.h - SPACE.s);
     if (iconScale === undefined) {
       withHint = false;
-      hint.setVisible(false);
-      hintH = 0;
-      iconScale = [3, 2, 1].find((sc) => plateFor(sc).w <= face.w - 8 && stackH(sc, false) <= face.h - 4) ?? 1;
+      iconScale = [3, 2, 1].find((sc) => plateFor(sc).w <= inner && stackH(sc, false) <= face.h - SPACE.xs) ?? 1;
     }
     const plate = plateFor(iconScale);
     const total = stackH(iconScale, withHint);
-    let y = face.y + Math.max(2, Math.floor((face.h - total) / 2));
+    let y = face.y + Math.max(SPACE.xxs, Math.floor((face.h - total) / 2));
 
     const plateRect: Rect = { x: face.x + Math.floor((face.w - plate.w) / 2), y, w: plate.w, h: plate.h };
     this.iconPlate(g, plateRect);
-    this.stamp(layer, this.iconKey(iconName, 0), plateRect.x + 4, plateRect.y + 4, iconScale);
-    y += plate.h + 6;
-
-    const labelW = measureText(label) * labelScale - labelScale;
-    this.stamp(layer, textTexture(this, label, ink, labelScale, hc), face.x + Math.floor((face.w - labelW) / 2), y);
-    y += labelH + 4;
-    if (withHint) {
-      hint.setY(y);
-      layer.bringToTop(hint);
-    }
+    this.stamp(layer, this.iconKey(iconName, 0), plateRect.x + SPACE.xs, plateRect.y + SPACE.xs, iconScale);
+    y += plate.h + SPACE.s;
+    this.stampText(layer, label, face.x + SPACE.s, y, ink);
+    y += label.h + SPACE.xs;
+    if (withHint) this.stampText(layer, hint, face.x + SPACE.s, y, ink);
   }
 
   /** The dark plate under a ways-to-play icon: indigoDeep with an ink outline (black and white in high contrast). */
@@ -1401,7 +1377,7 @@ export class ConsoleScene extends Phaser.Scene {
    * The tutorial banner over the bottom of the running game: a cream paper plaque
    * (black with a white border in high contrast) with a calm animated icon on a dark
    * plate (a tapping finger, a sound wave or a tilting phone) and the game's sentence
-   * for this way of playing in bold body font, >= 20 CSS px. No flashing: the icon's
+   * for this way of playing (heading, bold, >= 20 CSS px). No flashing: the icon's
    * frames keep their colours; under reduced motion it rests on frame 0.
    */
   private drawTutorialBanner(tv: Rect, tutorial: TutorialView): void {
@@ -1409,22 +1385,16 @@ export class ConsoleScene extends Phaser.Scene {
     const hc = this.settings.highContrast;
     const entry = this.entryById(tutorial.cartridgeId);
     const sentence = tutorialText(entry?.manifest, tutorial.source, this.settings.language);
-    const fontPx = bannerFontArt(this.lay.cssPerArt);
+    const scale = bannerFontScale(this.lay.cssPerArt);
     const iconName = controlIconFor(tutorial.source);
     const icon = controlIconSize(iconName);
-    const iconScale = Math.max(1, Math.min(2, Math.floor((fontPx * 2.6) / icon.h)));
+    const iconScale = Math.max(1, Math.min(2, Math.floor((CELL_H * scale * 2) / icon.h)));
     const plate = { w: icon.w * iconScale + 6, h: icon.h * iconScale + 6 };
-    const textX = tv.x + BANNER_MARGIN + BANNER_PAD + plate.w + 6;
-    const wrap = tv.x + tv.w - BANNER_MARGIN - BANNER_PAD - textX;
+    const textX = tv.x + BANNER_MARGIN + BANNER_PAD + plate.w + SPACE.s;
+    const wrap = tv.x + tv.w - BANNER_MARGIN - BANNER_PAD - SPACE.xxs - textX;
+    const label = this.setType(sentence, 'heading', scale, wrap, 'left', 3, true);
     const g = this.gfx(layer);
-    const label = this.text(layer, 0, 0, sentence, fontPx, hc ? '#ffffff' : this.cssHex('ink'), {
-      bold: true,
-      align: 'left',
-      originX: 0,
-      originY: 0,
-      wrap,
-    });
-    const r = bannerRect(tv, Math.max(plate.h, Math.ceil(label.height)), entry?.manifest.tutorialAt ?? 'bottom');
+    const r = bannerRect(tv, Math.max(plate.h, label.h + SPACE.xxs), entry?.manifest.tutorialAt ?? 'bottom');
     if (hc) {
       g.fillStyle(0xffffff, 1);
       g.fillRect(r.x, r.y, r.w, r.h);
@@ -1444,8 +1414,7 @@ export class ConsoleScene extends Phaser.Scene {
     const frame = frameAt(CONTROL_ICONS[iconName].anim, this.idleMs, this.settings.reducedMotion);
     const image = this.stamp(layer, this.iconKey(iconName, frame), plateRect.x + 3, plateRect.y + 3, iconScale);
     this.hintIcon = { image, name: iconName, frame, scale: iconScale };
-    label.setPosition(textX, r.y + Math.floor((r.h - label.height) / 2));
-    layer.bringToTop(label);
+    this.stampText(layer, label, textX, centreBlockY(label, r.y + 1, r.h - 2), hc ? 'cream' : 'ink');
   }
 
   private cssHex(token: PaletteToken): string {
@@ -1454,27 +1423,14 @@ export class ConsoleScene extends Phaser.Scene {
 
   // ----- TV dialogs: insert title, completion, summary ------------------------
 
+  /** The base font scale F of this layout (>= 16 CSS px). */
   private get glyph(): number {
     return Math.max(1, this.lay.glyphScale);
   }
 
-  /**
-   * Preferred kiro8 scale on the TV: at least 2, so the 320x240 picture reads the
-   * same on every screen (the TV is one art grid); never below the glyph scale.
-   * Callers fall back to `glyph` when the larger text does not fit.
-   */
-  private get tvScale(): number {
-    return Math.max(2, this.glyph);
-  }
-
-  /** Text scales to try on the TV, largest first. */
-  private get tvScales(): readonly number[] {
-    return this.tvScale === this.glyph ? [this.glyph] : [this.tvScale, this.glyph];
-  }
-
-  /** Body-font size on the TV for a kiro8 scale: matched to its cell, never under 16 CSS px. */
-  private tvBodyPx(scale: number): number {
-    return Math.max(this.bodyArtPx, Math.round(GLYPH_H * scale * 0.75));
+  /** The title scale on the TV (`tvTitleScale`: F + 1, at most 2 unless F is larger). */
+  private get tvTitle2(): number {
+    return tvTitleScale(this.lay.cssPerArt);
   }
 
   /** The lit TV background behind every TV picture: the dithered glow (flat black in high contrast). */
@@ -1516,40 +1472,6 @@ export class ConsoleScene extends Phaser.Scene {
     this.stamp(layer, spriteKey('dialogTR', hc), r.x + r.w - c, r.y);
     this.stamp(layer, spriteKey('dialogBL', hc), r.x, r.y + r.h - c);
     this.stamp(layer, spriteKey('dialogBR', hc), r.x + r.w - c, r.y + r.h - c);
-  }
-
-  /** Line gap that fits `count` lines of `lineH` into `height` (at most TEXT_GAP, never negative). */
-  private lineGap(count: number, lineH: number, height: number): number {
-    if (count <= 1) return 0;
-    return Math.max(0, Math.min(TEXT_GAP, Math.floor((height - count * lineH) / (count - 1))));
-  }
-
-  /**
-   * kiro8 lines, each centred in `box`, starting at `top`. An optional shadow
-   * token draws a hard 1-glyph-px offset copy down-right (normal mode only).
-   * Returns the drawn height.
-   */
-  private pixelLines(
-    layer: Phaser.GameObjects.Container,
-    lines: readonly string[],
-    box: Rect,
-    top: number,
-    token: PaletteToken,
-    scale: number,
-    gap: number,
-    shadow?: PaletteToken,
-  ): number {
-    const hc = this.settings.highContrast;
-    const lineH = GLYPH_H * scale;
-    lines.forEach((line, i) => {
-      // The blank right column of the last glyph is not ink: shift half a column for true centring.
-      const w = measureText(line) * scale - scale;
-      const x = box.x + Math.floor((box.w - w) / 2);
-      const y = top + i * (lineH + gap);
-      if (shadow !== undefined && !hc) this.stamp(layer, textTexture(this, line, shadow, scale, hc), x + scale, y + scale);
-      this.stamp(layer, textTexture(this, line, token, scale, hc), x, y);
-    });
-    return lines.length * lineH + Math.max(0, lines.length - 1) * gap;
   }
 
   /** The friendly HD ghost on the TV at a whole scale, floating (static under reduced motion). */
@@ -1598,34 +1520,17 @@ export class ConsoleScene extends Phaser.Scene {
     const faceH = r.h - 2 - lip;
     const pointerX = r.x + 6;
     const token: PaletteToken = hc && !selected ? 'cream' : 'ink';
-    // Largest TV scale whose caption fits on one line of the face; else the glyph scale, wrapped.
-    const layoutFor = (scale: number): { ps: number; capLeft: number; lines: readonly string[] } => {
-      const ps = Math.max(1, Math.min(scale, Math.floor((faceH - 2) / 10)));
-      const capLeft = pointerX + 10 * ps + 2 * POINTER_BOB_PX + 4;
-      return { ps, capLeft, lines: wrapText(label, r.x + r.w - 6 - capLeft, scale) };
-    };
-    let F = this.glyph;
-    let plan = layoutFor(F);
-    for (const scale of this.tvScales) {
-      const candidate = layoutFor(scale);
-      if (candidate.lines.length === 1 && GLYPH_H * scale <= faceH - 2) {
-        F = scale;
-        plan = candidate;
-        break;
-      }
-    }
-    const { ps, capLeft } = plan;
-    const lineH = GLYPH_H * F;
-    const lines = plan.lines.slice(0, 2);
-    const fit = lines.length * lineH <= faceH ? lines : lines.slice(0, 1);
-    const gap = this.lineGap(fit.length, lineH, faceH - 2);
-    const textH = fit.length * lineH + (fit.length - 1) * gap;
-    const top = r.y + 1 + Math.floor((faceH - textH) / 2);
-    fit.forEach((line, i) => {
-      const w = measureText(line) * F - F;
-      const x = Math.max(capLeft, r.x + Math.floor((r.w - w) / 2));
-      this.stamp(layer, textTexture(this, line, token, F, hc), x, top + i * (lineH + gap));
-    });
+    const ps = Math.max(1, Math.min(this.glyph, Math.floor((faceH - 2) / 10)));
+    const capLeft = pointerX + 10 * ps + 2 * POINTER_BOB_PX + SPACE.xs;
+    const capW = r.x + r.w - 6 - capLeft;
+    // The caption (heading, bold): one step larger where one line of it fits the face, else the base scale (up to two lines).
+    const big = this.setType(label, 'heading', this.tvTitle2, capW);
+    const caption =
+      big.lines.length === 1 && big.h <= faceH - 2 ? big : this.setType(label, 'heading', this.glyph, capW, 'left', 2);
+    const widest = Math.max(0, ...caption.lines.map((line) => line.w));
+    // Centred on the whole button where the pointer column stays clear, else right of it.
+    const x = Math.max(capLeft, r.x + Math.floor((r.w - widest) / 2));
+    this.stampText(layer, { ...caption, lines: caption.lines.map((line) => ({ ...line, x: Math.floor((widest - line.w) / 2) })) }, x, centreBlockY(caption, r.y + 1, faceH), token);
 
     if (!selected) return;
     const pointerY = r.y + 1 + Math.floor((faceH - 10 * ps) / 2);
@@ -1641,7 +1546,7 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   /**
-   * Insert: the game's title on the lit TV and the ghost. Night: gold kiro8 with an
+   * Insert: the game's title on the lit TV and the ghost. Night: gold title text with an
    * ember shadow; day: ink with a cream emboss on the pale sky (both readable).
    */
   private drawInsertPicture(tv: Rect): void {
@@ -1650,29 +1555,22 @@ export class ConsoleScene extends Phaser.Scene {
     const entry = this.entryById(this.shell.cartridgeId);
     const text = this.tr('insert.title', { title: entry === undefined ? '' : this.localizedTitle(entry) });
     const box = this.lay.dialog;
-    const F = this.glyph;
-    let scale = this.tvScale;
-    let lines = wrapText(text, box.w, scale);
-    if (lines.length > 3) {
-      scale = F;
-      lines = wrapText(text, box.w, F);
-    }
-    lines = lines.slice(0, this.lay.textLineBudget.dialog);
-    const gap = 2 * scale;
-    const textH = lines.length * GLYPH_H * scale + (lines.length - 1) * gap;
-    const ghostScale = textH + 2 * HD_GHOST_PX + 16 <= tv.h - 24 ? 2 : 1;
+    let block = this.setType(text, 'title', this.tvTitle2, box.w, 'center', undefined, true);
+    if (block.lines.length > 3) block = this.setType(text, 'title', this.glyph, box.w, 'center', this.lay.textLineBudget.dialog, true);
+    const ghostScale = block.h + 2 * HD_GHOST_PX + SPACE.l <= tv.h - SPACE.xl ? 2 : 1;
     const ghostH = HD_GHOST_PX * ghostScale;
-    const blockH = ghostH + 12 + textH;
-    const top = tv.y + Math.max(8, Math.floor((tv.h - blockH) / 2));
+    const blockH = ghostH + SPACE.m + block.h;
+    const top = tv.y + Math.max(SPACE.s, Math.floor((tv.h - blockH) / 2));
     this.tvGhost(layer, tv.x + Math.floor((tv.w - ghostH) / 2), top, ghostScale);
     const day = this.theme === 'day' && !this.settings.highContrast;
-    this.pixelLines(layer, lines, box, top + ghostH + 12, day ? 'ink' : 'gold', scale, gap, day ? 'cream' : 'ember');
+    this.stampText(layer, block, box.x, top + ghostH + SPACE.m, day ? 'ink' : 'gold', day ? 'cream' : 'ember');
   }
 
   /**
-   * Completion: the friendly message in a dialog box (kiro8, within 4 lines),
-   * the "Play again" and "Back to the games" pixel buttons (the scanning choice
-   * marked, none without scanning), and the session values in a strip below.
+   * Completion: the friendly message in a dialog box (title role, within 4 lines; the
+   * base scale where the larger one does not fit), the "Play again" and "Back to the
+   * games" pixel buttons (the scanning choice marked, none without scanning), and the
+   * session values in a strip below.
    */
   private drawCompletion(tv: Rect, view: CompletionView): void {
     const layer = this.layerScreen;
@@ -1682,28 +1580,18 @@ export class ConsoleScene extends Phaser.Scene {
     this.dialogFrame(layer, inflate(d, DIALOG_INSET));
 
     const budget = this.lay.textLineBudget.dialog;
-    // Largest TV scale whose message fits the box within the line budget, leaving room to breathe.
-    let F = this.glyph;
-    let message: readonly string[] = wrapText(lines.message, d.w, F).slice(0, budget);
-    for (const scale of this.tvScales) {
-      const wrapped = wrapText(lines.message, d.w, scale);
-      if (wrapped.length <= budget && wrapped.length * GLYPH_H * scale <= d.h) {
-        F = scale;
-        message = wrapped;
-        break;
-      }
+    let message = this.setType(lines.message, 'title', this.tvTitle2, d.w, 'center', undefined, true);
+    if (message.lines.length > budget || message.h > d.h) {
+      message = this.setType(lines.message, 'title', this.glyph, d.w, 'center', budget, true);
     }
-    const lineH = GLYPH_H * F;
-    const gap = this.lineGap(message.length, lineH, d.h);
-    const msgH = message.length * lineH + (message.length - 1) * gap;
     // The ghost joins in when the box has room for it above the message.
-    const ghostScale = Math.min(2, Math.floor((d.h - msgH - 3 * TEXT_GAP) / HD_GHOST_PX));
+    const ghostScale = Math.min(2, Math.floor((d.h - message.h - SPACE.s) / HD_GHOST_PX));
     const ghostH = ghostScale >= 1 ? HD_GHOST_PX * ghostScale : 0;
-    const between = ghostH > 0 ? Math.min(12, Math.floor((d.h - msgH - ghostH) / 3)) : 0;
-    const blockH = ghostH + between + msgH;
+    const between = ghostH > 0 ? Math.min(SPACE.m, Math.floor((d.h - message.h - ghostH) / 3)) : 0;
+    const blockH = ghostH + between + message.h;
     const top = d.y + Math.floor((d.h - blockH) / 2);
     if (ghostH > 0) this.tvGhost(layer, d.x + Math.floor((d.w - ghostH) / 2), top, ghostScale);
-    this.pixelLines(layer, message, d, top + ghostH + between, 'cream', F, gap);
+    this.stampText(layer, message, d.x, top + ghostH + between, 'cream');
 
     const [again, back] = this.lay.choiceButtons;
     this.pixelButton(layer, again, this.tr('button.playAgain'), view.choiceIndex === 0);
@@ -1716,57 +1604,52 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   /**
-   * The session values in one small window: an icon and a body-font number
-   * for repetitions, active time and longest hold, spread evenly. Falls back to
-   * the bare repetition count, then to no icons, when the values are too wide.
+   * The session values in one small window: an icon and the value (heading, gold) for
+   * repetitions, active time and longest hold, spread evenly. Falls back to the bare
+   * repetition count, then to no icons, when the values are too wide.
    */
   private drawValueStrip(layer: Phaser.GameObjects.Container, r: Rect, summary: SessionSummary, lines: SummaryLines): void {
     this.dialogFrame(layer, r);
     const inner = inflate(r, -DIALOG_INSET);
     const icons: readonly SpriteName[] = ['statPress', 'statClock', 'statHold'];
-    const values = lines.rows.map((row) => row.value);
     const count = String(Math.max(0, Math.floor(Number.isFinite(summary.repetitions) ? summary.repetitions : 0)));
-    const iconS = Math.max(1, Math.min(this.tvScale, Math.floor(inner.h / 10)));
+    const scale = this.glyph;
+    const iconS = Math.max(1, Math.min(this.tvTitle2, Math.floor(inner.h / 10)));
     const iconW = 10 * iconS;
-    const colour = this.cssHex('gold');
-    const make = (content: string): Phaser.GameObjects.Text =>
-      this.text(layer, 0, 0, content, this.tvBodyPx(iconS), colour, { originX: 0, originY: 0.5, align: 'left' });
-    const texts = values.map(make);
+    const set = (values: readonly string[]): TextBlock[] => values.map((value) => this.setType(value, 'heading', scale));
+    let texts = set(lines.rows.map((row) => row.value));
     const width = (withIcons: boolean): number =>
-      texts.reduce((sum, t) => sum + Math.ceil(t.width) + (withIcons ? iconW + 3 : 0), 0);
+      texts.reduce((sum, t) => sum + t.w + (withIcons ? iconW + SPACE.xs : 0), 0);
     let withIcons = true;
-    if (width(true) > inner.w - 8) {
-      texts[0]?.setText(count);
-      if (width(true) > inner.w - 8) withIcons = false;
+    if (width(true) > inner.w - SPACE.s) {
+      texts = set([count, ...lines.rows.slice(1).map((row) => row.value)]);
+      if (width(true) > inner.w - SPACE.s) withIcons = false;
     }
     const used = width(withIcons);
     const space = Math.max(0, Math.floor((inner.w - used) / (texts.length + 1)));
-    const cy = inner.y + Math.floor(inner.h / 2);
     const g = this.gfx(layer);
     let x = inner.x + space;
     texts.forEach((label, i) => {
       if (withIcons) {
         const icon = SPRITES[icons[i] ?? 'statPress'];
-        this.drawSpriteArt(g, icon.rows, x, cy - Math.floor(iconW / 2), iconS);
-        x += iconW + 3;
+        this.drawSpriteArt(g, icon.rows, x, inner.y + Math.floor((inner.h - iconW) / 2), iconS);
+        x += iconW + SPACE.xs;
       }
-      label.setPosition(x, cy);
-      x += Math.ceil(label.width) + space;
+      this.stampText(layer, label, x, centreBlockY(label, inner.y, inner.h), 'gold');
+      x += label.w + space;
     });
   }
 
   /**
-   * Summary: one tall dialog with the heading, a row per value (kiro8 label,
-   * body-font number on the right), the friendly message, and the two large
-   * buttons "Play again" and "Back to the games" (the scanning choice marked,
-   * none without scanning). Picks the richest arrangement that fits: heading
-   * and icons first, then a body-font message, then without icons, then
-   * without the heading. No minus signs, scores or failure words: the values
-   * come from buildSummaryLines.
+   * Summary: one tall dialog with the heading (title, gold), a row per value (the label
+   * in body cream, the value in heading gold on the right), the friendly message (body),
+   * and the two large buttons "Play again" and "Back to the games" (the scanning choice
+   * marked, none without scanning). Picks the richest arrangement that fits: every value
+   * beside its label first, then the heading, then the icons. No minus signs, scores or
+   * failure words: the values come from buildSummaryLines.
    */
   private drawSummaryPicture(tv: Rect, summary: SessionSummary, targetReached: boolean): void {
     const layer = this.layerScreen;
-    const hc = this.settings.highContrast;
     const lines = buildSummaryLines(summary, targetReached, this.settings.language);
     const again = this.lay.choiceButtons[1];
     const button = this.lay.summaryButton;
@@ -1780,161 +1663,96 @@ export class ConsoleScene extends Phaser.Scene {
     this.drawScreenGlow(tv);
     this.dialogFrame(layer, outer);
     const box = inflate(outer, -DIALOG_INSET);
-    // The value rows keep 3 art px clear of the frame on both sides.
-    const rowsBox: Rect = { x: box.x + 3, y: box.y, w: box.w - 6, h: box.h };
+    // The value rows keep SPACE.xs clear of the frame on both sides.
+    const rowsBox: Rect = { x: box.x + SPACE.xs, y: box.y, w: box.w - 2 * SPACE.xs, h: box.h };
     const budget = this.lay.textLineBudget.summaryRow;
-
-    interface Texts {
-      readonly values: readonly Phaser.GameObjects.Text[];
-      readonly message: Phaser.GameObjects.Text;
-    }
-    const makeTexts = (scale: number): Texts => ({
-      values: lines.rows.map((row) =>
-        this.text(layer, 0, 0, row.value, this.tvBodyPx(scale), this.cssHex('gold'), { originX: 1, originY: 0, align: 'right' }),
-      ),
-      message: this.text(layer, 0, 0, lines.message, this.tvBodyPx(scale), this.cssHex('cream'), {
-        originX: 0.5,
-        originY: 0,
-        wrap: box.w,
-      }),
-    });
+    const F = this.glyph;
+    const gap = SPACE.xs;
 
     interface RowPlan {
-      readonly label: readonly string[];
+      readonly label: TextBlock;
+      readonly value: TextBlock;
       readonly beside: boolean;
       readonly h: number;
     }
     interface Plan {
-      readonly scale: number;
-      readonly texts: Texts;
-      readonly title: readonly string[];
+      readonly title: TextBlock | null;
       readonly icons: boolean;
-      readonly message: readonly string[] | null; // kiro8 lines, or null for the body-font message
       readonly rows: readonly RowPlan[];
+      readonly message: TextBlock;
       readonly h: number;
     }
-
-    const plansFor = (scale: number, texts: Texts): Plan[] => {
-      const lineH = GLYPH_H * scale;
-      const block = (n: number): number => n * lineH + Math.max(0, n - 1) * TEXT_GAP;
-      const iconW = 10 * scale + 3;
-      const planRow = (label: string, value: Phaser.GameObjects.Text, icon: boolean): RowPlan => {
-        const avail = rowsBox.w - (icon ? iconW : 0);
-        const vh = Math.ceil(value.height);
-        // The last glyph's blank right column may sit in the gap before the value.
-        const narrow = avail - Math.ceil(value.width) - 6 + scale;
-        const longest = Math.max(...label.split(' ').map((word) => measureText(word) * scale));
-        // Beside the value when every word fits next to it, else the value goes on a line below.
-        const nearValue = longest <= narrow ? wrapText(label, narrow, scale) : [];
-        if (nearValue.length > 0 && nearValue.length <= budget) {
-          return { label: nearValue, beside: true, h: Math.max(block(nearValue.length), vh) };
-        }
-        const full = wrapText(label, avail, scale).slice(0, budget);
-        return { label: full, beside: false, h: block(full.length) + 2 + vh };
-      };
-      const title = wrapText(lines.title, box.w, scale);
-      const pixelMessage = wrapText(lines.message, box.w, scale);
-      const plan = (withTitle: boolean, icons: boolean, pixel: boolean): Plan => {
-        const rows = lines.rows.map((row, i) => planRow(row.label, texts.values[i]!, icons));
-        const rowsH = rows.reduce((sum, row) => sum + row.h, 0) + (rows.length - 1) * TEXT_GAP;
-        const titleH = withTitle ? block(title.length) + TEXT_GAP : 0;
-        const messageH = pixel ? block(pixelMessage.length) : Math.ceil(texts.message.height);
-        return {
-          scale,
-          texts,
-          title: withTitle ? title : [],
-          icons,
-          message: pixel ? pixelMessage : null,
-          rows,
-          h: titleH + rowsH + messageH + 2 * TEXT_GAP + 1,
-        };
-      };
-      const plans: Plan[] = [];
-      for (const withTitle of [true, false]) {
-        for (const pixel of [true, false]) {
-          for (const icons of [true, false]) plans.push(plan(withTitle, icons, pixel));
-        }
+    const iconW = 10 * F + SPACE.xs;
+    const message = this.setType(lines.message, 'body', F, box.w, 'center', undefined, true);
+    const planRow = (label: string, valueText: string, icon: boolean): RowPlan => {
+      const avail = rowsBox.w - (icon ? iconW : 0);
+      const value = this.setType(valueText, 'heading', F);
+      // Beside the value when the label fits next to it within the budget, else the value on a line below.
+      const near = this.setType(label, 'body', F, avail - value.w - SPACE.s, 'left');
+      if (near.lines.length > 0 && near.lines.length <= budget && !near.lines.some((l) => l.w > avail - value.w - SPACE.s)) {
+        return { label: near, value, beside: true, h: Math.max(near.h, value.h) };
       }
-      return plans;
+      const full = this.setType(label, 'body', F, avail, 'left', budget);
+      return { label: full, value, beside: false, h: full.h + SPACE.xxs + value.h };
     };
-
-    // Rank: every value beside its label (even rows) first, then the heading, then the
-    // kiro8 message, then the icons. Ties keep the order above.
+    const plan = (withTitle: boolean, icons: boolean, titleScale: number): Plan => {
+      const title = withTitle ? this.setType(lines.title, 'title', titleScale, box.w, 'center') : null;
+      const rows = lines.rows.map((row) => planRow(row.label, row.value, icons));
+      const rowsH = rows.reduce((sum, row) => sum + row.h, 0) + (rows.length - 1) * gap;
+      const titleH = title === null ? 0 : title.h + gap;
+      return { title, icons, rows, message, h: titleH + rowsH + gap + message.h + 2 * gap };
+    };
+    const plans: Plan[] = [];
+    for (const titleScale of [this.tvTitle2, F]) {
+      for (const withTitle of [true, false]) {
+        for (const icons of [true, false]) plans.push(plan(withTitle, icons, titleScale));
+      }
+    }
+    // Rank: every value beside its label first, then the heading (larger first), then the icons.
     const score = (p: Plan): number =>
       (p.rows.every((row) => row.beside) ? 16 : 0) +
-      (p.title.length > 0 ? 8 : 0) +
-      (p.message !== null ? 4 : 0) +
+      (p.title !== null ? 8 + (p.title.scale > F ? 1 : 0) : 0) +
       (p.icons ? 2 : 0);
-    const best = (plans: readonly Plan[]): Plan | undefined =>
-      plans.filter((p) => p.h <= box.h).reduce<Plan | undefined>((a, p) => (a === undefined || score(p) > score(a) ? p : a), undefined);
-
-    // The richest arrangement that fits, at the largest TV scale first.
-    const made: Texts[] = [];
-    let chosen: Plan | undefined;
-    for (const scale of this.tvScales) {
-      const texts = makeTexts(scale);
-      made.push(texts);
-      const plans = plansFor(scale, texts);
-      chosen = best(plans);
-      if (chosen !== undefined) break;
-      // Nothing fits even at the glyph scale: the most compact arrangement.
-      if (scale === this.glyph) chosen = plans[plans.length - 1];
-    }
-    if (chosen === undefined) return;
-    for (const texts of made) {
-      if (texts === chosen.texts) continue;
-      texts.values.forEach((v) => v.destroy());
-      texts.message.destroy();
-    }
-    const F = chosen.scale;
-    const lineH = GLYPH_H * F;
-    const values = chosen.texts.values;
+    const fitting = plans.filter((p) => p.h <= box.h);
+    const chosen =
+      fitting.reduce<Plan | undefined>((a, p) => (a === undefined || score(p) > score(a) ? p : a), undefined) ??
+      plans.reduce((a, p) => (p.h < a.h ? p : a));
 
     // Spread the spare height evenly around the blocks (heading, rows, message).
-    const blocks = chosen.title.length > 0 ? 3 : 2;
+    const blocks = chosen.title !== null ? 3 : 2;
     const spare = Math.max(0, box.h - chosen.h);
-    const pad = Math.min(14, Math.floor(spare / (blocks + 1)));
+    const pad = Math.min(SPACE.l, Math.floor(spare / (blocks + 1)));
     let y = box.y + pad + Math.floor((spare - pad * (blocks + 1)) / 2);
 
-    if (chosen.title.length > 0) {
-      y += this.pixelLines(layer, chosen.title, box, y, 'gold', F, TEXT_GAP, 'ember') + TEXT_GAP + pad;
+    if (chosen.title !== null) {
+      this.stampText(layer, chosen.title, box.x, y, 'gold', 'ember');
+      y += chosen.title.h + gap + pad;
     }
 
     const g = this.gfx(layer);
-    const iconW = 10 * F + 3;
     chosen.rows.forEach((row, i) => {
-      const value = values[i]!;
       let x = rowsBox.x;
       if (chosen.icons) {
         const icon = SPRITES[(['statPress', 'statClock', 'statHold'] as const)[i] ?? 'statPress'];
-        this.drawSpriteArt(g, icon.rows, x, y, F);
+        this.drawSpriteArt(g, icon.rows, x, y + Math.floor(((CELL_H - 2) * F - 10 * F) / 2) + F, F);
         x += iconW;
       }
-      row.label.forEach((line, j) => {
-        this.stamp(layer, textTexture(this, line, 'cream', F, hc), x, y + j * (lineH + TEXT_GAP));
-      });
-      const labelH = row.label.length * lineH + (row.label.length - 1) * TEXT_GAP;
-      const vh = Math.ceil(value.height);
-      // Beside: centred on the label's last line; otherwise on its own line below.
-      const lastLineY = y + labelH - lineH;
-      const vy = row.beside ? lastLineY + Math.floor((lineH - vh) / 2) : y + labelH + 2;
-      value.setPosition(rowsBox.x + rowsBox.w, Math.max(y, vy));
-      y += row.h + TEXT_GAP;
+      this.stampText(layer, row.label, x, y, 'cream');
+      // Beside: on the label's last line; otherwise on its own line below.
+      const lastLineY = y + (row.label.lines[row.label.lines.length - 1]?.y ?? 0);
+      const vy = row.beside ? lastLineY : y + row.label.h + SPACE.xxs;
+      this.stampText(layer, row.value, rowsBox.x + rowsBox.w - row.value.w, vy, 'gold');
+      y += row.h + gap;
     });
-    y += pad - TEXT_GAP;
+    y += pad;
 
     // A dotted lavender rule between the values and the message.
     const ruleY = y - Math.ceil(pad / 2) - 1;
     if (pad >= 2) {
       g.fillStyle(this.colour('lavender'), 1);
-      for (let x = box.x + 4; x < box.x + box.w - 4; x += 2) g.fillRect(x, ruleY, 1, 1);
+      for (let x = box.x + SPACE.xs; x < box.x + box.w - SPACE.xs; x += 2) g.fillRect(x, ruleY, 1, 1);
     }
-    if (chosen.message !== null) {
-      chosen.texts.message.destroy();
-      this.pixelLines(layer, chosen.message, box, y + 1, 'cream', F, TEXT_GAP);
-    } else {
-      chosen.texts.message.setPosition(box.x + Math.floor(box.w / 2), y + 1);
-    }
+    this.stampText(layer, chosen.message, box.x, y + 1, 'cream');
 
     this.pixelButton(layer, again, this.tr('button.playAgain'), this.summaryChoice === 0);
     this.pixelButton(layer, button, this.tr('button.backToGames'), this.summaryChoice === 1);
@@ -1966,24 +1784,18 @@ export class ConsoleScene extends Phaser.Scene {
       g.fillStyle(this.colour('plum'), 1);
       g.fillRect(r.x + 1, r.y + r.h - 1, r.w - 2, 1);
     }
-    const key = textTexture(this, CONSOLE_BRAND, 'gold', plate.scale, hc);
+    const key = textTexture(this, CONSOLE_BRAND, 'gold', plate.scale, hc, BRAND_CUT);
     this.layerBase.add(this.add.image(plate.text.x, plate.text.y, key).setOrigin(0, 0));
   }
 
-  /** The notice (for example a microphone error), body font, cream on an ink plate. */
+  /** The notice (for example a microphone error): body text, cream on an ink plate with a pumpkin rim. */
   private drawNotice(): void {
     if (this.noticeKey === null) return;
     const area = this.lay.regions.notice;
     const layer = this.layerBase;
     const g = this.gfx(layer);
-    const label = this.text(layer, 0, 0, this.tr(this.noticeKey), this.bodyArtPx, this.cssHex('cream'), {
-      family: BODY_FONT,
-      bold: false,
-      wrap: area.w - 8,
-      originX: 0.5,
-      originY: 0,
-    });
-    const h = Math.max(area.h, Math.ceil(label.height) + 4);
+    const label = this.setType(this.tr(this.noticeKey), 'body', this.glyph, area.w - 2 * SPACE.s, 'center', undefined, true);
+    const h = Math.max(area.h, label.h + 2 * SPACE.xs);
     // A tutorial banner at the top of the TV keeps its place: the notice goes to the bottom then.
     const tv = this.lay.regions.tvScreen;
     const bannerOnTop =
@@ -1994,8 +1806,7 @@ export class ConsoleScene extends Phaser.Scene {
     g.fillRect(area.x, y, area.w, h);
     g.fillStyle(this.colour('ink'), 1);
     g.fillRect(area.x + 1, y + 1, area.w - 2, h - 2);
-    label.setPosition(area.x + Math.floor(area.w / 2), y + 2);
-    layer.bringToTop(label);
+    this.stampText(layer, label, area.x + SPACE.s, centreBlockY(label, y + 1, h - 2), 'cream');
   }
 
   // ----- shelf position of the cartridge -----------------------------------
@@ -2360,8 +2171,9 @@ export class ConsoleScene extends Phaser.Scene {
     // No games, or none highlighted yet on the games list: a short line instead of a title.
     const message = empty ? 'shelf.empty' : highlighted === undefined && this.shell.screen === 'home' ? 'home.hint' : null;
     if (message !== null) {
-      for (const line of planShelfMessage(cap, F, this.tr(message))) {
-        this.stamp(layer, textTexture(this, line.text, token, F, hc), line.x, line.y, 1);
+      const plan = planShelfMessage(cap, F, this.tr(message));
+      for (const line of plan.lines) {
+        this.stamp(layer, textTexture(this, line.text, token, plan.scale, hc, plan.cut), line.x, line.y, 1);
       }
       return;
     }
@@ -2370,10 +2182,10 @@ export class ConsoleScene extends Phaser.Scene {
     // Title, a dotted rule, then the goal icon (cartridge accent) and the therapy goal, as planned by the pure caption plan.
     const plan = planCaption(cap, F, this.localizedTitle(highlighted), this.localizedGoal(highlighted));
     for (const line of plan.title) {
-      this.stamp(layer, textTexture(this, line.text, token, plan.titleScale, hc), line.x, line.y, 1);
+      this.stamp(layer, textTexture(this, line.text, token, plan.titleScale, hc, plan.titleCut), line.x, line.y, 1);
     }
     for (const line of plan.goal) {
-      this.stamp(layer, textTexture(this, line.text, hc ? 'cream' : 'plum', plan.goalScale, hc), line.x, line.y, 1);
+      this.stamp(layer, textTexture(this, line.text, hc ? 'cream' : 'plum', plan.goalScale, hc, plan.goalCut), line.x, line.y, 1);
     }
     const lastTitle = plan.title[plan.title.length - 1];
     const firstGoal = plan.goal[0];
@@ -2646,7 +2458,7 @@ export class ConsoleScene extends Phaser.Scene {
       const from = eject.x + eject.w + 6;
       const to = bigScreen.x - 6;
       // The brand badge in the middle of the row where it fits, the stripe running out to both sides.
-      const ink = inkBounds(rasterizeText(CONSOLE_BRAND, 'gold').rows);
+      const ink = inkBounds(rasterizeText(CONSOLE_BRAND, 'gold', BRAND_CUT).rows);
       const badge: Rect = { x: 0, y: iy + Math.floor((ih - ink.h - 6) / 2), w: ink.w + 6, h: ink.h + 6 };
       const fits = to - from >= badge.w + 16 && badge.h <= ih - 2;
       const bx = from + Math.floor((to - from - badge.w) / 2);
@@ -2664,7 +2476,7 @@ export class ConsoleScene extends Phaser.Scene {
           g.fillStyle(this.colour('plum'), 1);
           g.fillRect(bx + 1, badge.y + badge.h - 1, badge.w - 2, 1);
         }
-        this.stamp(layer, textTexture(this, CONSOLE_BRAND, 'gold', 1, hc), bx + 3 - ink.x, badge.y + 3 - ink.y, 1);
+        this.stamp(layer, textTexture(this, CONSOLE_BRAND, 'gold', 1, hc, BRAND_CUT), bx + 3 - ink.x, badge.y + 3 - ink.y, 1);
       }
     }
   }
@@ -2749,25 +2561,17 @@ export class ConsoleScene extends Phaser.Scene {
         );
     const token: PaletteToken = active ? 'ink' : hc ? 'cream' : 'plum';
     const label = this.tr('button.end');
-    const len = Math.max(1, [...label].length);
-    if (r.w < len * 8 + 2 * EJECT_LABEL_PAD_X) {
+    const roomW = r.w - 2 * EJECT_LABEL_PAD_X;
+    const roomH = faceH - EJECT_LABEL_PAD_Y + 4;
+    // The key label: the larger of title and heading whose one line fits the face (>= 16 CSS px).
+    const block = (['title', 'heading'] as const)
+      .map((role) => this.setType(label, role, this.scaleOf(role)))
+      .find((b) => b.w <= roomW && CAP_HEIGHT * b.scale <= roomH);
+    if (block === undefined) {
       this.drawHomeSymbol(g, r, active ? (hc ? 0x000000 : this.colour('ink')) : hc ? 0xffffff : this.colour('plum'), active);
       return;
     }
-    // The layout widens the key so the caption fits at the glyph scale (>= 16 CSS px).
-    const s = Math.max(
-      1,
-      Math.min(Math.floor((r.w - 2 * EJECT_LABEL_PAD_X) / (len * 8)), Math.floor((r.h - EJECT_LABEL_PAD_Y) / 10)),
-    );
-    // Centre the drawn ink on the face (glyphs keep blank columns at their right).
-    const ink = inkBounds(rasterizeText(label, 'ink').rows);
-    this.stamp(
-      layer,
-      textTexture(this, label, token, s, hc),
-      r.x + Math.floor((r.w - ink.w * s) / 2) - ink.x * s,
-      r.y + 1 + Math.floor((faceH - ink.h * s) / 2) - ink.y * s,
-      1,
-    );
+    this.stampText(layer, block, r.x + Math.floor((r.w - block.w) / 2), centreBlockY(block, r.y + 1, faceH), token);
   }
 
   /** A little house (back to the games): a roof over a box with a door, centred on the key face. */
@@ -3016,17 +2820,13 @@ export class ConsoleScene extends Phaser.Scene {
       g.fillRect(half.x, half.y, half.w, half.h);
       g.fillStyle(hc ? (active ? 0xffff00 : 0x000000) : this.colour(active ? 'gold' : 'lavender'), 1);
       g.fillRect(half.x + 1, half.y + 1, half.w - 2, half.h - 2);
-      // The largest whole scale up to the glyph scale whose two letters fit the half.
-      const scale = Math.max(1, Math.min(this.lay.glyphScale, Math.floor((half.w - 3) / 15), Math.floor((half.h - 2) / 7)));
-      const ink = inkBounds(rasterizeText(text, 'ink').rows);
+      // The heading at the base scale (smaller only on windows far smaller than any phone).
+      let block = this.setType(text, 'heading', this.glyph);
+      for (let sc = this.glyph - 1; sc >= 1 && (block.w > half.w - 4 || CAP_HEIGHT * block.scale > half.h - 4); sc--) {
+        block = this.setType(text, 'heading', sc);
+      }
       const token: PaletteToken = hc ? (active ? 'ink' : 'cream') : 'ink';
-      this.stamp(
-        layer,
-        textTexture(this, text, token, scale, hc),
-        half.x + Math.floor((half.w - ink.w * scale) / 2) - ink.x * scale,
-        half.y + Math.floor((half.h - ink.h * scale) / 2) - ink.y * scale,
-        1,
-      );
+      this.stampText(layer, block, half.x + Math.floor((half.w - block.w) / 2), centreBlockY(block, half.y, half.h), token);
     }
   }
 

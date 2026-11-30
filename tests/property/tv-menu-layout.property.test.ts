@@ -5,12 +5,14 @@ import {
   BANNER_TEXT_MIN_CSS,
   MENU_NAME_MIN_CSS,
   MENU_TARGET_MIN_CSS,
-  bannerFontArt,
+  bannerFontScale,
   bannerRect,
   menuGrid,
   planControlChoice,
   planTvMenu,
 } from '../../skeleton/src/console/art/tv-menu-layout';
+import { EM } from '../../skeleton/src/console/art/font';
+import { baseFontScale } from '../../skeleton/src/console/art/typography';
 import { DPRS, overlaps } from '../helpers/layout-viewports';
 
 const inside = (outer: Rect, r: Rect): boolean =>
@@ -40,7 +42,9 @@ describe('the TV games menu', () => {
         expect(plan.cols * plan.rows).toBeGreaterThanOrEqual(count);
         expect(inside(tv, plan.title)).toBe(true);
         expect(inside(tv, plan.logo)).toBe(true);
-        expect(plan.nameFontArt * layout.cssPerArt).toBeGreaterThanOrEqual(MENU_NAME_MIN_CSS);
+        expect(EM * plan.nameScale * layout.cssPerArt).toBeGreaterThanOrEqual(MENU_NAME_MIN_CSS);
+        expect(plan.nameScale).toBe(baseFontScale(layout.cssPerArt));
+        expect(plan.titleScale).toBeGreaterThanOrEqual(plan.nameScale);
         plan.cells.forEach((cell, i) => {
           expect(whole(cell)).toBe(true);
           expect(inside(tv, cell), `cell ${i}`).toBe(true);
@@ -80,9 +84,9 @@ describe('"How do you want to play?"', () => {
       fc.property(supportedViewportArb, fc.constantFrom(2, 3), fc.boolean(), (vp, count, theatre) => {
         const layout = computeLayout(vp, { theatre });
         const tv = layout.regions.tvScreen;
-        const plan = planControlChoice(tv, count, layout.cssPerArt);
+        const plan = planControlChoice(tv, count, layout.cssPerArt, 'How do you want to play?');
         expect(plan.buttons).toHaveLength(count);
-        expect(plan.hintFontArt * layout.cssPerArt).toBeGreaterThanOrEqual(MENU_NAME_MIN_CSS);
+        expect(EM * plan.hintScale * layout.cssPerArt).toBeGreaterThanOrEqual(MENU_NAME_MIN_CSS);
         plan.buttons.forEach((b, i) => {
           expect(whole(b)).toBe(true);
           expect(inside(tv, b)).toBe(true);
@@ -108,7 +112,7 @@ describe('the tutorial banner', () => {
         expect(r.h).toBeLessThanOrEqual(tv.h / 2);
         if (at === 'top') expect(r.y).toBeLessThan(tv.y + 10);
         else expect(r.y + r.h).toBeGreaterThan(tv.y + tv.h - 10);
-        expect(bannerFontArt(layout.cssPerArt) * layout.cssPerArt).toBeGreaterThanOrEqual(BANNER_TEXT_MIN_CSS);
+        expect(EM * bannerFontScale(layout.cssPerArt) * layout.cssPerArt).toBeGreaterThanOrEqual(BANNER_TEXT_MIN_CSS);
       }),
       { numRuns: 200 },
     );
