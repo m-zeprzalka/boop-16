@@ -21,8 +21,8 @@ export const BLOW_LOW_CUTOFF_HZ = 500;
 export const BLOW_LOW_SHARE_MIN = 0.45;
 /** A blow has no pitch: its strongest normalized autocorrelation in the voice range stays below this. */
 export const BLOW_PERIODICITY_MAX = 0.5;
-/** Blow-like frames this long turn the blow on (the spec's "at least 150 ms"). */
-export const BLOW_ON_MS = 150;
+/** Blow-like frames this long turn the blow on: short, so a small child's soft breath counts quickly, still long enough to ignore a single noisy frame. */
+export const BLOW_ON_MS = 100;
 /** No blow-like frame for this long turns the blow off again. */
 export const BLOW_OFF_MS = 100;
 /** The voice pitch range searched for periodicity, Hz. */

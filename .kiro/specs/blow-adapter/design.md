@@ -8,7 +8,7 @@ The blow source is the sound source with one more step: a frame filter. The Soun
 
 - **Low_Band_Share**: a one-pole low-pass at 500 Hz over the frame; the energy of the filtered frame over the energy of the frame. Hissing scores near 0, wind noise high.
 - **Periodicity**: normalized autocorrelation over the lags of 400 Hz down to 90 Hz, every second sample and lag (cheap enough for a phone at 50 frames a second). Voice and humming score above 0.8, wind noise low.
-- **Debounce**: on after 150 ms of Blow_Frames (the "at least 150 ms" of the brief), off after 100 ms without, so a single noisy frame changes nothing.
+- **Debounce**: on after 100 ms of Blow_Frames (first 150 ms; shortened so a small child's soft breath counts quickly), off after 100 ms without, so a single noisy frame changes nothing.
 
 ## Wiring
 

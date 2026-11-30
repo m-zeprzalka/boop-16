@@ -30,7 +30,7 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 - press (must have): any keyboard key, a tap or click anywhere, or an assistive switch that acts as a key.
 - sound (must have): microphone level above a calibrated gate, with hysteresis. Audio is never recorded or sent.
 - motion (should have): phone tilt angle from a start position, using the gravity vector.
-- blow (breathing exercises): the sound adapter with the blow detector as a frame filter (`blow-detector.ts`): only frames with most energy below about 500 Hz and no pitch, for at least 150 ms, reach the calibrated gate, so voice, humming and hissing never count.
+- blow (breathing exercises): the sound adapter with the blow detector as a frame filter (`blow-detector.ts`): only frames with most energy below about 500 Hz and no pitch, for at least 100 ms, reach the calibrated gate, so voice, humming and hissing never count.
 - "sss"/"shh" sounds: a possible later adapter on the same engine.
 - Adapters are thin wrappers. They only turn a source into an on/off timeline for the engine.
 

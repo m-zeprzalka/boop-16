@@ -19,7 +19,7 @@ A fourth signal source for breathing exercises: blowing into the microphone, lik
 #### Acceptance Criteria
 
 1. THE Blow_Detector SHALL count a frame as a Blow_Frame only when most of its energy is at low frequencies and it has no pitch, so voice, humming and hissing ("sss", "shh") are not blowing.
-2. THE Blow_Filter SHALL turn the blow on after 150 ms of Blow_Frames without a break and off after 100 ms without one.
+2. THE Blow_Filter SHALL turn the blow on after 100 ms of Blow_Frames without a break and off after 100 ms without one.
 3. WHILE the source is `blow`, THE Sound_Adapter SHALL weigh every frame's level by the Blow_Filter (1 while the blow is on, else 0) before the calibrated level gate.
 4. Silence SHALL never give a signal.
 
