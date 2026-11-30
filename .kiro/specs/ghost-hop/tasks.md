@@ -303,7 +303,7 @@ Every visual task ends with a screenshot review. Set `SK_CHROMIUM_PATH` (a headl
   - [x] 16.1 Redraw the shared world in `skeleton/src/art/night-world.ts` (renamed from `graveyard.ts`)
     - Replace the chapel with a cosy cottage with lit windows, the bare trees with round green and autumn trees, the iron fence with a whitewashed picket fence, and add a pumpkin patch; keep the moon, stars, night clouds, fireflies, hills, ground and path
     - Draw the big Step_Pumpkins (`stepPumpkinSprite`, 3 smiling variants, 44x36) in three looks with one silhouette: dark and moonlit, lit from inside, the finale glow; their steady glow ring `stepHalo` and wider light pools; the Start_Stump (`stumpSprite`); the Reveal_Cloud (`revealCloud`)
-    - Keep `pumpkinSprite` unchanged (other games use it) and keep `GRAVEYARD` as an alias of `NIGHT_WORLD`
+    - Keep `pumpkinSprite` unchanged (other games use it); `GRAVEYARD` was first kept as an alias of `NIGHT_WORLD`, then removed once Pumpkin Catch read `NIGHT_WORLD`
     - _Requirements: 16.9, 17.5, 17.6, 22.1, 22.2, 22.4, 22.5, 22.6_
   - [x] 16.2 Re-lay the row in `skeleton/src/art/scene-layout.ts` and rename the count in `apps/ghost-hop/logic.ts`
     - Step pumpkins 44x36 standing on the path, the stump 36x18, `REVEAL_CLOUD` and `revealCloudWidth` (30 px for any letter, 44 px for "100"), each cloud 3 px over the resting ghost; `STEP_VARIANTS`, `stepVariant`; `GhostHopState.steps`, `MIN_STEPS`, `MAX_STEPS`
