@@ -4,5 +4,6 @@
   "therapyGoal": { "en": "Cause and effect", "pl": "Przyczyna i skutek" },
   "bestSignals": ["press", "sound"],
   "labelColors": { "background": "#261b52", "accent": "#ff8f2e", "text": "#fff3cf" },
+  "defaultRepetitions": "alphabet",
   "labelArt": "ghost"
 }

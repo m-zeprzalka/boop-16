@@ -45,7 +45,33 @@ export interface ConsoleSettings {
   readonly timingWindow: number; // 20..100 percent: the window of a timing game (PUMPKIN CATCH)
   readonly bigScreen: boolean; // while a game is on, the TV fills the window and the shelf hides
   readonly theme: Theme; // night (the Halloween night) or day: the console room and every game
+  readonly repetitionsAuto: boolean; // true: each game's own default length (the alphabet in letter games)
+  readonly gameSpeed: number; // 40..160 percent: how fast a moving game runs
+  readonly song: SongId; // the music box melody, or 'auto'
 }
+
+/** The music box melodies (traditional, public domain), and 'auto': a new one each game. */
+export const SONG_IDS = [
+  'auto',
+  'twinkle',
+  'brahms',
+  'kotki',
+  'frere',
+  'lamb',
+  'row',
+  'kotek',
+  'bridge',
+  'macdonald',
+] as const;
+export type SongId = (typeof SONG_IDS)[number];
+
+export function isSongId(value: unknown): value is SongId {
+  return typeof value === 'string' && (SONG_IDS as readonly string[]).includes(value);
+}
+
+export const GAME_SPEED_MIN = 40;
+export const GAME_SPEED_MAX = 160;
+export const GAME_SPEED_DEFAULT = 100;
 
 /** The look of the console and the games: the Halloween night or a sunny day. */
 export type Theme = 'night' | 'day';
@@ -69,6 +95,9 @@ export const TIMING_WINDOW_MIN = 20;
 export const TIMING_WINDOW_MAX = 100;
 export const TIMING_WINDOW_DEFAULT = 60;
 
+/** The repetition target shown while the length is automatic. */
+const DEFAULT_REPETITION_TARGET = 10;
+
 export const DEFAULT_CONSOLE_SETTINGS: ConsoleSettings = {
   signalSource: 'press',
   scanIntervalMs: 2000,
@@ -78,7 +107,7 @@ export const DEFAULT_CONSOLE_SETTINGS: ConsoleSettings = {
   reducedMotion: false,
   acceptanceDelayMs: 0,
   ignoreRepeatMs: 0,
-  holdThresholdMs: 500,
+  holdThresholdMs: 300,
   volume: 50,
   sensitivity: 80,
   stepReveal: 'letters',
@@ -86,6 +115,9 @@ export const DEFAULT_CONSOLE_SETTINGS: ConsoleSettings = {
   timingWindow: 60,
   bigScreen: true,
   theme: 'night',
+  repetitionsAuto: true,
+  gameSpeed: GAME_SPEED_DEFAULT,
+  song: 'auto',
 };
 
 export const SETTINGS_LINK_VERSION = 1;
@@ -105,7 +137,11 @@ export function clampConsoleSettings(settings: ConsoleSettings): ConsoleSettings
   return {
     signalSource: isSignalSource(settings.signalSource) ? settings.signalSource : 'press',
     scanIntervalMs: clampInt(settings.scanIntervalMs, SCAN_INTERVAL_MIN_MS, SCAN_INTERVAL_MAX_MS),
-    repetitionTarget: clampInt(settings.repetitionTarget, REPETITION_TARGET_MIN, REPETITION_TARGET_MAX),
+    // With the automatic length the number is not used (each game picks its own): keep the default.
+    repetitionTarget:
+      settings.repetitionsAuto === false
+        ? clampInt(settings.repetitionTarget, REPETITION_TARGET_MIN, REPETITION_TARGET_MAX)
+        : DEFAULT_REPETITION_TARGET,
     language: settings.language === 'pl' ? 'pl' : 'en',
     highContrast: settings.highContrast === true,
     reducedMotion: settings.reducedMotion === true,
@@ -121,6 +157,11 @@ export function clampConsoleSettings(settings: ConsoleSettings): ConsoleSettings
       : clampInt(Number(settings.timingWindow), TIMING_WINDOW_MIN, TIMING_WINDOW_MAX),
     bigScreen: settings.bigScreen === true,
     theme: isTheme(settings.theme) ? settings.theme : 'night',
+    repetitionsAuto: settings.repetitionsAuto !== false,
+    gameSpeed: Number.isNaN(Number(settings.gameSpeed))
+      ? GAME_SPEED_DEFAULT
+      : clampInt(Number(settings.gameSpeed), GAME_SPEED_MIN, GAME_SPEED_MAX),
+    song: isSongId(settings.song) ? settings.song : 'auto',
   };
 }
 
@@ -131,7 +172,8 @@ export function encodeConsoleSettings(settings: ConsoleSettings): string {
   const parts: string[] = [`v=${SETTINGS_VERSION}`];
   if (s.signalSource !== d.signalSource) parts.push(`src=${s.signalSource}`);
   if (s.scanIntervalMs !== d.scanIntervalMs) parts.push(`scan=${s.scanIntervalMs}`);
-  if (s.repetitionTarget !== d.repetitionTarget) parts.push(`reps=${s.repetitionTarget}`);
+  // The length is in the link only when the therapist set it; else each game picks its own.
+  if (!s.repetitionsAuto) parts.push(`reps=${s.repetitionTarget}`);
   parts.push(`lang=${s.language}`);
   if (s.highContrast !== d.highContrast) parts.push(`contrast=${s.highContrast ? 1 : 0}`);
   parts.push(`reducedMotion=${s.reducedMotion ? 1 : 0}`);
@@ -145,6 +187,8 @@ export function encodeConsoleSettings(settings: ConsoleSettings): string {
   if (s.timingWindow !== d.timingWindow) parts.push(`win=${s.timingWindow}`);
   if (s.bigScreen !== d.bigScreen) parts.push(`big=${s.bigScreen ? 1 : 0}`);
   if (s.theme !== d.theme) parts.push(`theme=${s.theme}`);
+  if (s.gameSpeed !== d.gameSpeed) parts.push(`speed=${s.gameSpeed}`);
+  if (s.song !== d.song) parts.push(`song=${s.song}`);
   return parts.join('&');
 }
 
@@ -217,5 +261,8 @@ export function decodeConsoleSettings(query: string, context: DecodeContext): Co
     timingWindow: parseNumber(q.get('win')) ?? d.timingWindow,
     bigScreen: parseBool(q.get('big')) ?? d.bigScreen,
     theme: isTheme(q.get('theme')) ? (q.get('theme') as Theme) : d.theme,
+    repetitionsAuto: parseNumber(q.get('reps')) === undefined,
+    gameSpeed: parseNumber(q.get('speed')) ?? d.gameSpeed,
+    song: isSongId(q.get('song')) ? (q.get('song') as SongId) : d.song,
   });
 }

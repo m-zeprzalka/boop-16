@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
+import { SONG_IDS, clampConsoleSettings } from '../../skeleton/src/settings/console-settings';
 import {
   DEFAULT_CONSOLE_SETTINGS,
   decodeConsoleSettings,
@@ -24,14 +25,17 @@ const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   timingWindow: fc.integer({ min: 20, max: 100 }),
   bigScreen: fc.boolean(),
   theme: fc.constantFrom('night' as const, 'day' as const),
-});
+  repetitionsAuto: fc.boolean(),
+  gameSpeed: fc.integer({ min: 40, max: 160 }),
+  song: fc.constantFrom(...SONG_IDS),
+}).map((s) => clampConsoleSettings(s));
 
 const ctxArb = fc.record({
   browserLanguageStartsWithPl: fc.boolean(),
   prefersReducedMotion: fc.boolean(),
 });
 
-const KEYS = ['v', 'src', 'scan', 'reps', 'contrast', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme', 'foo', 'lang', 'reducedMotion'];
+const KEYS = ['v', 'src', 'scan', 'reps', 'contrast', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme', 'speed', 'song', 'foo', 'lang', 'reducedMotion'];
 const valueArb = fc.oneof(
   fc.integer({ min: -100000, max: 100000 }).map(String),
   fc.constantFrom(
@@ -78,7 +82,6 @@ describe('Settings_Codec properties', () => {
         const map: Record<string, keyof ConsoleSettings> = {
           src: 'signalSource',
           scan: 'scanIntervalMs',
-          reps: 'repetitionTarget',
           contrast: 'highContrast',
           delay: 'acceptanceDelayMs',
           repeat: 'ignoreRepeatMs',
@@ -87,6 +90,8 @@ describe('Settings_Codec properties', () => {
           sens: 'sensitivity',
           reveal: 'stepReveal',
         };
+        // The length is in the link exactly when the therapist set one (not automatic).
+        expect(params.has('reps')).toBe(!settings.repetitionsAuto);
         for (const [key, field] of Object.entries(map)) {
           if (settings[field] === DEFAULT_CONSOLE_SETTINGS[field]) {
             expect(params.has(key)).toBe(false);
@@ -147,9 +152,12 @@ const fullRangeSettingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   timingWindow: rangeArb(20, 100),
   bigScreen: fc.boolean(),
   theme: fc.constantFrom('night' as const, 'day' as const),
-});
+  repetitionsAuto: fc.boolean(),
+  gameSpeed: fc.integer({ min: 40, max: 160 }),
+  song: fc.constantFrom(...SONG_IDS),
+}).map((s) => clampConsoleSettings(s));
 
-const WRITE_ORDER = ['v', 'src', 'scan', 'reps', 'lang', 'contrast', 'reducedMotion', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme'];
+const WRITE_ORDER = ['v', 'src', 'scan', 'reps', 'lang', 'contrast', 'reducedMotion', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme', 'speed', 'song'];
 
 describe('Settings_Codec properties (therapist-panel)', () => {
   // Feature: therapist-panel, Property 7: Settings encode/decode round trip (extended fields)

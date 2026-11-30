@@ -20,7 +20,7 @@ describe('Settings_Codec', () => {
       reducedMotion: false,
       acceptanceDelayMs: 0,
       ignoreRepeatMs: 0,
-      holdThresholdMs: 500,
+      holdThresholdMs: 300,
       volume: 50,
       sensitivity: 80,
       stepReveal: 'letters',
@@ -28,6 +28,9 @@ describe('Settings_Codec', () => {
       timingWindow: 60,
       bigScreen: true,
       theme: 'night',
+      repetitionsAuto: true,
+      gameSpeed: 100,
+      song: 'auto',
     });
   });
 
@@ -53,9 +56,12 @@ describe('Settings_Codec', () => {
       timingWindow: 40,
       bigScreen: false,
       theme: 'day',
+      repetitionsAuto: false,
+      gameSpeed: 70,
+      song: 'frere',
     });
     expect(q).toBe(
-      'v=1&src=sound&scan=1000&reps=5&lang=pl&contrast=1&reducedMotion=1&delay=100&repeat=200&hold=300&vol=10&sens=20&angle=45&win=40&big=0&theme=day',
+      'v=1&src=sound&scan=1000&reps=5&lang=pl&contrast=1&reducedMotion=1&delay=100&repeat=200&vol=10&sens=20&angle=45&win=40&big=0&theme=day&speed=70&song=frere',
     );
   });
 
@@ -111,6 +117,9 @@ describe('Settings_Codec', () => {
       timingWindow: 60,
       bigScreen: true,
       theme: 'night',
+      repetitionsAuto: false,
+      gameSpeed: 100,
+      song: 'auto',
     });
     expect(isSettingsLink(encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, stepReveal: 'numbers' }))).toBe(true);
   });
@@ -204,7 +213,7 @@ describe('Settings_Codec', () => {
       signalSource: 'sound' as const, scanIntervalMs: 3000, repetitionTarget: 42, language: 'pl' as const,
       highContrast: true, reducedMotion: true, acceptanceDelayMs: 500, ignoreRepeatMs: 1500,
       holdThresholdMs: 2500, volume: 0, sensitivity: 100, stepReveal: 'numbers' as const, motionAngle: 60, timingWindow: 100,
-      bigScreen: false, theme: 'day' as const,
+      bigScreen: false, theme: 'day' as const, repetitionsAuto: false, gameSpeed: 40, song: 'kotek' as const,
     };
     expect(decodeConsoleSettings(encodeConsoleSettings(settings), ctx)).toEqual(settings);
   });

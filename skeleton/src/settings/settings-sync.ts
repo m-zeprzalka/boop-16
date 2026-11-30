@@ -18,6 +18,8 @@ export interface SettingsChange {
   readonly timingWindow: boolean;
   readonly bigScreen: boolean;
   readonly theme: boolean;
+  /** repetitionsAuto, gameSpeed or song: settings a game reads when it starts. */
+  readonly gameOptions: boolean;
 }
 
 /** Compares two settings field by field. */
@@ -39,11 +41,13 @@ export function diffSettings(prev: ConsoleSettings, next: ConsoleSettings): Sett
   const timingWindow = prev.timingWindow !== next.timingWindow;
   const bigScreen = prev.bigScreen !== next.bigScreen;
   const theme = prev.theme !== next.theme;
+  const gameOptions =
+    prev.repetitionsAuto !== next.repetitionsAuto || prev.gameSpeed !== next.gameSpeed || prev.song !== next.song;
   return {
     any:
       filters || scanInterval || repetitionTarget || language || highContrast ||
       reducedMotion || volume || signalSource || sensitivity || stepReveal || motionAngle || timingWindow ||
-      bigScreen || theme,
+      bigScreen || theme || gameOptions,
     filters,
     scanInterval,
     repetitionTarget,
@@ -58,6 +62,7 @@ export function diffSettings(prev: ConsoleSettings, next: ConsoleSettings): Sett
     timingWindow,
     bigScreen,
     theme,
+    gameOptions,
   };
 }
 

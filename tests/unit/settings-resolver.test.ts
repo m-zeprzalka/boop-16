@@ -6,7 +6,7 @@ import {
 } from '../../skeleton/src/settings/console-settings';
 
 const ctx = { browserLanguageStartsWithPl: false, prefersReducedMotion: false };
-const stored = encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, repetitionTarget: 33, volume: 10 });
+const stored = encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, repetitionsAuto: false, repetitionTarget: 33, volume: 10 });
 
 describe('resolveConsoleSettings', () => {
   it('uses the Settings_Link when present, ignoring stored text', () => {

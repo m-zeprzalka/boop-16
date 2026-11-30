@@ -1,4 +1,4 @@
-import { usesMicrophone, type ConsoleSettings } from '../settings/console-settings';
+import { SONG_IDS, usesMicrophone, type ConsoleSettings } from '../settings/console-settings';
 import type { SoundAdapterErrorReason } from '../adapters/sound-adapter';
 import { isInAppBrowser, micHelpKeys, micPlatform } from './mic-help';
 import {
@@ -85,7 +85,8 @@ type NumericField =
   | 'volume'
   | 'sensitivity'
   | 'motionAngle'
-  | 'timingWindow';
+  | 'timingWindow'
+  | 'gameSpeed';
 
 interface SliderSpec {
   readonly field: NumericField;
@@ -106,9 +107,13 @@ const SLIDERS: Readonly<Record<NumericField, SliderSpec>> = {
     field: 'timingWindow', labelKey: 'control.timingWindow', descKey: 'control.timingWindow.desc',
     min: 20, max: 100, step: 10, format: percent,
   },
+  gameSpeed: {
+    field: 'gameSpeed', labelKey: 'control.gameSpeed', descKey: 'control.gameSpeed.desc',
+    min: 40, max: 160, step: 10, format: percent,
+  },
   motionAngle: {
     field: 'motionAngle', labelKey: 'control.motionAngle', descKey: 'control.motionAngle.desc',
-    min: 10, max: 90, step: 5, format: degrees,
+    min: 5, max: 90, step: 1, format: degrees,
   },
   acceptanceDelayMs: {
     field: 'acceptanceDelayMs', labelKey: 'control.acceptanceDelay', descKey: 'control.acceptanceDelay.desc',
@@ -659,7 +664,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     return desc.id;
   };
 
-  const buildChoice = <F extends 'signalSource' | 'language' | 'stepReveal' | 'theme'>(
+  const buildChoice = <F extends 'signalSource' | 'language' | 'stepReveal' | 'theme' | 'song'>(
     parent: HTMLElement,
     field: F,
     labelKey: string,
@@ -756,7 +761,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
 
   const buildToggle = (
     parent: HTMLElement,
-    field: 'highContrast' | 'reducedMotion' | 'bigScreen',
+    field: 'highContrast' | 'reducedMotion' | 'bigScreen' | 'repetitionsAuto',
     labelKey: string,
   ): void => {
     const row = el('div', 'sk-row');
@@ -840,6 +845,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   testSection.appendChild(testSlot);
 
   const gameSection = section('panel.group.game');
+  buildToggle(gameSection, 'repetitionsAuto', 'control.repetitionsAuto');
   buildSlider(gameSection, SLIDERS.repetitionTarget);
   buildChoice(gameSection, 'stepReveal', 'control.stepReveal', 'control.stepReveal.desc', [
     { value: 'none', labelKey: 'control.stepReveal.none' },
@@ -847,6 +853,14 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     { value: 'letters', labelKey: 'control.stepReveal.letters' },
   ]);
   buildSlider(gameSection, SLIDERS.timingWindow);
+  buildSlider(gameSection, SLIDERS.gameSpeed);
+  buildChoice(
+    gameSection,
+    'song',
+    'control.song',
+    'control.song.desc',
+    SONG_IDS.map((value) => ({ value, labelKey: `song.${value}` })),
+  );
   buildSlider(gameSection, SLIDERS.scanIntervalMs);
 
   const displaySection = section('panel.group.display');

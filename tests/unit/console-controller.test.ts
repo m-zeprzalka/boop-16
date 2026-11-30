@@ -96,6 +96,7 @@ function setup(
   };
   const settings: ConsoleSettings = {
     ...DEFAULT_CONSOLE_SETTINGS,
+    repetitionsAuto: false,
     repetitionTarget: opts.target ?? 2,
     scanIntervalMs: 1000,
     stepReveal: opts.stepReveal ?? DEFAULT_CONSOLE_SETTINGS.stepReveal,

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
+import { SONG_IDS, clampConsoleSettings } from '../../skeleton/src/settings/console-settings';
 import {
   decodeConsoleSettings,
   encodeConsoleSettings,
@@ -45,7 +46,10 @@ const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   timingWindow: fc.integer({ min: 20, max: 100 }),
   bigScreen: fc.boolean(),
   theme: fc.constantFrom('night' as const, 'day' as const),
-});
+  repetitionsAuto: fc.boolean(),
+  gameSpeed: fc.integer({ min: 40, max: 160 }),
+  song: fc.constantFrom(...SONG_IDS),
+}).map((s) => clampConsoleSettings(s));
 
 const ctxArb = fc.record({
   browserLanguageStartsWithPl: fc.boolean(),

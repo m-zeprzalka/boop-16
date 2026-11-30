@@ -1,4 +1,4 @@
-import { clampConsoleSettings, STEP_REVEAL_VALUES, type ConsoleSettings } from '../settings/console-settings';
+import { SONG_IDS, clampConsoleSettings, STEP_REVEAL_VALUES, type ConsoleSettings } from '../settings/console-settings';
 import { pushLogEntry } from '../session/event-log';
 
 /** Pure therapist-panel state machine. No Phaser, no DOM. */
@@ -65,8 +65,9 @@ export function acceptsGameSignals(state: PanelState): boolean {
   return state.screen === 'closed';
 }
 
-const BOOLEAN_FIELDS: ReadonlySet<string> = new Set(['highContrast', 'reducedMotion', 'bigScreen']);
+const BOOLEAN_FIELDS: ReadonlySet<string> = new Set(['highContrast', 'reducedMotion', 'bigScreen', 'repetitionsAuto']);
 const NUMBER_FIELDS: ReadonlySet<string> = new Set([
+  'gameSpeed',
   'scanIntervalMs',
   'repetitionTarget',
   'acceptanceDelayMs',
@@ -81,6 +82,7 @@ const NUMBER_FIELDS: ReadonlySet<string> = new Set([
 const STRING_FIELDS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
   ['signalSource', ['press', 'sound', 'motion', 'blow']],
   ['theme', ['night', 'day']],
+  ['song', SONG_IDS],
   ['language', ['en', 'pl']],
   ['stepReveal', STEP_REVEAL_VALUES],
 ]);
@@ -93,7 +95,9 @@ function applySettingChange(settings: ConsoleSettings, field: string, value: unk
   else if (BOOLEAN_FIELDS.has(field)) valid = typeof value === 'boolean';
   else if (NUMBER_FIELDS.has(field)) valid = typeof value === 'number' && !Number.isNaN(value);
   if (!valid) return settings;
-  return clampConsoleSettings({ ...settings, [field]: value } as ConsoleSettings);
+  // Moving the repetition slider sets a length of the therapist's own: no longer automatic.
+  const extra = field === 'repetitionTarget' ? { repetitionsAuto: false } : {};
+  return clampConsoleSettings({ ...settings, [field]: value, ...extra } as ConsoleSettings);
 }
 
 function clampProgress(progress: number): number {

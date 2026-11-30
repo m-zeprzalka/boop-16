@@ -58,7 +58,7 @@ export function validateManifest(data: unknown): ManifestValidationResult {
   } else {
     const bad = data.bestSignals.filter((s) => !SIGNAL_KINDS.includes(s as SignalSourceKind));
     if (bad.length > 0) {
-      errors.push('bestSignals: every entry must be one of "press", "sound", "motion"');
+      errors.push('bestSignals: every entry must be one of "press", "sound", "motion", "blow"');
     } else {
       bestSignals = data.bestSignals as SignalSourceKind[];
     }
@@ -94,14 +94,29 @@ export function validateManifest(data: unknown): ManifestValidationResult {
     }
   }
 
+  let defaultRepetitions: number | 'alphabet' | undefined;
+  if (data.defaultRepetitions !== undefined) {
+    const value = data.defaultRepetitions;
+    if (value === 'alphabet' || (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 100)) {
+      defaultRepetitions = value;
+    } else {
+      errors.push('defaultRepetitions: when present, must be "alphabet" or a whole number from 1 to 100');
+    }
+  }
+
   if (errors.length > 0 || id === null || title === null || therapyGoal === null ||
       bestSignals === null || labelColors === null) {
     return { ok: false, errors };
   }
 
-  const manifest: Manifest =
-    labelArt === undefined
-      ? { id, title, therapyGoal, bestSignals, labelColors }
-      : { id, title, therapyGoal, bestSignals, labelColors, labelArt };
+  const manifest: Manifest = {
+    id,
+    title,
+    therapyGoal,
+    bestSignals,
+    labelColors,
+    ...(labelArt === undefined ? {} : { labelArt }),
+    ...(defaultRepetitions === undefined ? {} : { defaultRepetitions }),
+  };
   return { ok: true, manifest };
 }

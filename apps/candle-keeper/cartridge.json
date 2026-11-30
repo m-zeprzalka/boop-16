@@ -4,5 +4,6 @@
   "therapyGoal": { "en": "Holding a signal", "pl": "Podtrzymanie sygnału" },
   "bestSignals": ["sound", "blow", "press"],
   "labelColors": { "background": "#261b52", "accent": "#ffd54f", "text": "#fff3cf" },
+  "defaultRepetitions": "alphabet",
   "labelArt": "candle"
 }

@@ -21,6 +21,12 @@ export interface Manifest {
   readonly bestSignals: readonly SignalSourceKind[]; // non-empty
   readonly labelColors: LabelColors;
   readonly labelArt?: string;
+  /**
+   * The repetition target when the therapist has not set one: a number, or 'alphabet' (the
+   * length of the alphabet in the console language when the game shows letters on its steps).
+   * Missing: the console default (10).
+   */
+  readonly defaultRepetitions?: number | 'alphabet';
 }
 
 /** What a game may reveal on each reached step: nothing, the step number, or a letter. */
@@ -40,6 +46,18 @@ export interface GameSettings {
    * time a signal ignore it; a logic given no value uses the default.
    */
   readonly timingWindow?: number;
+  /**
+   * How fast a moving game runs, in percent (40-160, default 100): a pumpkin's roll, a flight.
+   * Games with nothing moving ignore it; a logic given no value uses 100.
+   */
+  readonly speed?: number;
+  /**
+   * Show the child a letter to say for each repetition (the console sets it when the signal is
+   * the voice, for speech practice). The game still never learns where the signal comes from.
+   */
+  readonly promptLetters?: boolean;
+  /** The melody a music game plays: a song id from `SONG_IDS`, or 'auto' (a new one each game). */
+  readonly song?: string;
 }
 
 /** Game_Logic: pure, no Phaser, no DOM. */

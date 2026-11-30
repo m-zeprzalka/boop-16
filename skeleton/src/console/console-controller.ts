@@ -9,7 +9,8 @@
  *
  * Requirements: 2.9, 5.x, 6.4, 8.4, 8.5, 8.9, 9.x, 10.x, 11.5, 13.10, 15.6, 16.2, 16.7.
  */
-import type { GameLogic, GameSettings } from '../cartridge';
+import type { GameLogic, GameSettings, Manifest } from '../cartridge';
+import { EN_ALPHABET, PL_ALPHABET } from '../art/scene-layout';
 import type { SignalEngine, SignalEvent } from '../engine/signal-engine';
 import { createSessionTracker, updateSessionTracker, type SessionSummary, type SessionTrackerState } from '../session/session-tracker';
 import type { ConsoleSettings } from '../settings/console-settings';
@@ -90,15 +91,38 @@ export interface ConsoleController {
   readonly gameSummary: SessionSummary;
 }
 
-function toGameSettings(settings: ConsoleSettings): GameSettings {
+/** The console's repetition target when neither the therapist nor the cartridge sets one. */
+export const DEFAULT_REPETITIONS = 10;
+
+/**
+ * The repetition target a game starts with. The therapist's own length when they set one;
+ * else the cartridge's default: a number, or 'alphabet' (the length of the alphabet in the
+ * console language, when the game shows letters on its steps); else DEFAULT_REPETITIONS.
+ */
+export function repetitionTargetFor(settings: ConsoleSettings, manifest: Manifest | undefined): number {
+  if (!settings.repetitionsAuto) return settings.repetitionTarget;
+  const wanted = manifest?.defaultRepetitions;
+  if (wanted === 'alphabet') {
+    if (settings.stepReveal !== 'letters') return DEFAULT_REPETITIONS;
+    return (settings.language === 'pl' ? PL_ALPHABET : EN_ALPHABET).length;
+  }
+  return typeof wanted === 'number' ? wanted : DEFAULT_REPETITIONS;
+}
+
+/** The settings a game sees (never the signal source itself). */
+export function toGameSettings(settings: ConsoleSettings, manifest?: Manifest): GameSettings {
   return {
-    repetitionTarget: settings.repetitionTarget,
+    repetitionTarget: repetitionTargetFor(settings, manifest),
     acceptanceDelayMs: settings.acceptanceDelayMs,
     ignoreRepeatMs: settings.ignoreRepeatMs,
     holdThresholdMs: settings.holdThresholdMs,
     language: settings.language,
     stepReveal: settings.stepReveal,
     timingWindow: settings.timingWindow,
+    speed: settings.gameSpeed,
+    // Speech practice: with the voice as the signal, games show the letter to say.
+    promptLetters: settings.signalSource === 'sound',
+    song: settings.song,
   };
 }
 
@@ -141,6 +165,11 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
   // repetitionTarget or stepReveal applies there and never to a running state
   // (3.16; ghost-hop 8.8, 8.10).
   let gameSettings: GameSettings = toGameSettings(settings);
+  /** The settings for the cartridge in the console now (its own default length). */
+  const gameSettingsForPlay = (): GameSettings => {
+    const manifest = shelf.find((entry) => entry.manifest.id === shell.cartridgeId)?.manifest;
+    return manifest === undefined ? gameSettings : toGameSettings(settings, manifest);
+  };
 
   let shell: ShellState = createShellFlow();
   let scanner: ScannerState = createScanner();
@@ -243,7 +272,7 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
 
   function startGame(): void {
     if (loaded === null || gameMounted || shell.screen !== 'playing') return;
-    gameState = loaded.logic.create(gameSettings);
+    gameState = loaded.logic.create(gameSettingsForPlay());
     tracker = createSessionTracker();
     completionScanner = null;
     shownChoice = undefined;
@@ -317,7 +346,7 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
     if (shell.screen !== 'playing' || completionScanner === null || loaded === null) return;
     completionScanner = null;
     shownChoice = undefined;
-    gameState = loaded.logic.create(gameSettings);
+    gameState = loaded.logic.create(gameSettingsForPlay());
     tracker = createSessionTracker();
     view.setCompletion(null);
   }
