@@ -333,6 +333,22 @@ Every visual task ends with a screenshot review. Set `SK_CHROMIUM_PATH` (a headl
     - Screenshot review: `--modes=normal,day,high-contrast --screens=gh-hop,gh-reveal` at 1280x720 and 390x844
     - _Requirements: 23.2, 23.3, 23.4_
 
+- [x] 18. Owner feedback: big letters, at once, the moon on top
+  - [x] 18.1 Big reveal clouds in `skeleton/src/art/scene-layout.ts` and `skeleton/src/art/night-world.ts`
+    - `ROW_METRICS.revealScale` 4, `revealScaleOf`, `REVEAL_CLOUD` 50 px tall with `maxWidth` 60, `revealCloudWidth`; `revealCloud(text, withText)` with a billowing outline; `revealInk` with lifted marks and a slanted acute; `REVEAL_STEP_MS` and `RevealStep` removed from both index files
+    - Update `tests/unit/scene-layout.test.ts` and `tests/unit/night-world-tiles.test.ts` (Property 20 and Property 22); Property 10 and 19 keep passing
+    - _Requirements: 24.1, 24.2, 24.3, 24.4_
+  - [x] 18.2 Show the reveal with its cloud in `apps/ghost-hop/scene.ts`
+    - The cloud and its text in the render the hop lands; a 3 px settle over 200 ms, none under reduced motion
+    - _Requirements: 25.1, 25.2_
+  - [x] 18.3 The sun and the moon on top
+    - `SKY_DEPTH` clouds 2, halo 2.3, moon 3; `tests/property/ghost-hop-framing.property.test.ts` checks clouds < halo < moon
+    - _Requirements: 26.1_
+  - [x] 18.4 The alphabet length and the screenshot harness
+    - `scripts/screenshots.mjs` writes a scenario's own length into the link, so the default 26 / 32 steps apply elsewhere
+    - Screenshot review: `--modes=normal,day,high-contrast --screens=gh-hop,gh-reveal,gh-celebration` at 1280x720, 1024x768 and 390x844, `--lang=en` and `--lang=pl`
+    - _Requirements: 27.1, 27.2_
+
 ## Notes
 
 - All test sub-tasks are required and sit right after the code they test.
@@ -378,7 +394,10 @@ Every visual task ends with a screenshot review. Set `SK_CHROMIUM_PATH` (a headl
     { "id": 29, "tasks": ["16.4"] },
     { "id": 30, "tasks": ["17.1"] },
     { "id": 31, "tasks": ["17.2"] },
-    { "id": 32, "tasks": ["17.3"] }
+    { "id": 32, "tasks": ["17.3"] },
+    { "id": 33, "tasks": ["18.1"] },
+    { "id": 34, "tasks": ["18.2", "18.3"] },
+    { "id": 35, "tasks": ["18.4"] }
   ]
 }
 ```
