@@ -20,6 +20,8 @@ import { SignalEngine } from '../../skeleton/src/engine';
 import { NUM_RUNS, elapsedArb, eventArb, filtersArb, settingsArb, targetArb } from '../helpers/candle-keeper-arbs';
 
 const windowArb = fc.oneof(fc.constantFrom(20, 100), fc.integer({ min: 20, max: 100 }));
+/** The therapist's Game speed, 40-160 % (and a missing value: the default). */
+const speedArb = fc.oneof(fc.constantFrom(40, 160, undefined), fc.integer({ min: 40, max: 160 }));
 const stepArb = fc.record({ events: fc.array(eventArb, { maxLength: 5 }), elapsedMs: elapsedArb });
 
 /** How far the pumpkin's middle is from the trapdoor's middle, in art px along the shelf (it wraps round). */
@@ -83,8 +85,8 @@ describe('pumpkin-catch logic properties', () => {
   // Feature: pumpkin-catch, Property 3: the catch window is the trapdoor, never the whole shelf
   it('Property 3: with no acceptance delay a press catches exactly when the pumpkin is over the trapdoor, whose width follows the Timing window and at most HELP_STEPS help steps', () => {
     fc.assert(
-      fc.property(settingsArb(fc.integer({ min: 2, max: 100 })), windowArb, fc.array(stepArb, { maxLength: 40 }), (settings, win, steps) => {
-        let s: PumpkinCatchState = createPumpkinCatch({ ...settings, acceptanceDelayMs: 0, timingWindow: win });
+      fc.property(settingsArb(fc.integer({ min: 2, max: 100 })), windowArb, speedArb, fc.array(stepArb, { maxLength: 40 }), (settings, win, speed, steps) => {
+        let s: PumpkinCatchState = createPumpkinCatch({ ...settings, acceptanceDelayMs: 0, timingWindow: win, speed });
         for (const { events, elapsedMs } of steps) {
           const width = doorWidthPx(s);
           expect(width % 2).toBe(0);
@@ -113,11 +115,12 @@ describe('pumpkin-catch logic properties', () => {
       fc.property(
         settingsArb(fc.integer({ min: 2, max: 100 })),
         windowArb,
+        speedArb,
         fc.double({ min: 0, max: 0.999, noNaN: true }),
         fc.array(fc.integer({ min: 0, max: 400 }), { minLength: WAIT_AFTER_MISSES, maxLength: WAIT_AFTER_MISSES + 3 }),
         fc.integer({ min: 0, max: 60_000 }),
-        (settings, win, start, gaps, rest) => {
-          let s: PumpkinCatchState = { ...createPumpkinCatch({ ...settings, timingWindow: win }), pos: start };
+        (settings, win, speed, start, gaps, rest) => {
+          let s: PumpkinCatchState = { ...createPumpkinCatch({ ...settings, timingWindow: win, speed }), pos: start };
           for (const gap of gaps) {
             const next = logic.update(s, [{ type: 'press', timestamp: 0 }], gap);
             if (next.caught > s.caught) return; // a lucky catch: nothing to help with
@@ -137,11 +140,11 @@ describe('pumpkin-catch logic properties', () => {
   });
 
   // Feature: pumpkin-catch, Property 5: the game always completes for any filter settings
-  it('Property 5: a one-signal player who presses at any rhythm completes the run in bounded time and reaches the summary', () => {
+  it('Property 5: a one-signal player who presses at any rhythm completes the run in bounded time and reaches the summary, at any Game speed', () => {
     fc.assert(
-      fc.property(filtersArb, targetArb, windowArb, fc.integer({ min: 0, max: 3000 }), (filters, target, win, rest) => {
+      fc.property(filtersArb, targetArb, windowArb, speedArb, fc.integer({ min: 0, max: 3000 }), (filters, target, win, speed, rest) => {
         const engine = new SignalEngine(filters);
-        let s = createPumpkinCatch({ ...filters, repetitionTarget: target, language: 'en', stepReveal: 'none', timingWindow: win });
+        let s = createPumpkinCatch({ ...filters, repetitionTarget: target, language: 'en', stepReveal: 'none', timingWindow: win, speed });
         let now = 0;
         const frame = 50;
         while (!logic.isComplete(s) && now < target * PER_CATCH_BOUND_MS) {
@@ -156,6 +159,33 @@ describe('pumpkin-catch logic properties', () => {
         expect(logic.isReadyForSummary!(s)).toBe(true);
       }),
       { numRuns: 80 },
+    );
+  });
+
+  // Feature: pumpkin-catch, Property 6: the Game speed changes time only
+  it('Property 6: the Game speed sets the roll only: the same presses at the same places catch the same pumpkins at any speed', () => {
+    fc.assert(
+      fc.property(
+        settingsArb(fc.integer({ min: 1, max: 100 })),
+        windowArb,
+        speedArb,
+        fc.array(fc.record({ at: fc.double({ min: 0, max: 0.999, noNaN: true }), press: fc.boolean() }), { maxLength: 30 }),
+        (settings, win, speed, moves) => {
+          let slow: PumpkinCatchState = createPumpkinCatch({ ...settings, acceptanceDelayMs: 0, timingWindow: win, speed });
+          let dflt: PumpkinCatchState = createPumpkinCatch({ ...settings, acceptanceDelayMs: 0, timingWindow: win });
+          expect(slow.lapMs).toBeGreaterThanOrEqual(2_813);
+          expect(slow.lapMs).toBeLessThanOrEqual(MAX_LAP_MS);
+          for (const { at, press } of moves) {
+            const events = press ? [{ type: 'press' as const, timestamp: 0 }] : [];
+            slow = logic.update({ ...slow, pos: at }, events, 0);
+            dflt = logic.update({ ...dflt, pos: at }, events, 0);
+            expect(slow.caught).toBe(dflt.caught);
+            expect(slow.misses).toBe(dflt.misses);
+            expect(doorWidthPx(slow)).toBe(doorWidthPx(dflt));
+          }
+        },
+      ),
+      NUM_RUNS,
     );
   });
 });
