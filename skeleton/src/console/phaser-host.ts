@@ -300,6 +300,8 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
   /** The room canvas's box and TV, and the big screen's TV, in the holder's CSS px, for this zoom. */
   let zoomBoxes: { canvas: CssBox; roomTv: CssBox; bigTv: CssBox } | null = null;
   let zooming = false;
+  /** Going out: swap to the room layout on the next step, before that frame is drawn. */
+  let swapToRoom = false;
   /** Reduced motion: ms into the fade, or null when no fade runs. */
   let fadeMs: number | null = null;
   let fadeSwapped = false;
@@ -356,6 +358,7 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
   /** Ends any zoom or fade at once, in its target's state. */
   function finishZoom(): void {
     zooming = false;
+    swapToRoom = false;
     fadeMs = null;
     zoomClock = null;
     zoomBoxes = null;
@@ -386,6 +389,14 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
       return;
     }
     if (!zooming) return;
+    if (swapToRoom) {
+      // The resize clears the canvas; here, before Phaser draws this frame, so no blank frame shows.
+      swapToRoom = false;
+      theatre = false;
+      relayout();
+      applyZoomFrame();
+      return;
+    }
     zoomProgress = stepZoom(zoomProgress, zoomTarget, deltaMs);
     applyZoomFrame();
     if (zoomTarget === 1 && zoomProgress >= 1) finishZoom();
@@ -419,17 +430,16 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
       const room = tvBox(roomLayout);
       const big = tvBox(bigLayout);
       zoomBoxes = { canvas: room.canvas, roomTv: room.tv, bigTv: big.tv };
-      if (theatre) {
-        theatre = false;
-        zoomProgress = 1;
-        relayout();
-      } else {
-        zoomProgress = 0;
-      }
       zooming = true;
       zoomClock = null;
       consoleScene.setControlsHidden(true);
-      applyZoomFrame();
+      if (theatre) {
+        zoomProgress = 1;
+        swapToRoom = true;
+      } else {
+        zoomProgress = 0;
+        applyZoomFrame();
+      }
     }
   }
 
