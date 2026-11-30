@@ -26,8 +26,12 @@ import {
   type Sprite,
   type SoundAdapterError,
 } from './skeleton/src/index';
+import { installFontFaces } from './skeleton/src/console/font-face';
 
 const MAX_LOG_ENTRIES = 100;
+
+// The page's text is set in the console's pixel font (the TrueType files the build makes from font.ts).
+installFontFaces(document, import.meta.env.BASE_URL);
 const MUTE_MS = 1000 + OWN_SOUND_MARGIN_MS;
 const TICK_MS = 20;
 /** Level bar shows 0 to this value. Voice levels are small, so the full range 0..1 would hide them. */

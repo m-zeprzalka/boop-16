@@ -457,7 +457,8 @@ function buildTvRects(
   const fixed = pad + DIALOG_INSET + 3 * BAND_GAP + TV_MARGIN;
   // Each band holds one caption line plus padding and is >= 44 CSS; capped so
   // the dialog above still holds its full line budget at this glyph scale.
-  const wanted = Math.max(28, lineH + 14, minArt(MIN_TARGET_CSS, cssPerArt));
+  // 30 art px at least: a 26-px face holds a caption one font scale over the base (24 px) with room to breathe.
+  const wanted = Math.max(30, lineH + 14, minArt(MIN_TARGET_CSS, cssPerArt));
   // The dialog's lines: titles advance one cell (12 font px) per line.
   const dialogTextH = TEXT_LINE_BUDGET.dialog * FONT_CELL * glyphScale;
   const cap = Math.floor((tv.h - fixed - dialogTextH) / 3);

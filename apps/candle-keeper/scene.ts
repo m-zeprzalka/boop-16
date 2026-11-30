@@ -125,7 +125,7 @@ import type { CandleKeeperState } from './logic';
  * warmed by the lantern; each switched on once and never changing after. A
  * lit lantern's tag shows its Reveal (`revealAt` of the run's kind, language
  * and k), big and clear for a child with poor sight: branded into the plank
- * in kiro8 at glyph scale 4, a capital 20 x 24 art px (`lanternTagSprite`,
+ * bold at font scale 4, a capital 28 art px tall (`lanternTagSprite`,
  * as wide as the reveal needs: `lanternTagRect`), until the run ends; unlit
  * tags stay bare, already as wide as they will be. A run that reveals nothing
  * shows no tags. High contrast: a solid hcAccent pane in the lit lantern, hcBg
@@ -139,7 +139,7 @@ import type { CandleKeeperState } from './logic';
  * view never shows past the start or the house.
  *
  * The progress display, screen-fixed top-left as in GHOST HOP
- * (`PROGRESS_HUD`): the lantern icon, "lit / total" in kiro8 at glyph scale 2
+ * (`PROGRESS_HUD`): the lantern icon, "lit / total" bold at font scale 2
  * and the design-system pixel meter with its mint fill, both only growing in
  * a run, on an indigoDeep plate (high contrast: white frames on black).
  *

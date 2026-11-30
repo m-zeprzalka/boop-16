@@ -23,7 +23,7 @@
  * In the DOM one font px is a whole number of CSS px (`DOM_TYPE`): body and
  * headings at 2 (20 px), titles at 3 (30 px), the display size at 4 (40 px).
  */
-import { CAP_HEIGHT, CAP_TOP, CELL_H, EM, measureText, wrapText, type FontCut } from './font';
+import { CAP_HEIGHT, CAP_TOP, CELL_H, EM, measureText, withoutSoftHyphens, wrapText, type FontCut } from './font';
 
 /** The five type roles. */
 export type TypeRole = 'display' | 'title' | 'heading' | 'body' | 'caption';
@@ -122,11 +122,16 @@ export interface SetTextOptions {
   readonly balance?: boolean;
 }
 
-/** Wraps at the narrowest whole width (art px) that keeps the line count `wrapText` gives at `maxW`. */
+/**
+ * Wraps at the narrowest whole width (art px) that keeps the line count `wrapText` gives at
+ * `maxW`, never narrower than the widest word (balancing never splits a word).
+ */
 function balancedWrap(text: string, maxW: number, scale: number, cut: FontCut): readonly string[] {
   const lines = wrapText(text, maxW, scale, cut);
   if (lines.length < 2) return lines;
-  let lo = 1;
+  const widest = Math.max(0, ...text.split(' ').map((word) => measureText(withoutSoftHyphens(word), cut) * scale));
+  if (widest > maxW) return lines;
+  let lo = Math.max(1, widest);
   let hi = Math.floor(maxW);
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2);

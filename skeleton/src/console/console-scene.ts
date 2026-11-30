@@ -82,12 +82,12 @@
  * console, drops into the slot (hidden behind the console strip) with a click
  * and a short vibration, the LED turns on, the TV warms up (a bright line opens
  * to the picture under soft static, with a low hum), then the title picture
- * (insert title in kiro8) and a soft two-note chime. Any signal skips the rest.
+ * (the insert title in the title role) and a soft two-note chime. Any signal skips the rest.
  * Reduced motion: no movement, only the <= 0.5 s fade. EJECT: after the
  * summary the cartridge pops up out of the slot and glides back to the shelf. Completion: the friendly message in a 16-bit dialog box
  * (nine-slice dialog sprites), the "play again" / "EJECT" pixel buttons with
  * the ghost pointer on the scanner's choice, and the values in a strip below.
- * Summary: one tall dialog with kiro8 labels and body-font values, the
+ * Summary: one tall dialog with body labels and heading values, the
  * message, and the wide "back to shelf" button. All rects come from the layout.
  *
  * Art: all drawn in code from pixel data. No image files.
@@ -163,6 +163,18 @@ export interface ConsoleViewSettings {
   readonly theme?: 'night' | 'day';
   /** One-switch scanning: the highlights move by themselves (the keyboard focus then does not follow them). */
   readonly scanning?: boolean;
+}
+
+/** One layout shared by every ways-to-play button (`planControlStack`). */
+interface ControlStack {
+  readonly labelRole: TypeRole;
+  readonly hintScale: number;
+  readonly iconScale: number;
+  /** The icon plate's height: the tallest icon at `iconScale` and its padding. */
+  readonly plateH: number;
+  readonly withHint: boolean;
+  /** The whole stack: plate, name and (where shown) the tallest hint. */
+  readonly height: number;
 }
 
 /** The completion choice shown on the TV when the game is complete. */
@@ -450,14 +462,15 @@ class DomButtons {
     element.type = 'button';
     element.style.cssText =
       'position:absolute;margin:0;padding:0;border:0;background:transparent;' +
-      'cursor:pointer;pointer-events:auto;border-radius:2px;';
+      'cursor:pointer;pointer-events:auto;border-radius:0;';
     element.addEventListener('focus', () => {
-      // A 2 px periwinkle focus glow (yellow in high contrast), backed by an ink halo so it
-      // reads on any art behind it. Gold stays the scanner highlight, so the two never mix.
+      // The design system's focus ring: 4 px periwinkle (yellow in high contrast), 2 px outside,
+      // backed by a 2-px ink halo so it reads on any art behind it. Gold stays the scanner
+      // highlight, so the two never mix.
       const { ring, halo } = this.focusColours();
-      element.style.outline = `2px solid ${ring}`;
+      element.style.outline = `4px solid ${ring}`;
       element.style.outlineOffset = '2px';
-      element.style.boxShadow = `0 0 0 4px ${halo}`;
+      element.style.boxShadow = `0 0 0 2px ${halo}`;
     });
     element.addEventListener('blur', () => {
       element.style.outline = 'none';
@@ -1276,8 +1289,8 @@ export class ConsoleScene extends Phaser.Scene {
 
   /**
    * "How do you want to play?": the question at the top and one big button per way to
-   * play, each with its icon on a dark plate, its name in kiro8 and a short hint in the
-   * body font. The marked button (the scanning highlight, or the way played last) has
+   * play, each with its icon on a dark plate, its name (display) and a short hint
+   * (body). The marked button (the scanning highlight, or the way played last) has
    * the gold face. With scanning off Enter or Space on the focused button chooses it.
    */
   private drawControlChoice(tv: Rect, choice: ControlChoiceView): void {
@@ -1285,11 +1298,12 @@ export class ConsoleScene extends Phaser.Scene {
     this.drawScreenGlow(tv);
     const plan = planControlChoice(tv, choice.options.length, this.lay.cssPerArt, this.tr('choose.title'));
     this.tvTitle(layer, this.tr('choose.title'), plan.title, 2, plan.titleScale);
+    const stack = this.planControlStack(choice.options, plan.buttons[0], plan.hintScale);
     choice.options.forEach((source, i) => {
       const r = plan.buttons[i];
       if (r === undefined) return;
       const marked = choice.selected !== null ? choice.selected === i : i === choice.preselected;
-      this.drawControlButton(layer, r, source, marked, plan.hintScale);
+      this.drawControlButton(layer, r, source, marked, stack);
       if (this.panelOpen) return;
       this.addSpec(`ctl:${source}`, r, this.tr(`a11y.choose.${source}`), () => this.props.onChooseControl?.(source), {
         spaceActivates: !choice.scanning,
@@ -1324,44 +1338,73 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   /**
-   * One way to play as a big button: the icon on a dark plate, the name (display, the
-   * largest of display, title and heading that fits one line) and the hint (body,
-   * wrapped), stacked with the spacing scale and centred on the face.
+   * One layout for every ways-to-play button, so they read as a set: the tallest hint
+   * kept where it can be, the largest icon scale (3x, then 2x, then 1x) and, for that
+   * icon, the largest name role (display, title, heading) on one line for every name;
+   * one stack, so the plates, the names and the hints line up across the buttons.
    */
-  private drawControlButton(layer: Phaser.GameObjects.Container, r: Rect, source: SignalSource, marked: boolean, hintScale: number): void {
+  private planControlStack(options: readonly SignalSource[], button: Rect | undefined, hintScale: number): ControlStack {
+    const faceW = (button?.w ?? 0) - 4;
+    const faceH = (button?.h ?? 0) - 7;
+    const inner = faceW - 2 * SPACE.s;
+    const oneLine = (role: TypeRole): boolean =>
+      options.every((source) => this.setType(this.tr(`choose.${source}`), role, this.scaleOf(role), inner).lines.length === 1);
+    const roles = (['display', 'title', 'heading'] as const).filter(oneLine);
+    const hintH = Math.max(
+      0,
+      ...options.map((source) => this.setType(this.tr(`choose.${source}.hint`), 'body', hintScale, inner, 'center', 3, true).h),
+    );
+    const sizes = options.map((source) => controlIconSize(controlIconFor(source)));
+    const iconW = Math.max(1, ...sizes.map((size) => size.w));
+    const iconH = Math.max(1, ...sizes.map((size) => size.h));
+    const height = (role: TypeRole, scale: number, withHint: boolean): number =>
+      iconH * scale + SPACE.s + SPACE.s + CELL_H * this.scaleOf(role) + (withHint ? SPACE.xs + hintH : 0);
+    const fits = (role: TypeRole, scale: number, withHint: boolean, room: number): boolean =>
+      iconW * scale + SPACE.s <= inner && height(role, scale, withHint) <= room;
+    const make = (labelRole: TypeRole, iconScale: number, withHint: boolean): ControlStack => ({
+      labelRole,
+      hintScale,
+      iconScale,
+      plateH: iconH * iconScale + SPACE.s,
+      withHint,
+      height: height(labelRole, iconScale, withHint),
+    });
+    // Keep the hint and an icon of at least 2x, giving up the name's size first; then any icon; then the hint.
+    const order: ReadonlyArray<readonly [number, boolean]> = [[3, true], [2, true], [1, true], [3, false], [2, false], [1, false]];
+    for (const [iconScale, withHint] of order) {
+      for (const role of roles) {
+        if (fits(role, iconScale, withHint, faceH - (withHint ? SPACE.s : SPACE.xs))) return make(role, iconScale, withHint);
+      }
+    }
+    return make(roles[roles.length - 1] ?? 'heading', 1, false);
+  }
+
+  /** One way to play as a big button: the icon on a dark plate, the name and the hint, laid out by `stack`. */
+  private drawControlButton(layer: Phaser.GameObjects.Container, r: Rect, source: SignalSource, marked: boolean, stack: ControlStack): void {
     const g = this.gfx(layer);
     const face = this.bigButtonFace(g, r, marked);
     const ink: PaletteToken = this.settings.highContrast && !marked ? 'cream' : 'ink';
     const iconName = controlIconFor(source);
     const icon = controlIconSize(iconName);
     const inner = face.w - 2 * SPACE.s;
-
-    // The name: the largest role whose one line fits the face.
-    const labelText = this.tr(`choose.${source}`);
-    const labels = (['display', 'title', 'heading'] as const).map((role) => this.setType(labelText, role, this.scaleOf(role), inner, 'center', undefined, true));
-    const label = labels.find((block) => block.lines.length === 1) ?? labels[labels.length - 1]!;
-    const hint = this.setType(this.tr(`choose.${source}.hint`), 'body', hintScale, inner, 'center', 3, true);
-    // The icon as large as the rest leaves room for (3x, 2x or 1x), on its plate.
-    const plateFor = (scale: number): { w: number; h: number } => ({ w: icon.w * scale + SPACE.s, h: icon.h * scale + SPACE.s });
-    const stackH = (scale: number, withHint: boolean): number =>
-      plateFor(scale).h + SPACE.s + label.h + (withHint ? SPACE.xs + hint.h : 0);
-    let withHint = true;
-    let iconScale = [3, 2, 1].find((sc) => plateFor(sc).w <= inner && stackH(sc, true) <= face.h - SPACE.s);
-    if (iconScale === undefined) {
-      withHint = false;
-      iconScale = [3, 2, 1].find((sc) => plateFor(sc).w <= inner && stackH(sc, false) <= face.h - SPACE.xs) ?? 1;
-    }
-    const plate = plateFor(iconScale);
-    const total = stackH(iconScale, withHint);
-    let y = face.y + Math.max(SPACE.xxs, Math.floor((face.h - total) / 2));
-
-    const plateRect: Rect = { x: face.x + Math.floor((face.w - plate.w) / 2), y, w: plate.w, h: plate.h };
+    const label = this.setType(this.tr(`choose.${source}`), stack.labelRole, this.scaleOf(stack.labelRole), inner, 'center', 1);
+    const hint = this.setType(this.tr(`choose.${source}.hint`), 'body', stack.hintScale, inner, 'center', 3, true);
+    let y = face.y + Math.max(SPACE.xxs, Math.floor((face.h - stack.height) / 2));
+    // Every plate is as tall as the tallest icon's, so every name sits on one line across the buttons.
+    const plateW = icon.w * stack.iconScale + SPACE.s;
+    const plateRect: Rect = { x: face.x + Math.floor((face.w - plateW) / 2), y, w: plateW, h: stack.plateH };
     this.iconPlate(g, plateRect);
-    this.stamp(layer, this.iconKey(iconName, 0), plateRect.x + SPACE.xs, plateRect.y + SPACE.xs, iconScale);
-    y += plate.h + SPACE.s;
+    this.stamp(
+      layer,
+      this.iconKey(iconName, 0),
+      plateRect.x + SPACE.xs,
+      plateRect.y + Math.floor((stack.plateH - icon.h * stack.iconScale) / 2),
+      stack.iconScale,
+    );
+    y += stack.plateH + SPACE.s;
     this.stampText(layer, label, face.x + SPACE.s, y, ink);
     y += label.h + SPACE.xs;
-    if (withHint) this.stampText(layer, hint, face.x + SPACE.s, y, ink);
+    if (stack.withHint) this.stampText(layer, hint, face.x + SPACE.s, y, ink);
   }
 
   /** The dark plate under a ways-to-play icon: indigoDeep with an ink outline (black and white in high contrast). */
@@ -1485,7 +1528,7 @@ export class ConsoleScene extends Phaser.Scene {
   /**
    * A pixel button on its layout rect: ink outline, pumpkin face with a gold
    * top light and an ember lip (gold face with a cream light when selected),
-   * an ink kiro8 caption, and the ghost pointer on the selected one. High
+   * an ink caption (heading), and the ghost pointer on the selected one. High
    * contrast: white frame on black, or a yellow face with black text when selected.
    */
   private pixelButton(layer: Phaser.GameObjects.Container, r: Rect, label: string, selected: boolean): void {
@@ -1523,10 +1566,12 @@ export class ConsoleScene extends Phaser.Scene {
     const ps = Math.max(1, Math.min(this.glyph, Math.floor((faceH - 2) / 10)));
     const capLeft = pointerX + 10 * ps + 2 * POINTER_BOB_PX + SPACE.xs;
     const capW = r.x + r.w - 6 - capLeft;
-    // The caption (heading, bold): one step larger where one line of it fits the face, else the base scale (up to two lines).
+    // The caption (heading, bold): one step larger where one line of it fits the face, else the base scale (up to two
+    // lines). Decided on the normal face (2-px lip), so high contrast never sets a larger caption than the normal look.
+    const normalFaceH = r.h - 4;
     const big = this.setType(label, 'heading', this.tvTitle2, capW);
     const caption =
-      big.lines.length === 1 && big.h <= faceH - 2 ? big : this.setType(label, 'heading', this.glyph, capW, 'left', 2);
+      big.lines.length === 1 && big.h <= normalFaceH - 2 ? big : this.setType(label, 'heading', this.glyph, capW, 'left', 2);
     const widest = Math.max(0, ...caption.lines.map((line) => line.w));
     // Centred on the whole button where the pointer column stays clear, else right of it.
     const x = Math.max(capLeft, r.x + Math.floor((r.w - widest) / 2));
@@ -2133,8 +2178,8 @@ export class ConsoleScene extends Phaser.Scene {
 
   /**
    * The caption plaque: cream paper with one ink outline, a lavender inner rule and a
-   * hard ink drop shadow. Shows the highlighted cartridge's title (kiro8, one scale
-   * larger than the goal where it fits) and, under a dotted rule, its therapy goal in
+   * hard ink drop shadow. Shows the highlighted cartridge's title (the title role, one
+   * scale larger than the goal where it fits) and, under a dotted rule, its therapy goal in
    * plum with the goal star, each wrapped within 2 lines by `planCaption`; the
    * empty-shelf message (`planShelfMessage`) when the shelf is empty.
    */
@@ -2537,7 +2582,7 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   /**
-   * The big pumpkin End key with its kiro8 label ("End" / "Zakończ"); where the word
+   * The big pumpkin End key with its label ("End" / "Zakończ", title or heading); where the word
    * does not fit (the slim big-screen strip), a little house: back to the games.
    */
   private drawEjectKey(layer: Phaser.GameObjects.Container, r: Rect, hc: boolean, active: boolean): void {
@@ -2695,7 +2740,7 @@ export class ConsoleScene extends Phaser.Scene {
    * The day/night key and the language key, on the wall (DOM-mirrored, >= 44 CSS).
    * Day/night is a rocker light switch: a sun on its top half and a moon on its lower
    * half, the half of the current look pressed in and lit. The language key shows
-   * "EN" over "PL" in kiro8, the current language on gold.
+   * "EN" over "PL" (heading), the current language on gold.
    */
   private drawToggles(hc: boolean): void {
     const { theme: themeKey, language: langKey } = this.lay.regions;

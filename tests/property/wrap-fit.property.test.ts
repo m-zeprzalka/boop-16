@@ -120,8 +120,11 @@ function placedStrings(lang: Lang, count: number, summary: SessionSummary, targe
   return placed;
 }
 
-/** Height of `n` lines of body text at font scale `F` (the 13-px line, the last line its 12-px cell). */
-const blockH = (n: number, F: number): number => (n <= 0 ? 0 : (n - 1) * TYPE_SCALE.body.line * F + CELL_H * F);
+/** Height of `n` lines at font scale `F`: titles (the dialog) advance 12 font px a line, text 13; the last line is its 12-px cell. */
+const blockH = (n: number, F: number, region: RegionName): number => {
+  const line = region === 'dialog' ? TYPE_SCALE.title.line : TYPE_SCALE.body.line;
+  return n <= 0 ? 0 : (n - 1) * line * F + CELL_H * F;
+};
 
 function regionOf(layout: Layout, region: RegionName): { rect: Rect; budget: number } {
   switch (region) {
@@ -158,22 +161,26 @@ describe('Property 12: every wrapped UI string fits its region', () => {
             const at = `"${text}" (${cut}) in ${region} ${JSON.stringify(rect)} at ${vp.cssWidth}x${vp.cssHeight}@${vp.dpr} (F=${scale})`;
             expect(lines.length, at).toBeGreaterThan(0);
             expect(lines.length, at).toBeLessThanOrEqual(budget);
-            expect(blockH(lines.length, scale), at).toBeLessThanOrEqual(rect.h);
+            expect(blockH(lines.length, scale, region), at).toBeLessThanOrEqual(rect.h);
             for (const line of lines) expect(measureText(line, cut) * scale, at).toBeLessThanOrEqual(rect.w);
           }
         },
       ),
       {
         numRuns: 300,
-        examples: ANCHORS.flatMap((vp) =>
-          LANGS.map((lang): [Viewport, Lang, number, SessionSummary, boolean] => [
-            vp,
-            lang,
-            100,
-            { repetitions: 100, activeMs: 9_999_999, longestHoldMs: 9_999_999 },
-            false,
-          ]),
-        ),
+        examples: [
+          ...ANCHORS.flatMap((vp) =>
+            LANGS.map((lang): [Viewport, Lang, number, SessionSummary, boolean] => [
+              vp,
+              lang,
+              100,
+              { repetitions: 100, activeMs: 9_999_999, longestHoldMs: 9_999_999 },
+              false,
+            ]),
+          ),
+          // A small window at F = 2: the longest PL message takes three title lines in the dialog.
+          [{ cssWidth: 520, cssHeight: 320, dpr: 1 }, 'pl', 1, { repetitions: 0, activeMs: 0, longestHoldMs: 0 }, false],
+        ],
       },
     );
   });

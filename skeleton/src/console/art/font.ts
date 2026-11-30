@@ -344,6 +344,23 @@ function buildBold(): Readonly<Record<string, readonly string[]>> {
   }
   // Polish letters built on a hand-drawn bold base.
   out['Ń'] = acuteCapBold(BOLD_DRAWN.N!, 3);
+  // Square dots: a bold dot is two px tall as well as two wide (copy the dot's row onto the clear row next to it).
+  const square = (ch: string, from: number, to: number, clear?: number): void => {
+    const rows = [...out[ch]!];
+    rows[to] = rows[from]!;
+    if (clear !== undefined) rows[clear] = '.'.repeat(rows[clear]!.length);
+    out[ch] = rows;
+  };
+  square('i', 3, 2);
+  square('j', 3, 2);
+  square('ż', 3, 2);
+  square('Ż', 1, 0);
+  square('.', 9, 8);
+  square(':', 6, 5);
+  square(':', 9, 8);
+  square(';', 6, 5);
+  square(';', 9, 8);
+  square('!', 9, 8, 7);
   return out;
 }
 

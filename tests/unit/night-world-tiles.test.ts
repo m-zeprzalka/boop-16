@@ -316,9 +316,9 @@ describe('reveals on a small cloud over the step', () => {
       expect(Math.min(...ink), letter).toBeGreaterThanOrEqual(2);
       expect(Math.max(...ink), letter).toBeLessThan(REVEAL_CLOUD.height - 2);
       if (letter === 'Ą' || letter === 'Ę') continue;
-      // The mark (two font rows, or one for the dot), then one font row (4 px) with no ink, then the cap.
+      // The mark (two font rows: the acute, or the bold cut's square dot), then one font row (4 px) with no ink, then the cap.
       const top = Math.min(...ink);
-      const mark = letter === 'Ż' ? 4 : 8;
+      const mark = 8;
       expect(ink, letter).toContain(top + mark - 1);
       for (let y = top + mark; y < top + mark + 4; y++) expect(ink, letter).not.toContain(y);
       expect(ink, letter).toContain(top + mark + 4);

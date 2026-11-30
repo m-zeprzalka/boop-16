@@ -123,7 +123,7 @@ describe('revealAt', () => {
     expect(revealAt('numbers', 'en', Number.NaN)).toBe('');
   });
 
-  it('every reveal character has a kiro8 glyph', () => {
+  it('every reveal character has a glyph', () => {
     expect(hasGlyphs(EN_ALPHABET.join(''))).toBe(true);
     expect(hasGlyphs(PL_ALPHABET.join(''))).toBe(true);
     for (const kind of ['none', 'numbers', 'letters'] as StepReveal[]) {
