@@ -87,6 +87,7 @@ const STRINGS = {
   'panel.group.calibration': { en: 'Sound calibration', pl: 'Kalibracja dźwięku' },
   'panel.group.test': { en: 'Test area', pl: 'Pole testowe' },
   'panel.group.link': { en: 'Link for parent', pl: 'Link dla rodzica' },
+  'panel.guide': { en: 'Guide for therapists and parents', pl: 'Instrukcja dla terapeuty i rodzica' },
 
   // Controls: labels
   'control.signalSource': { en: 'Signal source', pl: 'Źródło sygnału' },

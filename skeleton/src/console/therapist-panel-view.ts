@@ -238,6 +238,7 @@ const CSS = `
 .sk-panel .sk-value{font-size:18px;font-weight:700;line-height:1.2;color:var(--sk-cream);font-variant-numeric:tabular-nums}
 .sk-panel .sk-desc,.sk-panel .sk-purpose{margin:0;color:var(--sk-cream);line-height:1.45}
 .sk-panel .sk-purpose{padding:0 4px}
+.sk-panel .sk-guide{color:var(--sk-cream);text-decoration:underline;text-underline-offset:3px;padding:10px 4px;min-height:44px;display:inline-flex;align-items:center}
 .sk-panel .sk-slot:not([hidden]){display:flex;flex-direction:column;gap:14px}
 .sk-panel .sk-slot > button{align-self:flex-start}
 
@@ -800,6 +801,18 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   const linkSlot = el('div', 'sk-slot');
   linkSlot.id = `${id}-link`;
   linkSection.appendChild(linkSlot);
+  // The one-page guide for the therapist and the parent (EN and PL), next to the link it explains.
+  const guide = el('a', 'sk-guide');
+  guide.target = '_blank';
+  guide.rel = 'noopener';
+  bind(
+    (s) => lang(s),
+    (s) => {
+      guide.textContent = t('panel.guide', lang(s));
+      guide.href = `${import.meta.env.BASE_URL}guide.html#${lang(s)}`;
+    },
+  );
+  linkSection.appendChild(guide);
 
   const purpose = el('p', 'sk-purpose');
   bindText(purpose, 'panel.purpose');

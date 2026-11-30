@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Skeleton Key: guide for therapists and parents</title>
+    <style>
+      :root { --ink: #170e2b; --deep: #261b52; --indigo: #3a3486; --cream: #fff3cf; --gold: #ffd54f; --pumpkin: #ff8f2e; --mint: #a3f2d4; --lavender: #d8c6f4; }
+      * { box-sizing: border-box; }
+      html { background: var(--deep); }
+      body { margin: 0; color: var(--cream); font: 18px/1.55 "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+      main { max-width: 760px; margin: 0 auto; padding: 24px 20px 56px; }
+      header { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: baseline; justify-content: space-between; border-bottom: 4px solid var(--indigo); padding-bottom: 12px; }
+      .brand { font: 700 28px/1.2 ui-monospace, "Courier New", monospace; color: var(--gold); letter-spacing: 2px; margin: 0; }
+      .stripe { height: 8px; margin: 6px 0 0; background: linear-gradient(var(--pumpkin) 0 25%, var(--gold) 25% 50%, var(--mint) 50% 75%, #8f9de6 75%); }
+      nav a { color: var(--cream); font-weight: 700; margin-left: 14px; display: inline-block; padding: 8px 4px; }
+      h2 { color: var(--gold); font-size: 26px; margin: 40px 0 8px; }
+      h3 { color: var(--mint); font-size: 20px; margin: 28px 0 6px; }
+      p, li { margin: 6px 0; }
+      ol, ul { padding-left: 24px; }
+      a { color: var(--gold); }
+      .box { background: var(--ink); border: 2px solid var(--indigo); border-radius: 6px; padding: 12px 16px; margin: 14px 0; }
+      table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+      th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 2px solid var(--indigo); }
+      th { color: var(--lavender); }
+      .lang { margin-top: 8px; }
+      kbd { background: var(--indigo); border-radius: 4px; padding: 1px 6px; font-family: ui-monospace, monospace; }
+      @media print {
+        html, body { background: #fff; color: #000; }
+        h2, h3, .brand, a, th { color: #000; }
+        .box { background: #fff; border-color: #888; }
+        th, td { border-color: #ccc; }
+        nav { display: none; }
+        section.lang + section.lang { break-before: page; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="brand">SKELETON KEY</p>
+          <div class="stripe" aria-hidden="true"></div>
+        </div>
+        <nav aria-label="Language / Język"><a href="#en" hreflang="en">English</a><a href="#pl" hreflang="pl">Polski</a></nav>
+      </header>
+
+      <section class="lang" id="en" lang="en">
+        <h2>Guide for therapists and parents</h2>
+        <p>Skeleton Key is a retro game console in the browser. Every game is played with <strong>one signal</strong>: a press, the child's voice, blowing, or a movement of the phone. The therapist chooses the signal and the timing, then sends one link to the parent. It supports exercises set by a therapist. It is not a medical device.</p>
+
+        <h3>1. Open the therapist panel</h3>
+        <p>Tap the small hatch with the keyhole on the right of the console. While the panel is open, nothing the child does reaches the game.</p>
+
+        <h3>2. Choose the signal</h3>
+        <table>
+          <tr><th>Signal</th><th>What the child does</th><th>Set up</th></tr>
+          <tr><td>Button press</td><td>Presses any key, taps the screen, or uses an assistive switch that acts as a key (most send <kbd>Space</kbd> or <kbd>Enter</kbd>).</td><td>Nothing to set up.</td></tr>
+          <tr><td>Sound</td><td>Makes a sound with the voice.</td><td>Allow the microphone, then calibrate: 2 seconds of quiet, then the child's sound. Adjust the sensitivity if needed.</td></tr>
+          <tr><td>Blowing</td><td>Blows into the microphone, like blowing out a candle. Voice and humming do not count.</td><td>Allow the microphone, then calibrate: 2 seconds of quiet, then blowing.</td></tr>
+          <tr><td>Phone movement</td><td>Lifts or tilts the arm with the phone on it.</td><td>Set the target angle. On an iPhone, tap "Enable motion". The phone's position when a game starts is the rest position.</td></tr>
+        </table>
+
+        <h3>3. Set the timing</h3>
+        <ul>
+          <li><strong>Acceptance delay</strong>: the signal must last this long to count. Helps with tremor and accidental touches.</li>
+          <li><strong>Ignore-repeat window</strong>: a second signal right after the first does not count. Helps with double hits.</li>
+          <li><strong>Hold threshold</strong>: how long to hold the signal in Candle Keeper.</li>
+          <li><strong>Repetition target</strong>: how many repetitions make one game.</li>
+          <li><strong>Timing window</strong>: how wide the trapdoor is in Pumpkin Catch.</li>
+          <li><strong>Scanning speed</strong>: how fast the highlight moves along the shelf.</li>
+        </ul>
+        <p>Display: language, high contrast, reduced motion, <strong>big screen while playing</strong> (the TV fills the screen) and volume.</p>
+
+        <h3>4. Send the link to the parent</h3>
+        <p>Tap "Copy link for parent" and paste it into a message. The link holds only the settings: no names and no data about the child.</p>
+
+        <h3>At home</h3>
+        <ol>
+          <li>Open the link on a phone, tablet or computer.</li>
+          <li>The highlight moves along the shelf by itself. One signal picks the highlighted cartridge and it slides into the console.</li>
+          <li>Play. There is no losing: a missed or short signal is just a rest.</li>
+          <li><strong>EJECT</strong> shows the summary: repetitions, session time and the longest hold.</li>
+        </ol>
+        <p>To keep it on the phone: "Install app" (Chrome, Android) or Share, then "Add to Home Screen" (iPhone, iPad). After the first visit it also works without the internet.</p>
+
+        <div class="box">
+          <p><strong>Privacy.</strong> No accounts. Nothing is recorded or sent. The microphone gives only a level, which is never stored.</p>
+          <p><strong>Short sessions.</strong> Take breaks and stop when the child is tired. Follow the therapist's plan.</p>
+        </div>
+
+        <h3>The games</h3>
+        <table>
+          <tr><th>Game</th><th>Therapy goal</th></tr>
+          <tr><td>Ghost Hop</td><td>Cause and effect: every signal makes the ghost hop to the next big pumpkin.</td></tr>
+          <tr><td>Candle Keeper</td><td>Holding a signal: hold until the glow ring is full and the ghost lights the next lantern.</td></tr>
+          <tr><td>Music Box</td><td>Counting repetitions: every repetition plays the next part of a lullaby.</td></tr>
+          <tr><td>Pumpkin Catch</td><td>Timing: give the signal when the pumpkin is over the trapdoor.</td></tr>
+        </table>
+      </section>
+
+      <section class="lang" id="pl" lang="pl">
+        <h2>Instrukcja dla terapeuty i rodzica</h2>
+        <p>Skeleton Key to konsola retro w przeglądarce. W każdą grę gra się <strong>jednym sygnałem</strong>: naciśnięciem, głosem, dmuchaniem albo ruchem telefonu. Terapeuta wybiera sygnał i czasy, a potem wysyła rodzicowi jeden link. Wspiera ćwiczenia zadane przez terapeutę. To nie jest wyrób medyczny.</p>
+
+        <h3>1. Otwórz panel terapeuty</h3>
+        <p>Stuknij małą klapkę z dziurką od klucza po prawej stronie konsoli. Gdy panel jest otwarty, nic, co robi dziecko, nie trafia do gry.</p>
+
+        <h3>2. Wybierz sygnał</h3>
+        <table>
+          <tr><th>Sygnał</th><th>Co robi dziecko</th><th>Ustawienie</th></tr>
+          <tr><td>Przycisk</td><td>Naciska dowolny klawisz, stuka w ekran albo używa przełącznika wspomagającego, który działa jak klawisz (większość wysyła <kbd>Spację</kbd> lub <kbd>Enter</kbd>).</td><td>Nic nie trzeba ustawiać.</td></tr>
+          <tr><td>Dźwięk</td><td>Wydaje dźwięk głosem.</td><td>Zezwól na mikrofon i skalibruj: 2 sekundy ciszy, potem dźwięk dziecka. W razie potrzeby zmień czułość.</td></tr>
+          <tr><td>Dmuchanie</td><td>Dmucha w mikrofon jak przy zdmuchiwaniu świeczki. Głos i mruczenie się nie liczą.</td><td>Zezwól na mikrofon i skalibruj: 2 sekundy ciszy, potem dmuchanie.</td></tr>
+          <tr><td>Ruch telefonu</td><td>Unosi lub przechyla rękę z telefonem.</td><td>Ustaw kąt docelowy. Na iPhonie stuknij „Włącz czujnik ruchu". Pozycja telefonu w chwili startu gry to pozycja spoczynkowa.</td></tr>
+        </table>
+
+        <h3>3. Ustaw czasy</h3>
+        <ul>
+          <li><strong>Opóźnienie akceptacji</strong>: sygnał musi trwać tyle, żeby się liczył. Pomaga przy drżeniu i przypadkowym dotyku.</li>
+          <li><strong>Okno ignorowania powtórzeń</strong>: drugi sygnał tuż po pierwszym się nie liczy. Pomaga przy podwójnych uderzeniach.</li>
+          <li><strong>Próg przytrzymania</strong>: jak długo trzymać sygnał w Strażniku Świecy.</li>
+          <li><strong>Cel powtórzeń</strong>: ile powtórzeń składa się na jedną grę.</li>
+          <li><strong>Okno czasowe</strong>: jak szeroka jest zapadnia w grze Łap Dynię.</li>
+          <li><strong>Szybkość skanowania</strong>: jak szybko podświetlenie przesuwa się po półce.</li>
+        </ul>
+        <p>Wyświetlanie: język, wysoki kontrast, ograniczony ruch, <strong>duży ekran w czasie gry</strong> (telewizor wypełnia ekran) i głośność.</p>
+
+        <h3>4. Wyślij link rodzicowi</h3>
+        <p>Stuknij „Kopiuj link dla rodzica" i wklej go do wiadomości. Link zawiera tylko ustawienia: bez imion i bez danych o dziecku.</p>
+
+        <h3>W domu</h3>
+        <ol>
+          <li>Otwórz link na telefonie, tablecie lub komputerze.</li>
+          <li>Podświetlenie samo przesuwa się po półce. Jeden sygnał wybiera podświetlony kartridż i ten wsuwa się do konsoli.</li>
+          <li>Grajcie. Tu nie da się przegrać: chybiony albo krótki sygnał to po prostu odpoczynek.</li>
+          <li><strong>EJECT</strong> pokazuje podsumowanie: powtórzenia, czas sesji i najdłuższe przytrzymanie.</li>
+        </ol>
+        <p>Żeby mieć ją na telefonie: „Zainstaluj aplikację" (Chrome, Android) albo Udostępnij, potem „Do ekranu początkowego" (iPhone, iPad). Po pierwszej wizycie działa też bez internetu.</p>
+
+        <div class="box">
+          <p><strong>Prywatność.</strong> Bez kont. Nic nie jest nagrywane ani wysyłane. Z mikrofonu brany jest tylko poziom głośności, który nigdy nie jest zapisywany.</p>
+          <p><strong>Krótkie sesje.</strong> Róbcie przerwy i kończcie, gdy dziecko jest zmęczone. Trzymajcie się planu terapeuty.</p>
+        </div>
+
+        <h3>Gry</h3>
+        <table>
+          <tr><th>Gra</th><th>Cel terapii</th></tr>
+          <tr><td>Ghost Hop (Skoczek Duszek)</td><td>Przyczyna i skutek: każdy sygnał to skok duszka na kolejną dużą dynię.</td></tr>
+          <tr><td>Candle Keeper (Strażnik Świecy)</td><td>Utrzymanie sygnału: trzymaj, aż pierścień blasku się wypełni, a duszek zapali kolejną latarnię.</td></tr>
+          <tr><td>Music Box (Pozytywka)</td><td>Liczenie powtórzeń: każde powtórzenie gra kolejny kawałek kołysanki.</td></tr>
+          <tr><td>Pumpkin Catch (Łap Dynię)</td><td>Wyczucie czasu: daj sygnał, gdy dynia jest nad zapadnią.</td></tr>
+        </table>
+      </section>
+    </main>
+  </body>
+</html>

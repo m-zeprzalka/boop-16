@@ -8,6 +8,10 @@ export function findPages(root: string): Record<string, string> {
   if (existsSync(debugHtml)) {
     pages.debug = debugHtml;
   }
+  const guideHtml = resolve(root, 'guide.html');
+  if (existsSync(guideHtml)) {
+    pages.guide = guideHtml;
+  }
   const appsDir = resolve(root, 'apps');
   if (existsSync(appsDir)) {
     for (const entry of readdirSync(appsDir, { withFileTypes: true })) {
