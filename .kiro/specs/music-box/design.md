@@ -32,10 +32,10 @@ signal source -> adapter -> SignalEngine -> press / release / hold
 ### Decisions
 
 1. **One mechanic, the same for every source.** A `press` is one repetition. `release` and `hold` do nothing. The logic never knows the source.
-2. **The Phrase_Queue keeps every press.** A press while a phrase plays is counted at once (key notch, click, lit note) and its phrase waits in the queue. Phrases play back to back in run order. In press and motion mode quick repetitions are never lost.
+2. **Every press counts at once; at most one phrase waits.** A press while a phrase plays is counted at once (key notch, click, lit note, counter, summary) and, if no phrase waits yet, the next phrase waits behind the playing one (`MAX_QUEUED_PHRASES` = 1). Further presses during the same phrase only count: they queue no more music. So in press and motion mode quick repetitions are never lost, and the box falls quiet at most one phrase after the child stops: the music follows the movement ("I move, so it plays") instead of playing on long after it. Each phrase the box starts is the melody's next one, so the tune is never skipped; a run of quick repetitions simply hears fewer phrases than it has turns. (The first version queued one phrase per press, so fast repetitions piled up music for long after the child stopped.)
 3. **Sound mode needs nothing special in the game.** The scene plays every phrase through the shared beep player, which reports the sound interval; the console mutes the signal engine for it plus 150 ms. So in sound mode the next press can only come after the phrase ends plus 150 ms, and the box's own melody never triggers a phrase.
 4. **The melody rotates per insert.** `logic.create` takes the next of the three melodies in turn (module state, the only impurity, documented). `createMusicBox(settings, melodyIndex)` is the pure form for tests. When the target is longer than the melody, the phrases loop.
-5. **The Finale is the whole melody, phrase by phrase.** After the last repetition and the queue, the box plays every phrase of the melody once while the dancer turns and sparkles fall, then waits `FINALE_TAIL_MS` (600 ms) and is ready for the summary. Playing it phrase by phrase means a press during the celebration (which ends it at once, as in the other games) stops the music after the current phrase. The same press also stops a long queue: once the run is ready for the summary, no queued phrase starts.
+5. **The Finale is the whole melody, phrase by phrase.** After the last repetition, the phrase playing and the one waiting (if any), the box plays every phrase of the melody once while the dancer turns and sparkles fall, then waits `FINALE_TAIL_MS` (600 ms) and is ready for the summary. Playing it phrase by phrase means a press during the celebration (which ends it at once, as in the other games) stops the music after the current phrase. The same press also drops the waiting phrase: once the run is ready for the summary, no queued phrase starts.
 6. **Instant feedback.** The key turns, the click plays and the next note of the row lights in the same render as the press. The phrase starts in that render too when nothing is playing.
 7. **Counting.** The summary's repetition count is the Session_Tracker's accepted-press count; the logic counts the same presses as `turns`, so no `repetitions()` override is needed. A press while complete is not a repetition.
 
@@ -69,7 +69,8 @@ interface MusicBoxState {
   target: number;             // 1..100, fixed at create
   melodyIndex: number;        // fixed at create
   turns: number;              // accepted presses, 0..target (the repetition count)
-  phrasesStarted: number;     // phrases begun in normal play, 0..turns
+  phrasesStarted: number;     // phrases begun in normal play, 0..turns (the next one is phrase phrasesStarted)
+  queued: number;             // phrases waiting behind the playing one, 0..MAX_QUEUED_PHRASES (1)
   playing: boolean;           // a phrase (normal or Finale) is playing
   phraseClockMs: number;
   phraseIndex: number;        // run phrase index, or melody phrase index in the Finale
@@ -84,13 +85,13 @@ interface MusicBoxState {
 
 `update(state, events, elapsedMs)`:
 
-1. Add the elapsed time (non-finite or negative counts as 0). While a phrase plays, finish it when its clock passes its length; then start the next queued phrase (normal play) or the next melody phrase (Finale), carrying the extra time over. After the Finale's last phrase plus `FINALE_TAIL_MS`, set `readyForSummary`.
-2. Apply the events in order. A `press` below the target: `turns + 1`, one click, and, when nothing plays, start phrase `phrasesStarted` at once. A `press` at the target before ready: ready at once (not a repetition). `release` and `hold`: nothing.
-3. When the target is reached, nothing plays and the queue is empty, start the Finale: phrase 0 of the melody.
+1. Add the elapsed time (non-finite or negative counts as 0). While a phrase plays, finish it when its clock passes its length; then start the waiting phrase (normal play, `queued - 1`) or the next melody phrase (Finale), carrying the extra time over. After the Finale's last phrase plus `FINALE_TAIL_MS`, set `readyForSummary`.
+2. Apply the events in order. A `press` below the target: `turns + 1`, one click, and, when nothing plays, start phrase `phrasesStarted` at once; when a phrase plays and none waits, `queued = 1`; otherwise nothing more. A `press` at the target before ready: ready at once (not a repetition), `queued = 0`. `release` and `hold`: nothing.
+3. When the target is reached, nothing plays and nothing waits, start the Finale: phrase 0 of the melody.
 
 `progress = turns / target`, `isComplete = turns >= target`, `isReadyForSummary = readyForSummary`.
 
-Helpers: `queuedPhrases(s) = turns - phrasesStarted`, `isDancing(s) = playing`, `keyNotch(s) = turns mod 4`, `soundCues(prev, next, notesOf)` returns `{ click, phrase }` for one update, `KEY_CLICK` is a 70 ms triangle tick gliding 1400 to 1050 Hz.
+Helpers: `queuedPhrases(s) = queued` (0 or 1), `MAX_QUEUED_PHRASES = 1`, `isDancing(s) = playing`, `keyNotch(s) = turns mod 4`, `soundCues(prev, next, notesOf)` returns `{ click, phrase }` for one update, `KEY_CLICK` is a 70 ms triangle tick gliding 1400 to 1050 Hz.
 
 ### `skeleton/src/art/music-box-tiles.ts` (shared, pure)
 
@@ -113,11 +114,12 @@ Reads `getState()` and `getViewSettings()` every frame, reads no input. Layout o
 
 ## Correctness Properties
 
-1. **Exactly one phrase per accepted press.** For any settings, melody and stream of events with frame-sized elapsed times, every accepted press starts at most one phrase, each in its own update and in run order; once the queue has played, `phrasesStarted = turns` (unless a press ended the celebration early, which stops the box).
-2. **Queued presses are never lost.** For any stream, `turns = min(target, presses)` and the queue holds exactly `turns - phrasesStarted >= 0` phrases.
+1. **Phrases follow the repetitions in run order.** For any settings, melody and stream of events with frame-sized elapsed times, phrases start at most one per update, numbered 0, 1, 2, ... in run order; `phrasesStarted + queued <= turns`; a repetition while nothing plays (and the run goes on) starts its phrase in the same update.
+2. **Every repetition counts at once; at most one phrase waits.** For any stream, each update adds `min(target, turns + presses) - turns` turns and as many clicks, `turns = min(target, presses)`, and the queue never holds more than `MAX_QUEUED_PHRASES` (1) phrase.
 3. **Progress never decreases.** Progress stays in 0..1, never goes down, is 1 when complete; `update` never changes its input; ready implies complete.
 4. **Always completable with one signal.** For any filter settings in the allowed ranges, any target and melody, an on/off timeline through the SignalEngine completes the run with `turns = target = pressCount` and reaches the summary.
 5. **The Finale plays the whole melody once, in order** when nothing interrupts it.
+6. **The box falls quiet soon after the child stops.** For any stream that leaves the run going, after the last press the box starts at most `MAX_QUEUED_PHRASES` more phrases and is quiet (nothing playing, nothing waiting) within `(1 + MAX_QUEUED_PHRASES)` longest phrases.
 
 The generic invariant suite (`tests/invariants/`) also covers this cartridge with every other one.
 
@@ -130,7 +132,8 @@ The generic invariant suite (`tests/invariants/`) also covers this cartridge wit
 ## Testing Strategy
 
 - `tests/unit/music-box-melodies.test.ts`: the tunes, register, phrase lengths, looping, `phraseNotes`.
-- `tests/unit/music-box-logic.test.ts`: key notch, queue, Finale, celebration press, cues.
-- `tests/property/music-box-logic.property.test.ts`: properties 1 to 5 with fast-check (100 runs, 60 for the engine-driven ones).
+- `tests/unit/music-box-logic.test.ts`: key notch, the one-phrase queue, falling quiet, Finale after the queued phrase, celebration press, cues.
+- `tests/property/music-box-logic.property.test.ts`: properties 1 to 6 with fast-check (100 runs, 60 for the engine-driven ones).
+- The generic invariant suite bounds every cartridge's ending by one constant (30 s): MUSIC BOX finishes its phrase and at most one waiting phrase, then its melody, whatever the target.
 - `tests/unit/music-box-tiles.test.ts`: palette, outlines, high-contrast visibility, metrics, flash limit.
 - Screenshot harness scenario `mb-*` (start, phrase, queue, Finale, completion) at desktop and phone sizes in all three modes.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { createMusicBox, logic, queuedPhrases, type MusicBoxState } from '../../apps/music-box/logic';
+import { MAX_QUEUED_PHRASES, createMusicBox, logic, queuedPhrases, type MusicBoxState } from '../../apps/music-box/logic';
 import { MELODIES, melodyAt, melodyDurationMs, phraseDurationMs } from '../../apps/music-box/melodies';
 import { SignalEngine, type SignalEvent } from '../../skeleton/src/engine';
 import { NUM_RUNS, eventArb, elapsedArb, filtersArb, settingsArb, targetArb } from '../helpers/candle-keeper-arbs';
@@ -21,18 +21,15 @@ function idle(state: MusicBoxState, ms: number, frame = 50): MusicBoxState {
 }
 
 describe('music-box logic properties', () => {
-  // Feature: music-box, Property 1: exactly one phrase per accepted press
-  it('Property 1: every accepted press starts exactly one phrase, each in its own update, in run order', () => {
+  // Feature: music-box, Property 1: phrases follow the repetitions in run order, never more than one behind
+  it('Property 1: a press when the box is quiet starts the next phrase at once; phrases start one per update, in run order, never more than the turns', () => {
     fc.assert(
       fc.property(settingsArb(), melodyArb, fc.array(frameStepArb, { maxLength: 80 }), (settings, melody, steps) => {
         let s = createMusicBox(settings, melody);
-        let accepted = 0;
-        let started = 0;
         const ks: number[] = [];
         for (const { events, elapsedMs } of steps) {
           const before = s;
           s = logic.update(s, events, elapsedMs);
-          accepted += s.turns - before.turns;
           const newPhrases = s.phrasesStarted - before.phrasesStarted;
           expect(newPhrases).toBeGreaterThanOrEqual(0);
           expect(newPhrases).toBeLessThanOrEqual(1);
@@ -40,32 +37,51 @@ describe('music-box logic properties', () => {
             expect(s.phraseDue).toEqual({ k: before.phrasesStarted, finale: false });
             ks.push(s.phraseDue!.k);
           }
-          started += newPhrases;
+          expect(s.phrasesStarted + queuedPhrases(s)).toBeLessThanOrEqual(s.turns);
+          // A repetition while nothing plays (and the run goes on) is heard in the same update.
+          if (s.turns > before.turns && !before.playing && !before.finaleStarted) expect(newPhrases).toBe(1);
         }
-        s = idle(s, (queuedPhrases(s) + 1) * LONGEST_PHRASE_MS, 100);
-        // A press that ended the celebration stops the box after its phrase; otherwise every turn plays.
-        if (s.readyForSummary && !s.finaleStarted) expect(s.phrasesStarted).toBeLessThanOrEqual(s.turns);
-        else expect(s.phrasesStarted).toBe(s.turns);
-        expect(s.turns).toBe(accepted);
-        expect(ks).toEqual(Array.from({ length: started }, (_v, i) => i));
+        expect(ks).toEqual(Array.from({ length: ks.length }, (_v, i) => i));
       }),
       NUM_RUNS,
     );
   });
 
-  // Feature: music-box, Property 2: queued presses are never lost
-  it('Property 2: the turns equal the accepted presses (up to the target) and the queue only holds what is not yet played', () => {
+  // Feature: music-box, Property 2: every repetition counts at once; at most one phrase waits
+  it('Property 2: the turns equal the accepted presses (up to the target), each counted in its own update, and the queue never holds more than one phrase', () => {
     fc.assert(
       fc.property(settingsArb(), melodyArb, fc.array(stepArb, { maxLength: 60 }), (settings, melody, steps) => {
         let s = createMusicBox(settings, melody);
         let presses = 0;
         for (const { events, elapsedMs } of steps) {
-          presses += events.filter((e) => e.type === 'press').length;
+          const before = s;
+          const n = events.filter((e) => e.type === 'press').length;
+          presses += n;
           s = logic.update(s, events, elapsedMs);
-          expect(queuedPhrases(s)).toBe(s.turns - s.phrasesStarted);
-          expect(s.phrasesStarted).toBeLessThanOrEqual(s.turns);
+          expect(s.turns).toBe(Math.min(s.target, before.turns + n));
+          expect(s.clicks).toBe(s.turns - before.turns);
+          expect(queuedPhrases(s)).toBeGreaterThanOrEqual(0);
+          expect(queuedPhrases(s)).toBeLessThanOrEqual(MAX_QUEUED_PHRASES);
+          expect(s.queued).toBe(queuedPhrases(s));
         }
         expect(s.turns).toBe(Math.min(s.target, presses));
+      }),
+      NUM_RUNS,
+    );
+  });
+
+  // Feature: music-box, Property 6: the box goes quiet soon after the child stops
+  it('Property 6: after the last press of a run still going, the box plays at most the phrase it plays and one more, then is quiet', () => {
+    fc.assert(
+      fc.property(settingsArb(fc.integer({ min: 20, max: 100 })), melodyArb, fc.array(frameStepArb, { minLength: 1, maxLength: 80 }), (settings, melody, steps) => {
+        let s = createMusicBox(settings, melody);
+        for (const { events, elapsedMs } of steps) s = logic.update(s, events, elapsedMs);
+        fc.pre(!logic.isComplete(s));
+        const startedBefore = s.phrasesStarted;
+        s = idle(s, (1 + MAX_QUEUED_PHRASES) * LONGEST_PHRASE_MS + 100, 50);
+        expect(s.playing).toBe(false);
+        expect(queuedPhrases(s)).toBe(0);
+        expect(s.phrasesStarted - startedBefore).toBeLessThanOrEqual(MAX_QUEUED_PHRASES);
       }),
       NUM_RUNS,
     );

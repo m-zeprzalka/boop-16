@@ -66,10 +66,10 @@ const playerArb = fc.record({
 
 /**
  * After the last repetition a game may play its ending on its own; it must be ready for the summary
- * within this time. MUSIC BOX plays every queued phrase (at most 3.5 s each, one per repetition)
- * and then its whole melody, so the bound grows with the target.
+ * within this time, whatever the target. MUSIC BOX finishes the phrase it plays and at most one
+ * queued phrase (3.5 s each), then plays its whole melody (at most about 21 s).
  */
-const endingBoundMs = (target: number): number => 30_000 + target * 3_500;
+const ENDING_BOUND_MS = 30_000;
 
 describe('every cartridge on the shelf is playable with one signal', () => {
   it('finds every valid cartridge in apps/ (at least three games)', () => {
@@ -125,7 +125,7 @@ describe('every cartridge on the shelf is playable with one signal', () => {
 
             // The ending plays out on its own (no press needed) and the summary may show.
             const ready = (): boolean => (logic.isReadyForSummary ? logic.isReadyForSummary(game) : logic.isComplete(game));
-            for (let t = 0; t < endingBoundMs(target) && !ready(); t += 100) {
+            for (let t = 0; t < ENDING_BOUND_MS && !ready(); t += 100) {
               now += 100;
               step(engine.advanceTo(now), 100);
             }

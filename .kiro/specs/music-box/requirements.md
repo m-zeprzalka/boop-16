@@ -10,7 +10,7 @@ MUSIC BOX is game 3 of Skeleton Key in `apps/music-box/`. Therapy goal: counting
 - **Music_Box_Scene**: `apps/music-box/scene.ts`, the Phaser scene that only renders the state and plays sounds.
 - **Turn**: one accepted `press` below the repetition target; the repetition count.
 - **Phrase**: about two bars of the run's Melody, 2 to 3.5 s.
-- **Phrase_Queue**: the Turns whose Phrases have not started yet.
+- **Phrase_Queue**: the Phrase waiting behind the playing one: at most one (MAX_QUEUED_PHRASES).
 - **Key_Click**: the short tick of the wind-up key on every Turn.
 - **Finale**: the whole Melody played once after the last Turn and the queue.
 - **Melody**: one of Twinkle Twinkle Little Star, Brahms' Lullaby, "Aaa, kotki dwa".
@@ -33,16 +33,18 @@ MUSIC BOX is game 3 of Skeleton Key in `apps/music-box/`. Therapy goal: counting
 
 ### Requirement 2: The Phrase_Queue
 
-**User Story:** As a therapist, I want quick repetitions to be counted and played, so that no repetition is ever lost.
+**User Story:** As a therapist, I want quick repetitions to be counted at once and the music to stop soon after the child stops, so that no repetition is lost and the child hears "I move, so it plays".
 
 #### Acceptance Criteria
 
-1. WHEN a `press` adds a Turn while a Phrase plays, THE Music_Box_Logic SHALL add its Phrase to the Phrase_Queue.
-2. WHEN a Phrase ends and the Phrase_Queue is not empty, THE Music_Box_Logic SHALL start the next queued Phrase at once, carrying over the extra elapsed time.
-3. THE Music_Box_Logic SHALL play the Phrases of a run in run order, one Phrase per Turn.
-4. FOR ALL event streams, THE Music_Box_Logic SHALL keep the Turns equal to min(repetition target, accepted presses).
+1. WHEN a `press` adds a Turn while a Phrase plays and no Phrase waits, THE Music_Box_Logic SHALL put the next Phrase in the Phrase_Queue.
+2. WHEN a Phrase ends and a Phrase waits, THE Music_Box_Logic SHALL start it at once, carrying over the extra elapsed time.
+3. THE Music_Box_Logic SHALL play the Phrases of a run in run order: each Phrase it starts is the Melody's next one, so no Phrase of the tune is skipped.
+4. FOR ALL event streams, THE Music_Box_Logic SHALL keep the Turns equal to min(repetition target, accepted presses), each counted in the update of its press.
 5. WHILE the signal source is sound, THE console SHALL ignore the microphone while a Phrase plays, plus 150 ms (the Shared_Beep_Player reports each Phrase), so the box's own music never adds a Turn.
 6. WHEN the repetition target is longer than the Melody, THE Music_Box_Logic SHALL loop the Melody's Phrases.
+7. THE Phrase_Queue SHALL hold at most one Phrase: a `press` while a Phrase plays and another waits SHALL count as a Turn at once (key notch, Key_Click, note slot, counter, summary, `repetitions`) and SHALL add no Phrase.
+8. WHEN the presses stop before the target, THE box SHALL fall quiet after at most the Phrase it plays and one more.
 
 ### Requirement 3: Completion and Finale
 
@@ -51,9 +53,9 @@ MUSIC BOX is game 3 of Skeleton Key in `apps/music-box/`. Therapy goal: counting
 #### Acceptance Criteria
 
 1. WHEN the Turns reach the repetition target, THE Music_Box_Logic SHALL report `isComplete` as true and `progress` as 1.
-2. WHEN the run is complete, no Phrase plays and the Phrase_Queue is empty, THE Music_Box_Logic SHALL start the Finale: every Phrase of the Melody once, in order.
+2. WHEN the run is complete, no Phrase plays and none waits, THE Music_Box_Logic SHALL start the Finale: every Phrase of the Melody once, in order.
 3. WHEN the Finale's last Phrase has ended and FINALE_TAIL_MS (600 ms) has passed, THE Music_Box_Logic SHALL report Ready_For_Summary.
-4. WHEN a `press` comes while the run is complete and not ready, THE Music_Box_Logic SHALL report Ready_For_Summary at once, SHALL NOT count it as a Turn, and SHALL let the box finish the Phrase it plays and start no other.
+4. WHEN a `press` comes while the run is complete and not ready, THE Music_Box_Logic SHALL report Ready_For_Summary at once, SHALL NOT count it as a Turn, and SHALL let the box finish the Phrase it plays and start no other (the waiting Phrase is dropped).
 5. WHILE the Finale plays, THE Music_Box_Scene SHALL let the dancer turn and sparkles fall gently over the stage, and SHALL keep drawing under the Completion_View.
 
 ### Requirement 4: The stage
