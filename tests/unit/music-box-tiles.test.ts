@@ -6,7 +6,15 @@ import {
   musicBoxSprite,
   musicKeySprite,
   noteSlotSprite,
+  songPlaqueSprite,
+  stageSkyBodySprite,
+  stageWindowSprite,
 } from '../../skeleton/src/art/music-box-tiles';
+import { gameContrastRatio } from '../../skeleton/src/art/game-palette';
+import { tightTextWidth } from '../../skeleton/src/art/scene-layout';
+import { GAME_VIEW_W } from '../../skeleton/src/art/scene-layout';
+import { t } from '../../skeleton/src/i18n/i18n';
+import { SONG_IDS } from '../../skeleton/src/settings/console-settings';
 import { GAME_HIGH_CONTRAST, GAME_SPRITE_PALETTE } from '../../skeleton/src/art/game-palette';
 import { HC_COLOURS } from '../../skeleton/src/console/art/palette';
 import { withinFlashLimit } from '../../skeleton/src/console/art/motion';
@@ -125,5 +133,53 @@ describe('music-box tiles (music-box 7)', () => {
 
   it('every Music Box loop stays within the flash limit', () => {
     for (const spec of MUSIC_BOX_ANIMS) expect(withinFlashLimit(spec), spec.name).toBe(true);
+  });
+
+  it('the moon and the sun of the stage window are their own outlined sprites, centred on a spot no star or cloud reaches (music-box 13.1)', () => {
+    const { cx, cy } = MUSIC_BOX_METRICS.window.skyBody;
+    for (const theme of ['night', 'day'] as const) {
+      const body = stageSkyBodySprite(theme);
+      const w = body.rows[0]!.length;
+      const h = body.rows.length;
+      // Odd squares, so the moon and the sun share one centre pixel.
+      expect(w % 2, theme).toBe(1);
+      expect(h, theme).toBe(w);
+      expect(hasInkOutline(body), theme).toBe(true);
+      const window = stageWindowSprite(theme);
+      const x0 = cx - Math.floor(w / 2);
+      const y0 = cy - Math.floor(h / 2);
+      // The whole body lies inside one pane of the window's sky, clear of the frame and the muntins.
+      const sky = theme === 'day' ? ['1', '2', '3'] : ['z', '1', '2'];
+      for (let y = -1; y <= h; y++) {
+        for (let x = -1; x <= w; x++) {
+          expect(sky, `${theme} ${x},${y}`).toContain(at(window, x0 + x, y0 + y));
+        }
+      }
+    }
+    expect(stageSkyBodySprite('day')).not.toBe(stageSkyBodySprite('night'));
+  });
+
+  it('the stage window shows no moon or sun of its own: no warm light in its sky (music-box 13.1)', () => {
+    for (const theme of ['night', 'day'] as const) {
+      const chars = new Set(stageWindowSprite(theme).rows.join(''));
+      for (const warm of ['6', '7', 'g']) expect(chars.has(warm), `${theme} ${warm}`).toBe(false);
+    }
+  });
+
+  it('the song plaque names every song in both languages on one line inside the 320-px screen, ink on cream (music-box 11.3)', () => {
+    for (const id of SONG_IDS.filter((song) => song !== 'auto')) {
+      for (const lang of ['en', 'pl'] as const) {
+        const title = t(`song.${id}`, lang);
+        const plaque = songPlaqueSprite(title);
+        const w = plaque.rows[0]!.length;
+        expect(plaque.rows.length).toBe(MUSIC_BOX_METRICS.plaque.h + MUSIC_BOX_METRICS.plaque.shadow);
+        expect(w, title).toBe(tightTextWidth(title, MUSIC_BOX_METRICS.plaque.textScale) + 18 + MUSIC_BOX_METRICS.plaque.shadow);
+        expect(w, title).toBeLessThanOrEqual(GAME_VIEW_W - 16);
+        for (const row of plaque.rows) expect(row.length).toBe(w);
+      }
+    }
+    // Ink on cream in every look: night and day keep the console tokens; high contrast is black on white.
+    expect(gameContrastRatio('ink', 'cream', false)).toBeGreaterThanOrEqual(7);
+    expect(gameContrastRatio('ink', 'cream', true)).toBeGreaterThanOrEqual(7);
   });
 });

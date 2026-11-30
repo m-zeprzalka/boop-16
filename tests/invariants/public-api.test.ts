@@ -117,7 +117,7 @@ describe('public API', () => {
   it('exports the Music Box tiles, metrics and per-mode sprites (music-box 7.1)', () => {
     for (const name of [
       'MUSIC_BOX_TILES', 'MUSIC_BOX_METRICS', 'MUSIC_BOX_ANIMS', 'DANCER_TURN_ANIM', 'SPARKLE_TWINKLE_ANIM',
-      'musicBoxSprite', 'musicKeySprite', 'noteSlotSprite',
+      'musicBoxSprite', 'musicKeySprite', 'noteSlotSprite', 'songPlaqueSprite', 'stageSkyBodySprite',
     ]) {
       expect((api as Record<string, unknown>)[name], name).toBeDefined();
     }
@@ -126,8 +126,14 @@ describe('public API', () => {
   it('exports the Pumpkin Catch tiles, the trapdoor, the window glow, the "now!" halo and the miss hop (pumpkin-catch 4.1, 6.1)', () => {
     for (const name of [
       'PUMPKIN_CATCH_TILES', 'PUMPKIN_CATCH_METRICS', 'PUMPKIN_HOP_MS',
-      'trapdoorSprite', 'catchZoneSprite', 'nowHaloSprite', 'pumpkinHopLift',
+      'trapdoorSprite', 'catchZoneSprite', 'nowHaloSprite', 'pumpkinHopLift', 'rollingPumpkinSprite', 'basketSprite',
     ]) {
+      expect((api as Record<string, unknown>)[name], name).toBeDefined();
+    }
+  });
+
+  it('exports the Letter_Card, the big letter to say in voice mode (music-box 12.1, pumpkin-catch 10.1)', () => {
+    for (const name of ['LETTER_CARD', 'letterCardSprite']) {
       expect((api as Record<string, unknown>)[name], name).toBeDefined();
     }
   });

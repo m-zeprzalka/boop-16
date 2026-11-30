@@ -81,6 +81,8 @@ export {
   musicBoxSprite,
   musicKeySprite,
   noteSlotSprite,
+  songPlaqueSprite,
+  stageSkyBodySprite,
   stageWindowSprite,
 } from './music-box-tiles';
 export type { MusicBoxTiles } from './music-box-tiles';
@@ -90,12 +92,17 @@ export {
   PUMPKIN_CATCH_METRICS,
   PUMPKIN_CATCH_TILES,
   PUMPKIN_HOP_MS,
+  basketSprite,
   catchZoneSprite,
   nowHaloSprite,
   pumpkinHopLift,
+  rollingPumpkinSprite,
   trapdoorSprite,
 } from './pumpkin-catch-tiles';
 export type { PumpkinCatchTiles } from './pumpkin-catch-tiles';
+
+// The Letter_Card (letter-card.ts): the big letter to say when the voice is the signal
+export { LETTER_CARD, letterCardSprite } from './letter-card';
 
 // Candle Keeper geometry (candle-layout.ts): timing, path, camera, float and ring
 export {

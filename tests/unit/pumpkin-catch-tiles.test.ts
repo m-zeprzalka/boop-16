@@ -3,11 +3,14 @@ import {
   PUMPKIN_CATCH_METRICS,
   PUMPKIN_CATCH_TILES,
   PUMPKIN_HOP_MS,
+  basketSprite,
   catchZoneSprite,
   nowHaloSprite,
   pumpkinHopLift,
+  rollingPumpkinSprite,
   trapdoorSprite,
 } from '../../skeleton/src/art/pumpkin-catch-tiles';
+import { NIGHT_WORLD } from '../../skeleton/src/art/night-world';
 import { GAME_HIGH_CONTRAST, GAME_SPRITE_PALETTE } from '../../skeleton/src/art/game-palette';
 import { HC_COLOURS } from '../../skeleton/src/console/art/palette';
 import type { Sprite } from '../../skeleton/src/console/art/sprites';
@@ -29,6 +32,9 @@ const hcVisible = (s: Sprite): number =>
   [...s.rows.join('')].filter((ch) => opaque(ch) && GAME_HIGH_CONTRAST[GAME_SPRITE_PALETTE[ch]!] !== HC_COLOURS.hcBg).length;
 
 const DOOR_WIDTHS = [MIN_DOOR_PX, 56, 64, MAX_DOOR_PX, MAX_DOOR_PX + 16];
+const PUMPKINS: Array<[string, Sprite]> = (['lit', 'glow'] as const).flatMap((look) =>
+  [false, true].map((hc): [string, Sprite] => [`pumpkin ${look}${hc ? ' hc' : ''}`, rollingPumpkinSprite(look, hc)]),
+);
 
 describe('pumpkin-catch tiles (pumpkin-catch 4, 6)', () => {
   const all = Object.entries(PUMPKIN_CATCH_TILES) as Array<[string, Sprite]>;
@@ -40,6 +46,7 @@ describe('pumpkin-catch tiles (pumpkin-catch 4, 6)', () => {
     ['zone hc', catchZoneSprite(80, false, true)],
     ['halo', nowHaloSprite(false)],
     ['halo hc', nowHaloSprite(true)],
+    ...PUMPKINS,
   ];
 
   it('every sprite is rectangular and uses only game palette characters', () => {
@@ -124,7 +131,7 @@ describe('pumpkin-catch tiles (pumpkin-catch 4, 6)', () => {
 
   it('the miss hop is a short arc up and back down in whole px; under reduced motion one still 2-px lift', () => {
     expect(pumpkinHopLift(0, false)).toBe(0);
-    expect(pumpkinHopLift(PUMPKIN_HOP_MS / 2, false)).toBe(6);
+    expect(pumpkinHopLift(PUMPKIN_HOP_MS / 2, false)).toBe(8);
     expect(pumpkinHopLift(PUMPKIN_HOP_MS, false)).toBe(0);
     expect(pumpkinHopLift(-1, false)).toBe(0);
     expect(pumpkinHopLift(Number.NEGATIVE_INFINITY, false)).toBe(0);
@@ -133,12 +140,53 @@ describe('pumpkin-catch tiles (pumpkin-catch 4, 6)', () => {
       const lift = pumpkinHopLift(t, false);
       expect(Number.isInteger(lift)).toBe(true);
       expect(lift).toBeGreaterThanOrEqual(0);
-      expect(lift).toBeLessThanOrEqual(6);
+      expect(lift).toBeLessThanOrEqual(8);
       if (t < PUMPKIN_HOP_MS / 2) expect(lift).toBeGreaterThanOrEqual(peak);
       peak = Math.max(peak, lift);
       expect(pumpkinHopLift(t, true)).toBe(2);
     }
     expect(pumpkinHopLift(PUMPKIN_HOP_MS, true)).toBe(0);
     expect(PUMPKIN_HOP_MS).toBeLessThanOrEqual(400);
+  });
+
+  it('the rolling pumpkin is big: twice the small pumpkin, an even square (a quarter turn stays on the grid), outlined, smiling (pumpkin-catch 9.2)', () => {
+    const small = NIGHT_WORLD.pumpkinLit.rows.length;
+    for (const [name, s] of PUMPKINS) {
+      expect(s.rows.length, name).toBe(PUMPKIN_CATCH_METRICS.pumpkin.size);
+      expect(width(s), name).toBe(PUMPKIN_CATCH_METRICS.pumpkin.size);
+      expect(PUMPKIN_CATCH_METRICS.pumpkin.size % 2).toBe(0);
+      expect(PUMPKIN_CATCH_METRICS.pumpkin.size).toBeGreaterThanOrEqual(2 * small);
+      expect(outlined(s), name).toBe(true);
+      // Mostly filled: a round body, not a thin shape.
+      expect([...s.rows.join('')].filter(opaque).length, name).toBeGreaterThan(0.6 * PUMPKIN_CATCH_METRICS.pumpkin.size ** 2);
+    }
+    // The face shines warm when lit, cream when glowing, the accent in high contrast; the body stays orange there.
+    expect(count(rollingPumpkinSprite('lit'), '7')).toBeGreaterThan(20);
+    expect(count(rollingPumpkinSprite('glow'), 'c')).toBeGreaterThan(20);
+    expect(count(rollingPumpkinSprite('glow'), '7')).toBeGreaterThan(count(rollingPumpkinSprite('lit'), '7'));
+    expect(count(rollingPumpkinSprite('lit', true), 'g')).toBeGreaterThan(20);
+    // In high contrast most of it stays bright on black (only the outline and the seams are black).
+    const hc = rollingPumpkinSprite('lit', true);
+    expect(hcVisible(hc)).toBeGreaterThan(0.6 * [...hc.rows.join('')].filter(opaque).length);
+  });
+
+  it('the high-contrast basket is calm: a bright body with thin dark weave lines and an accent rim, the same shape', () => {
+    for (const half of ['back', 'front'] as const) {
+      const normal = basketSprite(half, false);
+      const hc = basketSprite(half, true);
+      expect(hc.rows.map((r) => [...r].map(opaque))).toEqual(normal.rows.map((r) => [...r].map(opaque)));
+      expect(outlined(hc), half).toBe(true);
+      // No ordered dither or wood tones left: only ink, cream, gold and the dark inside.
+      for (const ch of hc.rows.join('')) if (opaque(ch)) expect(['k', 'c', 'g', 'b'], half).toContain(ch);
+    }
+    expect(basketSprite('front', false)).toBe(PUMPKIN_CATCH_TILES.basketFront);
+    const front = basketSprite('front', true);
+    expect(hcVisible(front)).toBeGreaterThan(0.6 * [...front.rows.join('')].filter(opaque).length);
+  });
+
+  it('the basket holds three big pumpkins side by side, and the "now!" halo stands round a big pumpkin', () => {
+    expect(PUMPKIN_CATCH_METRICS.basket.w).toBeGreaterThanOrEqual(3 * PUMPKIN_CATCH_METRICS.pumpkin.size);
+    expect(PUMPKIN_CATCH_METRICS.halo.size).toBeGreaterThanOrEqual(PUMPKIN_CATCH_METRICS.pumpkin.size + 12);
+    expect(PUMPKIN_CATCH_METRICS.halo.size % 2).toBe(0);
   });
 });

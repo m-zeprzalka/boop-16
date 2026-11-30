@@ -74,56 +74,64 @@ function bayer(x: number, y: number): number {
 // The basket
 // ---------------------------------------------------------------------------
 
-const BASKET_W = 64;
-const BASKET_H = 30;
+const BASKET_W = 96;
+const BASKET_H = 42;
 /** Rows of the basket's rim; the caught pumpkins sit just below it. */
-const RIM_Y = 9;
+const RIM_Y = 13;
 
 /** The basket's body: a bowl a little narrower at the bottom. */
 function inBowl(x: number, y: number): boolean {
   if (y < RIM_Y || y >= BASKET_H) return false;
   const t = (y - RIM_Y) / (BASKET_H - RIM_Y);
-  const inset = Math.round(1 + 5 * t * t);
+  const inset = Math.round(1 + 8 * t * t);
   return x >= inset && x < BASKET_W - inset;
 }
 
 /** The back half: the handle arching over the top and the dark inside of the far wall. */
-function buildBasketBack(): Sprite {
+function buildBasketBack(highContrast = false): Sprite {
   const g = blank(BASKET_W, BASKET_H);
-  // The handle: a wooden arch from rim to rim.
+  // The handle: a wooden arch from rim to rim (one light band in high contrast).
   const cx = (BASKET_W - 1) / 2;
-  for (let x = 4; x < BASKET_W - 4; x++) {
-    const u = (x - cx) / (cx - 4);
+  for (let x = 6; x < BASKET_W - 6; x++) {
+    const u = (x - cx) / (cx - 6);
     const top = Math.round(1 + (RIM_Y - 1) * u * u);
-    for (let y = top; y < Math.min(RIM_Y + 1, top + 3); y++) set(g, x, y, y === top ? 'h' : y === top + 1 ? 'w' : 'b');
+    for (let y = top; y < Math.min(RIM_Y + 1, top + 4); y++) {
+      set(g, x, y, highContrast ? 'c' : y === top ? 'h' : y <= top + 1 ? 'w' : 'b');
+    }
   }
-  // The far wall seen over the front rim.
-  for (let y = RIM_Y; y < RIM_Y + 5; y++) {
-    for (let x = 2; x < BASKET_W - 2; x++) set(g, x, y, bayer(x, y) < 0.5 ? 'b' : '4');
+  // The far wall seen over the front rim (plain dark in high contrast: no dither).
+  for (let y = RIM_Y; y < RIM_Y + 6; y++) {
+    for (let x = 2; x < BASKET_W - 2; x++) set(g, x, y, highContrast ? 'b' : bayer(x, y) < 0.5 ? 'b' : '4');
   }
   inkOutline4(g);
   return toSprite(g);
 }
 
-/** The front half: a rim of twisted wicker over a woven body, lit from the top-left. */
-function buildBasketFront(): Sprite {
+/**
+ * The front half: a rim of twisted wicker over a woven body, lit from the
+ * top-left. High contrast: a calm white basket with thin black weave lines
+ * under an accent rim (no checker of light and dark blocks).
+ */
+function buildBasketFront(highContrast = false): Sprite {
   const g = blank(BASKET_W, BASKET_H);
   for (let y = RIM_Y; y < BASKET_H; y++) {
     for (let x = 0; x < BASKET_W; x++) {
       if (!inBowl(x, y)) continue;
       const r = y - RIM_Y;
       let ch: string;
-      if (r <= 2) {
+      if (highContrast) {
+        ch = r <= 2 ? 'g' : (r - 3) % 4 === 3 || (x % 8 === 0 && r > 3) ? 'k' : 'c';
+      } else if (r <= 2) {
         // The rim: a twisted band.
         ch = (x + r) % 3 === 0 ? 'h' : r === 0 ? 'c' : 'g';
         if (r === 2) ch = x % 3 === 1 ? '5' : 'g';
       } else {
         // Weave: over-under blocks, shaded toward the lower right.
-        const weave = (Math.floor(x / 3) + Math.floor((r - 3) / 2)) % 2 === 0;
+        const weave = (Math.floor(x / 4) + Math.floor((r - 3) / 3)) % 2 === 0;
         const shade = (x / BASKET_W) * 0.5 + (r / (BASKET_H - RIM_Y)) * 0.5;
         if (weave) ch = shade > 0.62 ? 'w' : 'h';
         else ch = shade > 0.5 ? 'b' : 'w';
-        if ((r - 3) % 2 === 1 && x % 3 === 0) ch = 'b';
+        if ((r - 3) % 3 === 2 && x % 4 === 0) ch = 'b';
       }
       set(g, x, y, ch);
     }
@@ -181,8 +189,8 @@ const MIN_DOOR_W = 16;
 /** The glow over the trapdoor's span: its height and the edge ticks' height. */
 const ZONE_H = 7;
 const TICK_H = 5;
-/** The "now!" halo's size (square). */
-const HALO = 24;
+/** The "now!" halo's size (square): round the 28-px rolling pumpkin. */
+const HALO = 44;
 
 /** A whole, even trapdoor width of at least MIN_DOOR_W px (the door is symmetric round its middle). */
 function doorWidth(width: number): number {
@@ -299,17 +307,18 @@ export function catchZoneSprite(width: number, now = false, highContrast = false
 export function nowHaloSprite(highContrast: boolean): Sprite {
   const g = blank(HALO, HALO);
   const c = (HALO - 1) / 2;
+  const outer = HALO / 2 - 0.5;
   for (let y = 0; y < HALO; y++) {
     for (let x = 0; x < HALO; x++) {
       const r = Math.hypot(x - c, y - c);
       if (highContrast) {
-        if (r >= 10 && r < 11.2) set(g, x, y, 'g');
+        if (r >= outer - 3 && r < outer - 1) set(g, x, y, 'g');
         continue;
       }
-      if (r > 11.5) continue;
-      const light = 1 - r / 11.5;
-      if (r < 8 && bayer(x, y) < 0.85) set(g, x, y, '7');
-      else if (bayer(x, y) < light * 1.6) set(g, x, y, r < 9.5 ? '6' : '5');
+      if (r > outer) continue;
+      const light = 1 - r / outer;
+      if (r < outer - 7 && bayer(x, y) < 0.85) set(g, x, y, '7');
+      else if (bayer(x, y) < light * 1.8) set(g, x, y, r < outer - 4 ? '6' : '5');
     }
   }
   return toSprite(g);
@@ -317,12 +326,12 @@ export function nowHaloSprite(highContrast: boolean): Sprite {
 
 /** The little hop of a pumpkin when a signal comes while it is not over the trapdoor. */
 export const PUMPKIN_HOP_MS = 360;
-const HOP_PX = 6;
+const HOP_PX = 8;
 const HOP_REDUCED_PX = 2;
 
 /**
  * How many whole px the pumpkin is lifted `elapsedMs` into its hop: a smooth
- * arc up to HOP_PX and down in PUMPKIN_HOP_MS; under reduced motion one still
+ * arc up to HOP_PX (8) and down in PUMPKIN_HOP_MS; under reduced motion one still
  * 2-px lift for the same time (a visible answer with no arc). 0 outside the hop.
  */
 export function pumpkinHopLift(elapsedMs: number, reducedMotion: boolean): number {
@@ -332,16 +341,111 @@ export function pumpkinHopLift(elapsedMs: number, reducedMotion: boolean): numbe
   return Math.round(HOP_PX * 4 * u * (1 - u));
 }
 
-/** A small gold arrow pointing down at the trapdoor: the place to watch. */
+/** A gold arrow pointing down at the trapdoor: the place to watch (lit on its upper-left). */
 const MARKER: Sprite = Object.freeze({
-  rows: Object.freeze(['.kkkkk.', 'kggggck', '.kgggk.', '..kgk..', '...k...']),
+  rows: Object.freeze([
+    '..kkkkkkk..',
+    '..k7ggg6k..',
+    '..k7ggg6k..',
+    'kkk7ggg6kkk',
+    'k77ggggg66k',
+    '.k7gggg66k.',
+    '..k7gg66k..',
+    '...k766k...',
+    '....k6k....',
+    '.....k.....',
+  ]),
 });
+
+// ---------------------------------------------------------------------------
+// The rolling pumpkin
+// ---------------------------------------------------------------------------
+
+/** The rolling pumpkin's square (even, so a quarter turn round its middle stays on the pixel grid). */
+const ROLLING = 28;
+
+/**
+ * The big pumpkin that rolls along the shelf, `ROLLING` px square (twice the
+ * small pumpkin): a round, ribbed body lit from the top-left, a curly green
+ * stalk with a leaf, two round eyes and a wide gentle smile (no sharp teeth),
+ * one `ink` outline.
+ * - `lit`: lit from inside, the carved face `warmLight` with a `warmMid` rim
+ *   (the rolling pumpkin, and the caught ones in the basket);
+ * - `glow`: brighter (the "now!" cue and the celebration): a `cream` face, a
+ *   `gold` sheen over the body.
+ * High contrast: an orange body with black seams and the face `gold`
+ * (hcAccent), so it stands bright on black.
+ */
+export function rollingPumpkinSprite(look: 'lit' | 'glow', highContrast = false): Sprite {
+  const g = blank(ROLLING, ROLLING);
+  const cx = (ROLLING - 1) / 2;
+  const cy = 15.5;
+  const rx = 13.4;
+  const ry = 11.6;
+  const glow = look === 'glow';
+  for (let y = 0; y < ROLLING; y++) {
+    for (let x = 0; x < ROLLING; x++) {
+      const nx = (x - cx) / rx;
+      const ny = (y - cy) / ry;
+      const d = nx * nx + ny * ny;
+      if (d > 1) continue;
+      const light = -nx * 0.7 - ny * 0.7;
+      let ch = 'o';
+      if (light > 0.55) ch = glow ? '7' : 'g';
+      else if (light > 0.3) ch = glow ? 'g' : 'o';
+      else if (light < -0.45) ch = glow ? 'o' : 'e';
+      if (highContrast) ch = 'o';
+      set(g, x, y, ch);
+    }
+  }
+  // Ribs: two curved seams each side of the middle lobe, one tone darker than the skin they cross.
+  const darker: Readonly<Record<string, string>> = { '7': 'g', g: 'o', o: 'e', e: 'e' };
+  for (let y = 5; y < ROLLING - 1; y++) {
+    const ny = (y - cy) / ry;
+    if (Math.abs(ny) >= 1) continue;
+    const half = Math.sqrt(1 - ny * ny);
+    for (const k of [-0.62, -0.24, 0.24, 0.62]) {
+      const x = Math.round(cx + k * rx * half);
+      const skin = get(g, x, y);
+      if (skin === T) continue;
+      set(g, x, y, highContrast ? 'k' : (darker[skin] ?? skin));
+    }
+  }
+  // The face: two round eyes and a wide gentle smile, lit from inside.
+  const face = highContrast ? 'g' : glow ? 'c' : '7';
+  const rim = highContrast ? 'g' : glow ? '7' : '6';
+  const eye = ['.ff.', 'ffff', 'ffff', '.rr.'];
+  const smile = ['f..........f', 'rf........fr', '.rffffffffr.', '..rrffffrr..'];
+  const stampFace = (x0: number, y0: number, rows: readonly string[]): void =>
+    rows.forEach((row, dy) =>
+      [...row].forEach((ch, dx) => {
+        if (ch === 'f') set(g, x0 + dx, y0 + dy, face);
+        else if (ch === 'r') set(g, x0 + dx, y0 + dy, rim);
+      }),
+    );
+  stampFace(7, 11, eye);
+  stampFace(17, 11, eye);
+  stampFace(8, 18, smile);
+  // The stalk and a small leaf on top (each keeps a lit core inside its outline).
+  for (let y = 0; y <= 5; y++) for (let x = 12; x <= 15; x++) set(g, x, y, x === 13 ? 'j' : 'n');
+  for (let y = 1; y <= 5; y++) for (let x = 16; x <= 20; x++) if (Math.abs(x - 18) + Math.abs(y - 3) <= 2) set(g, x, y, y < 3 ? 'j' : 'n');
+  inkOutline4(g);
+  return toSprite(g);
+}
 
 /**
  * The Pumpkin_Catch_Tiles: `basketBack`, `basketFront`, `plank` (tileable),
  * `post`, `marker`. The trapdoor and the glow over its span are built per width
  * with `trapdoorSprite` and `catchZoneSprite`; the halo with `nowHaloSprite`.
  */
+const BASKET_HC = Object.freeze({ back: buildBasketBack(true), front: buildBasketFront(true) });
+
+/** The basket's back or front half to draw: the woven tile, or the calm high-contrast basket. */
+export function basketSprite(half: 'back' | 'front', highContrast: boolean): Sprite {
+  if (highContrast) return BASKET_HC[half];
+  return half === 'back' ? PUMPKIN_CATCH_TILES.basketBack : PUMPKIN_CATCH_TILES.basketFront;
+}
+
 export const PUMPKIN_CATCH_TILES = Object.freeze({
   basketBack: buildBasketBack(),
   basketFront: buildBasketFront(),
@@ -354,6 +458,9 @@ export type PumpkinCatchTiles = typeof PUMPKIN_CATCH_TILES;
 
 export const PUMPKIN_CATCH_METRICS = Object.freeze({
   basket: Object.freeze({ w: BASKET_W, h: BASKET_H, rimY: RIM_Y }),
+  /** The rolling pumpkin's square (`rollingPumpkinSprite`). */
+  pumpkin: Object.freeze({ size: ROLLING }),
+  marker: Object.freeze({ w: MARKER.rows[0]!.length, h: MARKER.rows.length }),
   plank: Object.freeze({ w: PLANK_W, h: PLANK_H }),
   post: Object.freeze({ w: POST_W, h: POST_H }),
   door: Object.freeze({ h: DOOR_H, openH: DOOR_H + LEAF_DROP, minW: MIN_DOOR_W }),
