@@ -392,6 +392,9 @@ export type { SlidePoint } from './console/transition';
 export { startConsole } from './console/boot';
 export type { ConsoleHandle, StartConsoleOptions } from './console/boot';
 
+// Offline support: registers the service worker in production builds
+export { registerServiceWorker } from './offline';
+
 // Cartridge contract
 export type {
   LocalizedText,

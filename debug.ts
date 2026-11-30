@@ -4,6 +4,7 @@
  * No Phaser. Imports only from the skeleton public API.
  * Look: the shared palette tokens, the wall tile, and pixel-font headings and
  * button captions drawn onto small canvases (the real text stays for screen readers).
+ * Production builds register the offline service worker, which caches only the app's own files.
  */
 import {
   GHOST,
@@ -16,6 +17,7 @@ import {
   paletteCssVariables,
   pushLogEntry,
   rasterizeText,
+  registerServiceWorker,
   spriteTextureData,
   wrapText,
   type Adapter,
@@ -400,3 +402,4 @@ updateFilters();
 renderLog();
 applySource();
 setInterval(tick, TICK_MS);
+registerServiceWorker();
