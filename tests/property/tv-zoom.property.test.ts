@@ -1,5 +1,5 @@
 // Feature: console-shell, Property 23: The zoom into the TV ends exactly on the big screen and never flashes
-// **Validates: Requirements 27.1, 27.2, 27.3**
+// **Validates: Requirements 27.1, 27.2, 27.3, 27.4**
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {

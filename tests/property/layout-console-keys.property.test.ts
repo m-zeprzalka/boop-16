@@ -1,5 +1,5 @@
 // Feature: console-shell, Property 22: The console keys are one height, the wall keys are usable, and a short shelf keeps every layout rule
-// **Validates: Requirements 24.1, 24.2, 25.1, 25.4, 26.1, 26.2, 27.1**
+// **Validates: Requirements 24.1, 24.5, 25.1, 25.3, 25.5, 26.3**
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { computeLayout, type Layout, type Rect, type Viewport } from '../../skeleton/src/console/art/layout';

@@ -460,6 +460,28 @@ EJECT: after the summary the cartridge pops up out of the slot to the hover poin
 
 **Validates: Requirements 21.1, 21.2, 21.3**
 
+## Polish for every screen: the console, the room, day and night, the zoom, the start screen (Requirements 24-28)
+
+- **One grid that fills tablets.** `computeScaling` keeps one side of the art grid at its minimum and matches the other to the window. A 2:1 or wider landscape window stretches the width (640-800 x 320, as before); a 16:9 or 4:3 window keeps the width at 640 and grows the height up to 480; a tall portrait window stretches the height (360 x 640-800); a tablet held upright keeps the height at 640 and grows the width up to 480. The near-integer snap re-chooses whichever side is flexible. So 1024x768 and 1366x1024 show 640x480 art, 768x1024 shows 480x640 and 1280x720 shows 640x360 at exactly 2 CSS per art px: no letterbox on any tablet.
+- **`computeLayout(viewport, { cartridges })`.** Up to 6 cartridges stand on one shelf, which leaves room in the landscape column for a window band up to 156 art px tall. The default (12) keeps two shelves, so every earlier property is still checked on the fuller shelf; Property 22 checks the one-shelf layouts.
+- **The console strip** is `buildStrip(body, deck, keyH)`: the top deck (at least 5 art px; 16 at 640x360, 26 at 640x480, about 30 on a phone) holds the slot mouth centred on the body; the key row below holds EJECT (wide enough for its caption), the LED, and the big screen and options keys (three quarters of the key height wide, at least 44 CSS). All three keys are `keyH` tall (48 art px, 49 where 1.97 CSS per art px needs it for 96 CSS). In landscape the antenna band shrinks to 8 art px on a 320-tall grid so the console fits under the TV. `planRoom` places the brand badge and the two controller ports in the front's free middle.
+- **The wall keys** (`theme`, `language` regions) are at least 44 CSS and 30x38 art px. Landscape: at the right end of the window band, stacked when the band is tall enough. Portrait: the language key in the top-left corner and the day/night key in the top-right. The big-screen layout leaves them empty.
+- **The room raster** stores colour indices: the 16 console tokens, then the 11 day tokens (`DAY_PALETTE`, `ROOM_COLOURS`). `paintRoom(layout, highContrast, theme)` paints the wallpaper, the light round the window (moonlight or sunlight), the window assembly (`windowParts`: rod, curtains, casing, reveal, glass, sash, sill), the lamp (landscape only; lit at night, off by day), the bunting (portrait phones), the floor and the rug. High contrast has one look. The page letterbox repeats `wallTileHex(theme, hc)` and `letterboxFloorCss(..., theme)`.
+- **The start screen** (`tv-home-art.ts`): `paintTvHome(w, h, theme, hc)` paints the sky, the moon or the sun with its halo, the hills, the cottage, the trees and the pumpkins once; `paintLogo(rows, scale, hc)` paints the outlined, extruded logo once. The scene moves only the HD ghost (`ghostFlightAt(ms)`, even art px, a 14 s figure-eight with a 1.8 s bob) and redraws the six trail sparkles (`ghostTrailAt(ms)`), each with a fixed size and colour. `ghostFlightAt(0)` is the still picture for reduced motion and high contrast.
+- **The zoom** (`tv-zoom.ts`): `tvZoomTransform(canvas, roomTv, bigTv, progress)` is the CSS transform of the room canvas that moves its TV box onto the big-screen TV box along a smootherstep; `tvZoomDim(progress)` dims the room (the scene's ink cover round the cabinet and the holder's background, so the letterbox dims too); `stepZoom` moves the progress towards the target by the wall-clock time (driven from Phaser's `PRE_STEP`, so the layout swap happens before a frame is drawn); `tvFadeAt` is the reduced-motion fade (200 ms out, swap, 200 ms in). The DOM buttons hide while the canvas moves. A resize ends the zoom at once.
+
+### Property 22: The console keys are one height, the wall keys are usable, and a short shelf keeps every layout rule
+
+*For any* viewport and cartridge count, EJECT, big screen and options have the same height and the same row (column on the landscape big-screen strip). *For any* supported viewport the console keys, the LED and the slot lie in the console body with the slot above the keys, and the day/night and language keys lie in the art, are at least 44 CSS, and overlap neither the TV, the console, the bookcase nor the caption; the big screen hides them. *For any* viewport and up to 6 cartridges the bookcase has one shelf, every region is inside the art and no two keys overlap. A phone held upright shows no window; every tablet shows the room with no letterbox.
+
+**Validates: Requirements 24.1, 24.5, 25.1, 25.3, 25.5, 26.3**
+
+### Property 23: The zoom into the TV ends exactly on the big screen and never flashes
+
+*For any* canvas, room TV and big-screen TV boxes, the transform is the identity at progress 0 and puts the room TV exactly on the big-screen TV at 1, its scale moves one way only, the dim only grows with the progress and stays at most `TV_ZOOM_DIM`, and a step moves the progress towards its target by at most the elapsed share of `TV_ZOOM_MS`, never past it. The reduced-motion fade lasts at most 500 ms and turns round once.
+
+**Validates: Requirements 27.1, 27.2, 27.3, 27.4**
+
 ## Error Handling
 
 - **Invalid or duplicate Manifests** (Requirement 2.4, 2.5): `buildShelf` never throws. It collects a `warnings: string[]` alongside the Shelf; `boot.ts` is the only place that writes these to `console.warn`, each message naming the offending folder and, for validation failures, listing every failed field.

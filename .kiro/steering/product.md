@@ -22,9 +22,11 @@ Built for the Kiroween 2026 hackathon (Skeleton Crew category: a template plus a
 - Choosing a cartridge works with one signal: a highlight moves from cartridge to cartridge at a speed set by the therapist (scanning). The signal picks the highlighted one. Mouse, touch and arrow keys also work directly.
 - Insert animation (2-3 s): cartridge slides off the shelf into the slot, "click" with vibration, power LED turns on, TV warms up with static, game title appears. Any signal skips it. With reduced motion: a 0.5 s fade.
 - The game runs on the TV screen. Light CRT curve and scanlines, always readable, off in high-contrast mode.
-- Therapist panel: a small hatch on the side of the console.
+- Therapist panel: the options key (a gear) on the console.
+- The TV greets with an animated start screen: the friendly HD ghost gliding across the sky under the logo.
+- Day and night: a sun/moon key on the wall switches the room (and the games) between the cosy Halloween night and a sunny day; a small EN/PL key beside it switches the language.
 - EJECT button returns the cartridge to the shelf.
-- Big screen: a key on the console (and a panel setting) makes the TV fill the window while a game is on; the shelf and the room hide.
+- Big screen (on by default): a key on the console (and a panel setting) makes the TV fill the window while a game is on; after the insert the view zooms smoothly into the TV, and back out on EJECT.
 
 ## Games (one game = one mechanic = one therapy goal)
 1. GHOST HOP (must have). Every press makes a friendly ghost hop onto the next big pumpkin, which lights up. You cannot lose. Goal: cause and effect. Best signals: press, sound.

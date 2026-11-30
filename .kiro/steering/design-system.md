@@ -5,7 +5,7 @@ fileMatchPattern: ["apps/**", "skeleton/src/console/**", "skeleton/src/art/**", 
 
 # Design system
 
-"Moonlit playroom": a child's room at night, drawn like a 16-bit console adventure game. Indigo wall, a window with a friendly moon, a warm lamp, a wood CRT TV with rabbit-ear antennas, a lilac-and-cream console with a pumpkin power LED, cartridges standing like books on a wooden bookcase. The glowing TV is the one bold thing. Everything around it stays quiet.
+"Moonlit playroom": a child's room at night, drawn like a 16-bit console adventure game. Indigo wall, a tall curtained window with a friendly moon, a warm lamp, a wood CRT TV with rabbit-ear antennas, a lilac-and-cream 16-bit console with a pumpkin power LED, cartridges standing on a wooden wall shelf. The glowing TV is the one bold thing. Everything around it stays quiet. The same room has a sunny day look (see "Day and night").
 
 The source of truth is `skeleton/src/console/art/`: `palette.ts`, `font.ts`, `sprites.ts`, `layout.ts`, `motion.ts`. These modules are pure (no Phaser, no DOM). Apps reach them only through `skeleton/src/index.ts`. Change a value there, not in a scene.
 
@@ -38,17 +38,39 @@ The source of truth for game art is `skeleton/src/art/`: `game-palette.ts`, `gho
 - Body text uses a pair from `TEXT_PAIRS`. Each is at least 7:1 in both modes. Decorative pixels may use any pair.
 - Material ramps (`MATERIAL_RAMPS`, shadow -> mid -> light, outline `ink`): wall `indigoDeep` -> `indigo` -> `dusk`; console `plum` -> `lilac` -> `lavender`; wood `woodDark` -> `wood` -> `woodLight`; ghost `dusk` -> `mint` -> `cream`; glow `pumpkin` -> `gold` -> `cream`.
 
+## Day and night
+- `ConsoleSettings.theme` (`night` default, `day`; `theme=day` in the link; a panel choice and the day/night key on the wall) sets the look of the room, the page letterbox and every TV picture of the console. Games get it as `ViewSettings.theme`.
+- Night is the cosy Halloween night above. Day: butter wallpaper, sunlight round the window, a blue sky with soft clouds and a smiling sun in the window, the lamp off (a cream shade), sunlit floor boards.
+- The day colours are the room's only: `DAY_PALETTE` (`palette.ts`). The console, the cartridges, the dialogs and every outline keep the 16 tokens in both looks. The room raster stores the 16 tokens first and the day tokens after them (`ROOM_COLOURS`); use `roomHexOf(colour, highContrast)`.
+
+| Token | Hex | Role |
+|---|---|---|
+| `dayWallDeep` | `#c98f5e` | skirting shade; wallpaper shadow |
+| `dayWallShade` | `#eac288` | wallpaper stripe |
+| `dayWall` | `#f8dfa6` | wallpaper |
+| `dayWallLight` | `#fff0c4` | sunlit wall round the window |
+| `daySkyDeep` | `#3d82d4` | sky zenith |
+| `daySky` | `#76b5ec` | sky; the day TV glow |
+| `daySkyLight` | `#bfe3fa` | horizon haze; cloud shade |
+| `dayLeafDeep` | `#1f4d3a` | tree and hill shadow; the TV's day ground band |
+| `dayLeaf` | `#4f9a55` | leaves and hills |
+| `dayLeafLight` | `#a2d46c` | lit leaves |
+| `dayFloor` | `#d29659` | sunlit floor boards |
+
+- Day body-text pairs (`DAY_TEXT_PAIRS`, each >= 7:1): `cream` on `dayLeafDeep` (the purpose line), `ink` on `daySkyLight`, `ink` on `dayWall`. The insert title by day is `ink` with a `cream` emboss on the day sky.
+- High contrast has one look (black, white, yellow); the window still shows the moon or the sun.
+
 ## One grid, integer scale
 - One art grid for console, game and text. A game pixel and a console pixel are the same size.
 - The TV screen, and every game, is exactly 320x240 art px at every art size.
-- Art size flexes with the window: landscape 640-800 wide x 320 tall, portrait 360 wide x 640-800 tall. The short side stays at its minimum; the long side follows the viewport aspect. Extra space goes to wall and floor, never to the TV screen.
+- Art size flexes with the window: one side stays at its minimum, the other follows the window's aspect. Landscape: a 2:1 or wider window gives 640-800 wide x 320 tall; a 16:9 or 4:3 window gives 640 wide x 320-480 tall (1280x720 is 640x360, 1024x768 is 640x480). Portrait: a tall phone gives 360 wide x 640-800 tall; a tablet held upright gives 360-480 wide x 640 tall. So tablets show the whole room with no letterbox. Extra space goes to wall and floor, never to the TV screen.
 - `computeLayout(viewport)` decides all scaling. Never scale by hand.
   - Fit within 3% above an integer >= 1: snap down to that integer, display nearest-neighbour (`image-rendering: pixelated`), re-choose the long side for that integer. The canvas never exceeds the window.
   - Otherwise: render at integer prescale `ceil(fit)` (Phaser `pixelArt: true`) and display at the fit with linear filtering (sharp bilinear), so every art pixel stays the same size.
   - Never nearest-neighbour at a non-integer scale.
 - Every rect and drawn coordinate is a whole art px. Console rects come from `computeLayout`; do not hard-code positions.
 - The letterbox around the canvas shows the wall tile, so the room continues past the edges.
-- Interactive rects are at least 44 CSS px and never overlap. At a 1280x720 window, cartridge cells and EJECT are at least 96 CSS px and the hatch at least 48 CSS px.
+- Interactive rects are at least 44 CSS px and never overlap. At a 1280x720 window, cartridge cells and EJECT are at least 96 CSS px and the options key at least 48 CSS px.
 
 ## Text
 - `kiro8` is our own pixel font, drawn in code in `font.ts`. Cell `GLYPH_W = 8` wide x `GLYPH_H = 10` tall, monospaced: 7 drawn columns + 1 blank column. Text width is `length * 8` art px.
@@ -58,7 +80,7 @@ The source of truth for game art is `skeleton/src/art/`: `game-palette.ts`, `gho
 - Wrap with `wrapText(text, maxWidthArt, scale)` and stay inside `TEXT_LINE_BUDGET` (caption 2 lines, dialog 4, summary row 2). Never clip or shrink text.
 - Pixel font for headings, labels and button captions. Body font for descriptions, numbers and the not-a-medical-device note: `"Trebuchet MS", "Segoe UI", system-ui, sans-serif`, at least 16 CSS px, `font-variant-numeric: tabular-nums` for values. No font files.
 - DOM headings use `createPixelHeading` (pixel font on a small canvas, `image-rendering: pixelated`, hidden real text for screen readers).
-- Sentence case everywhere. No all-caps labels. The only all-caps text is the KIRO-8 logo: `CONSOLE_BRAND` in `brand.ts`, set in `kiro8` with extra letter spacing, `gold` on an `ink` plate.
+- Sentence case everywhere. No all-caps labels. The only all-caps text is the console logo (`CONSOLE_BRAND` in `brand.ts`) and the "EN" / "PL" of the language key. On the console the logo is `gold` on an `ink` badge; on the TV start screen it is the outlined logo (`paintLogo`: `gold` letters lit `cream` on their top edge and `pumpkin` in their lower third, a 2-px `ember` extrude, one `ink` outline) over the four-colour stripe.
 - All UI text comes from i18n, in EN and PL.
 
 ## Pixel art
@@ -75,7 +97,7 @@ The source of truth for game art is `skeleton/src/art/`: `game-palette.ts`, `gho
 - Cute and round, never scary. Nothing that resembles a real console or any trademarked character. No NES look.
 
 ## The friendly ghost
-- The console ghost is `GHOST` in `sprites.ts`, 16x16, drawn by the console and the therapist panel. Games use the HD ghost (see "Game art"): the Ghost Hop, Candle Keeper and Music Box scenes all draw `HD_GHOST`, none of them the 16x16 console `GHOST`. A new game reuses it, never redraws it.
+- The console ghost is `GHOST` in `sprites.ts`, 16x16, drawn by the therapist panel and as the ghost pointer. The TV pictures of the console (the start screen at 2x, the insert title at 2x or 1x, the completion at 2x or 1x) and every game use the HD ghost (`HD_GHOST`, see "Game art"); none of them draws the 16x16 `GHOST`. A new game reuses it, never redraws it.
 - Look: round dome head, wide body, three scalloped bumps at the hem, two big 2x2 `ink` eyes, one `pumpkin` cheek pixel under the left eye. No mouth, no teeth, no arms. Ramp `dusk` (shade, right side) -> `mint` (body) -> `cream` (lit upper-left), `ink` outline.
 - Animations, 2 frames each:
   - `idle`: rest, then the hem lifts 1 px (a gentle float). Driven by `GHOST_IDLE_ANIM`, one change per second.
@@ -83,11 +105,21 @@ The source of truth for game art is `skeleton/src/art/`: `game-palette.ts`, `gho
   - `carry`: holds a small candle (`gold` flame with a `pumpkin` core, `cream` wax, `ink` holder) at its right side; frame 1 lifts the candle 2 px.
 - The shelf pointer is `ghostPointer` (10x10), a small ghost hand pointing at the highlighted cartridge.
 
+## The console and the room
+- The console (`buildStrip` in `layout.ts`, drawn by `console-scene.ts`) is a 16-bit console seen a little from above: rounded corners and one `ink` outline; a lit top deck (`cream` edge, `lavender` top, a `plum` crease) with the top-loading slot (a `plum` lip round an `ink` mouth; an inserted cartridge stands up out of it), and where the deck is deep enough a power slider and a vent grille; a `lilac` front lit on the left and shaded on the right; the four-colour stripe along the base; rubber feet where the floor shows.
+- Three keys of one height in one row, each in a recessed well (`ink` rim, `plum` floor): EJECT (`pumpkin` cap, `gold` lit edge, `ember` lip, the `kiro8` word), big screen (`lavender` cap, `gold` while the setting is on, corner brackets) and options (`lavender` cap with a gear on the art grid: eight teeth, a ring, a hole; accessible name "Options for the therapist"). Between them: the power LED in a bezel, the brand badge and two controller ports.
+- Two wall keys, DOM-mirrored and >= 44 CSS: the day/night key, a rocker light switch on a `cream` wall plate (a sun on its top half, a moon on its lower half; the current half pressed in and lit, `gold` or `indigo`), and the language key ("EN" over "PL" in `kiro8`, the current language on `gold`, the other on `lavender`). Landscape: at the right end of the window band. Portrait: the language key top-left, the day/night key top-right.
+- The window: a curtain rod with round finials and rings, two gathered `lilac` curtains in soft folds with `gold` tie-backs, a wooden casing with the depth of the wall (the reveal: shaded top, lit left, the lit stool), a sash (mullion and meeting rail with a brass lock), the sky outside with the moon or the sun over the neighbours' roof and round trees, two short dithered reflection streaks, a sill with its hard shadow. A phone held upright shows no window and no lamp; a string of pennants (`pumpkin`, `gold`, `mint`, `lilac`) hangs between its two wall keys instead.
+- The lamp stands only at the right end of a landscape bookcase on a desktop or a tablet. The shelf holds only cartridges (one shelf for up to 6).
+- The caption plaque: `cream` paper, one `ink` outline, a `lavender` inner rule with `gold` corner pins, a hard 2-px `ink` drop shadow, at least 8 art px of padding at the sides and 6 at the top and bottom; the title in `ink` one glyph scale larger than the goal where it fits, a dotted `lavender` rule, the goal star and the goal in `plum`.
+- The TV start screen (`tv-home-art.ts`): a painted sky (night: stars and a big smiling moon; day: clouds and a smiling sun), hills with a cottage, round trees and little pumpkins, the outlined logo and its stripe at the top, the purpose line on the dark front hill. The HD ghost (2x) glides on a slow figure-eight with a gentle bob (`ghostFlightAt`, at most 2 art px a frame, even px) and leaves six steady sparkles behind it (`ghostTrailAt`: they move, never blink). Still in the middle with no trail under reduced motion and in high contrast.
+
 ## Motion and flashing
 - Motion is sparse and slow. Every animation is an `AnimSpec` in `motion.ts`, listed in `ANIMATIONS`. Pick frames with `frameAt(spec, elapsedMs, reducedMotion)`. Do not invent timings in a scene.
 - Nothing changes brightness more than 3 times per second (`MAX_FLASH_HZ = 3`). This includes TV static, warm-up, highlights, LED, lamp and meter. Every spec must pass `withinFlashLimit`.
 - Current specs: `ghostIdle` 2 frames at 1/s; `pointerBob` 2 at 2/s; `lampGlow` 2 at 0.5/s (a glow, never a flicker); `ledBreathe` 4 at 1/s; `tvWarmUp` 3 at 3/s, played once, not idle; `tvStatic` 2 at 2/s; `progressMeter` 2 at 1/s.
 - Reduced motion stops every idle animation on frame 0 (`frameAt` does this for `idle: true`), replaces the insert slide with a 0.5 s fade with no warm-up, and cuts other motion.
+- The zoom into the big screen (`tv-zoom.ts`): after the insert the room dims and the canvas zooms until the room's TV lies on the big screen's TV (`TV_ZOOM_MS` 750, smootherstep, on the wall clock), then the big-screen layout takes over; EJECT zooms back out before the summary. One dimming in, one brightening out. Reduced motion: a 400 ms fade (`TV_FADE_MS`) instead.
 
 ## High contrast and CRT
 - High contrast draws every token with `hexOf(token, true)` and the `:hc` textures, and turns the CRT off (no scanlines, no curve, no glass highlight).

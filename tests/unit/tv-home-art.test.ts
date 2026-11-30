@@ -1,3 +1,4 @@
+// The TV start screen (console-shell Requirement 28): the flight, the trail, the painted picture and the logo.
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { rasterizeText } from '../../skeleton/src/console/art/font';
