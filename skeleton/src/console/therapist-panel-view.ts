@@ -816,13 +816,11 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     return row;
   };
 
-  /** A plain button with a pixel caption; its accessible name is the caption's text. */
+  /** A plain button with a pixel caption that wraps between words; its accessible name is the caption's text. */
   const buildButton = (parent: HTMLElement, i18nKey: string, className?: string): HTMLButtonElement => {
     const button = el('button', className);
     button.type = 'button';
-    const caption = pixelCaption('cream', ART_PX, 'sk-cap');
-    button.appendChild(caption.element);
-    bindPixel((text, highContrast) => caption.update(text, highContrast), i18nKey);
+    pixelWords(button, i18nKey);
     bindText(button, i18nKey, 'aria-label');
     parent.appendChild(button);
     return button;
