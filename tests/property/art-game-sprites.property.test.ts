@@ -3,7 +3,15 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import { HD_GHOST, HD_GHOST_ANIM_SPECS, HD_GHOST_SIZE, WICK_ANCHOR, type HdGhostAnim, type HdGhostCandleAnim } from '../../skeleton/src/art/ghost';
-import { GRAVEYARD, FIREFLY_ANIM, STAR_PUFF_ANIM, STAR_TWINKLE_ANIM } from '../../skeleton/src/art/graveyard';
+import {
+  NIGHT_WORLD,
+  FIREFLY_ANIM,
+  STAR_PUFF_ANIM,
+  STAR_TWINKLE_ANIM,
+  stepPumpkinSprite,
+  stumpSprite,
+  type StepLook,
+} from '../../skeleton/src/art/night-world';
 import {
   CANDLE_FLAME_ANIMS,
   CANDLE_KEEPER_ANIMS,
@@ -41,31 +49,58 @@ function isSprite(value: unknown): value is Sprite {
   return typeof value === 'object' && value !== null && Array.isArray((value as Sprite).rows);
 }
 
-/** Every sprite of the shared art module: each HD ghost frame and every graveyard tile or frame. */
+/** Every sprite of the shared art module: each HD ghost frame and every autumn-night tile or frame. */
 const GHOST_FRAMES: Named[] = Object.entries(HD_GHOST).flatMap(([anim, frames]) =>
   frames.map((frame, i) => [`HD_GHOST.${anim}[${i}]`, frame] as const),
 );
-const GRAVEYARD_SPRITES: Named[] = Object.entries(GRAVEYARD).flatMap(([name, value]): Named[] => {
-  if (isSprite(value)) return [[`GRAVEYARD.${name}`, value]];
-  return (value as readonly Sprite[]).map((s, i) => [`GRAVEYARD.${name}[${i}]`, s] as const);
+const NIGHT_WORLD_SPRITES: Named[] = Object.entries(NIGHT_WORLD).flatMap(([name, value]): Named[] => {
+  if (isSprite(value)) return [[`NIGHT_WORLD.${name}`, value]];
+  return (value as readonly Sprite[]).map((s, i) => [`NIGHT_WORLD.${name}[${i}]`, s] as const);
 });
-const ALL_SPRITES: readonly Named[] = [...GHOST_FRAMES, ...GRAVEYARD_SPRITES];
+const ALL_SPRITES: readonly Named[] = [...GHOST_FRAMES, ...NIGHT_WORLD_SPRITES];
 
-/** A Prop_Sprite (glossary): a ghost frame, the Start_Stone, a Gravestone variant, a Pumpkin or a fence piece. */
+/**
+ * A Prop_Sprite (glossary): a ghost frame, the Start_Stump, a Step_Pumpkin, a Pumpkin or a fence
+ * piece. `hcSprite` is the sprite a scene draws in high contrast when it differs (the stump and the
+ * step pumpkins have their own high-contrast drawing).
+ */
 interface Prop {
   readonly name: string;
   readonly sprite: Sprite;
+  readonly hcSprite?: Sprite;
   /** Sideways-repeating tile: its left and right edges are a seam, not a silhouette edge. */
   readonly wrapsX: boolean;
 }
+const STEP_LOOKS: readonly StepLook[] = ['unlit', 'lit', 'glow'];
 const PROPS: readonly Prop[] = [
   ...GHOST_FRAMES.map(([name, sprite]) => ({ name, sprite, wrapsX: false })),
-  { name: 'GRAVEYARD.startStone', sprite: GRAVEYARD.startStone, wrapsX: false },
-  ...GRAVEYARD.gravestones.map((sprite, i) => ({ name: `GRAVEYARD.gravestones[${i}]`, sprite, wrapsX: false })),
-  { name: 'GRAVEYARD.pumpkinUnlit', sprite: GRAVEYARD.pumpkinUnlit, wrapsX: false },
-  { name: 'GRAVEYARD.pumpkinLit', sprite: GRAVEYARD.pumpkinLit, wrapsX: false },
-  { name: 'GRAVEYARD.pumpkinGlow', sprite: GRAVEYARD.pumpkinGlow, wrapsX: false },
-  { name: 'GRAVEYARD.fence', sprite: GRAVEYARD.fence, wrapsX: true },
+  { name: 'NIGHT_WORLD.stump', sprite: stumpSprite(false), hcSprite: stumpSprite(true), wrapsX: false },
+  ...NIGHT_WORLD.stepUnlit.flatMap((_, v) =>
+    STEP_LOOKS.map((look) => ({
+      name: `stepPumpkinSprite(${v}, ${look})`,
+      sprite: stepPumpkinSprite(v, look, false),
+      hcSprite: stepPumpkinSprite(v, look, true),
+      wrapsX: false,
+    })),
+  ),
+  { name: 'NIGHT_WORLD.pumpkinUnlit', sprite: NIGHT_WORLD.pumpkinUnlit, wrapsX: false },
+  { name: 'NIGHT_WORLD.pumpkinLit', sprite: NIGHT_WORLD.pumpkinLit, wrapsX: false },
+  { name: 'NIGHT_WORLD.pumpkinGlow', sprite: NIGHT_WORLD.pumpkinGlow, wrapsX: false },
+  { name: 'NIGHT_WORLD.fence', sprite: NIGHT_WORLD.fence, wrapsX: true },
+];
+/**
+ * Background props a scene leaves out in high contrast: one ink outline all the same. The cottage's
+ * house is outlined too; its knoll is drawn in the far hills' night tones with no outline, like the hills.
+ */
+const NIGHT_TONES = new Set(['1', '2', '3']);
+const BACKDROP_PROPS: readonly Prop[] = [
+  {
+    name: 'NIGHT_WORLD.cottage (house)',
+    sprite: { rows: NIGHT_WORLD.cottage.rows.map((row) => [...row].map((ch) => (NIGHT_TONES.has(ch) ? '.' : ch)).join('')) },
+    wrapsX: false,
+  },
+  ...NIGHT_WORLD.trees.map((sprite, i) => ({ name: `NIGHT_WORLD.trees[${i}]`, sprite, wrapsX: false })),
+  { name: 'NIGHT_WORLD.pumpkinPatch', sprite: NIGHT_WORLD.pumpkinPatch, wrapsX: false },
 ];
 
 /** The frame sets each AnimSpec of the shared lists plays, by spec name (one spec may drive several sets, e.g. every leaf). */
@@ -79,9 +114,9 @@ const CK_FRAME_SETS: ReadonlyArray<readonly [string, readonly (readonly Sprite[]
 ];
 const FRAMES_BY_SPEC: ReadonlyMap<string, readonly (readonly Sprite[])[]> = new Map<string, readonly (readonly Sprite[])[]>([
   ...GHOST_ANIM_NAMES.map((anim) => [HD_GHOST_ANIM_SPECS[anim].name, [HD_GHOST[anim]]] as const),
-  [STAR_TWINKLE_ANIM.name, [GRAVEYARD.starTwinkle]],
-  [FIREFLY_ANIM.name, [GRAVEYARD.firefly]],
-  [STAR_PUFF_ANIM.name, [GRAVEYARD.starParticle]],
+  [STAR_TWINKLE_ANIM.name, [NIGHT_WORLD.starTwinkle]],
+  [FIREFLY_ANIM.name, [NIGHT_WORLD.firefly]],
+  [STAR_PUFF_ANIM.name, [NIGHT_WORLD.starParticle]],
   ...CK_FRAME_SETS,
   [DANCER_TURN_ANIM.name, [MUSIC_BOX_TILES.dancer]],
   [SPARKLE_TWINKLE_ANIM.name, [MUSIC_BOX_TILES.sparkle]],
@@ -150,8 +185,9 @@ describe('Property 15: Game sprites and animations are well-formed', () => {
   });
 
   it('every opaque pixel next to a transparent pixel of a Prop_Sprite is ink (one outline)', () => {
+    const all = [...PROPS, ...PROPS.flatMap((p) => (p.hcSprite ? [{ ...p, name: `${p.name} hc`, sprite: p.hcSprite }] : [])), ...BACKDROP_PROPS];
     fc.assert(
-      fc.property(fc.constantFrom(...PROPS), (prop) => {
+      fc.property(fc.constantFrom(...all), (prop) => {
         prop.sprite.rows.forEach((row, y) => {
           [...row].forEach((ch, x) => {
             if (isTransparent(ch) || !onOutline(prop, x, y)) return;
@@ -159,13 +195,14 @@ describe('Property 15: Game sprites and animations are well-formed', () => {
           });
         });
       }),
-      { numRuns: RUNS, examples: PROPS.map((p) => [p] as [Prop]) },
+      { numRuns: RUNS, examples: all.map((p) => [p] as [Prop]) },
     );
   });
 
   it('at least half of the pixels inside the outline of a Prop_Sprite stay visible in high contrast', () => {
     fc.assert(
-      fc.property(fc.constantFrom(...PROPS), (prop) => {
+      fc.property(fc.constantFrom(...PROPS), (base) => {
+        const prop = { ...base, sprite: base.hcSprite ?? base.sprite };
         let inside = 0;
         let visible = 0;
         prop.sprite.rows.forEach((row, y) => {

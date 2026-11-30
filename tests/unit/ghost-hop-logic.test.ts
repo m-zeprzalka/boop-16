@@ -42,10 +42,10 @@ describe('Ghost Hop logic', () => {
     expect(hopPath).toBe(api.hopPath);
   });
 
-  it('create starts on the Start_Stone with the clamped target, zero clocks, and the reveal fixed', () => {
+  it('create starts on the Start_Stump with the clamped target, zero clocks, and the reveal fixed', () => {
     const state = logic.create(settings({ repetitionTarget: 5, stepReveal: 'letters', language: 'pl' }));
     expect(state).toEqual({
-      gravestones: 5,
+      steps: 5,
       position: 0,
       hopClockMs: 0,
       idleMs: 0,
@@ -61,11 +61,11 @@ describe('Ghost Hop logic', () => {
     expect(logic.isReadyForSummary!(state)).toBe(false);
   });
 
-  it('a NaN target gives 1 gravestone and 250 gives 100', () => {
-    expect(logic.create(settings({ repetitionTarget: Number.NaN })).gravestones).toBe(1);
-    expect(logic.create(settings({ repetitionTarget: 250 })).gravestones).toBe(100);
-    expect(logic.create(settings({ repetitionTarget: 0 })).gravestones).toBe(1);
-    expect(logic.create(settings({ repetitionTarget: 2.6 })).gravestones).toBe(3);
+  it('a NaN target gives 1 step and 250 gives 100', () => {
+    expect(logic.create(settings({ repetitionTarget: Number.NaN })).steps).toBe(1);
+    expect(logic.create(settings({ repetitionTarget: 250 })).steps).toBe(100);
+    expect(logic.create(settings({ repetitionTarget: 0 })).steps).toBe(1);
+    expect(logic.create(settings({ repetitionTarget: 2.6 })).steps).toBe(3);
   });
 
   it('one press hops once and resets the hop and idle clocks', () => {
@@ -108,7 +108,7 @@ describe('Ghost Hop logic', () => {
     expect(logic.isComplete(state)).toBe(true);
   });
 
-  it('presses past the last stone in the completing update end the celebration at once', () => {
+  it('presses past the last step in the completing update end the celebration at once', () => {
     const state = presses(logic.create(settings()), 5);
     expect(state.position).toBe(3);
     expect(logic.isReadyForSummary!(state)).toBe(true);

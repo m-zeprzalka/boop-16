@@ -1,6 +1,6 @@
 /**
  * Shared game-art module: the 32-colour game palette, the HD ghost, the
- * graveyard tiles and particles, the Candle Keeper tiles and ring geometry,
+ * autumn-night tiles and particles, the Candle Keeper tiles and ring geometry,
  * the Music Box tiles,
  * and the pure row geometry and reveal helpers.
  * Pure (no Phaser, no DOM). Apps reach it through `skeleton/src/index.ts`.
@@ -13,7 +13,7 @@ import type { AnimSpec } from '../console/art/motion';
 import { CANDLE_KEEPER_ANIMS } from './candle-keeper-tiles';
 import { MUSIC_BOX_ANIMS } from './music-box-tiles';
 import { HD_GHOST_ANIMS } from './ghost';
-import { GRAVEYARD_ANIMS } from './graveyard';
+import { NIGHT_WORLD_ANIMS } from './night-world';
 
 export {
   GAME_HIGH_CONTRAST,
@@ -102,25 +102,28 @@ export type { CandlePathLayout, Point } from './candle-layout';
 export {
   FIREFLY_ANIM,
   GRAVEYARD,
-  GRAVEYARD_ANIMS,
+  NIGHT_WORLD,
+  NIGHT_WORLD_ANIMS,
+  REVEAL_MARK_LIFT,
   STAR_PUFF_ANIM,
   STAR_TWINKLE_ANIM,
   crownRow,
   crownShadow,
-  engravedReveal,
   moonSprite,
   pathSprite,
   pumpkinSprite,
+  revealCloud,
+  stepPumpkinSprite,
+  stumpSprite,
   tightTextSprite,
-} from './graveyard';
-export type { RevealStep } from './graveyard';
+} from './night-world';
+export type { RevealStep, StepLook } from './night-world';
 
 export {
   EDGE_FRAMING,
   EN_ALPHABET,
   GAME_VIEW_H,
   GAME_VIEW_W,
-  GRAVESTONE_VARIANTS,
   HAPPY_LOOP_RADIUS,
   HOP_ARC,
   HOP_MS,
@@ -135,15 +138,15 @@ export {
   PL_ALPHABET,
   PROGRESS_HUD,
   REAIM_ARC,
+  REVEAL_CLOUD,
   REVEAL_STEP_MS,
-  REVEAL_TABLET,
   ROW_METRICS,
   SKY_DEPTH,
+  STEP_VARIANTS,
   TIGHT_GAP,
   TIGHT_SPACE,
   cameraOffset,
   ghostFlightBand,
-  gravestoneVariant,
   hopPath,
   maxViewOffset,
   moonDisc,
@@ -152,9 +155,10 @@ export {
   moonRect,
   progressCountText,
   revealAt,
+  revealCloudWidth,
   revealRect,
-  revealTabletWidth,
   rowLayout,
+  stepVariant,
   tightText,
   tightTextWidth,
 } from './scene-layout';
@@ -171,13 +175,13 @@ export type {
 
 /**
  * Every game animation of the shared art module in one list: the HD ghost
- * animations, then the graveyard tile animations, then the Candle Keeper tile
+ * animations, then the autumn-night tile animations, then the Candle Keeper tile
  * animations. Frame 0 of each is the calm resting look; every looping
  * (`idle: true`) spec passes `withinFlashLimit`.
  */
 export const GAME_ANIMATIONS: readonly AnimSpec[] = Object.freeze([
   ...HD_GHOST_ANIMS,
-  ...GRAVEYARD_ANIMS,
+  ...NIGHT_WORLD_ANIMS,
   ...CANDLE_KEEPER_ANIMS,
   ...MUSIC_BOX_ANIMS,
 ]);

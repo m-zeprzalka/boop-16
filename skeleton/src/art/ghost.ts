@@ -1140,7 +1140,7 @@ export const HD_GHOST_ANIM_SPECS: Readonly<Record<HdGhostAnim, AnimSpec>> = Obje
  * small (the ghost high in a hop or the happy loop). Odd widths, so the checker
  * is mirror-symmetric about the centre column, which goes under the ghost's
  * bottom-centre anchor. Not a Prop_Sprite: it has no outline, it is cast on
- * the crown of the stone under the ghost (`crownShadow` in `graveyard.ts`),
+ * the crown of the step under the ghost (`crownShadow` in `night-world.ts`),
  * and a renderer leaves it out in high contrast (no dither there).
  */
 export const HD_GHOST_SHADOWS: readonly Sprite[] = Object.freeze([

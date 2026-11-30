@@ -12,7 +12,7 @@ import {
   rawTimelineArb,
 } from '../helpers/ghost-hop-arbs';
 
-// User property: progress grows by exactly one gravestone per accepted press.
+// User property: progress grows by exactly one step per accepted press.
 
 const BASE = {
   acceptanceDelayMs: 0,
@@ -25,12 +25,12 @@ const BASE = {
 describe('Ghost Hop: hop count', () => {
   // Feature: ghost-hop, Property 1: Hop count equals the clamped press count
   // **Validates: Requirements 2.1, 2.2, 3.1, 3.2, 21.8**
-  it('create sets the clamped Gravestone_Count, the Start_Stone, zero clocks and not ready', () => {
+  it('create sets the clamped Step_Count, the Start_Stump, zero clocks and not ready', () => {
     fc.assert(
       fc.property(fc.oneof(fc.integer({ min: -1000, max: 1000 }), fc.double()), (target) => {
         const state = logic.create({ ...BASE, repetitionTarget: target });
         const expected = Number.isFinite(target) ? Math.min(100, Math.max(1, Math.round(target))) : 1;
-        expect(state.gravestones).toBe(expected);
+        expect(state.steps).toBe(expected);
         expect(state.position).toBe(0);
         expect(state.hopClockMs).toBe(0);
         expect(state.idleMs).toBe(0);
@@ -44,14 +44,14 @@ describe('Ghost Hop: hop count', () => {
 
   // Feature: ghost-hop, Property 1: Hop count equals the clamped press count
   // **Validates: Requirements 2.1, 2.2, 3.1, 3.2, 21.8**
-  it('a not-complete state moves min(gravestones, position + presses), one stone per press', () => {
+  it('a not-complete state moves min(steps, position + presses), one step per press', () => {
     fc.assert(
       fc.property(notCompleteStateArb(), fc.array(eventArb, { maxLength: 12 }), elapsedArb, (state, events, dt) => {
         expect(logic.isComplete(state)).toBe(false);
         const presses = pressCount(events);
         const next = logic.update(state, events, dt);
-        expect(next.position).toBe(Math.min(state.gravestones, state.position + presses));
-        expect(next.gravestones).toBe(state.gravestones);
+        expect(next.position).toBe(Math.min(state.steps, state.position + presses));
+        expect(next.steps).toBe(state.steps);
         // A moving press leaves the hop clock at 0 in the returned state.
         if (presses > 0) expect(next.hopClockMs).toBe(0);
       }),
@@ -71,7 +71,7 @@ describe('Ghost Hop: hop count', () => {
           clock += dt;
           const events: SignalEvent[] = [...engine.advanceTo(clock), ...engine.setRaw(on, clock)];
           state = logic.update(state, events, dt);
-          expect(state.position).toBe(Math.min(state.gravestones, engine.pressCount));
+          expect(state.position).toBe(Math.min(state.steps, engine.pressCount));
         }
       }),
       NUM_RUNS,

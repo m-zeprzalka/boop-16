@@ -63,7 +63,7 @@ describe('art boundary', () => {
 
   it('the shared game-art module skeleton/src/art/ imports no Phaser and uses no DOM', () => {
     const files = listTs(GAME_ART);
-    for (const name of ['game-palette', 'ghost', 'graveyard', 'scene-layout', 'candle-keeper-tiles', 'candle-layout', 'index']) {
+    for (const name of ['game-palette', 'ghost', 'night-world', 'scene-layout', 'candle-keeper-tiles', 'candle-layout', 'index']) {
       expect(files, name).toContain(join(GAME_ART, `${name}.ts`));
     }
     for (const f of files) {
@@ -103,7 +103,7 @@ describe('art boundary', () => {
   it('index.ts exports the art names', () => {
     for (const name of [
       'PALETTE', 'computeLayout', 'wrapText', 'rasterizeText', 'SPRITES', 'GHOST', 'frameAt',
-      'GAME_PALETTE', 'HD_GHOST', 'GRAVEYARD', 'GAME_ANIMATIONS', 'rowLayout', 'revealAt',
+      'GAME_PALETTE', 'HD_GHOST', 'NIGHT_WORLD', 'GAME_ANIMATIONS', 'rowLayout', 'revealAt',
       'CANDLE_KEEPER_TILES', 'CANDLE_KEEPER_ANIMS', 'CANDLE_KEEPER_METRICS', 'WICK_ANCHOR',
       'RING_SEGMENTS', 'ringSegmentPositions', 'ringSegmentsLit',
     ]) {

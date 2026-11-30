@@ -2,7 +2,7 @@
  * Candle Keeper tiles: the path lanterns and their tags, the old house on the
  * hill, the wind (leaves, grass, chimney smoke), the candle flame, the glow
  * ring, the lantern icon and the small lighting particles. They share the
- * moonlit world of the graveyard tiles (`graveyard.ts`) and the HD ghost.
+ * moonlit autumn night of the shared tiles (`night-world.ts`) and the HD ghost.
  *
  * Pure data and functions: no DOM, no Phaser. Every sprite is `{ rows }` of
  * game sprite characters (`GAME_SPRITE_PALETTE`); a renderer turns it into a
@@ -44,7 +44,7 @@
 import type { AnimSpec } from '../console/art/motion';
 import type { Rect } from '../console/art/layout';
 import type { Sprite } from '../console/art/sprites';
-import { tightTextSprite } from './graveyard';
+import { tightTextSprite } from './night-world';
 
 const TRANSPARENT = '.';
 

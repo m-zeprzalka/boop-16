@@ -128,7 +128,7 @@ describe('Ghost Hop summary invariant', () => {
           const final = getState() as GhostHopState;
           expect(moves).toBe(final.position);
           if (ctl.completionActive) {
-            expect(final.position).toBe(final.gravestones);
+            expect(final.position).toBe(final.steps);
             expect(seen.completion?.repetitions).toBe(final.position);
             expect(ctl.gameSummary.repetitions).toBe(final.position);
           } else {

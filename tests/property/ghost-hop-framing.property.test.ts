@@ -35,13 +35,12 @@ function shift(r: Rect, dx: number): Rect {
   return { x: r.x + dx, y: r.y, w: r.w, h: r.h };
 }
 
-/** Every row element on screen at View_Offset `offset`: stones, pumpkins, reveal slots and resting ghosts. */
+/** Every row element on screen at View_Offset `offset`: the stump, the steps, the reveal clouds and resting ghosts. */
 function rowOnScreen(layout: RowLayout, offset: number): Array<[string, Rect]> {
   const world: Array<[string, Rect]> = [
-    ['start stone', layout.startStone],
-    ...layout.stones.map((r, i): [string, Rect] => [`stone ${i + 1}`, r]),
-    ...layout.pumpkins.map((r, i): [string, Rect] => [`pumpkin ${i + 1}`, r]),
-    ...layout.reveals.map((r, i): [string, Rect] => [`reveal ${i + 1}`, r]),
+    ['start stump', layout.start],
+    ...layout.steps.map((r, i): [string, Rect] => [`step ${i + 1}`, r]),
+    ...layout.reveals.map((r, i): [string, Rect] => [`reveal cloud ${i + 1}`, r]),
     ...layout.ghostRest.map((r, p): [string, Rect] => [`ghost at ${p}`, r]),
   ];
   return world.map(([name, r]) => [name, shift(r, -offset)]);
