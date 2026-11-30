@@ -44,6 +44,14 @@ export interface ConsoleSettings {
   readonly motionAngle: number; // 10..90 degrees from the start position (motion source)
   readonly timingWindow: number; // 20..100 percent: the window of a timing game (PUMPKIN CATCH)
   readonly bigScreen: boolean; // while a game is on, the TV fills the window and the shelf hides
+  readonly theme: Theme; // night (the Halloween night) or day: the console room and every game
+}
+
+/** The look of the console and the games: the Halloween night or a sunny day. */
+export type Theme = 'night' | 'day';
+
+export function isTheme(value: unknown): value is Theme {
+  return value === 'night' || value === 'day';
 }
 
 export interface DecodeContext {
@@ -70,13 +78,14 @@ export const DEFAULT_CONSOLE_SETTINGS: ConsoleSettings = {
   reducedMotion: false,
   acceptanceDelayMs: 0,
   ignoreRepeatMs: 0,
-  holdThresholdMs: 1000,
+  holdThresholdMs: 500,
   volume: 50,
-  sensitivity: 50,
-  stepReveal: 'none',
+  sensitivity: 80,
+  stepReveal: 'letters',
   motionAngle: MOTION_ANGLE_DEFAULT,
   timingWindow: 60,
-  bigScreen: false,
+  bigScreen: true,
+  theme: 'night',
 };
 
 export const SETTINGS_LINK_VERSION = 1;
@@ -105,12 +114,13 @@ export function clampConsoleSettings(settings: ConsoleSettings): ConsoleSettings
     holdThresholdMs: filters.holdThresholdMs,
     volume: clampInt(settings.volume, PERCENT_MIN, PERCENT_MAX),
     sensitivity: clampInt(settings.sensitivity, PERCENT_MIN, PERCENT_MAX),
-    stepReveal: isStepReveal(settings.stepReveal) ? settings.stepReveal : 'none',
+    stepReveal: isStepReveal(settings.stepReveal) ? settings.stepReveal : 'letters',
     motionAngle: clampMotionAngle(Number(settings.motionAngle)),
     timingWindow: Number.isNaN(Number(settings.timingWindow))
       ? TIMING_WINDOW_DEFAULT
       : clampInt(Number(settings.timingWindow), TIMING_WINDOW_MIN, TIMING_WINDOW_MAX),
     bigScreen: settings.bigScreen === true,
+    theme: isTheme(settings.theme) ? settings.theme : 'night',
   };
 }
 
@@ -134,6 +144,7 @@ export function encodeConsoleSettings(settings: ConsoleSettings): string {
   if (s.motionAngle !== d.motionAngle) parts.push(`angle=${s.motionAngle}`);
   if (s.timingWindow !== d.timingWindow) parts.push(`win=${s.timingWindow}`);
   if (s.bigScreen !== d.bigScreen) parts.push(`big=${s.bigScreen ? 1 : 0}`);
+  if (s.theme !== d.theme) parts.push(`theme=${s.theme}`);
   return parts.join('&');
 }
 
@@ -205,5 +216,6 @@ export function decodeConsoleSettings(query: string, context: DecodeContext): Co
     motionAngle: parseNumber(q.get('angle')) ?? d.motionAngle,
     timingWindow: parseNumber(q.get('win')) ?? d.timingWindow,
     bigScreen: parseBool(q.get('big')) ?? d.bigScreen,
+    theme: isTheme(q.get('theme')) ? (q.get('theme') as Theme) : d.theme,
   });
 }

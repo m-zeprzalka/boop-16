@@ -23,6 +23,7 @@ const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   motionAngle: fc.integer({ min: 10, max: 90 }),
   timingWindow: fc.integer({ min: 20, max: 100 }),
   bigScreen: fc.boolean(),
+  theme: fc.constantFrom('night' as const, 'day' as const),
 });
 
 const ctxArb = fc.record({
@@ -30,7 +31,7 @@ const ctxArb = fc.record({
   prefersReducedMotion: fc.boolean(),
 });
 
-const KEYS = ['v', 'src', 'scan', 'reps', 'contrast', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'foo', 'lang', 'reducedMotion'];
+const KEYS = ['v', 'src', 'scan', 'reps', 'contrast', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme', 'foo', 'lang', 'reducedMotion'];
 const valueArb = fc.oneof(
   fc.integer({ min: -100000, max: 100000 }).map(String),
   fc.constantFrom(
@@ -145,9 +146,10 @@ const fullRangeSettingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   motionAngle: rangeArb(10, 90),
   timingWindow: rangeArb(20, 100),
   bigScreen: fc.boolean(),
+  theme: fc.constantFrom('night' as const, 'day' as const),
 });
 
-const WRITE_ORDER = ['v', 'src', 'scan', 'reps', 'lang', 'contrast', 'reducedMotion', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big'];
+const WRITE_ORDER = ['v', 'src', 'scan', 'reps', 'lang', 'contrast', 'reducedMotion', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme'];
 
 describe('Settings_Codec properties (therapist-panel)', () => {
   // Feature: therapist-panel, Property 7: Settings encode/decode round trip (extended fields)
@@ -235,7 +237,7 @@ describe('Settings_Codec properties (ghost-hop)', () => {
         const once = encodeConsoleSettings(settings);
         expect(decodeConsoleSettings(once, ctx)).toEqual(settings);
         expect(encodeConsoleSettings(decodeConsoleSettings(once, ctx))).toBe(once);
-        expect(new URLSearchParams(once).get('reveal')).toBe(settings.stepReveal === 'none' ? null : settings.stepReveal);
+        expect(new URLSearchParams(once).get('reveal')).toBe(settings.stepReveal === 'letters' ? null : settings.stepReveal);
 
         for (const query of [rest, `reveal=${reveal}&${rest}`, `${rest}&reveal=${reveal}`]) {
           let decoded: ConsoleSettings | undefined;
@@ -245,7 +247,7 @@ describe('Settings_Codec properties (ghost-hop)', () => {
           expect(STEP_REVEALS).toContain(decoded!.stepReveal);
         }
         const first = decodeConsoleSettings(`v=1&reveal=${encodeURIComponent(reveal)}`, ctx).stepReveal;
-        expect(first).toBe((STEP_REVEALS as readonly string[]).includes(reveal) ? reveal : 'none');
+        expect(first).toBe((STEP_REVEALS as readonly string[]).includes(reveal) ? reveal : 'letters');
       }),
       { numRuns: 200 },
     );

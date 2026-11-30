@@ -15,7 +15,18 @@ export const CALIBRATION_SOUND_MS = 3000;
 export const SAMPLE_INTERVAL_MS = 20;
 
 /** Gate used until a calibration succeeds. */
-export const DEFAULT_GATE_SETTINGS: GateSettings = { gate: 0.2, hysteresisMargin: 0.05 };
+/**
+ * Gate used until a calibration succeeds: low, so a quiet child's voice (or a
+ * soft blow) counts without shouting. A calibration replaces it.
+ */
+export const DEFAULT_GATE_SETTINGS: GateSettings = { gate: 0.04, hysteresisMargin: 0.015 };
+
+/**
+ * A level below the off threshold turns the signal off only after this long,
+ * so the small dips of a held voice or breath (between syllables, a breath
+ * catch) do not break a hold. Short enough that a release still feels at once.
+ */
+export const SOUND_RELEASE_MS = 120;
 
 export type SoundAdapterErrorKind = 'permission-denied' | 'unavailable';
 
@@ -124,6 +135,8 @@ export interface SoundAdapterOptions {
    * `createBlowFilter()`: only blowing gets through). No filter: every frame counts.
    */
   frameFilter?: (frame: Float32Array<ArrayBuffer>, sampleRate: number, timestamp: number) => number;
+  /** The release hangover in ms (default SOUND_RELEASE_MS; 0: off as soon as the level drops). */
+  releaseMs?: number;
 }
 
 /** RMS of one frame of samples, 0..1 for normalized audio. */
@@ -187,6 +200,7 @@ export class SoundAdapter implements Adapter {
   private readonly onError: ((error: SoundAdapterError) => void) | undefined;
   private readonly onLevel: ((level: number, timestamp: number) => void) | undefined;
   private readonly frameFilter: SoundAdapterOptions['frameFilter'];
+  private readonly releaseMs: number;
 
   private gateSettings: GateSettings;
   private sensitivity = 0.5;
@@ -195,6 +209,8 @@ export class SoundAdapter implements Adapter {
   private generation = 0;
   private running = false;
   private on = false;
+  /** When the level fell below the off threshold while on (the release hangover), else null. */
+  private belowSince: number | null = null;
   private onChange: RawSignalCallback | null = null;
   private stream: MediaStreamLike | null = null;
   private context: AudioContextLike | null = null;
@@ -211,6 +227,10 @@ export class SoundAdapter implements Adapter {
     this.onError = options.onError;
     this.onLevel = options.onLevel;
     this.frameFilter = options.frameFilter;
+    this.releaseMs =
+      options.releaseMs !== undefined && Number.isFinite(options.releaseMs) && options.releaseMs >= 0
+        ? options.releaseMs
+        : SOUND_RELEASE_MS;
     this.gateSettings = options.initialGate ?? DEFAULT_GATE_SETTINGS;
   }
 
@@ -328,6 +348,7 @@ export class SoundAdapter implements Adapter {
     this.running = false;
     this.finishCalibrationRun({ ok: false, reason: 'insufficient-samples' });
     this.on = false;
+    this.belowSince = null;
     this.onChange = null;
   }
 
@@ -374,6 +395,7 @@ export class SoundAdapter implements Adapter {
 
   private fail(error: SoundAdapterError, onChange: RawSignalCallback): void {
     this.on = false;
+    this.belowSince = null;
     onChange(this.now(), false);
     this.onError?.(error);
   }
@@ -392,14 +414,25 @@ export class SoundAdapter implements Adapter {
     this.handleLevel(level, timestamp);
   }
 
-  /** Converts one level to a raw on/off change. */
+  /** Converts one level to a raw on/off change (on at once; off after SOUND_RELEASE_MS below the gate). */
   private handleLevel(level: number, timestamp: number): void {
     this.onLevel?.(level, timestamp);
     this.advanceCalibration(level, timestamp);
     const next = applyHysteresis(this.on, level, this.gateSettings);
-    if (next !== this.on) {
-      this.on = next;
-      this.onChange?.(timestamp, next);
+    if (next) {
+      this.belowSince = null;
+      if (!this.on) {
+        this.on = true;
+        this.onChange?.(timestamp, true);
+      }
+      return;
+    }
+    if (!this.on) return;
+    if (this.belowSince === null) this.belowSince = timestamp;
+    if (timestamp - this.belowSince >= this.releaseMs) {
+      this.on = false;
+      this.belowSince = null;
+      this.onChange?.(timestamp, false);
     }
   }
 

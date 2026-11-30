@@ -44,6 +44,7 @@ const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   motionAngle: fc.integer({ min: 10, max: 90 }),
   timingWindow: fc.integer({ min: 20, max: 100 }),
   bigScreen: fc.boolean(),
+  theme: fc.constantFrom('night' as const, 'day' as const),
 });
 
 const ctxArb = fc.record({

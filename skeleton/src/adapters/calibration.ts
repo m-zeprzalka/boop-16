@@ -1,5 +1,5 @@
 /** Minimum distance (0..1 scale) between the sound level and the silence level. */
-export const MIN_SEPARATION = 0.08;
+export const MIN_SEPARATION = 0.03;
 /** Fraction of the silence-to-gate distance used as the hysteresis margin. */
 export const HYSTERESIS_FRACTION = 0.3;
 /** Minimum number of samples each calibration phase needs. */

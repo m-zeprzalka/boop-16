@@ -447,7 +447,7 @@ The insert keeps the replaceable `Transition` contract (`start`, `skip`, `onEnd`
 
 EJECT: after the summary the cartridge pops up out of the slot to the hover point (`EJECT_POP_MS` 200) and glides back to its spine on the Shelf (`EJECT_RETURN_MS` 550), `ejectCartPath(progress)`; 750 ms in all. Reduced motion: the cartridge is simply back on the Shelf.
 
-## Big screen, KIRO-16BIT look and switch safety (Requirements 21-23)
+## Big screen, OLINEK-16BIT look and switch safety (Requirements 21-23)
 
 - `computeLayout(viewport, { theatre: true })` builds the big-screen layout: the TV cabinet at a fixed art size plus a strip of three keys, scaled with the same near-integer snap rules as the room. The button side follows the scale (aim 50 CSS px, at least 28 art px, at most a third of the TV side), found in at most four rounds, only growing. Hidden regions are empty rects, so every existing property still holds.
 - `boot.ts` decides when the layout is on: `bigScreen && screen === 'playing'`. It hears every screen change through a thin wrapper of the controller's view. The host recomputes the layout and the room raster, and the page background turns dark.

@@ -184,6 +184,7 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
   let destroyed = false;
   let highContrast = options.props.settings.highContrast;
   let reducedMotion = options.props.settings.reducedMotion;
+  let theme: 'night' | 'day' = options.props.settings.theme ?? 'night';
   let theatre = false;
 
   const parentElement = resolveParent(options.parent);
@@ -377,6 +378,7 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
     setViewSettings(partial: Partial<ConsoleViewSettings>): void {
       if (partial.highContrast !== undefined) highContrast = partial.highContrast;
       if (partial.reducedMotion !== undefined) reducedMotion = partial.reducedMotion;
+      if (partial.theme !== undefined) theme = partial.theme;
       consoleScene.setSettings(partial);
       crt?.redraw();
       if (partial.highContrast !== undefined && game?.canvas) applyWallTile(game.canvas);
@@ -390,7 +392,7 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
           const instance = new Ctor({
             getState: mount.getState,
             soundVolume: mount.soundVolume,
-            getViewSettings: () => ({ highContrast, reducedMotion }),
+            getViewSettings: () => ({ highContrast, reducedMotion, theme }),
           });
           const key = instance.sys.settings.key || GAME_KEY;
           game!.scene.add(key, instance, true);

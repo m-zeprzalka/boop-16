@@ -4,7 +4,7 @@
 
 [English version](README.md)
 
-Skeleton Key to przyjazna konsola retro w przeglądarce, **KIRO-16BIT**, z małymi halloweenowymi grami dla dzieci z trudnościami ruchowymi lub mowy. W każdą grę gra się **jednym sygnałem włącz/wyłącz**, a terapeuta wybiera, czym jest ten sygnał: naciśnięciem przycisku (dowolny klawisz, dotyk ekranu albo przełącznik wspomagający działający jak klawisz), głosem dziecka, dmuchaniem (ćwiczenia oddechowe) albo ruchem telefonu. Terapeuta ustawia też filtry czasowe i liczbę powtórzeń, a potem wysyła rodzicowi link, żeby dziecko mogło zagrać w to samo ćwiczenie w domu. Wspiera ćwiczenia zadane przez terapeutę.
+Skeleton Key to przyjazna konsola retro w przeglądarce, **OLINEK-16BIT**, z małymi halloweenowymi grami dla dzieci z trudnościami ruchowymi lub mowy. W każdą grę gra się **jednym sygnałem włącz/wyłącz**, a terapeuta wybiera, czym jest ten sygnał: naciśnięciem przycisku (dowolny klawisz, dotyk ekranu albo przełącznik wspomagający działający jak klawisz), głosem dziecka, dmuchaniem (ćwiczenia oddechowe) albo ruchem telefonu. Terapeuta ustawia też filtry czasowe i liczbę powtórzeń, a potem wysyła rodzicowi link, żeby dziecko mogło zagrać w to samo ćwiczenie w domu. Wspiera ćwiczenia zadane przez terapeutę.
 
 To także szablon: konsola, silnik sygnału, panel terapeuty i wspólna grafika są w `skeleton/`, a każda gra to osobna aplikacja w `apps/`. Nowy folder z poprawnym `cartridge.json` sam pojawia się na półce.
 
@@ -105,6 +105,14 @@ To nie jest wyrób medyczny. Wspiera ćwiczenia zadane przez terapeutę.
 | @types/node | Typy Node do testów | MIT |
 
 Cała grafika jest rysowana w kodzie jako tablice pikseli (także ikony aplikacji, tworzone podczas budowania), a cały dźwięk syntezowany w Web Audio: bez plików graficznych i dźwiękowych, bez cudzych postaci i muzyki. Trzy kołysanki to tradycyjne melodie z domeny publicznej we własnej aranżacji.
+
+## Ujawnienie
+
+Skeleton Key powstał na Kiroween 2026, od 2026-11-25, przy użyciu **Kiro we współpracy z Claude Opus 5.5** (Anthropic).
+
+- **Kiro** (CLI) dał projektowi szkielet oparty na specyfikacjach: specy, steering, hooki, własnych agentów, skill `new-cartridge` i konfigurację MCP w `.kiro/`, a także pierwsze wersje silnika sygnału, konsoli, panelu terapeuty, systemu graficznego i pierwszych gier. Zobacz `KIRO_USAGE.md`.
+- **Claude Opus 5.5** pracował na tych samych specach i steeringu: kod, grafika pikselowa, testy, przeglądy i redakcja tekstów po angielsku. Przejął większość kodowania, gdy 2026-11-28 skończyły się nam kredyty Kiro.
+- Cała grafika jest rysowana w kodzie, a cały dźwięk syntezowany w Web Audio: bez cudzych postaci, muzyki i obrazów. Biblioteki są wymienione wyżej. W samej aplikacji nie działa żadna AI.
 
 ## Licencja
 

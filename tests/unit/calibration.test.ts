@@ -5,10 +5,11 @@ const fill = (v: number, n: number): number[] => new Array<number>(n).fill(v);
 
 describe('finishCalibration', () => {
   it('accepts exactly the minimum separation and rejects just below it', () => {
-    expect(MIN_SEPARATION).toBe(0.08);
-    // Silence at 0 keeps the RMS exact, so the difference is exactly 0.08.
-    expect(finishCalibration(fill(0, 10), fill(0.08, 10)).ok).toBe(true);
-    expect(finishCalibration(fill(0, 10), fill(0.079, 10))).toEqual({
+    // Low on purpose: a child's quiet voice or a soft blow is enough to calibrate.
+    expect(MIN_SEPARATION).toBe(0.03);
+    // Silence at 0 keeps the RMS exact, so the difference is exactly 0.03.
+    expect(finishCalibration(fill(0, 10), fill(0.03, 10)).ok).toBe(true);
+    expect(finishCalibration(fill(0, 10), fill(0.029, 10))).toEqual({
       ok: false,
       reason: 'insufficient-separation',
     });

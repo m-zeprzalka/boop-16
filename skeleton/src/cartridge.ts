@@ -67,6 +67,11 @@ export interface GameLogic<GameState> {
 export interface ViewSettings {
   readonly highContrast: boolean;
   readonly reducedMotion: boolean;
+  /**
+   * The console's look: the Halloween night or a sunny day. A Game_Scene draws
+   * its world to match (missing means night). High contrast wins over both.
+   */
+  readonly theme?: 'night' | 'day';
 }
 
 /** Game_Scene: render-only Phaser scene class, no input handlers. */

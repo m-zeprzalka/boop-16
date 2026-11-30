@@ -125,6 +125,8 @@ export interface ConsoleViewSettings {
   readonly reducedMotion: boolean;
   /** The big-screen setting (the TV fills the window while a game is on); lights the big screen button. */
   readonly bigScreen?: boolean;
+  /** The look of the room and the games: the Halloween night (default) or a sunny day. */
+  readonly theme?: 'night' | 'day';
 }
 
 /** The completion choice shown on the TV when the game is complete. */
@@ -162,6 +164,10 @@ export interface ConsoleSceneProps {
   readonly onHatchToggle: () => void;
   /** The big screen button: turns the big-screen setting on or off. */
   readonly onBigScreenToggle?: () => void;
+  /** The day / night switch on the home screen. */
+  readonly onThemeToggle?: () => void;
+  /** The small EN / PL switch on the home screen. */
+  readonly onLanguageToggle?: () => void;
   readonly onBlankPress: () => void;
   readonly onTransitionEnd: () => void;
   readonly onViewportChange?: (viewport: TvViewport) => void;

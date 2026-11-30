@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MOTION_ANGLE_DEFAULT,
   MOTION_HYSTERESIS_DEG,
+  motionHysteresisDeg,
   MotionAdapter,
   angleGate,
   clampMotionAngle,
@@ -25,8 +26,15 @@ describe('motion adapter math (motion-adapter 1)', () => {
     expect(gravityAngleDeg(tilted(0), { x: Number.NaN, y: 1, z: 0 })).toBeNaN();
   });
 
-  it('clamps the target angle to 10-90 degrees', () => {
-    expect(clampMotionAngle(5)).toBe(10);
+  it('clamps the target angle to 5-90 degrees, with a smaller hysteresis for a small target', () => {
+    expect(clampMotionAngle(2)).toBe(5);
+    expect(clampMotionAngle(5)).toBe(5);
+    expect(motionHysteresisDeg(30)).toBe(5);
+    expect(motionHysteresisDeg(12)).toBe(4);
+    expect(motionHysteresisDeg(5)).toBe(2);
+    expect(angleGate(false, 12.5, 12)).toBe(true);
+    expect(angleGate(true, 8.5, 12)).toBe(true);
+    expect(angleGate(true, 7.9, 12)).toBe(false);
     expect(clampMotionAngle(120)).toBe(90);
     expect(clampMotionAngle(44.6)).toBe(45);
     expect(clampMotionAngle(Number.NaN)).toBe(MOTION_ANGLE_DEFAULT);

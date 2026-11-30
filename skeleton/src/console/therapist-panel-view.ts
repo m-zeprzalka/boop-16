@@ -659,7 +659,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     return desc.id;
   };
 
-  const buildChoice = <F extends 'signalSource' | 'language' | 'stepReveal'>(
+  const buildChoice = <F extends 'signalSource' | 'language' | 'stepReveal' | 'theme'>(
     parent: HTMLElement,
     field: F,
     labelKey: string,
@@ -853,6 +853,10 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   buildChoice(displaySection, 'language', 'control.language', undefined, [
     { value: 'en', labelKey: 'control.language.en' },
     { value: 'pl', labelKey: 'control.language.pl' },
+  ]);
+  buildChoice(displaySection, 'theme', 'control.theme', undefined, [
+    { value: 'night', labelKey: 'control.theme.night' },
+    { value: 'day', labelKey: 'control.theme.day' },
   ]);
   buildToggle(displaySection, 'highContrast', 'control.highContrast');
   buildToggle(displaySection, 'reducedMotion', 'control.reducedMotion');

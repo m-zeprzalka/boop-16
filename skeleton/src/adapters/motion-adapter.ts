@@ -28,12 +28,25 @@ export interface Vec3 {
   readonly z: number;
 }
 
-/** The target angle range (degrees) and its default. */
-export const MOTION_ANGLE_MIN = 10;
+/**
+ * The target angle range (degrees) and its default. The default is a small
+ * movement: the phone held upright in front of the child's eyes and tipped a
+ * little forward, so the child keeps seeing the screen.
+ */
+export const MOTION_ANGLE_MIN = 5;
 export const MOTION_ANGLE_MAX = 90;
-export const MOTION_ANGLE_DEFAULT = 30;
-/** The signal goes off again only below the target minus this many degrees. */
+export const MOTION_ANGLE_DEFAULT = 12;
+/** The largest hysteresis: the signal goes off again only below the target minus this many degrees. */
 export const MOTION_HYSTERESIS_DEG = 5;
+
+/**
+ * The hysteresis for a target angle: a third of the target, from 2 to
+ * MOTION_HYSTERESIS_DEG degrees, so a small target still has a clear on and off.
+ */
+export function motionHysteresisDeg(targetDeg: number): number {
+  const target = clampMotionAngle(targetDeg);
+  return Math.min(MOTION_HYSTERESIS_DEG, Math.max(2, Math.round(target / 3)));
+}
 /** Low-pass weight of each new reading (0..1): smooths hand tremor without a noticeable lag. */
 export const MOTION_SMOOTHING = 0.35;
 
@@ -58,7 +71,7 @@ export function gravityAngleDeg(rest: Vec3 | null | undefined, now: Vec3 | null 
   return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI;
 }
 
-/** The target angle clamped to 10..90 degrees (NaN gives the default). */
+/** The target angle clamped to 5..90 degrees (NaN gives the default). */
 export function clampMotionAngle(angle: number): number {
   if (Number.isNaN(angle)) return MOTION_ANGLE_DEFAULT;
   return Math.min(MOTION_ANGLE_MAX, Math.max(MOTION_ANGLE_MIN, Math.round(angle)));
@@ -66,14 +79,14 @@ export function clampMotionAngle(angle: number): number {
 
 /**
  * The next on/off state for an angle: on above the target, off below the
- * target minus MOTION_HYSTERESIS_DEG, unchanged in between. An unknown angle
- * (NaN) changes nothing.
+ * target minus its hysteresis (`motionHysteresisDeg`), unchanged in between.
+ * An unknown angle (NaN) changes nothing.
  */
 export function angleGate(wasOn: boolean, angleDeg: number, targetDeg: number): boolean {
   if (Number.isNaN(angleDeg)) return wasOn;
   const target = clampMotionAngle(targetDeg);
   if (!wasOn) return angleDeg > target;
-  return angleDeg >= target - MOTION_HYSTERESIS_DEG;
+  return angleDeg >= target - motionHysteresisDeg(target);
 }
 
 /** One low-pass step toward `next` (a missing or bad reading keeps `prev`). */

@@ -20,13 +20,14 @@ describe('Settings_Codec', () => {
       reducedMotion: false,
       acceptanceDelayMs: 0,
       ignoreRepeatMs: 0,
-      holdThresholdMs: 1000,
+      holdThresholdMs: 500,
       volume: 50,
-      sensitivity: 50,
-      stepReveal: 'none',
-      motionAngle: 30,
+      sensitivity: 80,
+      stepReveal: 'letters',
+      motionAngle: 12,
       timingWindow: 60,
-      bigScreen: false,
+      bigScreen: true,
+      theme: 'night',
     });
   });
 
@@ -50,39 +51,48 @@ describe('Settings_Codec', () => {
       stepReveal: 'letters',
       motionAngle: 45,
       timingWindow: 40,
-      bigScreen: true,
+      bigScreen: false,
+      theme: 'day',
     });
     expect(q).toBe(
-      'v=1&src=sound&scan=1000&reps=5&lang=pl&contrast=1&reducedMotion=1&delay=100&repeat=200&hold=300&vol=10&sens=20&reveal=letters&angle=45&win=40&big=1',
+      'v=1&src=sound&scan=1000&reps=5&lang=pl&contrast=1&reducedMotion=1&delay=100&repeat=200&hold=300&vol=10&sens=20&angle=45&win=40&big=0&theme=day',
     );
   });
 
-  it('writes reveal right after sens, and only when it is not none', () => {
+  it('writes reveal right after sens, and only when it is not the default (letters)', () => {
     const base = { ...DEFAULT_CONSOLE_SETTINGS, sensitivity: 20 };
     expect(encodeConsoleSettings({ ...base, stepReveal: 'numbers' })).toBe(
       'v=1&lang=en&reducedMotion=0&sens=20&reveal=numbers',
     );
-    expect(encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, stepReveal: 'letters' })).toBe(
-      'v=1&lang=en&reducedMotion=0&reveal=letters',
+    expect(encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, stepReveal: 'none' })).toBe(
+      'v=1&lang=en&reducedMotion=0&reveal=none',
     );
-    expect(encodeConsoleSettings({ ...base, stepReveal: 'none' })).not.toContain('reveal');
+    expect(encodeConsoleSettings({ ...base, stepReveal: 'letters' })).not.toContain('reveal');
   });
 
-  it('decodes a missing or invalid reveal as none', () => {
+  it('decodes a missing or invalid reveal as letters, the default', () => {
     expect(decodeConsoleSettings('v=1&reveal=numbers', ctx).stepReveal).toBe('numbers');
-    expect(decodeConsoleSettings('v=1&reveal=letters', ctx).stepReveal).toBe('letters');
+    expect(decodeConsoleSettings('v=1&reveal=none', ctx).stepReveal).toBe('none');
     for (const q of ['v=1', 'v=1&reveal=foo', 'reveal=', 'reveal=NUMBERS', 'reveal=letters%20', 'reveal', 'reveal=%zz']) {
-      expect(decodeConsoleSettings(q, ctx).stepReveal).toBe('none');
+      expect(decodeConsoleSettings(q, ctx).stepReveal).toBe('letters');
     }
   });
 
-  it('clamps an invalid stepReveal to none', () => {
+  it('clamps an invalid stepReveal to the default, letters', () => {
     const bad = { ...DEFAULT_CONSOLE_SETTINGS, stepReveal: 'words' } as unknown as typeof DEFAULT_CONSOLE_SETTINGS;
-    expect(clampConsoleSettings(bad).stepReveal).toBe('none');
-    expect(clampConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, stepReveal: 'letters' }).stepReveal).toBe('letters');
+    expect(clampConsoleSettings(bad).stepReveal).toBe('letters');
+    expect(clampConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, stepReveal: 'none' }).stepReveal).toBe('none');
   });
 
-  it('decodes a pre-feature v=1 link to stepReveal none and the default motion angle, every other field unchanged', () => {
+  it('carries the day or night theme (theme=day), night by default', () => {
+    expect(decodeConsoleSettings('v=1', ctx).theme).toBe('night');
+    expect(decodeConsoleSettings('v=1&theme=day', ctx).theme).toBe('day');
+    expect(decodeConsoleSettings('v=1&theme=dusk', ctx).theme).toBe('night');
+    expect(encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, theme: 'day' })).toContain('theme=day');
+    expect(encodeConsoleSettings(DEFAULT_CONSOLE_SETTINGS)).not.toContain('theme');
+  });
+
+  it('decodes a pre-feature v=1 link to the default reveal, angle, big screen and theme, every other field unchanged', () => {
     const oldLink = 'v=1&src=sound&scan=1000&reps=5&lang=pl&contrast=1&reducedMotion=1&delay=100&repeat=200&hold=300&vol=10&sens=20';
     expect(decodeConsoleSettings(oldLink, ctx)).toEqual({
       signalSource: 'sound',
@@ -96,19 +106,20 @@ describe('Settings_Codec', () => {
       holdThresholdMs: 300,
       volume: 10,
       sensitivity: 20,
-      stepReveal: 'none',
-      motionAngle: 30,
+      stepReveal: 'letters',
+      motionAngle: 12,
       timingWindow: 60,
-      bigScreen: false,
+      bigScreen: true,
+      theme: 'night',
     });
     expect(isSettingsLink(encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, stepReveal: 'numbers' }))).toBe(true);
   });
 
-  it('carries the motion source and its target angle, clamped to 10-90 degrees (motion-adapter 3.2)', () => {
+  it('carries the motion source and its target angle, clamped to 5-90 degrees (motion-adapter 3.2)', () => {
     expect(decodeConsoleSettings('v=1&src=motion&angle=45', ctx)).toMatchObject({ signalSource: 'motion', motionAngle: 45 });
-    expect(decodeConsoleSettings('v=1&angle=5', ctx).motionAngle).toBe(10);
+    expect(decodeConsoleSettings('v=1&angle=2', ctx).motionAngle).toBe(5);
     expect(decodeConsoleSettings('v=1&angle=200', ctx).motionAngle).toBe(90);
-    expect(decodeConsoleSettings('v=1&angle=tilt', ctx).motionAngle).toBe(30);
+    expect(decodeConsoleSettings('v=1&angle=tilt', ctx).motionAngle).toBe(12);
     expect(decodeConsoleSettings('v=1&win=5', ctx).timingWindow).toBe(20);
     expect(decodeConsoleSettings('v=1&win=70', ctx).timingWindow).toBe(70);
     expect(encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, signalSource: 'motion', motionAngle: 60 })).toContain('src=motion');
@@ -120,7 +131,7 @@ describe('Settings_Codec', () => {
     expect(s.scanIntervalMs).toBe(5000);
     expect(s.repetitionTarget).toBe(1);
     expect(s.volume).toBe(0);
-    expect(s.sensitivity).toBe(50);
+    expect(s.sensitivity).toBe(80);
     expect(s.signalSource).toBe('press');
     expect(s.highContrast).toBe(false);
     expect(s.holdThresholdMs).toBe(300);
@@ -193,7 +204,7 @@ describe('Settings_Codec', () => {
       signalSource: 'sound' as const, scanIntervalMs: 3000, repetitionTarget: 42, language: 'pl' as const,
       highContrast: true, reducedMotion: true, acceptanceDelayMs: 500, ignoreRepeatMs: 1500,
       holdThresholdMs: 2500, volume: 0, sensitivity: 100, stepReveal: 'numbers' as const, motionAngle: 60, timingWindow: 100,
-      bigScreen: true,
+      bigScreen: false, theme: 'day' as const,
     };
     expect(decodeConsoleSettings(encodeConsoleSettings(settings), ctx)).toEqual(settings);
   });

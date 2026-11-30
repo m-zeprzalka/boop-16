@@ -72,6 +72,8 @@ describe('Property 3: engine output is adapter-independent', () => {
 
         // Sound adapter: a loud or silent level at each sample tick.
         const { clock, mic, raw } = await startSoundAdapter({
+          // The gate path itself: the release hangover is tested on its own (sound-adapter.test.ts).
+          releaseMs: 0,
           initialGate: { gate: 0.5, hysteresisMargin: 0.2 },
         });
         let next = 0;

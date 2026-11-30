@@ -21,7 +21,7 @@ A map from each Kiro feature to the real files in this repo. Every path below ex
 | Spec | Type | Status | Files |
 | --- | --- | --- | --- |
 | `signal-engine` | Feature, requirements-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
-| `console-shell` | Feature, requirements-first; later requirements added to the spec with their tasks: 20 (the full insert and eject animation), 21 (big screen), 22 (the KIRO-16BIT look), 23 (switch safety, wake lock, touch guards, soft sound, session time) | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `console-shell` | Feature, requirements-first; later requirements added to the spec with their tasks: 20 (the full insert and eject animation), 21 (big screen), 22 (the OLINEK-16BIT look), 23 (switch safety, wake lock, touch guards, soft sound, session time) | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `therapist-panel` | Feature, requirements-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `retro-redesign` | Feature, design-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `ghost-hop` | Feature, requirements-first; Requirement 22 (pumpkin steps and reveal clouds, no graves) | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
@@ -73,5 +73,5 @@ Both files pass `kiro-cli agent validate --path <file>`.
 
 ## Evidence log
 
-- `docs/kiro-log/`: screenshots from the visual reviews (`redesign/`, `ghost-hop/`, `candle-keeper/`, `music-box/`, `pumpkin-catch/`, `console/`, `kiro-16bit/`); daily entries go here with `/daily-log`.
+- `docs/kiro-log/`: screenshots from the visual reviews (`redesign/`, `ghost-hop/`, `candle-keeper/`, `music-box/`, `pumpkin-catch/`, `console/`, `olinek-16bit/`); daily entries go here with `/daily-log`.
 - `scripts/screenshots.mjs`: the screenshot harness used for the reviews (development only, not part of the build).

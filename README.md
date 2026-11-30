@@ -4,7 +4,7 @@
 
 [Wersja polska](README.pl.md)
 
-Skeleton Key is a friendly retro game console in the browser, the **KIRO-16BIT**, with small Halloween games for children with motor or speech difficulties. Every game is played with **one on/off signal**, and the therapist chooses what that signal is: a button press (any key, a tap, or an assistive switch that acts as a key), the child's voice, blowing (for breathing exercises), or a movement of the phone. The therapist also sets the timing filters and the number of repetitions, then sends the parent a link, so the child can play the same exercise at home. It supports exercises set by a therapist.
+Skeleton Key is a friendly retro game console in the browser, the **OLINEK-16BIT**, with small Halloween games for children with motor or speech difficulties. Every game is played with **one on/off signal**, and the therapist chooses what that signal is: a button press (any key, a tap, or an assistive switch that acts as a key), the child's voice, blowing (for breathing exercises), or a movement of the phone. The therapist also sets the timing filters and the number of repetitions, then sends the parent a link, so the child can play the same exercise at home. It supports exercises set by a therapist.
 
 It is also a template: the console, the signal engine, the therapist panel and the shared art live in `skeleton/`, and every game is a separate app in `apps/`. A new folder with a valid `cartridge.json` appears on the shelf by itself.
 
@@ -112,7 +112,11 @@ All art is drawn in code as pixel arrays (the app icons too: they are rendered a
 
 ## Disclosure
 
-<!-- To be filled in. -->
+Skeleton Key was built for Kiroween 2026, starting on 2026-11-25, with **Kiro in collaboration with Claude Opus 5.5** (Anthropic).
+
+- **Kiro** (CLI) gave the project its spec-driven backbone: the specs, steering, hooks, custom agents, the `new-cartridge` skill and the MCP setup in `.kiro/`, and the first versions of the signal engine, the console, the therapist panel, the design system and the first games. See `KIRO_USAGE.md`.
+- **Claude Opus 5.5** worked from the same specs and steering: code, pixel art, tests, reviews and English editing. It took over most of the coding after our Kiro credits ran out on 2026-11-28.
+- All art is drawn in code and all sound is synthesized in Web Audio: no third-party characters, music or images. The libraries are listed above. No AI runs inside the app.
 
 ## License
 

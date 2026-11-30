@@ -17,7 +17,7 @@ Built for the Kiroween 2026 hackathon (Skeleton Crew category: a template plus a
 ## Console (main UI, key part of the project)
 - Home screen: a retro 16-bit-style console under an old CRT TV, with a shelf of cartridges next to it. The cartridges face the room and look like real cartridges (grip ridges, side notches, contacts, a printed label).
 - Own design, inspired by the 80s. Never a copy of a real console: no NES look, no Nintendo names or logos.
-- Console brand text: "KIRO-16BIT", in our own pixel lettering, kept in ONE constant (`brand.ts`) so it can be renamed.
+- Console brand text: "OLINEK-16BIT", in our own pixel lettering, kept in ONE constant (`brand.ts`) so it can be renamed.
 - Every game is a cartridge with its own label: pixel art of the game, title, therapy goal icon.
 - Choosing a cartridge works with one signal: a highlight moves from cartridge to cartridge at a speed set by the therapist (scanning). The signal picks the highlighted one. Mouse, touch and arrow keys also work directly.
 - Insert animation (2-3 s): cartridge slides off the shelf into the slot, "click" with vibration, power LED turns on, TV warms up with static, game title appears. Any signal skips it. With reduced motion: a 0.5 s fade.

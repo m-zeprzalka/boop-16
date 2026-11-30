@@ -1,4 +1,4 @@
-import { MOTION_ANGLE_MAX, MOTION_HYSTERESIS_DEG } from '../adapters/motion-adapter';
+import { MOTION_ANGLE_MAX, motionHysteresisDeg } from '../adapters/motion-adapter';
 import { t, type Lang } from '../i18n/i18n';
 import { createPixelWords, type PixelWords } from './heading-blitter';
 import type { PanelState } from './panel-reducer';
@@ -132,7 +132,7 @@ export function createPanelMotionView(props: PanelMotionViewProps): PanelMotionV
 
     const target = state.settings.motionAngle;
     targetLine.style.left = `${(motionMeterShare(target) * 100).toFixed(2)}%`;
-    offLine.style.left = `${(motionMeterShare(target - MOTION_HYSTERESIS_DEG) * 100).toFixed(2)}%`;
+    offLine.style.left = `${(motionMeterShare(target - motionHysteresisDeg(target)) * 100).toFixed(2)}%`;
     fill.style.transform = `scaleX(${motionMeterShare(angle).toFixed(3)})`;
     const shown = Number.isFinite(angle) ? Math.round(angle) : 0;
     const text = t('motion.meter.value', l, { angle: shown, target });

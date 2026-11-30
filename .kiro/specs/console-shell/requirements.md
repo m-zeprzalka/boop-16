@@ -373,7 +373,7 @@ Scope notes:
 4. THE Big_Screen setting SHALL travel in the settings link as `big=1` and SHALL be a toggle in the therapist panel ("Big screen while playing").
 5. WHEN the game ends with EJECT, THE Console SHALL return to the whole-console layout before the summary, so the cartridge's way back to the shelf stays visible.
 
-### Requirement 22: KIRO-16BIT look
+### Requirement 22: OLINEK-16BIT look
 
 **User Story:** As a child, I want the cartridges and the console to look like a real 16-bit game console, so that choosing and inserting a game feels real.
 
@@ -381,7 +381,7 @@ Scope notes:
 
 1. THE Shelf SHALL show every cartridge facing the room as a cartridge: a plastic shell with grip ridges, a notch in each side and a narrower connector edge with gold contacts, and a printed label in the manifest's `labelColors` with a picture for its `labelArt` (an unknown key gives a skeleton key).
 2. THE console body SHALL be drawn with rounded corners, a lit top deck, vents, the four-colour 16-bit stripe and the brand badge; while a cartridge is in the console, its top end SHALL show in the slot.
-3. THE console brand SHALL be "KIRO-16BIT", written only in `brand.ts`, and the TV's Home picture SHALL show it with the stripe.
+3. THE console brand SHALL be "OLINEK-16BIT", written only in `brand.ts`, and the TV's Home picture SHALL show it with the stripe.
 4. Empty shelf cells MAY hold decorations (books, a one-button switch); a new cartridge takes the cell.
 5. No picture on any cartridge, shelf or game SHALL show graves, gravestones or other frightening things.
 

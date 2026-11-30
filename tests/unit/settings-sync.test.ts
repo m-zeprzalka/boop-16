@@ -29,7 +29,7 @@ describe('diffSettings', () => {
   });
 
   it('flags a stepReveal change and counts it in any', () => {
-    const c = diffSettings(base, { ...base, stepReveal: 'letters' });
+    const c = diffSettings(base, { ...base, stepReveal: 'none' });
     expect(c).toMatchObject({ any: true, stepReveal: true, filters: false, language: false, repetitionTarget: false });
     expect(diffSettings(base, { ...base, volume: 20 }).stepReveal).toBe(false);
     expect(diffSettings({ ...base, stepReveal: 'numbers' }, { ...base, stepReveal: 'numbers' }).any).toBe(false);

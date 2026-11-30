@@ -77,11 +77,11 @@ describe('Settings_Store', () => {
 
   it('keeps stepReveal only inside the stored settings query string', () => {
     const s = memoryStorage();
-    const query = encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, stepReveal: 'letters' });
+    const query = encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, stepReveal: 'numbers' });
     writeStoredSettingsText(s, query);
     expect([...s.data.entries()]).toEqual([[SETTINGS_STORAGE_KEY, query]]);
-    expect(query).toContain('reveal=letters');
+    expect(query).toContain('reveal=numbers');
     const ctx = { browserLanguageStartsWithPl: false, prefersReducedMotion: false };
-    expect(decodeConsoleSettings(readStoredSettingsText(s) ?? '', ctx).stepReveal).toBe('letters');
+    expect(decodeConsoleSettings(readStoredSettingsText(s) ?? '', ctx).stepReveal).toBe('numbers');
   });
 });

@@ -4,6 +4,8 @@ import {
   CALIBRATION_SOUND_MS,
   SAMPLE_INTERVAL_MS,
   SoundAdapter,
+  DEFAULT_GATE_SETTINGS,
+  SOUND_RELEASE_MS,
   classifyMicrophoneError,
   type CalibrationProgress,
 } from '../../skeleton/src/adapters/sound-adapter';
@@ -55,6 +57,7 @@ describe('SoundAdapter', () => {
   it('turns raw on at the gate and off at gate minus margin', async () => {
     const { clock, mic, raw } = await startSoundAdapter({
       initialGate: { gate: 0.5, hysteresisMargin: 0.2 },
+      releaseMs: 0,
     });
     mic.level = 0.6;
     clock.tick();
@@ -129,6 +132,28 @@ describe('SoundAdapter', () => {
     await started;
     expect(mic.tracksStopped).toBe(1);
     expect(clock.active).toBe(false);
+  });
+});
+
+describe('SoundAdapter release hangover', () => {
+  it(`keeps a held sound on through dips shorter than ${SOUND_RELEASE_MS} ms, and turns off after a longer one`, async () => {
+    const { clock, mic, raw } = await startSoundAdapter({ initialGate: { gate: 0.5, hysteresisMargin: 0.2 } });
+    mic.level = 0.6;
+    clock.tick(); // on at 20
+    mic.level = 0.1; // a dip between syllables: 100 ms below the gate
+    for (let i = 0; i < 5; i++) clock.tick();
+    mic.level = 0.6;
+    clock.tick();
+    expect(raw).toEqual([{ timestamp: 20, on: true }]);
+    mic.level = 0.1; // the real end of the sound
+    for (let i = 0; i < 7; i++) clock.tick();
+    expect(raw.map((r) => r.on)).toEqual([true, false]);
+    // Off once the level has stayed low for the hangover: 120 ms after it first dropped.
+    expect(raw[1]!.timestamp - 160).toBe(SOUND_RELEASE_MS);
+  });
+
+  it('the default gate lets a quiet voice through', () => {
+    expect(DEFAULT_GATE_SETTINGS.gate).toBeLessThanOrEqual(0.05);
   });
 });
 

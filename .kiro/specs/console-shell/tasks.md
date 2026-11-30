@@ -220,7 +220,7 @@ Steering rules that apply to every task:
     - _Requirements: 21.2_
   - [x] 11.3 `room-art.ts` dark room, `phaser-host.ts` `setTheatre`, `console-scene.ts` strip and key, `boot.ts` (playing only, fullscreen from the key), the `bigScreen` setting (`big=1`) and the panel toggle
     - _Requirements: 21.1, 21.3, 21.4, 21.5_
-- [x] 12. KIRO-16BIT look (Requirement 22)
+- [x] 12. OLINEK-16BIT look (Requirement 22)
   - [x] 12.1 `art/cartridge-art.ts`: the shell, the label pictures, the shelf decorations; unit tests in `tests/unit/cartridge-art.test.ts`
     - _Requirements: 22.1, 22.4, 22.5_
   - [x] 12.2 `console-scene.ts`: cartridges, console body, vents, stripe, slot with the inserted cartridge, the new logo; `brand.ts` renamed

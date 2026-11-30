@@ -252,6 +252,7 @@ export async function startConsole(
         highContrast: settings.highContrast,
         reducedMotion: settings.reducedMotion,
         bigScreen: settings.bigScreen,
+        theme: settings.theme,
       },
       onPickCartridge: (id) => controller?.pick(id),
       onPickHighlighted: () => controller?.pickHighlighted(),
@@ -261,6 +262,14 @@ export async function startConsole(
       onPlayAgain: () => controller?.playAgain(),
       onHatchToggle: () => togglePanel(),
       onBigScreenToggle: () => toggleBigScreen(),
+      onThemeToggle: () => {
+        applySettings({ ...settings, theme: settings.theme === 'day' ? 'night' : 'day' });
+        panelView?.render(panelState);
+      },
+      onLanguageToggle: () => {
+        applySettings({ ...settings, language: settings.language === 'pl' ? 'en' : 'pl' });
+        panelView?.render(panelState);
+      },
       // In press mode the PressAdapter already hears this click; in sound mode it is
       // the only way a pointer reaches the pipeline, as one press.
       onBlankPress: () => {
@@ -567,6 +576,7 @@ export async function startConsole(
       }
       switchSource(next.signalSource);
     }
+    if (change.theme) host.setViewSettings({ theme: next.theme });
     if (change.bigScreen) {
       host.setViewSettings({ bigScreen: next.bigScreen });
       syncTheatre();
