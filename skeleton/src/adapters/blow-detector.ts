@@ -1,6 +1,12 @@
 /**
  * Blow detector: tells blowing into the microphone from voice, humming and
- * hissing, for breathing exercises (the "blow" signal source).
+ * hissing.
+ *
+ * Withdrawn source (2026-11-30): blowing is no longer a way to play, because a
+ * child blowing hard into the microphone can get dizzy. No signal source, panel
+ * choice or manifest uses this module any more; it stays as a documented,
+ * tested, unused module (spec `.kiro/specs/blow-adapter/`), and the sound
+ * adapter keeps its generic `frameFilter` option.
  *
  * Blowing on a microphone makes wind noise: loud, with most of its energy at
  * low frequencies, and with no pitch. So one audio frame is "blow-like" when
@@ -11,8 +17,9 @@
  * `BlowDebounce` turns the frame verdicts into a steady on/off: on after
  * BLOW_ON_MS of blow-like frames, off after BLOW_OFF_MS without them.
  *
- * Pure functions and a small state machine: no DOM, no audio graph. The sound
- * adapter calls `blowFilter` on every frame when the source is "blow".
+ * Pure functions and a small state machine: no DOM, no audio graph. Passed as
+ * the sound adapter's `frameFilter` (`createBlowFilter()`), it would weigh every
+ * frame before the level gate.
  */
 
 /** The upper edge of "low frequencies" in Hz. */
