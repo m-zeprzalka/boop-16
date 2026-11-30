@@ -9,6 +9,10 @@ import {
   cssVariableName,
   paletteCssVariables,
   toInt,
+  DAY_PALETTE,
+  DAY_TOKENS,
+  DAY_HIGH_CONTRAST,
+  roomHexOf,
 } from '../../skeleton/src/console/art/palette';
 
 describe('palette', () => {
@@ -55,5 +59,18 @@ describe('palette', () => {
         expect(lines).toContain(`${cssVariableName(token)}: ${hex};`);
       }
     }
+  });
+
+  it('defines the day colours of the room: distinct, none of them a console colour, all collapsing to the high-contrast set', () => {
+    const hexes = DAY_TOKENS.map((t) => DAY_PALETTE[t].toLowerCase());
+    for (const hex of hexes) expect(hex).toMatch(/^#[0-9a-f]{6}$/);
+    expect(new Set(hexes).size).toBe(DAY_TOKENS.length);
+    const console16 = new Set(PALETTE_TOKENS.map((t) => PALETTE[t].toLowerCase()));
+    for (const hex of hexes) expect(console16.has(hex), hex).toBe(false);
+    const allowed = new Set<string>(Object.values(HC_COLOURS));
+    for (const token of DAY_TOKENS) expect(allowed.has(DAY_HIGH_CONTRAST[token])).toBe(true);
+    expect(roomHexOf('daySky', false)).toBe(DAY_PALETTE.daySky);
+    expect(roomHexOf('daySky', true)).toBe(DAY_HIGH_CONTRAST.daySky);
+    expect(roomHexOf('cream', false)).toBe(PALETTE.cream);
   });
 });

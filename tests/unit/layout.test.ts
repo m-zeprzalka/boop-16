@@ -138,6 +138,18 @@ describe('computeLayout filtering', () => {
     const v = vp(1318, 1000);
     const layout = computeLayout(v);
     expect(layout).toMatchObject({ filtering: 'nearest', prescale: 2, displayScale: 2 });
+    expect(layout.artWidth).toBe(640);
+    expect(layout.artHeight).toBe(480);
+    expect(layout.canvasCssWidth).toBe(1280);
+    expectInsideWindow(layout, v);
+  });
+
+  it('a wide window at most 3% above an integer re-chooses the width for that integer', () => {
+    // 1318x630: fit = 630 / 320 = 1.97 is linear; 1318x655: fit = 655 / 320 = 2.047, 2.3% above 2
+    const v = vp(1318, 655);
+    const layout = computeLayout(v);
+    expect(layout).toMatchObject({ filtering: 'nearest', prescale: 2, displayScale: 2 });
+    expect(layout.artHeight).toBe(320);
     expect(layout.artWidth).toBe(659);
     expect(layout.canvasCssWidth).toBe(1318);
     expectInsideWindow(layout, v);
@@ -166,13 +178,31 @@ describe('computeLayout filtering', () => {
     expectInsideWindow(layout, v);
   });
 
-  it('a 1024x768 window is linear at fit 1.6 with prescale 2', () => {
+  it('a 1024x768 tablet is linear at fit 1.6 with prescale 2 and fills the whole window (640x480 art)', () => {
     const layout = computeLayout(vp(1024, 768));
     expect(layout.filtering).toBe('linear');
     expect(layout.prescale).toBe(2);
     expect(layout.displayScale).toBeCloseTo(1.6, 12);
+    expect(layout.artWidth).toBe(640);
+    expect(layout.artHeight).toBe(480);
     expect(layout.canvasCssWidth).toBeCloseTo(1024, 9);
-    expect(layout.canvasCssHeight).toBeCloseTo(512, 9);
+    expect(layout.canvasCssHeight).toBeCloseTo(768, 9);
+  });
+
+  it('a 768x1024 tablet held upright fills the whole window (480x640 art)', () => {
+    const layout = computeLayout(vp(768, 1024, 2));
+    expect(layout.orientation).toBe('portrait');
+    expect(layout.artWidth).toBe(480);
+    expect(layout.artHeight).toBe(640);
+    expect(layout.canvasCssWidth).toBeCloseTo(768, 9);
+    expect(layout.canvasCssHeight).toBeCloseTo(1024, 9);
+  });
+
+  it('a 1280x720 desktop fills the window at exactly 2 CSS px per art px (640x360 art)', () => {
+    const layout = computeLayout(vp(1280, 720));
+    expect(layout).toMatchObject({ filtering: 'nearest', prescale: 2, artWidth: 640, artHeight: 360 });
+    expect(layout.canvasCssWidth).toBe(1280);
+    expect(layout.canvasCssHeight).toBe(720);
   });
 });
 
@@ -192,9 +222,9 @@ describe('computeLayout degenerate viewports', () => {
       const badSize = ![v.cssWidth, v.cssHeight].every((s) => Number.isFinite(s) && s > 0);
       if (badSize) {
         expect(layout.orientation).toBe('landscape');
-        expect(layout.artWidth).toBeGreaterThanOrEqual(640);
-        expect(layout.artWidth).toBeLessThanOrEqual(800);
-        expect(layout.artHeight).toBe(320);
+        // The fallback is a 1280x720 window: 640x360 art.
+        expect(layout.artWidth).toBe(640);
+        expect(layout.artHeight).toBe(360);
       }
     },
   );
