@@ -97,6 +97,7 @@ describe('"How do you want to play?"', () => {
 });
 
 describe('the tutorial banner', () => {
+  // **Validates: Requirements 33.4**
   it('sits over the bottom of the TV, at most half of it, with text >= 20 CSS px', () => {
     fc.assert(
       fc.property(supportedViewportArb, fc.integer({ min: 0, max: 400 }), (vp, contentH) => {

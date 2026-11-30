@@ -2,7 +2,7 @@
 
 ## Introduction
 
-A holding and timing game, much simpler than a flappy-bird game. The friendly ghost glides to the right over the autumn landscape; while the signal is on it rises gently, when the signal is off it drifts down and lands softly. The child lifts it to touch paper lanterns that float in at different heights, one per repetition. Nothing to crash into, no losing; a missed lantern comes back and waits. Best signals: press, sound, blow (a breath-control exercise). With the voice each lantern shows a letter to say.
+A holding and timing game, much simpler than a flappy-bird game. The friendly ghost glides to the right over the autumn landscape; while the signal is on it rises gently, when the signal is off it drifts down and lands softly. The child lifts it to touch paper lanterns that float in at different heights, one per repetition. Nothing to crash into, no losing; a missed lantern comes back and waits. Best signals: press, sound (blowing was withdrawn on 2026-11-30: blowing hard can make a child dizzy; see console-shell Requirement 34). With the voice each lantern shows a letter to say.
 
 ## Glossary
 

@@ -9,7 +9,7 @@ Steering rules that apply to every task:
 - Tests go in `tests/unit`, `tests/property` and `tests/invariants`. They never import Phaser.
 - Property tests use fast-check, run at least 100 iterations, and carry the comment `Feature: console-shell, Property N: <title>`.
 - Apps import only from `skeleton/src/index.ts` and their own folder. Apps never import each other.
-- "KIRO-8" stays in the single `CONSOLE_BRAND` constant in `skeleton/src/console/brand.ts`.
+- The console brand ("OLINEK-16BIT", first "KIRO-8") stays in the single `CONSOLE_BRAND` constant in `skeleton/src/console/brand.ts`.
 - Nothing flashes more than 3 times per second. No medical claims in any string.
 
 ## Tasks
@@ -249,6 +249,23 @@ Steering rules that apply to every task:
     - _Requirements: 27.1, 27.2, 27.3, 27.4_
   - [x] 14.8 Screenshot harness: the options key's accessible name
     - _Requirements: 24.4_
+
+- [x] 15. Simple and fool-proof (Requirements 29-34)
+  - [x] 15.1 Update requirements.md (Requirements 29-34, notes in 24 and 28), design.md (the section and Properties 24-30) and this task list
+  - [x] 15.2 `console-settings.ts`: `scanning` (`scanning=1`, off by default) and `motionControl` (`motion=1`); `SignalSource` without `blow`, `src=blow` read as the voice; `settings-sync.ts`, `panel-reducer.ts` (the two switches, `settingsReset`); `settings-store.ts` remembers the games whose tutorial was shown; unit tests and Property 24 in `tests/property/console-settings.property.test.ts`
+    - _Requirements: 29.1, 33.2, 34.1, 34.2, 34.3_
+  - [x] 15.3 `cartridge.ts` (`HowTo`), `manifest-validator.ts` (`howTo`, at most 80 characters, no `blow`), a `howTo` in all six `apps/*/cartridge.json`; the validator property, unit tests and the "every cartridge tells the child what to do" invariant in `tests/invariants/every-cartridge.test.ts`
+    - _Requirements: 33.1, 34.1_
+  - [x] 15.4 `shell-flow.ts` (`choosing`, `controlChosen`, `backToGames`, `replay`, End before a game goes home), `signal-dispatch.ts` (menus take signals only with scanning), `control-choice.ts`, `tutorial.ts`, `console-controller.ts` (the menus, `chooseControl`, `focusCartridge`, `backToGames`, `menuShown`, the tutorial banner); Properties 9, 10, 12 updated; Properties 25, 26, 27 and 30 in `tests/property/tutorial.property.test.ts`, `tests/property/control-choice.property.test.ts`, `tests/property/home-pick.property.test.ts`; controller unit tests
+    - _Requirements: 29.2, 29.3, 29.4, 31.1, 31.3, 31.6, 31.7, 32.2, 32.3, 32.4, 32.5, 32.6, 33.2, 33.3_
+  - [x] 15.5 `boot.ts`: `syncSource` (the microphone and the motion sensor only during a game), no calibration prompt on load, the navigation keys left out of the signal while a menu shows, the big screen from `choosing` on, the choice kept and its source started from the click, the short microphone notice
+    - _Requirements: 29.5, 29.6, 29.7, 29.8, 31.4, 31.5_
+  - [x] 15.6 `art/tv-menu-layout.ts` and `art/control-icons.ts` (pure), the three hint animations in `art/motion.ts`; `console-scene.ts`: the games menu, How do you want to play?, the tutorial banner, End (`EJECT_LABEL_CELLS` 7, the house, the dimmed key), the completion and summary buttons; `room-art.ts`: the brand plate on the deck on narrow phones; `tv-home-art.ts` without the flying ghost; Properties 28 and 29 in `tests/property/tv-menu-layout.property.test.ts`, `tests/unit/control-icons.test.ts`
+    - _Requirements: 30.1-30.7, 31.2, 32.1, 32.4, 32.5, 33.4, 33.5_
+  - [x] 15.7 `therapist-panel-view.ts`: the simple top level, Reset with a confirmation, the collapsed Advanced settings; `panel-calibration-view.ts` and `panel-motion-view.ts` without the signal source radio
+    - _Requirements: 29.7, 31.5, 34.2_
+  - [x] 15.8 `i18n.ts`: the new wording in EN and PL, reviewed for short, plain sentences; `scripts/screenshots.mjs`: the first-time path with clicks only (`choose`, `tutorial`)
+    - _Requirements: 30.1, 31.1, 31.2, 32.1, 32.4_
 
 ## Notes
 

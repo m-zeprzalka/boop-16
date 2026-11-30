@@ -1,5 +1,7 @@
 # Requirements Document: blow adapter
 
+> **Withdrawn (2026-11-30).** Blowing is no longer a way to play: a child blowing hard into the microphone can get dizzy. It is not a signal source, a manifest best signal or a choice in the panel any more, and an older link with `src=blow` opens with the voice (console-shell Requirement 34). `skeleton/src/adapters/blow-detector.ts` and `tests/unit/blow-detector.test.ts` stay in the repo as a documented, unused module: nothing wires it to a source. The Sound_Adapter keeps its generic `frameFilter` option.
+
 ## Introduction
 
 A fourth signal source for breathing exercises: blowing into the microphone, like blowing out a candle. It suits CANDLE KEEPER (a long, steady breath out) and works in every game. Only the level and two features of each audio frame are computed; nothing is stored or sent.

@@ -270,7 +270,7 @@ describe('Settings_Codec properties (ghost-hop)', () => {
 
 describe('Settings_Codec: scanning and the ways to play', () => {
   // Feature: console-shell, Property 24: Scanning and the ways to play survive the link; blowing never comes back
-  // **Validates: Requirements 29.1, 33.1, 34.2**
+  // **Validates: Requirements 29.1, 34.1, 34.2**
   it('Property 24: scanning and phone movement round-trip, a motion source needs motion on, and blow decodes to the voice', () => {
     fc.assert(
       fc.property(settingsArb, ctxArb, fc.boolean(), fc.boolean(), (settings, ctx, scanning, motionControl) => {

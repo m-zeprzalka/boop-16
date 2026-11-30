@@ -16,7 +16,7 @@ const envArb = fc.record({ motionControl: fc.boolean(), touch: fc.boolean(), mot
 
 describe('the ways to play', () => {
   // Feature: console-shell, Property 26: The ways to play: tapping and the voice always, phone movement only when it is on and the device can tilt
-  // **Validates: Requirements 31.2, 34.1**
+  // **Validates: Requirements 31.2, 34.4**
   it('Property 26: tapping and the voice are always offered; phone movement only with motion on, a touch screen and a sensor', () => {
     fc.assert(
       fc.property(envArb, sourceArb, (env, last) => {
@@ -35,7 +35,7 @@ describe('the ways to play', () => {
   });
 
   // Feature: console-shell, Property 27: The microphone and the motion sensor never listen on the games list
-  // **Validates: Requirements 29.3**
+  // **Validates: Requirements 29.5, 29.6**
   it('Property 27: only a game (and a scanned summary) listens to the chosen way; every other screen hears only a tap or a key', () => {
     fc.assert(
       fc.property(screenArb, sourceArb, fc.boolean(), (screen, signalSource, scanning) => {

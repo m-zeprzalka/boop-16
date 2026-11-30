@@ -57,7 +57,7 @@ function setup(screenLog: ShellScreen[], highlights: Array<number | null>) {
 
 describe('the games list: nothing starts on its own', () => {
   // Feature: console-shell, Property 30: With scanning off no signal and no amount of time picks a game or moves the highlight; a click always picks
-  // **Validates: Requirements 29.1, 29.2**
+  // **Validates: Requirements 29.1, 29.2, 29.3**
   it('Property 30: signals and time never leave Home or move the highlight; a click on any game inserts it', () => {
     fc.assert(
       fc.property(fc.array(actArb, { maxLength: 60 }), fc.integer({ min: 0, max: SHELF.length - 1 }), (acts, clicked) => {
