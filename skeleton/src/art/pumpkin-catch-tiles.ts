@@ -9,7 +9,7 @@
  *
  * Pure data and functions: no DOM, no Phaser. Every sprite is `{ rows }` of
  * game sprite characters (`GAME_SPRITE_PALETTE`); a renderer turns it into a
- * texture with `gameTextureData`. The pumpkins themselves are the graveyard's
+ * texture with `gameTextureData`. The pumpkins themselves are the night world's
  * (`pumpkinSprite`), shared with GHOST HOP. All art is original.
  *
  * Art direction (the "Game art" rules of the design system): one 1-px `ink`

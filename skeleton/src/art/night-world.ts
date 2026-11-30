@@ -1714,12 +1714,7 @@ export const NIGHT_WORLD = Object.freeze({
   starParticle: STAR_PARTICLE,
 });
 
-/**
- * The tile set's earlier name, kept as an alias so a scene that still reads
- * the shared sky, hills, fence and ground through it keeps working. New code
- * uses `NIGHT_WORLD`.
- */
-export const GRAVEYARD = NIGHT_WORLD;
+
 
 /** Slow star twinkle: 2 frames, 1 change per second. */
 export const STAR_TWINKLE_ANIM: AnimSpec = { name: 'starTwinkle', frames: 2, fps: 1, idle: true };

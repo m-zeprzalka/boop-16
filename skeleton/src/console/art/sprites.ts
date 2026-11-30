@@ -255,28 +255,6 @@ const LANTERN = sprite([
   '...kk..kk...',
 ]);
 
-/** Gravestone (16x18): lavender stone, dusk shade on the right, mint moss and one gold flower at the base. Rounded, not grim. */
-const GRAVESTONE = sprite([
-  '......kkkk......',
-  '....kkvvvvkk....',
-  '...kvvvvvvvuk...',
-  '..kvvvvvvvvvuk..',
-  '..kvvvvvvvvvuk..',
-  '.kvvvvvvvvvvuuk.',
-  '.kvvvvvvvvvvuuk.',
-  '.kvvvvvvvvvvuuk.',
-  '.kvvvvvvvvvvuuk.',
-  '.kvvvvvvvvvvuuk.',
-  '.kvvvvvvvvvvuuk.',
-  '.kvvvvvvvvvvuuk.',
-  '.kmvvvvvvvvmuuk.',
-  '.kmmvvvvvvmmuuk.',
-  'kmgommmmmmmmmmmk',
-  'kmmmmmmmmmmmmmmk',
-  '.kkkkkkkkkkkkkk.',
-  '................',
-]);
-
 /** Music box (20x17): lilac lid, wood body, a gold music cylinder behind an ink window, a crank on the right. */
 const MUSIC_BOX = sprite([
   'kkkkkkkkkkkkkkkk....',
@@ -875,10 +853,10 @@ function spine(icon: readonly [string, string, string, string, string]): Sprite 
  * GHOST HOP spine: a full-width moonlit picture window (10x18 art px, dusk sky)
  * instead of the small cream window. A crescent moon and a star at the top-left,
  * the friendly ghost (cream head lit from the top-left, both `ink` eyes, the
- * `pumpkin` cheek under the left eye, a mint body with a scalloped hem) hovering above a
- * rounded gravestone (cream -> lavender -> lilac, a small pumpkin carving) that
- * stands in the grass. Ghost and stone are two separate `ink`-outlined shapes
- * with one sky row between them. Same 12x28 size and title plate as the others.
+ * `pumpkin` cheek under the left eye, a mint body with a scalloped hem) hopping above a
+ * big lit pumpkin (a wood stem, a gold highlight, an ember rib) that stands in the
+ * grass. Ghost and pumpkin are two separate `ink`-outlined shapes with one sky row
+ * between them. Same 12x28 size and title plate as the others.
  */
 const CART_GHOST = sprite([
   'kkkkkkkkkkkk',
@@ -896,11 +874,11 @@ const CART_GHOST = sprite([
   'kukmkmmkmkuk',
   'kuukukkukuuk',
   'kuuuuuuuuuuk',
-  'kuuukkkkuuuk',
-  'kuukccvlkuuk',
-  'kuukcvvlkuuk',
-  'kuukvovlkuuk',
-  'kkkkvvllkkkk',
+  'kuuuukwkuuuk',
+  'kuukkkkkkkuk',
+  'kuukgooeokuk',
+  'kuukoooookuk',
+  'kkkkkkkkkkkk',
   'kmmmmmmmmmmk',
   'kkkkkkkkkkkk',
   'kllllllllllk',
@@ -987,7 +965,6 @@ export const SPRITES = Object.freeze({
   dialogBR: DIALOG_BR,
   dialogEdgeH: DIALOG_EDGE_H,
   dialogEdgeV: DIALOG_EDGE_V,
-  gravestone: GRAVESTONE,
   lantern: LANTERN,
   candle: CANDLE,
   pumpkin: PUMPKIN,

@@ -109,7 +109,6 @@ export type { CandlePathLayout, Point } from './candle-layout';
 
 export {
   FIREFLY_ANIM,
-  GRAVEYARD,
   NIGHT_WORLD,
   NIGHT_WORLD_ANIMS,
   REVEAL_MARK_LIFT,

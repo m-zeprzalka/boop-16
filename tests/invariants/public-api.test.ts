@@ -81,7 +81,7 @@ describe('public API', () => {
       // HD ghost
       'HD_GHOST', 'HD_GHOST_ANIMS', 'HD_GHOST_ANIM_SPECS', 'HD_GHOST_SIZE',
       // the autumn night (and the tile set's earlier name, still read by other scenes)
-      'NIGHT_WORLD', 'NIGHT_WORLD_ANIMS', 'GRAVEYARD', 'GAME_ANIMATIONS',
+      'NIGHT_WORLD', 'NIGHT_WORLD_ANIMS', 'GAME_ANIMATIONS',
       'stepPumpkinSprite', 'stumpSprite', 'revealCloud', 'pumpkinSprite',
       // scene layout and reveals
       'rowLayout', 'cameraOffset', 'hopPath', 'HOP_MS', 'revealAt', 'revealRect', 'revealCloudWidth', 'REVEAL_CLOUD',

@@ -188,7 +188,7 @@ describe('Sprite kit: GHOST HOP spine', () => {
   const ghost = ghosts[0] ?? [];
   const ghostBox = bbox(ghost.map(([x, y]) => `${x},${y}`));
   const stones = regions.filter(
-    (r) => r !== ghost && r.some(([x, y]) => rows[y]!.charAt(x) === 'v') && bbox(r.map(([x, y]) => `${x},${y}`)).y0 > ghostBox.y1,
+    (r) => r !== ghost && r.some(([x, y]) => rows[y]!.charAt(x) === 'o') && bbox(r.map(([x, y]) => `${x},${y}`)).y0 > ghostBox.y1,
   );
   const stone = stones[0] ?? [];
 
@@ -208,7 +208,7 @@ describe('Sprite kit: GHOST HOP spine', () => {
     expect(Math.abs(ax - bx)).toBeGreaterThanOrEqual(2);
   });
 
-  it('draws a separate outlined gravestone below the ghost', () => {
+  it('draws a separate outlined pumpkin below the ghost (no gravestone)', () => {
     expect(stones).toHaveLength(1);
     const ghostOutline = outlineOf(rows, ghost);
     const stoneOutline = outlineOf(rows, stone);
@@ -219,7 +219,7 @@ describe('Sprite kit: GHOST HOP spine', () => {
     }
   });
 
-  it('the ghost over the stone fills an icon area of at least 8x10 art px', () => {
+  it('the ghost over the pumpkin fills an icon area of at least 8x10 art px', () => {
     const keys = [...ghost, ...stone].map(([x, y]) => `${x},${y}`);
     const box = bbox([...keys, ...outlineOf(rows, ghost), ...outlineOf(rows, stone)]);
     expect(box.x1 - box.x0 + 1).toBeGreaterThanOrEqual(8);
@@ -244,12 +244,12 @@ function expectOldSmallWindowSpines(): void {
 // ---------------------------------------------------------------------------
 // The CANDLE KEEPER spine (candle-keeper Requirement 18).
 
-/** The GHOST HOP spine as the ghost-hop spec left it; the Candle Keeper redraw must not touch it. */
+/** The GHOST HOP spine (the ghost above a big pumpkin, no gravestone); the Candle Keeper redraw must not touch it. */
 const GHOST_HOP_SPINE = [
   'kkkkkkkkkkkk', 'klvvvvvvvvlk', 'kkkkkkkkkkkk', 'kuuccuuuuuuk', 'kuccuuuucuuk', 'kuugguuuuuuk',
   'kuuuuuuuuuuk', 'kuuukkkkuuuk', 'kuukcccckuuk', 'kukcccccckuk', 'kukckcckckuk', 'kukcommmmkuk',
-  'kukmkmmkmkuk', 'kuukukkukuuk', 'kuuuuuuuuuuk', 'kuuukkkkuuuk', 'kuukccvlkuuk', 'kuukcvvlkuuk',
-  'kuukvovlkuuk', 'kkkkvvllkkkk', 'kmmmmmmmmmmk', 'kkkkkkkkkkkk', 'kllllllllllk', 'klqqqqqqqqlk',
+  'kukmkmmkmkuk', 'kuukukkukuuk', 'kuuuuuuuuuuk', 'kuuuukwkuuuk', 'kuukkkkkkkuk', 'kuukgooeokuk',
+  'kuukoooookuk', 'kkkkkkkkkkkk', 'kmmmmmmmmmmk', 'kkkkkkkkkkkk', 'kllllllllllk', 'klqqqqqqqqlk',
   'klqgggggqqlk', 'klqqqqqqqqlk', 'kllllllllllk', 'kkkkkkkkkkkk',
 ];
 

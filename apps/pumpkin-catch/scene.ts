@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import {
   GAME_VIEW_H,
   GAME_VIEW_W,
-  GRAVEYARD,
+  NIGHT_WORLD,
   HD_GHOST,
   HD_GHOST_ANIM_SPECS,
   HD_GHOST_SIZE,
@@ -56,7 +56,7 @@ import type { PumpkinCatchState } from './logic';
  *   short jingle plays. The scene keeps drawing under the Completion_View.
  *
  * Everything is drawn on the 320 x 240 TV grid in whole art pixels from the
- * shared art (`GRAVEYARD`, `pumpkinSprite`, `HD_GHOST`, `PUMPKIN_CATCH_TILES`),
+ * shared art (`NIGHT_WORLD`, `pumpkinSprite`, `HD_GHOST`, `PUMPKIN_CATCH_TILES`),
  * every texture generated once per mode. The scene reads `getState()` and
  * `getViewSettings()` every frame and reads no input.
  *
@@ -221,8 +221,8 @@ class PumpkinCatchScene extends Phaser.Scene {
     }
     const moon = this.add.image(MOON_X, MOON_Y, this.tex('moon')).setOrigin(0, 0).setDepth(DEPTH.moon);
     this.track(moon, 'moon');
-    const haloW = GRAVEYARD.moonHalo.rows[0]!.length;
-    const haloH = GRAVEYARD.moonHalo.rows.length;
+    const haloW = NIGHT_WORLD.moonHalo.rows[0]!.length;
+    const haloH = NIGHT_WORLD.moonHalo.rows.length;
     const moonW = moonSprite(false).rows[0]!.length;
     this.moonHalo = this.add
       .image(MOON_X + Math.floor(moonW / 2) - Math.floor(haloW / 2), MOON_Y + Math.floor(moonW / 2) - Math.floor(haloH / 2), this.tex('moonHalo'))
@@ -235,13 +235,13 @@ class PumpkinCatchScene extends Phaser.Scene {
     this.nearHills = this.add.tileSprite(0, 124, VIEW_W, 64, this.tex('nearHills')).setOrigin(0, 0).setDepth(DEPTH.nearHills);
     this.track(this.nearHills, 'nearHills');
     this.nearHills.tilePositionX = 90;
-    const fenceH = GRAVEYARD.fence.rows.length;
+    const fenceH = NIGHT_WORLD.fence.rows.length;
     this.track(this.add.tileSprite(0, GROUND_Y - fenceH + 6, VIEW_W, fenceH, this.tex('fence')).setOrigin(0, 0).setDepth(DEPTH.fence), 'fence');
 
     for (const x of POST_XS) {
       this.track(this.add.image(x, SHELF_Y + M.plank.h - 2, this.tex('post')).setOrigin(0, 0).setDepth(DEPTH.posts), 'post');
     }
-    const edgeH = GRAVEYARD.ground.rows.length;
+    const edgeH = NIGHT_WORLD.ground.rows.length;
     this.track(this.add.tileSprite(0, GROUND_Y, VIEW_W, edgeH, this.tex('ground')).setOrigin(0, 0).setDepth(DEPTH.ground), 'ground');
     this.track(
       this.add.tileSprite(0, GROUND_Y + edgeH, VIEW_W, VIEW_H - GROUND_Y - edgeH, this.tex('groundFill')).setOrigin(0, 0).setDepth(DEPTH.ground),
@@ -345,16 +345,16 @@ class PumpkinCatchScene extends Phaser.Scene {
     const reg = (name: string, sprite: Sprite): void => this.regModes(name, () => sprite);
     const T = PUMPKIN_CATCH_TILES;
     reg('sky', buildSky());
-    reg('starSmall', GRAVEYARD.starSmall);
-    reg('twinkle0', GRAVEYARD.starTwinkle[0]!);
-    reg('twinkle1', GRAVEYARD.starTwinkle[1]!);
+    reg('starSmall', NIGHT_WORLD.starSmall);
+    reg('twinkle0', NIGHT_WORLD.starTwinkle[0]!);
+    reg('twinkle1', NIGHT_WORLD.starTwinkle[1]!);
     this.regModes('moon', (hc) => moonSprite(hc));
-    reg('moonHalo', GRAVEYARD.moonHalo);
-    reg('farHills', GRAVEYARD.farHills);
-    reg('nearHills', GRAVEYARD.nearHills);
-    reg('fence', GRAVEYARD.fence);
-    reg('ground', GRAVEYARD.ground);
-    reg('groundFill', GRAVEYARD.groundFill);
+    reg('moonHalo', NIGHT_WORLD.moonHalo);
+    reg('farHills', NIGHT_WORLD.farHills);
+    reg('nearHills', NIGHT_WORLD.nearHills);
+    reg('fence', NIGHT_WORLD.fence);
+    reg('ground', NIGHT_WORLD.ground);
+    reg('groundFill', NIGHT_WORLD.groundFill);
     this.regModes('pumpkinUnlit', (hc) => pumpkinSprite('unlit', hc));
     this.regModes('pumpkinLit', (hc) => pumpkinSprite('lit', hc));
     this.regModes('pumpkinGlow', (hc) => pumpkinSprite('glow', hc));

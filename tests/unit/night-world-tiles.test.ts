@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   FIREFLY_ANIM,
-  GRAVEYARD,
   NIGHT_WORLD,
   NIGHT_WORLD_ANIMS,
   REVEAL_MARK_LIFT,
@@ -101,8 +100,6 @@ describe('autumn-night tiles and particles', () => {
     for (const key of ['starTwinkle', 'trees', 'grassTufts', 'mushrooms', 'firefly', 'stepUnlit', 'stepLit', 'stepGlow'] as const) {
       expect(NIGHT_WORLD[key].length, key).toBeGreaterThanOrEqual(1);
     }
-    // The earlier name still reaches the same tiles, so a scene that reads it keeps working.
-    expect(GRAVEYARD).toBe(NIGHT_WORLD);
   });
 
   it('draws nothing grim: no gravestones, chapel or iron fence among the tiles', () => {
