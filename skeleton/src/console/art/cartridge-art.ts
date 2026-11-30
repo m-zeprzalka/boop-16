@@ -312,6 +312,20 @@ const LABEL_PICTURES: Readonly<Record<string, Sprite>> = Object.freeze({
     [BASKET, 5, 7],
     [['mmmmmmmmmmmmmmmmmmmmmm'], 0, 15],
   ]),
+  // GHOST GLIDE: the ghost gliding up towards a lit paper lantern, a trail of sparkles behind it.
+  glide: compose([
+    [STAR, 1, 1],
+    [STAR, 11, 0],
+    [STAR, 20, 13],
+    [['...k...', '..kwk..', '.kcggk.', 'kccgggk', 'kcgggok', 'kggggok', '.kgoek.', '..kwk..', '...o...', '...e...'], 14, 2],
+    [['g'], 12, 6],
+    [['g'], 21, 5],
+    [GHOST, 3, 3],
+    [['p'], 2, 13],
+    [['p'], 0, 14],
+    [['p'], 4, 14],
+    [['mmmmmmmmmmmmmmmmmmmmmm'], 0, 15],
+  ]),
   default: compose([[KEY, 3, 4]]),
 });
 
