@@ -498,15 +498,17 @@ interface CrownTones {
   readonly lit: string;
 }
 
-const GREEN_CROWN: CrownTones = { deep: 'f', shade: 'r', body: 'n', lit: 'j' };
+const GREEN_CROWN: CrownTones = { deep: 'f', shade: 'f', body: 'r', lit: 'n' };
 const AUTUMN_CROWN: CrownTones = { deep: 'b', shade: 'q', body: 'e', lit: '5' };
 
 /**
  * A round, friendly tree: a short wooden trunk under a big soft crown made of
  * a few overlapping puffs, lit by the moon on the upper-left and shaded on the
  * lower-right, with an ordered dither where two tones meet and a few leafy
- * flecks. Variant 0 is green, variant 1 an autumn tree in warm leaves.
- * `ink` outline.
+ * flecks. Variant 0 is green, variant 1 an autumn tree in warm leaves. Both
+ * stay darker than the row (the green one has no light moss tone, so it never
+ * matches the ghost's mint), so the ghost and the pumpkins stand out in front
+ * of them. `ink` outline.
  */
 function buildRoundTree(variant: number): Sprite {
   const w = 34;
