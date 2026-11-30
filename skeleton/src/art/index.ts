@@ -1,7 +1,7 @@
 /**
  * Shared game-art module: the 32-colour game palette, the HD ghost, the
  * autumn-night tiles and particles, the Candle Keeper tiles and ring geometry,
- * the Music Box tiles,
+ * the Music Box tiles, the Potion Pot tiles,
  * and the pure row geometry and reveal helpers.
  * Pure (no Phaser, no DOM). Apps reach it through `skeleton/src/index.ts`.
  *
@@ -12,6 +12,7 @@
 import type { AnimSpec } from '../console/art/motion';
 import { CANDLE_KEEPER_ANIMS } from './candle-keeper-tiles';
 import { MUSIC_BOX_ANIMS } from './music-box-tiles';
+import { POTION_POT_ANIMS } from './potion-pot-tiles';
 import { HD_GHOST_ANIMS } from './ghost';
 import { NIGHT_WORLD_ANIMS } from './night-world';
 import { DAY_WORLD_ANIMS } from './day-world';
@@ -96,6 +97,41 @@ export {
   trapdoorSprite,
 } from './pumpkin-catch-tiles';
 export type { PumpkinCatchTiles } from './pumpkin-catch-tiles';
+
+// Potion Pot tiles (potion-pot-tiles.ts): ingredients, cauldron and potion, thought bubble, cupboard, hat, rainbow
+export {
+  BUBBLE_TAIL,
+  INGREDIENT_SIZE,
+  POTION_BUBBLE_ANIM,
+  POTION_INGREDIENTS,
+  POTION_POT_ANIMS,
+  POTION_POT_METRICS,
+  POTION_POT_TILES,
+  POTION_SPARKLE,
+  POTION_SPARKLE_ANIM,
+  POTION_SPLASH_ANIM,
+  POTION_WIGGLE_MS,
+  bigIngredientSprite,
+  cauldronSprite,
+  cubbyDimSprite,
+  cubbyDoorSprite,
+  cubbyLightSprite,
+  cubbyX,
+  cupboardSprite,
+  highContrastBubble,
+  ingredientSprite,
+  labelCardSprite,
+  openCubbies,
+  potionIconSprite,
+  potionSprite,
+  rainbowSprite,
+  shineSprite,
+  splashSprite,
+  thoughtBubbleSprite,
+  wiggleOffset,
+  witchHatSprite,
+} from './potion-pot-tiles';
+export type { PotionColour, PotionIngredient, PotionPotTiles } from './potion-pot-tiles';
 
 // Candle Keeper geometry (candle-layout.ts): timing, path, camera, float and ring
 export {
@@ -200,7 +236,7 @@ export type {
 /**
  * Every game animation of the shared art module in one list: the HD ghost
  * animations, then the autumn-night and the day tile animations, then the
- * Candle Keeper and the Music Box tile animations. Frame 0 of each is the calm resting look; every looping
+ * Candle Keeper, the Music Box and the Potion Pot tile animations. Frame 0 of each is the calm resting look; every looping
  * (`idle: true`) spec passes `withinFlashLimit`.
  */
 export const GAME_ANIMATIONS: readonly AnimSpec[] = Object.freeze([
@@ -209,4 +245,5 @@ export const GAME_ANIMATIONS: readonly AnimSpec[] = Object.freeze([
   ...DAY_WORLD_ANIMS,
   ...CANDLE_KEEPER_ANIMS,
   ...MUSIC_BOX_ANIMS,
+  ...POTION_POT_ANIMS,
 ]);

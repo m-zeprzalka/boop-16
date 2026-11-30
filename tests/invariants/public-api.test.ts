@@ -101,6 +101,7 @@ describe('public API', () => {
       ...api.DAY_WORLD_ANIMS,
       ...api.CANDLE_KEEPER_ANIMS,
       ...api.MUSIC_BOX_ANIMS,
+      ...api.POTION_POT_ANIMS,
     ]);
   });
 
@@ -127,6 +128,17 @@ describe('public API', () => {
     for (const name of [
       'PUMPKIN_CATCH_TILES', 'PUMPKIN_CATCH_METRICS', 'PUMPKIN_HOP_MS',
       'trapdoorSprite', 'catchZoneSprite', 'nowHaloSprite', 'pumpkinHopLift',
+    ]) {
+      expect((api as Record<string, unknown>)[name], name).toBeDefined();
+    }
+  });
+
+  it('exports the Potion Pot tiles: ingredients, cauldron, potion, bubble, cupboard, hat and rainbow (potion-pot 6.1)', () => {
+    for (const name of [
+      'POTION_INGREDIENTS', 'POTION_POT_METRICS', 'POTION_POT_TILES', 'POTION_POT_ANIMS', 'POTION_WIGGLE_MS',
+      'ingredientSprite', 'bigIngredientSprite', 'cauldronSprite', 'potionSprite', 'thoughtBubbleSprite',
+      'cupboardSprite', 'cubbyLightSprite', 'cubbyDoorSprite', 'labelCardSprite', 'witchHatSprite', 'rainbowSprite',
+      'openCubbies', 'cubbyX', 'wiggleOffset',
     ]) {
       expect((api as Record<string, unknown>)[name], name).toBeDefined();
     }
