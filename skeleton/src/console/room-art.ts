@@ -399,9 +399,9 @@ export function planRoom(layout: Layout): RoomPlan {
     }
   }
 
-  // The lamp stands on the bookcase (landscape only; never on a phone held upright): at its
-  // right end where the two wall keys leave room above it, else at its left end. The ghost
-  // pointer over the first cartridge never meets it there.
+  // The lamp stands on the right end of the bookcase (landscape only), where the two wall
+  // keys leave room above it; else there is no lamp (a phone's band is full). The ghost
+  // pointer over the first cartridges never meets it there.
   let lamp: Point | null = null;
   if (landscape && bookcase.y - 3 - LAMP_H >= 2) {
     const y = bookcase.y - 3 - LAMP_H;
@@ -412,9 +412,7 @@ export function planRoom(layout: Layout): RoomPlan {
       );
     };
     const right = bookcase.x + bookcase.w - LAMP_W - 8;
-    const left = bookcase.x + 4;
     if (clear(right)) lamp = { x: right, y };
-    else if (win !== null && win.x - bookcase.x >= LAMP_W + 8 && clear(left)) lamp = { x: left, y };
   }
   const lampLight = lamp === null ? null : { x: lamp.x + Math.floor(LAMP_W / 2), y: lamp.y + 7 };
 

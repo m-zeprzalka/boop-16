@@ -120,7 +120,7 @@ describe.each(VIEWPORTS)('room art at $cssWidth x $cssHeight dpr $dpr', (vp) => 
     expect(plan.panel.x + plan.panel.w).toBe(tvCabinet.x + tvCabinet.w);
   });
 
-  it('shows a window with the moon everywhere but on a phone held upright, the lamp only on a landscape grid', () => {
+  it('shows a window with the moon everywhere but on a phone held upright, the lamp only on a landscape desktop or tablet', () => {
     const plan = planRoom(layout);
     if (portraitPhone) {
       expect(plan.window).toBeNull();
@@ -129,7 +129,7 @@ describe.each(VIEWPORTS)('room art at $cssWidth x $cssHeight dpr $dpr', (vp) => 
       expect(plan.window).not.toBeNull();
       expect(plan.moon).not.toBeNull();
     }
-    if (layout.orientation === 'portrait') expect(plan.lamp).toBeNull();
+    if (layout.orientation === 'portrait' || layout.phone) expect(plan.lamp).toBeNull();
     else expect(plan.lamp).not.toBeNull();
   });
 

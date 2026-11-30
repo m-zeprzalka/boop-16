@@ -2244,10 +2244,27 @@ export class ConsoleScene extends Phaser.Scene {
       const y0 = iy + Math.floor((ih - n) / 2);
       const from = eject.x + eject.w + 6;
       const to = bigScreen.x - 6;
+      // The brand badge in the middle of the row where it fits, the stripe running out to both sides.
+      const ink = inkBounds(rasterizeText(CONSOLE_BRAND, 'gold').rows);
+      const badge: Rect = { x: 0, y: iy + Math.floor((ih - ink.h - 6) / 2), w: ink.w + 6, h: ink.h + 6 };
+      const fits = to - from >= badge.w + 16 && badge.h <= ih - 2;
+      const bx = from + Math.floor((to - from - badge.w) / 2);
+      const segments: Array<[number, number]> = fits ? [[from, bx - 5], [bx + badge.w + 5, to]] : [[from, to]];
       STRIPE_TOKENS.forEach((_, i) => {
         g.fillStyle(this.stripeColour(i), 1);
-        if (to > from) g.fillRect(from, y0 + i, to - from, 1);
+        for (const [a, b] of segments) if (b > a) g.fillRect(a, y0 + i, b - a, 1);
       });
+      if (fits) {
+        g.fillStyle(this.edgeColour, 1);
+        g.fillRect(bx, badge.y, badge.w, badge.h);
+        g.fillStyle(hc ? 0x000000 : this.colour('ink'), 1);
+        g.fillRect(bx + 1, badge.y + 1, badge.w - 2, badge.h - 2);
+        if (!hc) {
+          g.fillStyle(this.colour('plum'), 1);
+          g.fillRect(bx + 1, badge.y + badge.h - 1, badge.w - 2, 1);
+        }
+        this.stamp(layer, textTexture(this, CONSOLE_BRAND, 'gold', 1, hc), bx + 3 - ink.x, badge.y + 3 - ink.y, 1);
+      }
     }
   }
 
