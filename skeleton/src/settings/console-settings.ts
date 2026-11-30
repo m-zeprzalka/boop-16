@@ -2,21 +2,22 @@ import { MOTION_ANGLE_DEFAULT, clampMotionAngle } from '../adapters/motion-adapt
 import type { StepReveal } from '../cartridge';
 import { clampFilterSettings } from '../engine';
 
-/** The signal sources a therapist can choose. */
-export type SignalSource = 'press' | 'sound' | 'motion' | 'blow';
+/**
+ * The ways to play: a tap or a key ("press"), the voice ("sound") and, on a phone
+ * or a tablet when the therapist turns it on, a tilt of the phone ("motion").
+ * Blowing was withdrawn (a child blowing hard can get dizzy); an old `src=blow`
+ * link opens with the voice.
+ */
+export type SignalSource = 'press' | 'sound' | 'motion';
 
 /** True iff `value` is one of the signal sources. */
 export function isSignalSource(value: unknown): value is SignalSource {
-  return value === 'press' || value === 'sound' || value === 'motion' || value === 'blow';
+  return value === 'press' || value === 'sound' || value === 'motion';
 }
 
-/**
- * True for the sources that listen to the microphone: the voice ("sound") and
- * blowing ("blow", for breathing exercises). Both share the calibration, the
- * sensitivity and the level gate; "blow" only lets blowing through.
- */
+/** True for the source that listens to the microphone: the voice. */
 export function usesMicrophone(source: SignalSource): boolean {
-  return source === 'sound' || source === 'blow';
+  return source === 'sound';
 }
 
 /** The Step_Reveal values a settings link may carry; `none` is the default. */
@@ -29,7 +30,16 @@ export function isStepReveal(value: unknown): value is StepReveal {
 
 /** Console settings that travel in the URL. Pure module: no DOM, no storage, no cookies. */
 export interface ConsoleSettings {
+  /** The way the child played last; the "How do you want to play?" screen starts on it. */
   readonly signalSource: SignalSource;
+  /**
+   * One-switch scanning (off by default): a highlight moves over the games and the
+   * buttons by itself and a signal picks. Off: nothing moves or starts on its own;
+   * only a click, a tap or the keyboard chooses.
+   */
+  readonly scanning: boolean;
+  /** Phone movement is offered as a way to play (on phones and tablets with a motion sensor). */
+  readonly motionControl: boolean;
   readonly scanIntervalMs: number; // 500..5000
   readonly repetitionTarget: number; // 1..100
   readonly language: 'en' | 'pl';
@@ -100,6 +110,8 @@ const DEFAULT_REPETITION_TARGET = 10;
 
 export const DEFAULT_CONSOLE_SETTINGS: ConsoleSettings = {
   signalSource: 'press',
+  scanning: false,
+  motionControl: false,
   scanIntervalMs: 2000,
   repetitionTarget: 10,
   language: 'en',
@@ -134,8 +146,13 @@ export function clampConsoleSettings(settings: ConsoleSettings): ConsoleSettings
     ignoreRepeatMs: Math.round(settings.ignoreRepeatMs),
     holdThresholdMs: Math.round(settings.holdThresholdMs),
   });
+  const motionControl = settings.motionControl === true;
+  const source = isSignalSource(settings.signalSource) ? settings.signalSource : 'press';
   return {
-    signalSource: isSignalSource(settings.signalSource) ? settings.signalSource : 'press',
+    // Phone movement is a way to play only while it is turned on.
+    signalSource: source === 'motion' && !motionControl ? 'press' : source,
+    scanning: settings.scanning === true,
+    motionControl,
     scanIntervalMs: clampInt(settings.scanIntervalMs, SCAN_INTERVAL_MIN_MS, SCAN_INTERVAL_MAX_MS),
     // With the automatic length the number is not used (each game picks its own): keep the default.
     repetitionTarget:
@@ -171,6 +188,8 @@ export function encodeConsoleSettings(settings: ConsoleSettings): string {
   const d = DEFAULT_CONSOLE_SETTINGS;
   const parts: string[] = [`v=${SETTINGS_VERSION}`];
   if (s.signalSource !== d.signalSource) parts.push(`src=${s.signalSource}`);
+  if (s.scanning !== d.scanning) parts.push(`scanning=${s.scanning ? 1 : 0}`);
+  if (s.motionControl !== d.motionControl) parts.push(`motion=${s.motionControl ? 1 : 0}`);
   if (s.scanIntervalMs !== d.scanIntervalMs) parts.push(`scan=${s.scanIntervalMs}`);
   // The length is in the link only when the therapist set it; else each game picks its own.
   if (!s.repetitionsAuto) parts.push(`reps=${s.repetitionTarget}`);
@@ -244,8 +263,15 @@ export function decodeConsoleSettings(query: string, context: DecodeContext): Co
   const contextLanguage: 'en' | 'pl' = context?.browserLanguageStartsWithPl === true ? 'pl' : 'en';
   const contextReduced = context?.prefersReducedMotion === true;
 
+  // An older link may name blowing (withdrawn): it opens with the voice. An older link with the
+  // motion source and no motion switch turns phone movement on, as that link meant.
+  const source: SignalSource = src === 'blow' ? 'sound' : isSignalSource(src) ? src : d.signalSource;
+  const motionControl = parseBool(q.get('motion')) ?? (source === 'motion' ? true : d.motionControl);
+
   return clampConsoleSettings({
-    signalSource: isSignalSource(src) ? src : d.signalSource,
+    signalSource: source,
+    scanning: parseBool(q.get('scanning')) ?? d.scanning,
+    motionControl,
     scanIntervalMs: parseNumber(q.get('scan')) ?? d.scanIntervalMs,
     repetitionTarget: parseNumber(q.get('reps')) ?? d.repetitionTarget,
     language: lang === 'en' || lang === 'pl' ? lang : contextLanguage,

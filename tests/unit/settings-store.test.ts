@@ -6,6 +6,11 @@ import {
 } from '../../skeleton/src/settings/settings-store';
 import type { StorageLike } from '../../skeleton/src/settings/settings-store';
 import {
+  TUTORIALS_STORAGE_KEY,
+  readSeenTutorialsText,
+  writeSeenTutorialsText,
+} from '../../skeleton/src/settings/settings-store';
+import {
   DEFAULT_CONSOLE_SETTINGS,
   decodeConsoleSettings,
   encodeConsoleSettings,
@@ -83,5 +88,25 @@ describe('Settings_Store', () => {
     expect(query).toContain('reveal=numbers');
     const ctx = { browserLanguageStartsWithPl: false, prefersReducedMotion: false };
     expect(decodeConsoleSettings(readStoredSettingsText(s) ?? '', ctx).stepReveal).toBe('numbers');
+  });
+
+  it('remembers the games whose tutorial was shown under its own key, and survives broken storage', () => {
+    const s = memoryStorage();
+    expect(readSeenTutorialsText(s)).toBeNull();
+    writeSeenTutorialsText(s, 'ghost-hop,music-box');
+    expect(readSeenTutorialsText(s)).toBe('ghost-hop,music-box');
+    expect(s.data.get(TUTORIALS_STORAGE_KEY)).toBe('ghost-hop,music-box');
+    expect(s.data.has(SETTINGS_STORAGE_KEY)).toBe(false);
+    const broken = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      },
+    } as unknown as StorageLike;
+    expect(readSeenTutorialsText(broken)).toBeNull();
+    expect(() => writeSeenTutorialsText(broken, 'x')).not.toThrow();
+    expect(readSeenTutorialsText(undefined)).toBeNull();
   });
 });

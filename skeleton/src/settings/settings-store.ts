@@ -1,6 +1,7 @@
 /**
  * Settings store: reads and writes the stored settings text (the settings
- * query string, nothing else) through an injected storage object.
+ * query string) and the list of games whose tutorial was already shown on this
+ * device (game ids only), through an injected storage object. Nothing else is stored.
  *
  * Pure TypeScript. No DOM imports. The storage object is passed in by the
  * caller (the console boot code), so tests can pass an in-memory fake.
@@ -34,5 +35,29 @@ export function writeStoredSettingsText(storage: StorageLike | undefined, text: 
     storage.setItem(SETTINGS_STORAGE_KEY, text);
   } catch {
     // Private browsing, quota or disabled storage: continue without storage.
+  }
+}
+
+/** The key under which the games whose tutorial was shown are kept (comma-separated game ids). */
+export const TUTORIALS_STORAGE_KEY = 'skeleton-key.tutorials-seen';
+
+/** The stored list of games whose tutorial was shown, as text; null when missing or unreadable. */
+export function readSeenTutorialsText(storage: StorageLike | undefined): string | null {
+  if (storage === undefined || storage === null) return null;
+  try {
+    const value = storage.getItem(TUTORIALS_STORAGE_KEY);
+    return typeof value === 'string' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Writes the list of games whose tutorial was shown. Does nothing when storage is missing or throws. */
+export function writeSeenTutorialsText(storage: StorageLike | undefined, text: string): void {
+  if (storage === undefined || storage === null) return;
+  try {
+    storage.setItem(TUTORIALS_STORAGE_KEY, text);
+  } catch {
+    // Private browsing, quota or disabled storage: the tutorial simply shows in full again.
   }
 }

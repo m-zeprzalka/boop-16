@@ -111,4 +111,23 @@ describe('panel reducer', () => {
     expect(run(s, { type: 'linkCopied' })).toBe(s);
     expect(run(s, { type: 'testEntryAdded', entry: { kind: 'press', atMs: 1 } })).toBe(s);
   });
+
+  it('turns scanning and phone movement on and off, and refuses the withdrawn blowing source', () => {
+    const s = run(opened(), { type: 'settingChanged', field: 'scanning', value: true });
+    expect(s.settings.scanning).toBe(true);
+    expect(run(s, { type: 'settingChanged', field: 'motionControl', value: true }).settings.motionControl).toBe(true);
+    expect(run(s, { type: 'settingChanged', field: 'signalSource', value: 'blow' as never }).settings).toBe(s.settings);
+  });
+
+  it('"Reset to default settings" sets every setting to the given defaults, keeping the panel open', () => {
+    const changed = run(
+      opened(),
+      { type: 'settingChanged', field: 'volume', value: 5 },
+      { type: 'settingChanged', field: 'scanning', value: true },
+      { type: 'settingChanged', field: 'theme', value: 'day' },
+    );
+    const reset = run(changed, { type: 'settingsReset', defaults: { ...DEFAULT_CONSOLE_SETTINGS, language: 'pl' } });
+    expect(reset.settings).toEqual({ ...DEFAULT_CONSOLE_SETTINGS, language: 'pl' });
+    expect(reset.screen).toBe('open');
+  });
 });

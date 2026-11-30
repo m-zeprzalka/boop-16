@@ -18,6 +18,10 @@ export interface SettingsChange {
   readonly timingWindow: boolean;
   readonly bigScreen: boolean;
   readonly theme: boolean;
+  /** One-switch scanning turned on or off. */
+  readonly scanning: boolean;
+  /** Phone movement offered as a way to play, or not. */
+  readonly motionControl: boolean;
   /** repetitionsAuto, gameSpeed or song: settings a game reads when it starts. */
   readonly gameOptions: boolean;
 }
@@ -41,13 +45,15 @@ export function diffSettings(prev: ConsoleSettings, next: ConsoleSettings): Sett
   const timingWindow = prev.timingWindow !== next.timingWindow;
   const bigScreen = prev.bigScreen !== next.bigScreen;
   const theme = prev.theme !== next.theme;
+  const scanning = prev.scanning !== next.scanning;
+  const motionControl = prev.motionControl !== next.motionControl;
   const gameOptions =
     prev.repetitionsAuto !== next.repetitionsAuto || prev.gameSpeed !== next.gameSpeed || prev.song !== next.song;
   return {
     any:
       filters || scanInterval || repetitionTarget || language || highContrast ||
       reducedMotion || volume || signalSource || sensitivity || stepReveal || motionAngle || timingWindow ||
-      bigScreen || theme || gameOptions,
+      bigScreen || theme || scanning || motionControl || gameOptions,
     filters,
     scanInterval,
     repetitionTarget,
@@ -62,6 +68,8 @@ export function diffSettings(prev: ConsoleSettings, next: ConsoleSettings): Sett
     timingWindow,
     bigScreen,
     theme,
+    scanning,
+    motionControl,
     gameOptions,
   };
 }

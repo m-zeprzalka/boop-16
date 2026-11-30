@@ -94,9 +94,9 @@ function setup(settings: ConsoleSettings) {
 
 describe('controller.updateSettings', () => {
   it('uses the new scan interval for the next highlight move', () => {
-    const s = setup({ ...base, scanIntervalMs: 1000 });
+    const s = setup({ ...base, scanning: true, scanIntervalMs: 1000 });
     s.ctl.start();
-    s.ctl.updateSettings({ ...base, scanIntervalMs: 500 });
+    s.ctl.updateSettings({ ...base, scanning: true, scanIntervalMs: 500 });
     s.tick(500);
     expect(s.highlights.at(-1)).toBe(1);
   });
@@ -117,6 +117,7 @@ describe('controller.updateSettings', () => {
     s.ctl.start('a');
     await new Promise((r) => setTimeout(r, 0));
     s.ctl.transitionEnded();
+    s.ctl.chooseControl('press');
     expect(s.ctl.shell.screen).toBe('playing');
     s.ctl.updateSettings({ ...base, repetitionTarget: 1 });
     const tap = () => {

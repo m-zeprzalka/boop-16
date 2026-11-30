@@ -35,7 +35,7 @@ describe('game options: automatic length, speed, song and letter prompts', () =>
     const voice = toGameSettings({ ...DEFAULT_CONSOLE_SETTINGS, signalSource: 'sound', gameSpeed: 70, song: 'frere' });
     expect(voice).toMatchObject({ speed: 70, song: 'frere', promptLetters: true });
     expect(toGameSettings({ ...DEFAULT_CONSOLE_SETTINGS, signalSource: 'press' }).promptLetters).toBe(false);
-    expect(toGameSettings({ ...DEFAULT_CONSOLE_SETTINGS, signalSource: 'blow' }).promptLetters).toBe(false);
+    expect(toGameSettings({ ...DEFAULT_CONSOLE_SETTINGS, signalSource: 'motion' }).promptLetters).toBe(false);
     expect(Object.keys(voice)).not.toContain('signalSource');
   });
 

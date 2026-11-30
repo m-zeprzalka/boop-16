@@ -9,7 +9,9 @@ import {
 } from '../../skeleton/src/settings/console-settings';
 
 const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
-  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const, 'blow' as const),
+  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const),
+  scanning: fc.boolean(),
+  motionControl: fc.boolean(),
   scanIntervalMs: fc.integer({ min: 500, max: 5000 }),
   repetitionTarget: fc.integer({ min: 1, max: 100 }),
   language: fc.constantFrom('en' as const, 'pl' as const),
@@ -35,11 +37,11 @@ const ctxArb = fc.record({
   prefersReducedMotion: fc.boolean(),
 });
 
-const KEYS = ['v', 'src', 'scan', 'reps', 'contrast', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme', 'speed', 'song', 'foo', 'lang', 'reducedMotion'];
+const KEYS = ['v', 'src', 'scanning', 'motion', 'scan', 'reps', 'contrast', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme', 'speed', 'song', 'foo', 'lang', 'reducedMotion'];
 const valueArb = fc.oneof(
   fc.integer({ min: -100000, max: 100000 }).map(String),
   fc.constantFrom(
-    'press', 'sound', 'en', 'pl', '1', '0', 'true', 'false', '', 'abc', '1e9', 'NaN', 'Infinity', '%E0%A4%A', '-0.5',
+    'press', 'sound', 'motion', 'blow', 'en', 'pl', '1', '0', 'true', 'false', '', 'abc', '1e9', 'NaN', 'Infinity', '%E0%A4%A', '-0.5',
     'none', 'numbers', 'letters', 'NUMBERS', 'letters%20',
   ),
   fc.string(),
@@ -52,7 +54,9 @@ const pairsArb = (keys: string[]) =>
 function inRange(s: ConsoleSettings): boolean {
   const int = (n: number, lo: number, hi: number) => Number.isInteger(n) && n >= lo && n <= hi;
   return (
-    (s.signalSource === 'press' || s.signalSource === 'sound') &&
+    (s.signalSource === 'press' || s.signalSource === 'sound' || (s.signalSource === 'motion' && s.motionControl)) &&
+    typeof s.scanning === 'boolean' &&
+    typeof s.motionControl === 'boolean' &&
     (s.language === 'en' || s.language === 'pl') &&
     typeof s.highContrast === 'boolean' &&
     typeof s.reducedMotion === 'boolean' &&
@@ -136,7 +140,9 @@ const rangeArb = (min: number, max: number) =>
   fc.oneof(fc.constant(min), fc.constant(max), fc.integer({ min, max }));
 
 const fullRangeSettingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
-  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const, 'blow' as const),
+  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const),
+  scanning: fc.boolean(),
+  motionControl: fc.boolean(),
   scanIntervalMs: rangeArb(500, 5000),
   repetitionTarget: rangeArb(1, 100),
   language: fc.constantFrom('en' as const, 'pl' as const),
@@ -157,7 +163,7 @@ const fullRangeSettingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   song: fc.constantFrom(...SONG_IDS),
 }).map((s) => clampConsoleSettings(s));
 
-const WRITE_ORDER = ['v', 'src', 'scan', 'reps', 'lang', 'contrast', 'reducedMotion', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme', 'speed', 'song'];
+const WRITE_ORDER = ['v', 'src', 'scanning', 'motion', 'scan', 'reps', 'lang', 'contrast', 'reducedMotion', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme', 'speed', 'song'];
 
 describe('Settings_Codec properties (therapist-panel)', () => {
   // Feature: therapist-panel, Property 7: Settings encode/decode round trip (extended fields)
@@ -256,6 +262,26 @@ describe('Settings_Codec properties (ghost-hop)', () => {
         }
         const first = decodeConsoleSettings(`v=1&reveal=${encodeURIComponent(reveal)}`, ctx).stepReveal;
         expect(first).toBe((STEP_REVEALS as readonly string[]).includes(reveal) ? reveal : 'letters');
+      }),
+      { numRuns: 200 },
+    );
+  });
+});
+
+describe('Settings_Codec: scanning and the ways to play', () => {
+  // Feature: console-shell, Property 24: Scanning and the ways to play survive the link; blowing never comes back
+  // **Validates: Requirements 29.1, 33.1, 34.2**
+  it('Property 24: scanning and phone movement round-trip, a motion source needs motion on, and blow decodes to the voice', () => {
+    fc.assert(
+      fc.property(settingsArb, ctxArb, fc.boolean(), fc.boolean(), (settings, ctx, scanning, motionControl) => {
+        const s = clampConsoleSettings({ ...settings, scanning, motionControl });
+        const back = decodeConsoleSettings(encodeConsoleSettings(s), ctx);
+        expect(back.scanning).toBe(scanning);
+        expect(back.motionControl).toBe(motionControl);
+        if (back.signalSource === 'motion') expect(back.motionControl).toBe(true);
+        const blow = decodeConsoleSettings(`v=1&src=blow&scanning=${scanning ? 1 : 0}`, ctx);
+        expect(blow.signalSource).toBe('sound');
+        expect(blow.scanning).toBe(scanning);
       }),
       { numRuns: 200 },
     );

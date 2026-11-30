@@ -13,6 +13,8 @@ describe('Settings_Codec', () => {
   it('has the documented defaults', () => {
     expect(DEFAULT_CONSOLE_SETTINGS).toMatchObject({
       signalSource: 'press',
+      scanning: false,
+      motionControl: false,
       scanIntervalMs: 2000,
       repetitionTarget: 10,
       language: 'en',
@@ -41,6 +43,8 @@ describe('Settings_Codec', () => {
   it('writes parameters in the fixed order', () => {
     const q = encodeConsoleSettings({
       signalSource: 'sound',
+      scanning: true,
+      motionControl: true,
       scanIntervalMs: 1000,
       repetitionTarget: 5,
       language: 'pl',
@@ -61,7 +65,7 @@ describe('Settings_Codec', () => {
       song: 'frere',
     });
     expect(q).toBe(
-      'v=1&src=sound&scan=1000&reps=5&lang=pl&contrast=1&reducedMotion=1&delay=100&repeat=200&vol=10&sens=20&angle=45&win=40&big=0&theme=day&speed=70&song=frere',
+      'v=1&src=sound&scanning=1&motion=1&scan=1000&reps=5&lang=pl&contrast=1&reducedMotion=1&delay=100&repeat=200&vol=10&sens=20&angle=45&win=40&big=0&theme=day&speed=70&song=frere',
     );
   });
 
@@ -102,6 +106,8 @@ describe('Settings_Codec', () => {
     const oldLink = 'v=1&src=sound&scan=1000&reps=5&lang=pl&contrast=1&reducedMotion=1&delay=100&repeat=200&hold=300&vol=10&sens=20';
     expect(decodeConsoleSettings(oldLink, ctx)).toEqual({
       signalSource: 'sound',
+      scanning: false,
+      motionControl: false,
       scanIntervalMs: 1000,
       repetitionTarget: 5,
       language: 'pl',
@@ -131,8 +137,29 @@ describe('Settings_Codec', () => {
     expect(decodeConsoleSettings('v=1&angle=tilt', ctx).motionAngle).toBe(12);
     expect(decodeConsoleSettings('v=1&win=5', ctx).timingWindow).toBe(20);
     expect(decodeConsoleSettings('v=1&win=70', ctx).timingWindow).toBe(70);
-    expect(encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, signalSource: 'motion', motionAngle: 60 })).toContain('src=motion');
-    expect(encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, signalSource: 'motion', motionAngle: 60 })).toContain('angle=60');
+    const motion = { ...DEFAULT_CONSOLE_SETTINGS, signalSource: 'motion' as const, motionControl: true, motionAngle: 60 };
+    expect(encodeConsoleSettings(motion)).toContain('src=motion');
+    expect(encodeConsoleSettings(motion)).toContain('motion=1');
+    expect(encodeConsoleSettings(motion)).toContain('angle=60');
+  });
+
+  it('an older link with the motion source turns phone movement on; without it motion is no way to play', () => {
+    expect(decodeConsoleSettings('v=1&src=motion', ctx)).toMatchObject({ signalSource: 'motion', motionControl: true });
+    expect(decodeConsoleSettings('v=1&src=motion&motion=0', ctx)).toMatchObject({ signalSource: 'press', motionControl: false });
+    expect(clampConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, signalSource: 'motion' }).signalSource).toBe('press');
+  });
+
+  it('opens an old blowing link with the voice: blowing was withdrawn', () => {
+    expect(decodeConsoleSettings('v=1&src=blow', ctx).signalSource).toBe('sound');
+    expect(clampConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, signalSource: 'blow' as never }).signalSource).toBe('press');
+  });
+
+  it('carries one-switch scanning (scanning=1), off by default', () => {
+    expect(decodeConsoleSettings('v=1', ctx).scanning).toBe(false);
+    expect(decodeConsoleSettings('v=1&scanning=1', ctx).scanning).toBe(true);
+    expect(decodeConsoleSettings('v=1&scanning=yes', ctx).scanning).toBe(false);
+    expect(encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, scanning: true })).toBe('v=1&scanning=1&lang=en&reducedMotion=0');
+    expect(encodeConsoleSettings(DEFAULT_CONSOLE_SETTINGS)).not.toContain('scanning');
   });
 
   it('clamps out-of-range numbers, defaults invalid values, ignores unknown names', () => {
@@ -210,7 +237,7 @@ describe('Settings_Codec', () => {
 
   it('round-trips a non-default settings object', () => {
     const settings = {
-      signalSource: 'sound' as const, scanIntervalMs: 3000, repetitionTarget: 42, language: 'pl' as const,
+      signalSource: 'sound' as const, scanning: true, motionControl: true, scanIntervalMs: 3000, repetitionTarget: 42, language: 'pl' as const,
       highContrast: true, reducedMotion: true, acceptanceDelayMs: 500, ignoreRepeatMs: 1500,
       holdThresholdMs: 2500, volume: 0, sensitivity: 100, stepReveal: 'numbers' as const, motionAngle: 60, timingWindow: 100,
       bigScreen: false, theme: 'day' as const, repetitionsAuto: false, gameSpeed: 40, song: 'kotek' as const,

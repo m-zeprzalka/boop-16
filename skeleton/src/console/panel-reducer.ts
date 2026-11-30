@@ -35,6 +35,8 @@ export type PanelEvent =
       readonly field: keyof ConsoleSettings;
       readonly value: ConsoleSettings[keyof ConsoleSettings];
     }
+  /** "Reset to default settings", confirmed: every setting takes the given default value. */
+  | { readonly type: 'settingsReset'; readonly defaults: ConsoleSettings }
   | { readonly type: 'calibrationStarted' }
   | { readonly type: 'calibrationProgress'; readonly phase: 'silence' | 'sound'; readonly progress: number }
   | { readonly type: 'calibrationFinished'; readonly silenceLevel: number; readonly soundLevel: number }
@@ -65,7 +67,14 @@ export function acceptsGameSignals(state: PanelState): boolean {
   return state.screen === 'closed';
 }
 
-const BOOLEAN_FIELDS: ReadonlySet<string> = new Set(['highContrast', 'reducedMotion', 'bigScreen', 'repetitionsAuto']);
+const BOOLEAN_FIELDS: ReadonlySet<string> = new Set([
+  'highContrast',
+  'reducedMotion',
+  'bigScreen',
+  'repetitionsAuto',
+  'scanning',
+  'motionControl',
+]);
 const NUMBER_FIELDS: ReadonlySet<string> = new Set([
   'gameSpeed',
   'scanIntervalMs',
@@ -80,7 +89,7 @@ const NUMBER_FIELDS: ReadonlySet<string> = new Set([
 ]);
 /** String fields and the values each accepts. */
 const STRING_FIELDS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
-  ['signalSource', ['press', 'sound', 'motion', 'blow']],
+  ['signalSource', ['press', 'sound', 'motion']],
   ['theme', ['night', 'day']],
   ['song', SONG_IDS],
   ['language', ['en', 'pl']],
@@ -126,6 +135,10 @@ export function reducePanel(state: PanelState, event: PanelEvent): PanelState {
     case 'settingChanged': {
       const settings = applySettingChange(state.settings, event.field, event.value);
       return settings === state.settings ? state : { ...state, settings };
+    }
+    case 'settingsReset': {
+      const settings = clampConsoleSettings(event.defaults);
+      return { ...state, settings };
     }
     case 'calibrationStarted':
       if (!open) return state;
