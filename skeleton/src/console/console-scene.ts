@@ -1420,7 +1420,8 @@ export class ConsoleScene extends Phaser.Scene {
    * The tutorial banner over the bottom of the running game: a cream paper plaque
    * (black with a white border in high contrast) with a calm animated icon on a dark
    * plate (a tapping finger, a sound wave or a tilting phone) and the game's sentence
-   * for this way of playing (heading, bold, >= 20 CSS px). No flashing: the icon's
+   * for this way of playing (heading, bold, or body where bold needs a third line;
+   * >= 20 CSS px). No flashing: the icon's
    * frames keep their colours; under reduced motion it rests on frame 0.
    */
   private drawTutorialBanner(tv: Rect, tutorial: TutorialView): void {
@@ -1435,7 +1436,9 @@ export class ConsoleScene extends Phaser.Scene {
     const plate = { w: icon.w * iconScale + 6, h: icon.h * iconScale + 6 };
     const textX = tv.x + BANNER_MARGIN + BANNER_PAD + plate.w + SPACE.s;
     const wrap = tv.x + tv.w - BANNER_MARGIN - BANNER_PAD - SPACE.xxs - textX;
-    const label = this.setType(sentence, 'heading', scale, wrap, 'left', 3, true);
+    // The heading where it takes at most two lines, else the narrower body cut: the banner covers as little of the game as it can.
+    const bold = this.setType(sentence, 'heading', scale, wrap, 'left', undefined, true);
+    const label = bold.lines.length <= 2 ? bold : this.setType(sentence, 'body', scale, wrap, 'left', 3, true);
     const g = this.gfx(layer);
     const r = bannerRect(tv, Math.max(plate.h, label.h + SPACE.xxs), entry?.manifest.tutorialAt ?? 'bottom');
     if (hc) {

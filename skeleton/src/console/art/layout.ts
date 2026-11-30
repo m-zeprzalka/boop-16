@@ -109,7 +109,7 @@ export const CAPTION_GAP = 4;
  */
 export const EJECT_LABEL_FONT_W = 46;
 /** EJECT key: art px of key beside the caption on the left and on the right. */
-export const EJECT_LABEL_PAD_X = 4;
+export const EJECT_LABEL_PAD_X = 8;
 /** EJECT key: art px of key above and below the caption together (outline, lit lip and the shadow lip). */
 export const EJECT_LABEL_PAD_Y = 8;
 

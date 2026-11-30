@@ -84,7 +84,7 @@ function spriteDataUrl(sprite: Sprite, pixelSize: number): string {
 
 /** Text lines stacked into one grid; `center` centres each line in the widest one. */
 function textRows(lines: readonly string[], token: PaletteToken, align: 'start' | 'center'): string[] {
-  const grids = lines.map((line) => rasterizeText(line, token));
+  const grids = lines.map((line) => rasterizeText(line, token, 'bold'));
   const width = grids.reduce((w, g) => Math.max(w, g.width), 0);
   return grids.flatMap((g) => {
     const left = align === 'center' ? Math.floor((width - g.width) / 2) : 0;
@@ -95,11 +95,11 @@ function textRows(lines: readonly string[], token: PaletteToken, align: 'start' 
 /** The largest size whose text fits on one line, else the smallest size wrapped to the width. */
 function fitText(text: string, widthCss: number, sizes: readonly number[]): { lines: readonly string[]; size: number } {
   for (const size of sizes) {
-    const lines = wrapText(text, widthCss, size);
+    const lines = wrapText(text, widthCss, size, 'bold');
     if (lines.length <= 1) return { lines, size };
   }
   const size = sizes[sizes.length - 1] ?? 2;
-  return { lines: wrapText(text, widthCss, size), size };
+  return { lines: wrapText(text, widthCss, size, 'bold'), size };
 }
 
 interface PixelTextOptions {
