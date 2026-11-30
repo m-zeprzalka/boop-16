@@ -382,7 +382,7 @@ Scope notes:
 1. THE Shelf SHALL show every cartridge facing the room as a cartridge: a plastic shell with grip ridges, a notch in each side and a narrower connector edge with gold contacts, and a printed label in the manifest's `labelColors` with a picture for its `labelArt` (an unknown key gives a skeleton key).
 2. THE console body SHALL be drawn with rounded corners, a lit top deck, vents, the four-colour 16-bit stripe and the brand badge; while a cartridge is in the console, its top end SHALL show in the slot.
 3. THE console brand SHALL be "OLINEK-16BIT", written only in `brand.ts`, and the TV's Home picture SHALL show it with the stripe.
-4. Empty shelf cells MAY hold decorations (books, a one-button switch); a new cartridge takes the cell.
+4. Empty shelf cells stay empty: the small books, the switch and the pumpkin on top were too small to read as pixel art and are gone (Requirement 25.5).
 5. No picture on any cartridge, shelf or game SHALL show graves, gravestones or other frightening things.
 
 ### Requirement 23: One switch, one phone, many children
@@ -398,4 +398,64 @@ Scope notes:
 5. WHEN a game starts with the motion source, THE Console SHALL make the phone's position the new start position: at once when the signal is off, else when it goes off, or after 3 s if it stays on.
 6. Every sound SHALL be soft: one voice peaks at a gain of 0.1 or less at full volume, beeps are not square waves, and the default volume is 50.
 7. THE Session_Summary SHALL show the session time (the whole session) next to the repetitions and the longest hold.
+
+### Requirement 24: A real 16-bit console
+
+**User Story:** As a child, I want the console under the TV to look like a real game console, so that putting a cartridge in feels real on a phone, a tablet and a computer.
+
+#### Acceptance Criteria
+
+1. THE three console keys EJECT, big screen and options SHALL be one height and stand in one row on the console (one column on the big-screen strip), each in a recessed well.
+2. THE console body SHALL be drawn as a 16-bit console seen a little from above: rounded corners and one ink outline, a lit top deck with the top-loading cartridge slot (and, where the deck is deep enough, a power slider and a vent grille), a lilac front lit on the left and shaded on the right, the power LED beside EJECT, the brand badge, two controller ports where they fit, the four-colour stripe along the base and rubber feet where the floor shows.
+3. WHILE a cartridge is in the console, its top end SHALL stand up out of the slot mouth; the insert path SHALL end there and the moving cartridge SHALL be cut off at the slot mouth's lower edge, so it goes into the slot.
+4. THE options key (the therapist's hatch) SHALL show a gear drawn on the art grid and SHALL have the accessible name `a11y.options` ("Options for the therapist").
+5. AT a 1280x720-class window EJECT and the cartridge cells SHALL stay at least 96 CSS px and the options key at least 48 CSS px; every key SHALL stay at least 44 CSS px on every supported window.
+
+### Requirement 25: The room on every screen
+
+**User Story:** As a therapist who works with a tablet, I want the room to fill my tablet and look finished on phones and computers too, so that the console looks good when I show it.
+
+#### Acceptance Criteria
+
+1. THE art grid SHALL keep one side at its minimum and match the other to the window: a 2:1 or wider landscape window stretches the width (640-800 x 320), a 16:9 or 4:3 one the height (640 x 320-480); a tall portrait window stretches the height (360 x 640-800), a tablet held upright the width (360-480 x 640). A tablet (1024x768, 768x1024, 820x1180, 1180x820, 1366x1024) SHALL show the whole room with no letterbox.
+2. THE window on the wall SHALL be tall and look real: a curtain rod with finials, two gathered curtains with tie-backs, a wooden casing with the depth of the wall (the reveal), a sash with a meeting rail and a lock, the sky with the moon or the sun over the neighbours' roofs and round trees, a soft dithered reflection on the glass, and a sill with its shadow.
+3. ON a phone held upright (the window's short side under 600 CSS px) THE room SHALL show no window and no lamp; the wall above the TV SHALL show a string of little pennants hung between the two wall keys instead.
+4. THE lamp SHALL stand only at the right end of a landscape bookcase on a desktop or a tablet, clear of the window, the wall keys and the ghost pointer; a phone shows no lamp.
+5. Empty shelf cells SHALL hold nothing; with up to 6 cartridges the bookcase SHALL have one shelf (more need two), and every layout property (regions inside the art, no overlapping keys, 44 CSS) SHALL hold for both.
+6. THE caption plaque SHALL keep at least 8 art px between its edge and its text at the sides and 6 at the top and bottom, and SHALL show the title one glyph scale larger than the therapy goal wherever the title still fits its two lines.
+
+### Requirement 26: Day and night
+
+**User Story:** As a child or a therapist, I want to switch between a cosy Halloween night and a sunny day with one big key, so that the room and the games match the time of the session.
+
+#### Acceptance Criteria
+
+1. THE room, the page letterbox and every TV picture of the console SHALL follow `ConsoleSettings.theme`: night is the cosy Halloween night (indigo wallpaper, the moon, the lamp lit); day is a sunny room (butter wallpaper, a blue sky with the sun and clouds in the window, the lamp off, sunlit floor boards).
+2. THE day colours SHALL be a small day palette of the room only (`DAY_PALETTE`); the console, the cartridges, the dialogs and every outline SHALL keep the 16 console colours, and every body-text pair of the day look SHALL be at least 7:1.
+3. THE Home screen SHALL show a day/night key (a rocker light switch with a sun and a moon, the current half pressed in and lit) and a small language key ("EN" over "PL", the current language on gold) on the wall. Both SHALL be mirrored by DOM buttons with focus rings, at least 44 CSS px, never overlapping another key, with the accessible names `a11y.theme.toDay` / `a11y.theme.toNight` and `a11y.language.toPl` / `a11y.language.toEn`; they are not drawn on the big screen.
+4. WHILE High_Contrast_Mode is on, THE room SHALL have one look (black, white, yellow), the window still showing the moon or the sun.
+
+### Requirement 27: Zoom into the big screen
+
+**User Story:** As a child, I want the TV to grow smoothly until it fills the screen after I put the cartridge in, so that the game starts big without a jump.
+
+#### Acceptance Criteria
+
+1. WHEN the Big_Screen setting is on (the default) and the Shell_Flow enters Playing, THE Console SHALL zoom smoothly from the room into the TV in about 750 ms while the room dims, then show the big-screen layout, whose TV is exactly where the zoom ended; the insert animation before it (lift, drop, click, LED, warm-up, title) and its skipping by any signal SHALL stay as they are.
+2. WHEN the game ends with EJECT, or the big screen key turns the setting off, THE Console SHALL zoom back out to the room the same way before the summary; a change of mind half way SHALL turn the zoom round from where it is.
+3. WHILE Reduced_Motion_Mode is on, THE Console SHALL replace the zoom by a fade of at most 500 ms (one dimming, one brightening).
+4. THE zoom SHALL run on the wall clock, so a slow device does not drag it out, and SHALL change brightness once each way (no flashing).
+5. THE big-screen layout SHALL give the TV a slim bezel and narrow margins, so the game is as large as the window allows in both orientations.
+
+### Requirement 28: The animated start screen
+
+**User Story:** As a child, I want the TV to greet me with a friendly flying ghost, so that the console feels alive before I choose a game.
+
+#### Acceptance Criteria
+
+1. THE TV's Home picture SHALL show the HD ghost (`HD_GHOST`, drawn at 2x) gliding across the sky on a slow figure-eight with a gentle bob and a short trail of soft sparkles, the OLINEK-16BIT logo (gold letters, a cream top edge, an ember extrude, one ink outline) with the four-colour stripe, and the purpose line on the dark front hill.
+2. THE picture SHALL be painted in both looks: night (a deep sky with stars and a big smiling moon, hills, a cottage, round trees, little pumpkins) and day (a blue sky, clouds, a smiling sun, green hills).
+3. NOTHING on the start screen SHALL change brightness more than 3 times per second: the ghost's frames keep their colours, the sparkles keep their size and colour and only move, the ghost moves at most 2 art px a frame.
+4. WHILE Reduced_Motion_Mode or High_Contrast_Mode is on, THE ghost SHALL rest in the middle with no trail.
+5. THE insert title, the completion and the summary pictures SHALL use the same HD ghost.
 

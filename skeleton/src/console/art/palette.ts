@@ -97,6 +97,94 @@ export const HIGH_CONTRAST: Readonly<Record<PaletteToken, string>> = Object.free
   woodLight: HC_COLOURS.hcInk,
 });
 
+// ---------------------------------------------------------------------------
+// The day look of the room
+
+/** The two looks of the console room and the TV pictures. */
+export type RoomTheme = 'night' | 'day';
+
+/**
+ * Day-only colours of the console room (the sunny day look): a warm butter
+ * wallpaper, a blue sky and green leaves. The console, the cartridges, the
+ * dialogs and every outline keep the 16 `PALETTE` tokens in both looks; only the
+ * room raster and the TV pictures use these. High contrast ignores the look.
+ */
+export type DayToken =
+  | 'dayWallDeep'
+  | 'dayWallShade'
+  | 'dayWall'
+  | 'dayWallLight'
+  | 'daySkyDeep'
+  | 'daySky'
+  | 'daySkyLight'
+  | 'dayLeafDeep'
+  | 'dayLeaf'
+  | 'dayLeafLight'
+  | 'dayFloor';
+
+/** Every day token, in table order (the room raster stores them after the 16 console tokens). */
+export const DAY_TOKENS: ReadonlyArray<DayToken> = Object.freeze([
+  'dayWallDeep',
+  'dayWallShade',
+  'dayWall',
+  'dayWallLight',
+  'daySkyDeep',
+  'daySky',
+  'daySkyLight',
+  'dayLeafDeep',
+  'dayLeaf',
+  'dayLeafLight',
+  'dayFloor',
+] as const);
+
+export const DAY_PALETTE: Readonly<Record<DayToken, string>> = Object.freeze({
+  dayWallDeep: '#c98f5e', // skirting shade; wallpaper shadow
+  dayWallShade: '#eac288', // wallpaper stripe
+  dayWall: '#f8dfa6', // wallpaper
+  dayWallLight: '#fff0c4', // sunlit wall round the window
+  daySkyDeep: '#3d82d4', // sky zenith
+  daySky: '#76b5ec', // sky
+  daySkyLight: '#bfe3fa', // horizon haze; cloud shade
+  dayLeafDeep: '#1f4d3a', // tree and hill shadow; the TV's day ground band
+  dayLeaf: '#4f9a55', // leaves and hills
+  dayLeafLight: '#a2d46c', // lit leaves
+  dayFloor: '#d29659', // sunlit floor boards
+});
+
+/** Day colours in high contrast (never drawn there: high contrast has one look). */
+export const DAY_HIGH_CONTRAST: Readonly<Record<DayToken, string>> = Object.freeze({
+  dayWallDeep: HC_COLOURS.hcBg,
+  dayWallShade: HC_COLOURS.hcBg,
+  dayWall: HC_COLOURS.hcBg,
+  dayWallLight: HC_COLOURS.hcBg,
+  daySkyDeep: HC_COLOURS.hcBg,
+  daySky: HC_COLOURS.hcBg,
+  daySkyLight: HC_COLOURS.hcInk,
+  dayLeafDeep: HC_COLOURS.hcBg,
+  dayLeaf: HC_COLOURS.hcBg,
+  dayLeafLight: HC_COLOURS.hcInk,
+  dayFloor: HC_COLOURS.hcBg,
+});
+
+/** A colour of the room raster: a console token or a day token. */
+export type RoomColour = PaletteToken | DayToken;
+
+/** The hex of a console or day colour in the current mode. */
+export function roomHexOf(colour: RoomColour, highContrast: boolean): string {
+  if ((DAY_TOKENS as readonly string[]).includes(colour)) {
+    const day = colour as DayToken;
+    return highContrast ? DAY_HIGH_CONTRAST[day] : DAY_PALETTE[day];
+  }
+  return hexOf(colour as PaletteToken, highContrast);
+}
+
+/** Body-text pairs on the day TV picture and the day room; each >= 7:1 (checked by a test). */
+export const DAY_TEXT_PAIRS: ReadonlyArray<{ readonly fg: RoomColour; readonly bg: RoomColour }> = Object.freeze([
+  { fg: 'cream', bg: 'dayLeafDeep' }, // the purpose line on the TV's day ground band
+  { fg: 'ink', bg: 'daySkyLight' }, // ink text on the pale day sky
+  { fg: 'ink', bg: 'dayWall' }, // ink on the day wallpaper
+]);
+
 /** The hex colour of a token in the current mode. */
 export function hexOf(token: PaletteToken, highContrast: boolean): string {
   return highContrast ? HIGH_CONTRAST[token] : PALETTE[token];
@@ -122,6 +210,7 @@ export const TEXT_PAIRS: ReadonlyArray<{ readonly fg: PaletteToken; readonly bg:
     { fg: 'ink', bg: 'pumpkin' }, // captions on primary buttons
     { fg: 'ink', bg: 'gold' }, // captions on highlighted buttons
     { fg: 'ink', bg: 'cream' }, // text on paper
+    { fg: 'plum', bg: 'cream' }, // the therapy goal on the caption plaque
   ]);
 
 export type MaterialName = 'wall' | 'console' | 'wood' | 'ghost' | 'glow';

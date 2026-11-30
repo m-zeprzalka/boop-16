@@ -77,3 +77,4 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 8. Every cartridge on the shelf can be chosen with one signal at any scanning speed. Every valid `cartridge.json` appears on the shelf.
 9. Silence and frames that are never blow-like never turn the blow source on.
 10. The big-screen layout keeps the TV at 320 x 240, its keys apart and at least 44 CSS px, and the TV at least as large as in the whole-console layout.
+11. The three console keys are one height, the day/night and language keys are at least 44 CSS px and apart from every other key, and the zoom into the TV ends exactly on the big screen's TV, dimming once.

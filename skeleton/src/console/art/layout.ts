@@ -10,23 +10,26 @@
  *
  * ## One grid
  * The TV screen is always exactly 320 x 240 art px (a game pixel and a console
- * pixel are the same size). The art grid flexes per orientation so the console
- * fills the window: the short side sits at its minimum and the long side
- * stretches to the viewport aspect. The canvas is rendered at an integer Phaser
- * prescale and displayed at the fitted size, nearest-neighbour when the fit is
- * at most 3% above an integer (snapped down, so the canvas never exceeds the
- * window; the long side is then re-chosen for that integer), otherwise a
- * sharp-bilinear down-sample, so every art pixel is equal in size on screen.
+ * pixel are the same size). The art grid flexes with the window so the room
+ * fills it: landscape is 640-800 wide and 320-480 tall, portrait 360-480 wide
+ * and 640-800 tall. One side sits at its minimum and the other follows the
+ * window's aspect: a wide window (2:1 and wider) stretches the width, a 16:9 or
+ * 4:3 window (a desktop, a tablet) the height, so a tablet shows the whole room
+ * with no letterbox. The canvas is rendered at an integer Phaser prescale and
+ * displayed at the fitted size, nearest-neighbour when the fit is at most 3%
+ * above an integer (snapped down, so the canvas never exceeds the window; the
+ * flexible side is then re-chosen for that integer), otherwise a sharp-bilinear
+ * down-sample, so every art pixel is equal in size on screen.
  *
  * ## Targets and text
  * Interactive rects meet the CSS-px minimums (44 CSS everywhere; at a
  * 1280x720-class window the cartridge slots and EJECT are >= 96 CSS and the
- * hatch >= 48 CSS). Because a drawn cartridge spine is only 12x28 art px, the
- * interactive cartridge rect returned by `cartridgeSlots` is the whole shelf
- * cell around the spine (not the spine art), so it satisfies the 96-CSS target
- * rule while the scene draws the compact spine centred inside it.
+ * options key >= 48 CSS). The three console keys (EJECT, big screen, options)
+ * are always the same height. Because a drawn cartridge is smaller than its
+ * shelf cell, the interactive cartridge rect returned by `cartridgeSlots` is
+ * the whole cell around it.
  *
- * _Requirements: 3.5, 5.1-5.8, 6.1-6.3, 14.3, 14.4, 15.5_
+ * _Requirements: 3.5, 5.1-5.8, 6.1-6.3, 14.3, 14.4, 15.5, 21, 24, 25, 26_
  */
 
 /** Orientation of the art grid. */
@@ -63,13 +66,15 @@ export type RegionId =
   | 'eject'
   | 'hatch'
   | 'bigScreen'
+  | 'theme'
+  | 'language'
   | 'bookcase'
   | 'caption'
   | 'notice';
 
 /** How many wrapped lines each text region may hold. */
 export interface TextLineBudget {
-  /** Highlighted-title caption plate. */
+  /** Highlighted-title caption plate (title and goal, each). */
   readonly caption: number;
   /** TV completion / insert dialog box. */
   readonly dialog: number;
@@ -91,18 +96,21 @@ export const TEXT_LINE_BUDGET: TextLineBudget = Object.freeze({
 });
 
 /** Caption plate: art px from the plate edge to the text at the left and right. */
-export const CAPTION_PAD_X = 4;
+export const CAPTION_PAD_X = 8;
 /** Caption plate: art px from the plate edge to the text at the top and bottom. */
-export const CAPTION_PAD_Y = 3;
+export const CAPTION_PAD_Y = 6;
 /** Caption plate: art px between the title and the therapy goal. */
-export const CAPTION_GAP = 2;
+export const CAPTION_GAP = 4;
 
 /** Cells in the longest EJECT key caption (EN "Eject", PL "Wysuń"); the key is wide enough for it at the glyph scale. */
 export const EJECT_LABEL_CELLS = 5;
 /** EJECT key: art px of key beside the caption on the left and on the right. */
 export const EJECT_LABEL_PAD_X = 4;
-/** EJECT key: art px of key above and below the caption together (outline, gold lip and the 3-px shadow lip). */
+/** EJECT key: art px of key above and below the caption together (outline, lit lip and the shadow lip). */
 export const EJECT_LABEL_PAD_Y = 8;
+
+/** Cells of the language key's text ("EN" over "PL"), and its padding. */
+const LANGUAGE_CELLS = 2;
 
 /** The computed layout. Every rect is in art px. */
 export interface Layout {
@@ -110,13 +118,17 @@ export interface Layout {
   /**
    * The big-screen ("theatre") layout: only the TV, as large as the window
    * allows, and a slim column (landscape) or row (portrait) with the big
-   * screen, EJECT and hatch buttons. The shelf, caption, window and slot are
-   * empty rects (w = h = 0) and are not drawn.
+   * screen, EJECT and options keys. The shelf, caption, window, slot and the
+   * day/night and language keys are empty rects (w = h = 0) and are not drawn.
    */
   readonly theatre: boolean;
-  /** Flexible: landscape 640..800, portrait 360..400. */
+  /** A phone-sized window (its short side under 600 CSS px): the room leaves out the window and the lamp in portrait. */
+  readonly phone: boolean;
+  /** Shelves on the bookcase: one for up to 6 cartridges, two for more. */
+  readonly shelfRows: 1 | 2;
+  /** Landscape 640..800 (wide windows), portrait 360..480 (tablets). */
   readonly artWidth: number;
-  /** Flexible: landscape 320..400, portrait 640..800. */
+  /** Landscape 320..480 (16:9 and 4:3 windows), portrait 640..800. */
   readonly artHeight: number;
   /** Integer Phaser zoom (device px per art px), always >= 1. */
   readonly prescale: number;
@@ -142,7 +154,7 @@ export interface Layout {
   readonly summaryRow: Rect;
   /** Line budgets for the wrapped text regions. */
   readonly textLineBudget: TextLineBudget;
-  /** Up to 12 cartridge spine cells on the bookcase (6 per shelf). Prefix-stable. */
+  /** Cartridge cells on the bookcase (6 per shelf, `shelfRows` shelves). Prefix-stable. */
   cartridgeSlots(count: number): readonly Rect[];
 }
 
@@ -157,11 +169,13 @@ const TV_SCREEN_H = 240;
 const GLYPH_H = 10;
 const GLYPH_W = 8;
 
-/** Orientation art-size ranges (Req 5.2). */
+/** Art-size ranges (Req 5.2): the fixed side and the flexible side of each orientation. */
 const LANDSCAPE_W_MIN = 640;
 const LANDSCAPE_W_MAX = 800;
-const LANDSCAPE_H = 320; // short side, always at its minimum
-const PORTRAIT_W = 360; // short side, always at its minimum
+const LANDSCAPE_H_MIN = 320;
+const LANDSCAPE_H_MAX = 480;
+const PORTRAIT_W_MIN = 360;
+const PORTRAIT_W_MAX = 480;
 const PORTRAIT_H_MIN = 640;
 const PORTRAIT_H_MAX = 800;
 
@@ -170,14 +184,16 @@ const SNAP_TOLERANCE = 0.03;
 
 /** CSS-px target minimums (Req 14.3, 14.4). */
 const MIN_TARGET_CSS = 44;
-const HATCH_CSS = 48;
 const BIG_TARGET_CSS = 96;
 /** Largest landscape cell the 96-CSS rule may ask for (see buildLandscape). */
 const BIG_CELL_MAX = 50;
+/** A window whose short side is under this many CSS px is a phone. */
+const PHONE_SHORT_CSS = 600;
 
 /** Columns per bookcase shelf (Req 6.2). */
 const SHELF_COLUMNS = 6;
-const MAX_SLOTS = 12;
+/** Art px of a shelf plank. */
+const PLANK = 8;
 
 /** Wood border of the TV cabinet around the screen on the top, left and bottom. */
 const TV_BORDER = 6;
@@ -187,8 +203,35 @@ const TV_BORDER = 6;
  * bookcase cells keep their target size; the right side is TV_BORDER plus this.
  */
 const TV_PANEL_EXTRA_MAX = 14;
-/** Wall band above the cabinet that holds the rabbit-ear antennas. */
-const ANTENNA_H = 14;
+/** Wall band above the cabinet that holds the rabbit-ear antennas: as low as this on a short art grid... */
+const ANTENNA_MIN = 8;
+/** ...and as tall as this where there is room. */
+const ANTENNA_MAX = 14;
+
+/**
+ * The console. Its top deck (the lit top surface with the cartridge slot) is
+ * at least DECK_MIN tall; the key row holds the three keys of one height with
+ * KEY_PAD above and below; the base under it carries the four-colour stripe.
+ */
+const DECK_MIN = 5;
+const KEY_PAD = 2;
+const BASE_MIN = 2;
+const BASE_WANTED = 8;
+/** Art px between two keys, and from the body's side to the outer keys. */
+const KEY_GAP = 6;
+/** The largest key height the 96-CSS rule needs (a 1280x630 window shows 1.97 CSS per art px). */
+const KEY_ART_MAX = 49;
+/** The keys are never lower than this, so they keep the console's proportions on a large screen. */
+const KEY_ART_MIN = 48;
+/** The big screen and options keys are this share of the key height wide (never under 44 CSS). */
+const SIDE_KEY_RATIO = 0.75;
+/** The power LED on the front, beside EJECT. */
+const LED_SIZE = 12;
+/** The top-loading slot mouth on the deck: a cartridge (at most 40 wide) and its guides. */
+const SLOT_W = 52;
+
+/** Gap between stacked parts of the room. */
+const GAP = 6;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -213,6 +256,9 @@ function rect(x: number, y: number, w: number, h: number): Rect {
   };
 }
 
+/** The empty rect of a region a layout does not show. */
+const NONE: Rect = Object.freeze({ x: 0, y: 0, w: 0, h: 0 });
+
 // ---------------------------------------------------------------------------
 // Scaling
 
@@ -227,33 +273,52 @@ interface Scaling {
   readonly glyphScale: number;
   readonly canvasCssWidth: number;
   readonly canvasCssHeight: number;
+  readonly phone: boolean;
+}
+
+interface Sanitised {
+  readonly cssWidth: number;
+  readonly cssHeight: number;
+  readonly dpr: number;
+  readonly degenerate: boolean;
+}
+
+function sanitise(viewport: Viewport): Sanitised {
+  const degenerate = !isFinitePositive(viewport.cssWidth) || !isFinitePositive(viewport.cssHeight);
+  // Req 5.8: a non-positive or non-finite viewport falls back to a usable
+  // landscape window. Also sanitise the dpr.
+  return {
+    cssWidth: degenerate ? 1280 : viewport.cssWidth,
+    cssHeight: degenerate ? 720 : viewport.cssHeight,
+    dpr: isFinitePositive(viewport.dpr) ? clamp(viewport.dpr, 1, 16) : 1,
+    degenerate,
+  };
 }
 
 function computeScaling(viewport: Viewport): Scaling {
-  const degenerate =
-    !isFinitePositive(viewport.cssWidth) || !isFinitePositive(viewport.cssHeight);
+  const { cssWidth, cssHeight, dpr, degenerate } = sanitise(viewport);
+  const orientation: Orientation = degenerate || cssWidth >= cssHeight ? 'landscape' : 'portrait';
+  const landscape = orientation === 'landscape';
 
-  // Req 5.8: a non-positive or non-finite viewport falls back to a usable
-  // landscape window. Also sanitise the dpr.
-  const cssWidth = degenerate ? 1280 : viewport.cssWidth;
-  const cssHeight = degenerate ? 720 : viewport.cssHeight;
-  const dpr = isFinitePositive(viewport.dpr) ? clamp(viewport.dpr, 1, 16) : 1;
-
-  const orientation: Orientation =
-    degenerate || cssWidth >= cssHeight ? 'landscape' : 'portrait';
-
-  // Flexible art grid: short side at its minimum, long side matched to the
-  // viewport aspect and clamped to range (Req 5.2).
+  // Flexible art grid (Req 5.2): one side at its minimum, the other matched to the
+  // window's aspect. A wide window stretches the long side; a squarer one (16:9, 4:3)
+  // keeps the long side at its minimum and grows the short side instead.
+  const wMin = landscape ? LANDSCAPE_W_MIN : PORTRAIT_W_MIN;
+  const wMax = landscape ? LANDSCAPE_W_MAX : PORTRAIT_W_MAX;
+  const hMin = landscape ? LANDSCAPE_H_MIN : PORTRAIT_H_MIN;
+  const hMax = landscape ? LANDSCAPE_H_MAX : PORTRAIT_H_MAX;
+  const aspect = cssWidth / cssHeight;
+  let growWidth: boolean;
   let artWidth: number;
   let artHeight: number;
-  if (orientation === 'landscape') {
-    artHeight = LANDSCAPE_H;
-    const aspect = cssHeight > 0 ? cssWidth / cssHeight : 2;
-    artWidth = clamp(Math.round(artHeight * aspect), LANDSCAPE_W_MIN, LANDSCAPE_W_MAX);
+  if (hMin * aspect >= wMin) {
+    growWidth = true;
+    artHeight = hMin;
+    artWidth = clamp(Math.round(hMin * aspect), wMin, wMax);
   } else {
-    artWidth = PORTRAIT_W;
-    const aspect = cssWidth > 0 ? cssHeight / cssWidth : 2;
-    artHeight = clamp(Math.round(artWidth * aspect), PORTRAIT_H_MIN, PORTRAIT_H_MAX);
+    growWidth = false;
+    artWidth = wMin;
+    artHeight = clamp(Math.round(wMin / aspect), hMin, hMax);
   }
 
   // Floor, not round: the device size must never exceed the real viewport, or
@@ -277,14 +342,11 @@ function computeScaling(viewport: Viewport): Scaling {
     prescale = floorScale;
     displayScale = floorScale;
     filtering = 'nearest';
-    // Re-choose the long side for the integer scale so the letterbox stays in
-    // the short side only (<= 3%). floor() keeps art * scale <= device px, and
-    // the result is >= the aspect-matched size, so the fit stays in the window.
-    if (orientation === 'landscape') {
-      artWidth = clamp(Math.floor(deviceW / floorScale), LANDSCAPE_W_MIN, LANDSCAPE_W_MAX);
-    } else {
-      artHeight = clamp(Math.floor(deviceH / floorScale), PORTRAIT_H_MIN, PORTRAIT_H_MAX);
-    }
+    // Re-choose the flexible side for the integer scale so the letterbox stays in
+    // the other side only (<= 3%). floor() keeps art * scale <= device px, and the
+    // result is >= the aspect-matched size, so the fit stays in the window.
+    if (growWidth) artWidth = clamp(Math.floor(deviceW / floorScale), wMin, wMax);
+    else artHeight = clamp(Math.floor(deviceH / floorScale), hMin, hMax);
   } else {
     prescale = Math.max(1, Math.ceil(fitScale));
     displayScale = fitScale;
@@ -314,6 +376,7 @@ function computeScaling(viewport: Viewport): Scaling {
     glyphScale,
     canvasCssWidth,
     canvasCssHeight,
+    phone: Math.min(cssWidth, cssHeight) < PHONE_SHORT_CSS,
   };
 }
 
@@ -324,9 +387,7 @@ interface Bookcase {
   readonly origin: Rect;
   readonly cellW: number;
   readonly cellH: number;
-  readonly colGap: number;
-  readonly rowGap: number;
-  readonly plank: number;
+  readonly rows: 1 | 2;
 }
 
 interface Built {
@@ -343,32 +404,21 @@ function minArt(css: number, cssPerArt: number): number {
   return Math.max(1, Math.ceil(css / cssPerArt));
 }
 
-/** The slot mouth never gets narrower than this (a cartridge card is at most 36 art px wide). */
-const SLOT_MOUTH_MIN = 56;
+/** Height of a caption plate: `titleLines` at `titleScale`, `goalLines` at `goalScale`, padding and the gap. */
+export function captionHeight(titleLines: number, titleScale: number, goalLines: number, goalScale: number): number {
+  return 2 * CAPTION_PAD_Y + CAPTION_GAP + GLYPH_H * (titleLines * titleScale + goalLines * goalScale);
+}
 
 /**
- * EJECT key width and slot mouth width on the console strip. The key widens
- * from its square side until its caption fits at the glyph scale (>= 16 CSS);
- * the slot mouth gives up the same width, so the LED, the brand plate and the
- * hatch keep their places and nothing new can overlap.
+ * The caption's heights at a glyph scale F: `full` holds the title (one step
+ * larger than the goal, F + 1) and the goal at their whole line budgets; `min`
+ * holds both at F at their whole line budgets, the least that always fits
+ * every cartridge's text.
  */
-function ejectAndSlot(side: number, slotBase: number, glyphScale: number): { ejectW: number; slotW: number } {
-  const wanted = EJECT_LABEL_CELLS * GLYPH_W * glyphScale + 2 * EJECT_LABEL_PAD_X;
-  const ejectW = clamp(wanted, side, side + Math.max(0, slotBase - SLOT_MOUTH_MIN));
-  return { ejectW, slotW: slotBase - (ejectW - side) };
+function captionHeights(F: number): { full: number; min: number } {
+  const n = TEXT_LINE_BUDGET.caption;
+  return { full: captionHeight(n, F + 1, n, F), min: captionHeight(n, F, n, F) };
 }
-
-/** Height of a caption plate holding `lines` text lines (title and goal together) at this glyph scale. */
-function captionHeight(lines: number, glyphScale: number): number {
-  return 2 * CAPTION_PAD_Y + CAPTION_GAP + lines * GLYPH_H * glyphScale;
-}
-
-/** The caption holds the title and the goal at their full line budgets: 2 x TEXT_LINE_BUDGET.caption lines. */
-const CAPTION_FULL_LINES = 2 * TEXT_LINE_BUDGET.caption;
-/** When space is short (small portrait phones, tiny windows) it still holds one title and one goal line. */
-const CAPTION_MIN_LINES = 2;
-/** Portrait: the smallest window band in which the room art still draws the moon (a window >= 54 art px tall). */
-const PORTRAIT_MOON_WINDOW_BAND = 62;
 
 /** Art px between the TV edge and a dialog frame or button (clear of the CRT corner staircase). */
 const TV_MARGIN = 4;
@@ -424,26 +474,127 @@ function buildTvRects(
   return { dialog, choiceButtons: [left, right], summaryButton, summaryRow };
 }
 
-function buildLandscape(scaling: Scaling): Built {
-  const { artWidth, artHeight, cssPerArt, glyphScale } = scaling;
+/**
+ * The height of the three console keys: 48 art px (the console's proportions),
+ * more where 44 CSS or the 96-CSS desktop rule needs it, never taller than `room`.
+ */
+function keyHeight(cssPerArt: number, room: number): number {
+  const wanted = Math.max(KEY_ART_MIN, minArt(MIN_TARGET_CSS, cssPerArt), Math.min(minArt(BIG_TARGET_CSS, cssPerArt), KEY_ART_MAX));
+  return clamp(wanted, 1, Math.max(1, room));
+}
 
-  const art = rect(0, 0, artWidth, artHeight);
+interface StripParts {
+  readonly slot: Rect;
+  readonly led: Rect;
+  readonly eject: Rect;
+  readonly bigScreen: Rect;
+  readonly hatch: Rect;
+}
+
+/**
+ * The console's parts inside its body: the slot mouth on the top deck (centred),
+ * and the key row on the front: EJECT (wide enough for its caption at the glyph
+ * scale) and the power LED on the left, the big screen and options keys on the
+ * right. All three keys are `keyH` tall, at the same y. On bodies far narrower
+ * than any phone's, the keys shrink so that they never meet.
+ */
+function buildStrip(body: Rect, deckH: number, wantedKeyH: number, glyphScale: number, cssPerArt: number): StripParts {
+  // The key row stays inside the body, even on windows far smaller than any phone.
+  const keyH = clamp(wantedKeyH, 1, Math.max(1, body.h - deckH - KEY_PAD));
+  const keyY = Math.max(body.y, Math.min(body.y + deckH + KEY_PAD, body.y + body.h - keyH));
+  const inner = body.w - 2 * KEY_GAP;
+  const labelW = EJECT_LABEL_CELLS * GLYPH_W * glyphScale + 2 * EJECT_LABEL_PAD_X;
+  // Side keys first get their share; EJECT takes what its caption needs from the rest.
+  const sideWanted = Math.max(minArt(MIN_TARGET_CSS, cssPerArt), Math.round(keyH * SIDE_KEY_RATIO));
+  const sideW = clamp(sideWanted, 1, Math.max(1, Math.floor((inner - 3 * KEY_GAP - LED_SIZE) / 4)));
+  const ejectRoom = inner - 2 * sideW - 3 * KEY_GAP - LED_SIZE;
+  const ejectW = clamp(Math.max(labelW, keyH), 1, Math.max(1, ejectRoom));
+  const eject = rect(body.x + KEY_GAP, keyY, ejectW, keyH);
+  const hatch = rect(body.x + body.w - KEY_GAP - sideW, keyY, sideW, keyH);
+  const bigScreen = rect(hatch.x - KEY_GAP - sideW, keyY, sideW, keyH);
+  const ledSize = Math.min(LED_SIZE, keyH);
+  const led = rect(eject.x + eject.w + KEY_GAP, keyY + Math.floor((keyH - ledSize) / 2), ledSize, ledSize);
+  const slotW = Math.min(SLOT_W, body.w - 4);
+  const slotH = clamp(Math.round(deckH * 0.4), 2, 8);
+  const slotY = body.y + Math.max(1, Math.floor((deckH - slotH) / 2));
+  const slot = rect(body.x + Math.floor((body.w - slotW) / 2), slotY, slotW, slotH);
+  return { slot, led, eject, bigScreen, hatch };
+}
+
+/** Size of the day/night and language keys: >= 44 CSS, and the language key's "EN" / "PL" at the glyph scale. */
+function toggleSize(cssPerArt: number, glyphScale: number): { w: number; h: number } {
+  const min = minArt(MIN_TARGET_CSS, cssPerArt);
+  // Capped for windows far smaller than any phone (there the text shrinks to fit the key).
+  return {
+    w: Math.min(TOGGLE_MAX, Math.max(min, LANGUAGE_CELLS * GLYPH_W * glyphScale + 10, TOGGLE_MIN_W)),
+    h: Math.min(TOGGLE_MAX, Math.max(min, 2 * GLYPH_H * glyphScale + 12, TOGGLE_MIN_H)),
+  };
+}
+
+/** The day/night and language keys never grow past this (art px)... */
+const TOGGLE_MAX = 64;
+/** ...and are never smaller than this, so their pictures read on a large screen. */
+const TOGGLE_MIN_W = 30;
+const TOGGLE_MIN_H = 38;
+
+/**
+ * Places the day/night key and the language key in `band` at its right end
+ * (stacked when the band is tall enough, else side by side; shrunk only on
+ * windows smaller than any phone). Returns the keys and the x where they start.
+ */
+function placeToggles(
+  band: Rect,
+  size: { w: number; h: number },
+  align: 'right' | 'corners',
+): { theme: Rect; language: Rect; left: number; right: number } {
+  const w = Math.min(size.w, Math.floor((band.w - GAP) / 2));
+  const h = Math.min(size.h, band.h);
+  if (w <= 0 || h <= 0) return { theme: NONE, language: NONE, left: band.x + band.w, right: band.x };
+  if (align === 'corners') {
+    // Portrait: the language key in the top-left corner, the day/night key in the top-right.
+    const language = rect(band.x, band.y, w, h);
+    const theme = rect(band.x + band.w - w, band.y, w, h);
+    return { theme, language, left: theme.x, right: language.x + language.w };
+  }
+  const x = band.x + band.w - w;
+  if (2 * h + GAP <= band.h) {
+    const theme = rect(x, band.y, w, h);
+    const language = rect(x, band.y + h + GAP, w, h);
+    return { theme, language, left: x, right: band.x };
+  }
+  const theme = rect(x - GAP - w, band.y, w, h);
+  const language = rect(x, band.y, w, h);
+  return { theme, language, left: theme.x, right: band.x };
+}
+
+/** The tallest window assembly (rod, curtains, frame, sill) the room draws, art px. */
+const WINDOW_MAX_H = 156;
+/** The widest window assembly. */
+const WINDOW_MAX_W = 190;
+/** A window lower or narrower than this is not drawn (it would look squeezed). */
+const WINDOW_MIN_H = 64;
+const WINDOW_MIN_W = 96;
+/** Room for the lamp standing on the bookcase, left of the window (landscape). */
+const LAMP_SPACE = 22;
+
+function buildLandscape(scaling: Scaling, rows: 1 | 2): Built {
+  const { artWidth, artHeight, cssPerArt, glyphScale } = scaling;
+  const H = artHeight;
+  const art = rect(0, 0, artWidth, H);
 
   // TV cabinet holds the 320x240 screen with a 6-px wood border, plus a wider
   // right side (control panel) when the width allows it.
   const border = TV_BORDER;
   const minCabW = TV_SCREEN_W + 2 * border; // 332
+  const cabH = TV_SCREEN_H + 2 * border; // 252
   const colGap = 8;
 
   // Bookcase cell: 48 art px gives 96 CSS at a 1280x720 window (cssPerArt 2);
   // grows for 44 CSS where cssPerArt is small, clamped so it still fits. It
   // also grows by up to 2 art px to keep 96 CSS when the fit is a little under
-  // 2 (1280x630 shows 1.97 CSS per art px); the cap keeps the caption on the
-  // canvas at small scales.
+  // 2 (1280x630 shows 1.97 CSS per art px).
   const bigCell = Math.min(minArt(BIG_TARGET_CSS, cssPerArt), BIG_CELL_MAX);
   const rawCell = Math.max(48, minArt(MIN_TARGET_CSS, cssPerArt), bigCell);
-  // Cell budget as if the gap were 12 px, so the cells never grow past what the
-  // caption below them leaves room for (Property 2 at large glyph scales).
   const maxBookW = artWidth - minCabW - 12 - 4;
   const cellW = clamp(Math.floor(maxBookW / SHELF_COLUMNS), 40, rawCell);
   const cellH = cellW;
@@ -452,148 +603,151 @@ function buildLandscape(scaling: Scaling): Built {
   // Left-over width (2-px margins kept) widens the cabinet's right side.
   const panelExtra = clamp(artWidth - 4 - colGap - bookW - minCabW, 0, TV_PANEL_EXTRA_MAX);
   const cabW = minCabW + panelExtra;
-
   const contentW = cabW + colGap + bookW;
   const marginX = Math.max(2, Math.floor((artWidth - contentW) / 2));
   const leftX = marginX;
   const rightX = leftX + cabW + colGap;
 
-  // Vertical structure is fixed (landscape height is always 320): the antenna
-  // band, the cabinet, then the console strip the TV stands on.
-  const cabTop = ANTENNA_H;
-  const screenY = cabTop + border; // 20
-  const tvCabinet = rect(leftX, cabTop, cabW, TV_SCREEN_H + 2 * border); // h 252
-  const tvScreen = rect(leftX + border, screenY, TV_SCREEN_W, TV_SCREEN_H);
+  // ----- left column: the antennas, the TV and the console under it -----
+  const keyRoom = H - ANTENNA_MIN - cabH - DECK_MIN - 2 * KEY_PAD - BASE_MIN;
+  const keyH = keyHeight(cssPerArt, keyRoom);
+  const keyRow = keyH + 2 * KEY_PAD;
+  const stripMin = DECK_MIN + keyRow + BASE_MIN;
+  const deckWanted = H >= 400 ? 26 : H >= 340 ? 16 : DECK_MIN;
+  const stripWanted = deckWanted + keyRow + BASE_WANTED;
+  const stripH = clamp(stripWanted, Math.min(stripMin, H - ANTENNA_MIN - cabH), Math.max(0, H - ANTENNA_MIN - cabH));
+  const antennaH = clamp(H - cabH - stripH, 0, ANTENNA_MAX);
+  // What is left over is wall above the antennas and floor below the console.
+  const leftover = Math.max(0, H - antennaH - cabH - stripH);
+  const top = Math.floor(leftover / 2);
+  const cabTop = top + antennaH;
+  const tvCabinet = rect(leftX, cabTop, cabW, cabH);
+  const tvScreen = rect(leftX + border, cabTop + border, TV_SCREEN_W, TV_SCREEN_H);
+  const consoleBody = rect(leftX, cabTop + cabH, cabW, stripH);
+  const deckH = Math.max(1, stripH - keyRow - Math.min(BASE_WANTED, Math.max(0, stripH - keyRow - DECK_MIN)));
+  const strip = buildStrip(consoleBody, Math.max(1, Math.min(deckH, stripH - keyRow)), keyH, glyphScale, cssPerArt);
 
-  const stripY = tvCabinet.y + tvCabinet.h; // 266
-  const stripH = clamp(Math.max(52, minArt(BIG_TARGET_CSS, cssPerArt)), 52, artHeight - 2 - stripY);
-  const consoleBody = rect(leftX, stripY, cabW, stripH);
+  // ----- right column: the window band (window, lamp, the two small keys), the bookcase, the caption -----
+  const bookH = rows * cellH + (rows + 1) * PLANK;
+  const toggles = toggleSize(cssPerArt, glyphScale);
+  const caps = captionHeights(glyphScale);
+  const colTop = 4;
+  const colBottom = 4;
+  const bandMin = toggles.h;
+  // The caption gets its full height first; it gives back down to its minimum when the band is short.
+  const forCaption = H - colTop - colBottom - 2 * GAP - bookH - bandMin;
+  const capH = clamp(caps.full, Math.min(caps.min, Math.max(0, forCaption)), Math.max(0, forCaption));
+  const bandRoom = Math.max(0, H - colTop - colBottom - 2 * GAP - bookH - capH);
+  const bandH = Math.min(bandRoom, WINDOW_MAX_H);
+  // Spare height (a tall window) is split above and below the column.
+  const spare = bandRoom - bandH;
+  const bandY = colTop + Math.floor(spare / 2);
+  const band = rect(rightX, bandY, bookW, bandH);
+  const keys = placeToggles(band, toggles, 'right');
+  const bookY = bandY + bandH + GAP;
+  const bookcase = rect(rightX, bookY, bookW, bookH);
+  const caption = rect(rightX, bookY + bookH + GAP, bookW, capH);
 
-  const ejectSide = clamp(
-    Math.max(48, minArt(MIN_TARGET_CSS, cssPerArt), minArt(BIG_TARGET_CSS, cssPerArt)),
-    48,
-    stripH - 2,
-  );
-  const hatchSide = clamp(Math.max(24, minArt(HATCH_CSS, cssPerArt)), 24, stripH - 2);
-  const { ejectW, slotW: slotMouthW } = ejectAndSlot(ejectSide, 100, glyphScale);
-  const eject = rect(leftX + 6, stripY + (stripH - ejectSide) / 2, ejectW, ejectSide);
-  const led = rect(eject.x + eject.w + 10, stripY + (stripH - 16) / 2, 16, 16);
-  const slot = rect(led.x + led.w + 10, stripY + (stripH - 18) / 2, slotMouthW, 18);
-  const hatch = rect(
-    leftX + cabW - 6 - hatchSide,
-    stripY + (stripH - hatchSide) / 2,
-    hatchSide,
-    hatchSide,
-  );
-  // The big screen button: the same size as the hatch, just left of it (both shrink only on
-  // windows far smaller than any phone, so they never reach the EJECT key).
-  const bigScreen = rect(hatch.x - 6 - hatchSide, hatch.y, hatchSide, hatchSide);
+  // The window: between the lamp and the two keys, as large as the band allows.
+  const winLeft = rightX + (keys.left - rightX >= WINDOW_MIN_W + LAMP_SPACE + GAP ? LAMP_SPACE : 0);
+  const winRoomW = keys.left - GAP - winLeft;
+  const winW = Math.min(WINDOW_MAX_W, winRoomW);
+  const window =
+    winW >= WINDOW_MIN_W && bandH >= WINDOW_MIN_H
+      ? rect(winLeft + Math.floor((winRoomW - winW) / 2), bandY, winW, bandH)
+      : NONE;
 
-  // Right column: window + moon up top, bookcase in the middle, caption and
-  // notice at the bottom. (The lamp and moon are decorative; the scene places
-  // them in wall/floor space and they are not interactive regions.)
-  const winW = Math.min(120, bookW);
-  const window = rect(rightX + Math.floor((bookW - winW) / 2), 6, winW, 72);
-  const bookcaseY = 84;
-  const plank = 8;
-  const bookcase = rect(rightX, bookcaseY, bookW, 2 * cellH + 3 * plank);
-  // Title and goal at their full line budgets; clamped so the plate stays on the
-  // canvas at the large glyph scales of windows smaller than any phone.
-  const captionY = bookcase.y + bookcase.h + 6;
-  const capH = clamp(
-    captionHeight(CAPTION_FULL_LINES, glyphScale),
-    captionHeight(CAPTION_MIN_LINES, glyphScale),
-    artHeight - captionY,
-  );
-  const caption = rect(rightX, captionY, bookW, capH);
-  const noticeY = Math.min(caption.y + caption.h + 6, artHeight - 18);
-  const notice = rect(rightX, noticeY, bookW, 14);
-
-  const wall = rect(0, 0, artWidth, artHeight);
+  const noticeY = Math.min(caption.y + caption.h + 4, H - 18);
+  const notice = rect(rightX, Math.max(0, noticeY), bookW, 14);
 
   const regions: Record<RegionId, Rect> = {
     art,
-    wall,
+    wall: art,
     window,
     tvCabinet,
     tvScreen,
     consoleBody,
-    slot,
-    led,
-    eject,
-    hatch,
-    bigScreen,
+    slot: strip.slot,
+    led: strip.led,
+    eject: strip.eject,
+    hatch: strip.hatch,
+    bigScreen: strip.bigScreen,
+    theme: keys.theme,
+    language: keys.language,
     bookcase,
     caption,
     notice,
   };
 
   const tv = buildTvRects(tvScreen, cssPerArt, glyphScale);
-
   return {
     regions,
     dialog: tv.dialog,
     choiceButtons: tv.choiceButtons,
     summaryButton: tv.summaryButton,
     summaryRow: tv.summaryRow,
-    bookcase: {
-      origin: bookcase,
-      cellW,
-      cellH,
-      colGap: 0,
-      rowGap: plank,
-      plank,
-    },
+    bookcase: { origin: bookcase, cellW, cellH, rows },
   };
 }
 
-function buildPortrait(scaling: Scaling): Built {
-  const { artWidth, artHeight, cssPerArt, glyphScale } = scaling;
+/** Portrait: the widest the bookcase grows on a wide (tablet) art grid. */
+const PORTRAIT_BOOK_MAX_W = 360;
 
-  const art = rect(0, 0, artWidth, artHeight);
-  const wall = rect(0, 0, artWidth, artHeight);
+function buildPortrait(scaling: Scaling, rows: 1 | 2): Built {
+  const { artWidth: W, artHeight: H, cssPerArt, glyphScale, phone } = scaling;
+  const art = rect(0, 0, W, H);
 
   const border = TV_BORDER;
   const minCabW = TV_SCREEN_W + 2 * border; // 332
-  const cabW = minCabW + clamp(artWidth - 12 - minCabW, 0, TV_PANEL_EXTRA_MAX); // 346
-  const cabX = Math.floor((artWidth - cabW) / 2); // 7
+  const cabW = minCabW + clamp(W - 12 - minCabW, 0, TV_PANEL_EXTRA_MAX); // 346
+  const cabX = Math.floor((W - cabW) / 2);
+  const cabH = TV_SCREEN_H + 2 * border;
 
-  // Band heights.
-  const antennaH = ANTENNA_H;
-  const cabH = TV_SCREEN_H + 2 * border; // 252
-  const bookH = 120;
+  const toggles = toggleSize(cssPerArt, glyphScale);
+  const caps = captionHeights(glyphScale);
+  const cellH = clamp(Math.max(44, minArt(MIN_TARGET_CSS, cssPerArt)), 44, 50);
+  const bookH = rows * cellH + (rows + 1) * PLANK;
+  const keyH = clamp(minArt(MIN_TARGET_CSS, cssPerArt), KEY_ART_MIN, 64);
+  const keyRow = keyH + 2 * KEY_PAD;
+  const edge = 6;
   const gap = 10;
-  const topMin = 8;
-  const stripWanted = clamp(Math.max(80, minArt(MIN_TARGET_CSS, cssPerArt) + 24), 80, 110);
-  // The caption grows towards title and goal at their full line budgets, but
-  // only into space the strip and a window that still shows the moon leave
-  // free; it never drops below one title line and one goal line.
-  const restH = antennaH + cabH + gap + gap + bookH + gap;
-  const capH = Math.max(
-    captionHeight(CAPTION_MIN_LINES, glyphScale),
-    Math.min(
-      captionHeight(CAPTION_FULL_LINES, glyphScale),
-      artHeight - topMin - restH - stripWanted - PORTRAIT_MOON_WINDOW_BAND,
-    ),
-  );
 
-  // On small screens the glyph scale makes the caption tall. Shrink the
-  // decorative window band first, then the strip, so every region stays inside
-  // the art canvas (Property 2). Layouts that already fit are unchanged.
-  const fixedH = antennaH + cabH + gap + capH + gap + bookH + gap;
-  const avail = artHeight - topMin - fixedH;
-  const stripH = Math.min(stripWanted, avail);
-  const windowBandH = clamp(avail - stripH, 0, 72);
+  // Fixed parts: the margins, the band of the two small keys, the antennas, the TV,
+  // the gaps, the bookcase. Then the caption, the console and the window share the rest.
+  const fixedH = 2 * edge + toggles.h + GAP + ANTENNA_MAX + cabH + 3 * gap + bookH;
+  let rest = H - fixedH;
+  const stripMin = DECK_MIN + keyRow + BASE_MIN;
+  const stripWanted = 18 + keyRow + BASE_WANTED;
+  // The caption keeps its minimum before the console grows past its own.
+  const capH = clamp(caps.full, Math.min(caps.min, Math.max(0, rest - stripMin)), Math.max(0, rest - stripMin));
+  rest -= capH;
+  let stripH = clamp(stripWanted, Math.min(stripMin, Math.max(0, rest)), Math.max(0, rest));
+  rest -= stripH;
+  // A tablet shows the window above the TV, between the two small keys (it shares their
+  // band, so it may reach down past them); a phone does not.
+  const keysBandH = toggles.h + GAP;
+  const windowH = phone ? 0 : clamp(rest + keysBandH - 4, 0, WINDOW_MAX_H);
+  const showWindow = windowH >= WINDOW_MIN_H;
+  if (showWindow) rest -= Math.max(0, windowH + 4 - keysBandH);
+  // Spare height on a phone grows the console a little (a taller deck), the rest is wall and floor.
+  const grow = Math.max(0, Math.min(rest, 12));
+  stripH += grow;
+  rest -= grow;
 
-  const contentH =
-    windowBandH + antennaH + cabH + gap + capH + gap + bookH + gap + stripH;
-  const topMargin = Math.max(8, Math.floor((artHeight - contentH) / 2));
+  const keysBand = rect(edge, edge, W - 2 * edge, Math.max(0, Math.min(toggles.h, H - 2 * edge)));
+  const keys = placeToggles(keysBand, toggles, 'corners');
+  let y = edge + keysBand.h + GAP;
+  let window: Rect = NONE;
+  if (showWindow) {
+    // Upright: a little taller than wide reads as a window, never a letterbox slit.
+    const winW = Math.min(WINDOW_MAX_W, keys.left - keys.right - 2 * GAP, Math.round(windowH * 1.25));
+    if (winW >= WINDOW_MIN_W) window = rect(Math.floor((W - winW) / 2), edge, winW, Math.max(windowH, keysBand.h));
+    y = Math.max(y, edge + windowH + 4);
+  }
+  // The rest of the spare height: a quarter above the TV (wall, with the bunting on a phone), the rest below the console (floor).
+  y += Math.floor(Math.max(0, rest) * 0.25);
 
-  let y = topMargin;
-  const window = rect(Math.floor((artWidth - 120) / 2), y + 4, 120, windowBandH - 8);
-  y += windowBandH;
-
-  const cabY = y + antennaH; // leave room for the antenna above the cabinet
+  const cabY = y + ANTENNA_MAX;
   const tvCabinet = rect(cabX, cabY, cabW, cabH);
   const tvScreen = rect(cabX + border, cabY + border, TV_SCREEN_W, TV_SCREEN_H);
   y = cabY + cabH + gap;
@@ -601,71 +755,53 @@ function buildPortrait(scaling: Scaling): Built {
   const caption = rect(cabX, y, cabW, capH);
   y += capH + gap;
 
-  const bookX = 6;
-  const bookW = artWidth - 2 * bookX; // 348
-  const cellW = Math.floor(bookW / SHELF_COLUMNS); // 58
-  const plank = 8;
-  const cellH = clamp(Math.max(44, minArt(MIN_TARGET_CSS, cssPerArt)), 44, 48);
-  const bookcase = rect(bookX, y, bookW, 2 * cellH + 3 * plank);
-  y += bookcase.h + gap;
+  const bookW = Math.min(W - 12, PORTRAIT_BOOK_MAX_W);
+  const bookX = Math.floor((W - bookW) / 2);
+  const cellW = Math.floor(bookW / SHELF_COLUMNS);
+  const bookcase = rect(bookX + Math.floor((bookW - cellW * SHELF_COLUMNS) / 2), y, cellW * SHELF_COLUMNS, bookH);
+  y += bookH + gap;
 
-  const stripY = y;
-  const consoleBody = rect(cabX, stripY, cabW, stripH);
-  y += stripH;
+  // Keep the console on the art grid on windows far smaller than any phone.
+  stripH = Math.max(0, Math.min(stripH, H - y));
+  const consoleBody = rect(cabX, y, cabW, stripH);
+  const deckH = Math.max(1, stripH - keyRow - Math.min(BASE_WANTED, Math.max(0, stripH - keyRow - DECK_MIN)));
+  const strip = buildStrip(consoleBody, Math.max(1, Math.min(deckH, stripH - keyRow)), keyH, glyphScale, cssPerArt);
 
-  const ejectSide = clamp(Math.max(48, minArt(MIN_TARGET_CSS, cssPerArt)), 48, stripH - 8);
-  const hatchSide = clamp(Math.max(44, minArt(MIN_TARGET_CSS, cssPerArt)), 44, stripH - 8);
-  const { ejectW, slotW } = ejectAndSlot(ejectSide, 120, glyphScale);
-  const eject = rect(cabX + 8, stripY + (stripH - ejectSide) / 2, ejectW, ejectSide);
-  const led = rect(eject.x + eject.w + 12, stripY + (stripH - 16) / 2, 16, 16);
-  const slot = rect(led.x + led.w + 12, stripY + (stripH - 18) / 2, slotW, 18);
-  // The big screen key and the hatch share the room right of EJECT; on windows far smaller
-  // than any phone they shrink so that they never reach it.
-  const keySide = Math.max(1, Math.min(hatchSide, Math.floor((cabX + cabW - 8 - (eject.x + eject.w) - 16) / 2)));
-  const hatch = rect(cabX + cabW - 8 - keySide, stripY + (stripH - keySide) / 2, keySide, keySide);
-  const bigScreen = rect(hatch.x - 8 - keySide, hatch.y, keySide, keySide);
-
-  const noticeY = Math.min(stripY + stripH + 6, artHeight - 18);
-  const notice = rect(cabX, noticeY, cabW, 14);
+  const noticeY = Math.min(consoleBody.y + consoleBody.h + 6, H - 18);
+  const notice = rect(cabX, Math.max(0, noticeY), cabW, 14);
 
   const regions: Record<RegionId, Rect> = {
     art,
-    wall,
+    wall: art,
     window,
     tvCabinet,
     tvScreen,
     consoleBody,
-    slot,
-    led,
-    eject,
-    hatch,
-    bigScreen,
+    slot: strip.slot,
+    led: strip.led,
+    eject: strip.eject,
+    hatch: strip.hatch,
+    bigScreen: strip.bigScreen,
+    theme: keys.theme,
+    language: keys.language,
     bookcase,
     caption,
     notice,
   };
 
   const tv = buildTvRects(tvScreen, cssPerArt, glyphScale);
-
   return {
     regions,
     dialog: tv.dialog,
     choiceButtons: tv.choiceButtons,
     summaryButton: tv.summaryButton,
     summaryRow: tv.summaryRow,
-    bookcase: {
-      origin: bookcase,
-      cellW,
-      cellH,
-      colGap: 0,
-      rowGap: plank,
-      plank,
-    },
+    bookcase: { origin: bookcase, cellW, cellH, rows },
   };
 }
 
 /**
- * The cartridge spine cell for slot index `i` on a fixed 6-per-shelf grid.
+ * The cartridge cell for slot index `i` on a fixed 6-per-shelf grid.
  * Depends only on `i`, so `cartridgeSlots(n)` is a prefix of
  * `cartridgeSlots(n + 1)` (prefix-stable: a new cartridge takes the next slot).
  */
@@ -673,7 +809,7 @@ function slotRect(bookcase: Bookcase, i: number): Rect {
   const col = i % SHELF_COLUMNS;
   const row = Math.floor(i / SHELF_COLUMNS);
   const x = bookcase.origin.x + col * bookcase.cellW;
-  const y = bookcase.origin.y + bookcase.plank + row * (bookcase.cellH + bookcase.plank);
+  const y = bookcase.origin.y + PLANK + row * (bookcase.cellH + PLANK);
   return rect(x, y, bookcase.cellW, bookcase.cellH);
 }
 
@@ -681,7 +817,9 @@ function slotRect(bookcase: Bookcase, i: number): Rect {
 // Big screen ("theatre")
 
 /** Art px around the TV and the control strip in the big-screen layout. */
-const THEATRE_MARGIN = 4;
+const THEATRE_MARGIN = 2;
+/** The big-screen TV has a slim bezel, so the picture gets the room. */
+const THEATRE_BORDER = 4;
 /** Frame of the control strip around its buttons, art px per side. */
 const THEATRE_STRIP_PAD = 3;
 /** Gap between two control buttons, art px. */
@@ -696,10 +834,7 @@ const THEATRE_BUTTON_CSS = 50;
  * side): the same near-integer snap and filtering rules as `computeScaling`.
  */
 function fitArt(viewport: Viewport, artWidth: number, artHeight: number): Scaling {
-  const degenerate = !isFinitePositive(viewport.cssWidth) || !isFinitePositive(viewport.cssHeight);
-  const cssWidth = degenerate ? 1280 : viewport.cssWidth;
-  const cssHeight = degenerate ? 720 : viewport.cssHeight;
-  const dpr = isFinitePositive(viewport.dpr) ? clamp(viewport.dpr, 1, 16) : 1;
+  const { cssWidth, cssHeight, dpr, degenerate } = sanitise(viewport);
   const orientation: Orientation = degenerate || cssWidth >= cssHeight ? 'landscape' : 'portrait';
 
   const deviceW = Math.max(1, Math.floor(cssWidth * dpr));
@@ -725,18 +860,16 @@ function fitArt(viewport: Viewport, artWidth: number, artHeight: number): Scalin
     glyphScale,
     canvasCssWidth: Math.min(artWidth * cssPerArt, cssWidth),
     canvasCssHeight: Math.min(artHeight * cssPerArt, cssHeight),
+    phone: Math.min(cssWidth, cssHeight) < PHONE_SHORT_CSS,
   };
 }
 
-/** The empty rect of a region the big-screen layout does not show. */
-const NONE: Rect = Object.freeze({ x: 0, y: 0, w: 0, h: 0 });
-
 /**
- * The big-screen layout: the TV cabinet as large as the window allows, with a
- * slim control strip beside it (landscape, a column) or below it (portrait, a
- * row). The strip holds three buttons: big screen (back to the whole console),
- * EJECT and the therapist hatch. The button side follows the scale (>= 50 CSS
- * where it can), so the art size is found in a few rounds; it only grows.
+ * The big-screen layout: the TV cabinet (a slim bezel) as large as the window
+ * allows, with a slim control strip beside it (landscape, a column) or below it
+ * (portrait, a row). The strip holds three keys of one height: big screen (back
+ * to the whole console), EJECT and options. The key side follows the scale
+ * (>= 50 CSS where it can), so the art size is found in a few rounds; it only grows.
  */
 function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
   const landscape =
@@ -745,8 +878,9 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
     viewport.cssWidth >= viewport.cssHeight;
   const m = THEATRE_MARGIN;
   const pad = THEATRE_STRIP_PAD;
-  const cabW = TV_SCREEN_W + 2 * TV_BORDER;
-  const cabH = TV_SCREEN_H + 2 * TV_BORDER;
+  const border = THEATRE_BORDER;
+  const cabW = TV_SCREEN_W + 2 * border;
+  const cabH = TV_SCREEN_H + 2 * border;
   // Three buttons and two gaps fit beside (landscape) or below (portrait) the cabinet.
   const sideMax = landscape
     ? Math.floor((cabH - 2 * pad - 2 * THEATRE_GAP) / 3)
@@ -765,7 +899,7 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
   const { artWidth, artHeight, cssPerArt, glyphScale } = scaling;
 
   const tvCabinet = rect(m, m, cabW, cabH);
-  const tvScreen = rect(m + TV_BORDER, m + TV_BORDER, TV_SCREEN_W, TV_SCREEN_H);
+  const tvScreen = rect(m + border, m + border, TV_SCREEN_W, TV_SCREEN_H);
   let consoleBody: Rect;
   let bigScreen: Rect;
   let eject: Rect;
@@ -802,6 +936,8 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
     eject,
     hatch,
     bigScreen,
+    theme: NONE,
+    language: NONE,
     bookcase: NONE,
     caption: NONE,
     notice,
@@ -815,7 +951,7 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
       choiceButtons: tv.choiceButtons,
       summaryButton: tv.summaryButton,
       summaryRow: tv.summaryRow,
-      bookcase: { origin: NONE, cellW: 0, cellH: 0, colGap: 0, rowGap: 0, plank: 0 },
+      bookcase: { origin: NONE, cellW: 0, cellH: 0, rows: 1 },
     },
   };
 }
@@ -827,6 +963,11 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
 export interface LayoutOptions {
   /** The big-screen layout: only the TV and its control strip (see `Layout.theatre`). */
   readonly theatre?: boolean;
+  /**
+   * Cartridges on the shelf. Up to 6 stand on one shelf, which leaves room for a
+   * taller window; more need two shelves. Default 12 (two shelves).
+   */
+  readonly cartridges?: number;
 }
 
 /**
@@ -836,26 +977,31 @@ export interface LayoutOptions {
  */
 export function computeLayout(viewport: Viewport, options: LayoutOptions = {}): Layout {
   const theatre = options.theatre === true;
+  const count = options.cartridges;
+  const rows: 1 | 2 = count !== undefined && Number.isFinite(count) && count <= SHELF_COLUMNS ? 1 : 2;
   let scaling: Scaling;
   let built: Built;
   if (theatre) {
     ({ scaling, built } = buildTheatre(viewport));
   } else {
     scaling = computeScaling(viewport);
-    built = scaling.orientation === 'landscape' ? buildLandscape(scaling) : buildPortrait(scaling);
+    built = scaling.orientation === 'landscape' ? buildLandscape(scaling, rows) : buildPortrait(scaling, rows);
   }
   const { bookcase } = built;
+  const maxSlots = SHELF_COLUMNS * bookcase.rows;
 
-  const cartridgeSlots = (count: number): readonly Rect[] => {
-    const n = clamp(Number.isFinite(count) ? Math.floor(count) : 0, 0, MAX_SLOTS);
+  const cartridgeSlots = (n: number): readonly Rect[] => {
+    const k = clamp(Number.isFinite(n) ? Math.floor(n) : 0, 0, maxSlots);
     const slots: Rect[] = [];
-    for (let i = 0; i < n; i++) slots.push(theatre ? NONE : slotRect(bookcase, i));
+    for (let i = 0; i < k; i++) slots.push(theatre ? NONE : slotRect(bookcase, i));
     return slots;
   };
 
   return {
     orientation: scaling.orientation,
     theatre,
+    phone: scaling.phone,
+    shelfRows: bookcase.rows,
     artWidth: scaling.artWidth,
     artHeight: scaling.artHeight,
     prescale: scaling.prescale,

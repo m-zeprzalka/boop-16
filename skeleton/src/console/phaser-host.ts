@@ -31,9 +31,10 @@ import Phaser from 'phaser';
 import type { GameSceneCtor } from '../cartridge';
 import { computeLayout, type Layout, type Viewport } from './art/layout';
 import { PALETTE, toInt } from './art/palette';
-import { SPRITES, spriteTextureData } from './art/sprites';
+import { SPRITES } from './art/sprites';
 import { ConsoleScene, type ConsoleSceneProps, type ConsoleViewSettings } from './console-scene';
-import { letterboxFloorCss } from './room-art';
+import { letterboxFloorCss, wallTileHex } from './room-art';
+import { TV_FADE_MS, stepZoom, tvFadeAt, tvZoomDim, tvZoomTransform, type CssBox } from './tv-zoom';
 import {
   GAME_HEIGHT,
   GAME_WIDTH,
@@ -61,7 +62,11 @@ export interface PhaserHost {
   readonly consoleScene: ConsoleScene;
   /** Language, high contrast and reduced motion at once; the CRT overlay follows high contrast. */
   setViewSettings(partial: Partial<ConsoleViewSettings>): void;
-  /** The big-screen layout on or off: only the TV and its control strip, as large as the window allows. */
+  /**
+   * The big-screen layout on or off: only the TV and its control strip, as large as the
+   * window allows. The view zooms smoothly into the TV (and back out), or fades under
+   * reduced motion.
+   */
   setTheatre(on: boolean): void;
   /** Adds the game scene below the console scene. Done after the current frame, never inside it. */
   mountGame(options: MountOptions): void;
@@ -139,24 +144,22 @@ function containerSize(element: HTMLElement | null): { width: number; height: nu
   return { width, height };
 }
 
-/** The 8x8 wall tile as a PNG data URL, each art px drawn as `scale` x `scale` px. */
-function wallTileDataUrl(scale: number, contrast: boolean): string | null {
-  const { data, palette } = spriteTextureData(SPRITES.wallTile, contrast);
-  const height = data.length;
-  const width = data[0]?.length ?? 0;
+/** The 8x8 wall tile (in the room's look) as a PNG data URL, each art px drawn as `scale` x `scale` px. */
+function wallTileDataUrl(scale: number, contrast: boolean, theme: 'night' | 'day'): string | null {
+  const rows = wallTileHex(theme, contrast);
+  const height = rows.length;
+  const width = rows[0]?.length ?? 0;
   if (width === 0 || height === 0) return null;
   const canvas = document.createElement('canvas');
   canvas.width = width * scale;
   canvas.height = height * scale;
   const ctx = canvas.getContext('2d');
   if (ctx === null) return null;
-  data.forEach((row, y) => {
-    for (let x = 0; x < row.length; x += 1) {
-      const colour = palette[row.charAt(x)];
-      if (colour === undefined) continue;
+  rows.forEach((row, y) => {
+    row.forEach((colour, x) => {
       ctx.fillStyle = colour;
       ctx.fillRect(x * scale, y * scale, scale, scale);
-    }
+    });
   });
   try {
     return canvas.toDataURL('image/png');
@@ -185,14 +188,17 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
   let highContrast = options.props.settings.highContrast;
   let reducedMotion = options.props.settings.reducedMotion;
   let theme: 'night' | 'day' = options.props.settings.theme ?? 'night';
+  /** The big-screen layout is on the canvas now (during a zoom the room layout stays until the end). */
   let theatre = false;
+  const cartridges = options.props.shelf.length;
 
   const parentElement = resolveParent(options.parent);
   const readViewport = (): Viewport => {
     const size = containerSize(game?.canvas?.parentElement ?? parentElement);
     return { cssWidth: size.width, cssHeight: size.height, dpr: devicePixelRatioNow() };
   };
-  let layout: Layout = computeLayout(readViewport(), { theatre });
+  const layoutFor = (big: boolean): Layout => computeLayout(readViewport(), { theatre: big, cartridges });
+  let layout: Layout = layoutFor(theatre);
 
   function applyCamera(): void {
     const scene = mountedScene;
@@ -219,10 +225,10 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
     const body = document.body;
     if (body === null) return;
     const scale = Math.max(1, Math.round(layout.prescale));
-    const key = `${scale}|${highContrast}`;
+    const key = `${scale}|${highContrast}|${theme}`;
     if (key !== wallTileKey) {
       wallTileKey = key;
-      wallTileUrl = wallTileDataUrl(scale, highContrast);
+      wallTileUrl = wallTileDataUrl(scale, highContrast, theme);
     }
     const style = body.style;
     if (layout.theatre) {
@@ -242,7 +248,7 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
     const canvasBox = canvas.getBoundingClientRect();
     const bodyBox = body.getBoundingClientRect();
     // The floor continues below the room's floor line; the wall tile shows everywhere above it.
-    const floor = letterboxFloorCss(layout, canvasBox.top - bodyBox.top, devicePixelRatioNow(), highContrast);
+    const floor = letterboxFloorCss(layout, canvasBox.top - bodyBox.top, devicePixelRatioNow(), highContrast, theme);
     style.backgroundImage = `${floor}, url("${wallTileUrl}")`;
     style.backgroundSize = `100% 100%, ${tileCss}px ${tileCssH}px`;
     style.backgroundPosition = `0 0, ${canvasBox.left - bodyBox.left}px ${canvasBox.top - bodyBox.top}px`;
@@ -277,7 +283,7 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
   /** Recompute the layout for the current window and apply it everywhere. */
   function relayout(): void {
     if (destroyed || game === null) return;
-    layout = computeLayout(readViewport(), { theatre });
+    layout = layoutFor(theatre);
     applyCanvas();
     consoleScene.setArtLayout(layout);
     appliedCamera = '';
@@ -285,11 +291,165 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
     crt?.redraw();
   }
 
+  // ----- the zoom into the TV (and the reduced-motion fade) -------------------------
+
+  /** Where the zoom wants to be: 1 = the big screen, 0 = the room. */
+  let zoomTarget: 0 | 1 = 0;
+  /** Zoom progress while the room layout is on the canvas (0 = the room as it is, 1 = its TV on the big TV). */
+  let zoomProgress = 0;
+  /** The room canvas's box and TV, and the big screen's TV, in the holder's CSS px, for this zoom. */
+  let zoomBoxes: { canvas: CssBox; roomTv: CssBox; bigTv: CssBox } | null = null;
+  let zooming = false;
+  /** Going out: swap to the room layout on the next step, before that frame is drawn. */
+  let swapToRoom = false;
+  /** Reduced motion: ms into the fade, or null when no fade runs. */
+  let fadeMs: number | null = null;
+  let fadeSwapped = false;
+  /**
+   * The zoom runs on the wall clock, not on Phaser's frame time: Phaser smooths and caps a
+   * slow frame's delta, and on a slow tablet that would drag the zoom out.
+   */
+  let zoomClock: number | null = null;
+  function zoomDelta(): number {
+    const now = performance.now();
+    const delta = zoomClock === null ? 16 : Math.max(0, Math.min(250, now - zoomClock));
+    zoomClock = now;
+    return delta;
+  }
+
+  function tvBox(l: Layout): { canvas: CssBox; tv: CssBox } {
+    const place = canvasPlacement(l, containerSize(game?.canvas?.parentElement ?? parentElement), devicePixelRatioNow());
+    const tv = l.regions.tvScreen;
+    return {
+      canvas: { x: place.left, y: place.top, w: place.cssWidth, h: place.cssHeight },
+      tv: { x: place.left + tv.x * l.cssPerArt, y: place.top + tv.y * l.cssPerArt, w: tv.w * l.cssPerArt, h: tv.h * l.cssPerArt },
+    };
+  }
+
+  /** The holder's dim (behind the canvas, so the letterbox dims with the room). */
+  function setHolderDim(level: number): void {
+    const holder = game?.canvas?.parentElement;
+    if (holder === null || holder === undefined) return;
+    holder.style.backgroundColor = level > 0 ? `rgba(23, 14, 43, ${level.toFixed(3)})` : '';
+  }
+
+  function applyZoomFrame(): void {
+    const canvas = game?.canvas;
+    if (canvas === undefined || canvas === null || zoomBoxes === null) return;
+    const t = tvZoomTransform(zoomBoxes.canvas, zoomBoxes.roomTv, zoomBoxes.bigTv, zoomProgress);
+    canvas.style.transformOrigin = '0 0';
+    canvas.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.scale})`;
+    const dim = highContrast ? 0 : tvZoomDim(zoomProgress);
+    consoleScene.setDim(dim);
+    setHolderDim(dim);
+  }
+
+  function clearZoomStyle(): void {
+    const canvas = game?.canvas;
+    if (canvas !== undefined && canvas !== null) {
+      canvas.style.transform = '';
+      canvas.style.opacity = '';
+    }
+    consoleScene.setDim(0);
+    setHolderDim(0);
+    consoleScene.setControlsHidden(false);
+  }
+
+  /** Ends any zoom or fade at once, in its target's state. */
+  function finishZoom(): void {
+    zooming = false;
+    swapToRoom = false;
+    fadeMs = null;
+    zoomClock = null;
+    zoomBoxes = null;
+    const wantBig = zoomTarget === 1;
+    zoomProgress = wantBig ? 1 : 0;
+    clearZoomStyle();
+    if (theatre !== wantBig) {
+      theatre = wantBig;
+      relayout();
+    }
+  }
+
+  /** One frame of the zoom or the fade, from Phaser's step (before the frame is drawn, so a swap never shows a blank). */
+  function stepTvZoom(): void {
+    if (fadeMs === null && !zooming) return;
+    const deltaMs = zoomDelta();
+    if (fadeMs !== null) {
+      fadeMs += deltaMs;
+      const f = tvFadeAt(fadeMs);
+      if (f.swap && !fadeSwapped) {
+        fadeSwapped = true;
+        theatre = zoomTarget === 1;
+        relayout();
+      }
+      const canvas = game?.canvas;
+      if (canvas !== undefined && canvas !== null) canvas.style.opacity = f.done ? '' : String(f.opacity);
+      if (f.done) finishZoom();
+      return;
+    }
+    if (!zooming) return;
+    if (swapToRoom) {
+      // The resize clears the canvas; here, before Phaser draws this frame, so no blank frame shows.
+      swapToRoom = false;
+      theatre = false;
+      relayout();
+      applyZoomFrame();
+      return;
+    }
+    zoomProgress = stepZoom(zoomProgress, zoomTarget, deltaMs);
+    applyZoomFrame();
+    if (zoomTarget === 1 && zoomProgress >= 1) finishZoom();
+    else if (zoomTarget === 0 && zoomProgress <= 0) finishZoom();
+  }
+
+  /** Starts the move to `on`: a zoom (or, under reduced motion, a fade); turns round a zoom already under way. */
+  function startTvZoom(on: boolean): void {
+    zoomTarget = on ? 1 : 0;
+    const wantBig = on;
+    if (game === null || !game.isBooted) {
+      theatre = wantBig;
+      if (game !== null) relayout();
+      return;
+    }
+    if (reducedMotion) {
+      if (theatre === wantBig && fadeMs === null) return;
+      zooming = false;
+      zoomBoxes = null;
+      clearZoomStyle();
+      fadeMs = 0;
+      fadeSwapped = false;
+      zoomClock = null;
+      return;
+    }
+    if (!zooming && theatre === wantBig) return;
+    if (!zooming) {
+      // The room layout drives the zoom; going out, swap to it now with its TV on the big TV.
+      const roomLayout = theatre ? layoutFor(false) : layout;
+      const bigLayout = layoutFor(true);
+      const room = tvBox(roomLayout);
+      const big = tvBox(bigLayout);
+      zoomBoxes = { canvas: room.canvas, roomTv: room.tv, bigTv: big.tv };
+      zooming = true;
+      zoomClock = null;
+      consoleScene.setControlsHidden(true);
+      if (theatre) {
+        zoomProgress = 1;
+        swapToRoom = true;
+      } else {
+        zoomProgress = 0;
+        applyZoomFrame();
+      }
+    }
+  }
+
   let relayoutFrame: number | null = null;
   function scheduleRelayout(): void {
     if (relayoutFrame !== null) return;
     relayoutFrame = requestAnimationFrame(() => {
       relayoutFrame = null;
+      // A new window size ends any zoom at once: its boxes belong to the old size.
+      if (zooming || fadeMs !== null) finishZoom();
       relayout();
     });
   }
@@ -345,6 +505,7 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
   });
   if (game.isBooted) applyCanvas();
   else game.events.once(Phaser.Core.Events.BOOT, () => relayout());
+  game.events.on(Phaser.Core.Events.PRE_STEP, () => stepTvZoom());
 
   window.addEventListener('resize', scheduleRelayout);
   window.addEventListener('orientationchange', scheduleRelayout);
@@ -371,9 +532,7 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
     },
     consoleScene,
     setTheatre(on: boolean): void {
-      if (on === theatre) return;
-      theatre = on;
-      relayout();
+      startTvZoom(on);
     },
     setViewSettings(partial: Partial<ConsoleViewSettings>): void {
       if (partial.highContrast !== undefined) highContrast = partial.highContrast;
@@ -381,7 +540,7 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
       if (partial.theme !== undefined) theme = partial.theme;
       consoleScene.setSettings(partial);
       crt?.redraw();
-      if (partial.highContrast !== undefined && game?.canvas) applyWallTile(game.canvas);
+      if ((partial.highContrast !== undefined || partial.theme !== undefined) && game?.canvas) applyWallTile(game.canvas);
     },
     mountGame(mount: MountOptions): void {
       later(() => {

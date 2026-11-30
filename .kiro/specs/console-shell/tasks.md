@@ -233,6 +233,23 @@ Steering rules that apply to every task:
   - [x] 13.3 `beep.ts` soft voices, the softer insert sounds, the default volume; the session time in `session-tracker.ts` and `summary-format.ts`
     - _Requirements: 23.6, 23.7_
 
+- [x] 14. Polish for every screen (Requirements 24-28)
+  - [x] 14.1 Update requirements.md (Requirements 24-28, Requirement 22.4), design.md and this task list
+  - [x] 14.2 `layout.ts`: the art grid grows its short side on 16:9 and 4:3 windows, `buildStrip` (top deck, one key height), the `theme` and `language` regions, the one-shelf layout (`cartridges`), the caption heights for a larger title, the slimmer big-screen bezel
+    - _Requirements: 24.1, 24.5, 25.1, 25.5, 25.6, 26.3, 27.5_
+  - [x] 14.3 Property tests `tests/property/layout-console-keys.property.test.ts` (Property 22); the wall keys in the overlap and target properties; Property 1 for the new grid; the larger title in the wrap-fit property
+    - _Requirements: 24.1, 24.5, 25.1, 25.3, 25.5, 25.6, 26.3_
+  - [x] 14.4 `palette.ts` `DAY_PALETTE`; `room-art.ts`: both looks, the window assembly, the lamp, the bunting, the letterbox colours; `caption-plan.ts`: the title one scale larger; unit tests in `tests/unit/room-art.test.ts` and `tests/unit/palette.test.ts`
+    - _Requirements: 25.2, 25.3, 25.4, 25.6, 26.1, 26.2, 26.4_
+  - [x] 14.5 `tv-home-art.ts`: the start screen picture, the logo, the ghost's flight and trail; unit and property tests in `tests/unit/tv-home-art.test.ts`
+    - _Requirements: 28.1, 28.2, 28.3, 28.4_
+  - [x] 14.6 `console-scene.ts`: the console body, the keys in their wells, the gear, the inserted cartridge in the slot, the caption plaque, the wall keys, the flying HD ghost, the HD ghost on the insert and completion pictures; the shelf decorations removed
+    - _Requirements: 24.2, 24.3, 24.4, 25.5, 26.3, 28.1, 28.4, 28.5_
+  - [x] 14.7 `tv-zoom.ts` and `phaser-host.ts`: the zoom and the reduced-motion fade; Property 23 in `tests/property/tv-zoom.property.test.ts`
+    - _Requirements: 27.1, 27.2, 27.3, 27.4_
+  - [x] 14.8 Screenshot harness: the options key's accessible name
+    - _Requirements: 24.4_
+
 ## Notes
 
 - All test tasks are required so that the properties in the steering file are proven.

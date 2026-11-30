@@ -204,10 +204,33 @@ describe('Property 12: every wrapped UI string fits its region', () => {
             expect(firstGoal.y, at).toBeGreaterThanOrEqual(lastTitle.y + lastTitle.h);
             expect(plan.icon.x + plan.icon.w, at).toBeLessThanOrEqual(firstGoal.x);
           }
+          // The title is never smaller than the goal, and one step larger where it fits.
+          expect(plan.goalScale, at).toBe(layout.glyphScale);
+          expect([layout.glyphScale, layout.glyphScale + 1], at).toContain(plan.titleScale);
+          for (const line of plan.title) expect(line.h, at).toBe(GLYPH_H * plan.titleScale);
         }
       }),
       { numRuns: 300, examples: ANCHORS.flatMap((vp) => LANGS.map((lang): [Viewport, Lang] => [vp, lang])) },
     );
+  });
+
+  it('shows the title larger than the goal on desktops, tablets and phones, in both languages', () => {
+    const devices: readonly Viewport[] = [
+      { cssWidth: 1280, cssHeight: 720, dpr: 1 },
+      { cssWidth: 1024, cssHeight: 768, dpr: 2 },
+      { cssWidth: 768, cssHeight: 1024, dpr: 2 },
+      { cssWidth: 390, cssHeight: 844, dpr: 3 },
+      { cssWidth: 844, cssHeight: 390, dpr: 3 },
+    ];
+    for (const vp of devices) {
+      const layout = computeLayout(vp, { cartridges: MANIFESTS.length });
+      for (const lang of LANGS) {
+        for (const m of MANIFESTS) {
+          const plan = planCaption(layout.regions.caption, layout.glyphScale, m.title[lang], m.therapyGoal[lang]);
+          expect(plan.titleScale, `${m.id} (${lang}) at ${vp.cssWidth}x${vp.cssHeight}`).toBeGreaterThan(plan.goalScale);
+        }
+      }
+    }
   });
 
   it('draws the whole empty-shelf message inside the caption plate', () => {

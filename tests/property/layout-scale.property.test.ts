@@ -22,32 +22,34 @@ describe('Property 1: prescale, art size and canvas fill', () => {
         expect(Number.isInteger(layout.glyphScale), at).toBe(true);
         expect(layout.glyphScale, at).toBeGreaterThanOrEqual(1);
 
-        // Art size in range: short side at its minimum, long side matched to
-        // the viewport (Req 5.2): to its aspect when 'linear', and to the
-        // device size at the integer scale when 'nearest' (so the letterbox
-        // stays in the short side only).
+        // Art size in range (Req 5.2): one side at its minimum, the other matched to the
+        // window: a wide window stretches the width (landscape 640-800 x 320, portrait
+        // 360-480 x 640), a squarer one the height (landscape 640 x 320-480, portrait
+        // 360 x 640-800). The flexible side follows the aspect when 'linear', and the
+        // device size at the integer scale when 'nearest' (the letterbox stays in the other side).
         const deviceW = Math.floor(vp.cssWidth * vp.dpr);
         const deviceH = Math.floor(vp.cssHeight * vp.dpr);
         expect(Number.isInteger(layout.artWidth) && Number.isInteger(layout.artHeight), at).toBe(true);
-        if (landscape) {
-          expect(layout.artHeight, at).toBe(320);
-          expect(layout.artWidth, at).toBeGreaterThanOrEqual(640);
-          expect(layout.artWidth, at).toBeLessThanOrEqual(800);
+        const [wMin, wMax, hMin, hMax] = landscape ? [640, 800, 320, 480] : [360, 480, 640, 800];
+        const aspect = vp.cssWidth / vp.cssHeight;
+        const growWidth = hMin * aspect >= wMin;
+        if (growWidth) {
+          expect(layout.artHeight, at).toBe(hMin);
+          expect(layout.artWidth, at).toBeGreaterThanOrEqual(wMin);
+          expect(layout.artWidth, at).toBeLessThanOrEqual(wMax);
           if (layout.filtering === 'nearest') {
-            expect(layout.artWidth, at).toBe(clamp(Math.floor(deviceW / layout.prescale), 640, 800));
+            expect(layout.artWidth, at).toBe(clamp(Math.floor(deviceW / layout.prescale), wMin, wMax));
           } else {
-            const ideal = clamp((320 * vp.cssWidth) / vp.cssHeight, 640, 800);
-            expect(Math.abs(layout.artWidth - ideal), at).toBeLessThanOrEqual(0.5);
+            expect(Math.abs(layout.artWidth - clamp(hMin * aspect, wMin, wMax)), at).toBeLessThanOrEqual(0.5);
           }
         } else {
-          expect(layout.artWidth, at).toBe(360);
-          expect(layout.artHeight, at).toBeGreaterThanOrEqual(640);
-          expect(layout.artHeight, at).toBeLessThanOrEqual(800);
+          expect(layout.artWidth, at).toBe(wMin);
+          expect(layout.artHeight, at).toBeGreaterThanOrEqual(hMin);
+          expect(layout.artHeight, at).toBeLessThanOrEqual(hMax);
           if (layout.filtering === 'nearest') {
-            expect(layout.artHeight, at).toBe(clamp(Math.floor(deviceH / layout.prescale), 640, 800));
+            expect(layout.artHeight, at).toBe(clamp(Math.floor(deviceH / layout.prescale), hMin, hMax));
           } else {
-            const ideal = clamp((360 * vp.cssHeight) / vp.cssWidth, 640, 800);
-            expect(Math.abs(layout.artHeight - ideal), at).toBeLessThanOrEqual(0.5);
+            expect(Math.abs(layout.artHeight - clamp(wMin / aspect, hMin, hMax)), at).toBeLessThanOrEqual(0.5);
           }
         }
 

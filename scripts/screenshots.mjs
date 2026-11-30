@@ -562,7 +562,7 @@ async function main() {
       const button = (page, name) => page.getByRole('button', { name, exact: true });
 
       /**
-       * Opens the console and waits until the hatch button exists (the scene has drawn). With
+       * Opens the console and waits until the options key exists (the scene has drawn). With
        * `clock`, the Playwright clock is installed before load (it then runs in real time).
        */
       const openConsole = async (name, { ctx = context, url = link, clock = false } = {}) => {
@@ -571,7 +571,7 @@ async function main() {
         if (clock) await page.clock.install();
         await page.goto(url, { waitUntil: 'load' });
         await page.locator('canvas').first().waitFor({ timeout: READY_TIMEOUT_MS });
-        await button(page, label('a11y.hatch')).waitFor({ state: 'attached', timeout: READY_TIMEOUT_MS });
+        await button(page, label('a11y.options')).waitFor({ state: 'attached', timeout: READY_TIMEOUT_MS });
         return page;
       };
 
@@ -661,7 +661,7 @@ async function main() {
             await shot(page, tag('highlight'));
           }
           if (screens.has('panel')) {
-            await button(page, label('a11y.hatch')).click();
+            await button(page, label('a11y.options')).click();
             await page.locator('[role="dialog"]').first().waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
             await wait(PANEL_OPEN_MS);
             await shot(page, tag('panel'));

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HIGH_CONTRAST, PALETTE } from '../../skeleton/src/console/art/palette';
+import { DAY_PALETTE, HIGH_CONTRAST, PALETTE } from '../../skeleton/src/console/art/palette';
 import { GLYPH_H, GLYPH_W } from '../../skeleton/src/console/art/font';
 import { GAME_DAY_PALETTE, GAME_HIGH_CONTRAST, GAME_PALETTE } from '../../skeleton/src/art/game-palette';
 
@@ -48,6 +48,11 @@ describe('design-system steering file', () => {
     for (const [token, hex] of [...Object.entries(PALETTE), ...Object.entries(HIGH_CONTRAST)]) {
       expect(lower, `${token} ${hex}`).toContain(hex.toLowerCase());
     }
+  });
+
+  it('lists every DAY_PALETTE hex (the day look of the room)', () => {
+    const lower = TEXT.toLowerCase();
+    for (const [token, hex] of Object.entries(DAY_PALETTE)) expect(lower, `${token} ${hex}`).toContain(hex.toLowerCase());
   });
 
   it('lists every GAME_PALETTE and GAME_HIGH_CONTRAST hex', () => {

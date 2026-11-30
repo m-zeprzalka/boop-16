@@ -16,7 +16,10 @@
  *   - onEject()                 EJECT button, or the "EJECT" completion choice
  *   - onSummaryDismiss()        "back to shelf" button on the Summary
  *   - onPlayAgain()             "play again" completion choice
- *   - onHatchToggle()           the hatch button
+ *   - onHatchToggle()           the options key (a gear: the therapist panel)
+ *   - onBigScreenToggle()       the big screen key
+ *   - onThemeToggle()           the day/night key on the wall
+ *   - onLanguageToggle()        the EN / PL key on the wall
  *   - onBlankPress()            click / tap outside every button: send to the
  *                               signal pipeline as a press
  *   - onTransitionEnd()         insert transition finished (send `transitionEnd`)
@@ -42,15 +45,19 @@
  *   - skipTransition()          finish the transition now (press while Inserting)
  *   - getTvViewport()           the 320x240 TV rect in art px, see TvViewport
  *   - setArtLayout(layout)      the layout the Phaser host sized the canvas with
+ *   - setDim(level)             the room's dim round the TV during the zoom into the big screen
+ *   - setControlsHidden(hidden) hides the DOM buttons while the canvas moves
  *
  * ## One art grid
  * Everything is drawn in art px from `computeLayout` (the host's layout, or one
  * computed from the canvas size until the host sets it), recomputed on resize.
  * The camera zoom is the layout's integer prescale, so every art px is exactly
  * `prescale` canvas px and every position is a whole art px. The static room
- * (wall, window and moon, lamp, floor, rug, TV cabinet with antennas, knobs and
- * speaker) is painted by the pure `room-art` module into one texture; the TV
- * picture, brand plate and notice are drawn on top. No gradients, no blur.
+ * (wall, curtained window with the moon or the sun, lamp, bunting, floor, rug, TV
+ * cabinet with antennas, knobs and speaker) is painted by the pure `room-art` module
+ * into one texture in the night or day look; the TV picture (the animated start screen
+ * from `tv-home-art`), the console, the shelf, the caption plaque, the wall keys and
+ * the notice are drawn on top. No gradients, no blur.
  *
  * Layering: this scene must render ABOVE the game scene. Its camera is
  * transparent and the room texture leaves the TV screen transparent, so while
@@ -87,18 +94,21 @@ import {
   type Layout,
   type Rect,
 } from './art/layout';
-import { GHOST_IDLE_ANIM, POINTER_BOB_ANIM, frameAt } from './art/motion';
-import { hexOf, toInt, type PaletteToken } from './art/palette';
+import { POINTER_BOB_ANIM, frameAt } from './art/motion';
+import { hexOf, toInt, type PaletteToken, type RoomTheme } from './art/palette';
 import { GLYPH_H, measureText, rasterizeText, wrapText } from './art/font';
 import { SPRITES, SPRITE_PALETTE, type SpriteName } from './art/sprites';
-import { LABEL_ACCENT, LABEL_BG, cartridgeShell, cartridgeSize, labelPictureSprite, shelfDecoration } from './art/cartridge-art';
+import { LABEL_ACCENT, LABEL_BG, cartridgeShell, cartridgeSize, labelPictureSprite } from './art/cartridge-art';
+import { HD_GHOST, HD_GHOST_ANIM_SPECS, hdGhostSprite } from '../art/ghost';
+import { gameTextureData } from '../art/game-palette';
 import { getSharedBeepPlayer } from './beep';
 import { CONSOLE_BRAND } from './brand';
 import { planCaption, planShelfMessage } from './caption-plan';
 import type { ShelfEntry } from './discovery';
 import { inkBounds, paintRoom, paintScreenGlow, planRoom, rasterToRgba, type RoomPlan, type RoomRaster } from './room-art';
+import { HOME_GHOST_SCALE, TV_HOME, ghostFlightAt, ghostTrailAt, paintLogo, paintTvHome } from './tv-home-art';
 import { createShellFlow, type ShellState } from './shell-flow';
-import { ghostFrameKey, registerArt, spriteKey, textTexture } from './texture-factory';
+import { registerArt, spriteKey, textTexture } from './texture-factory';
 import {
   CLICK_VIBRATE_MS,
   EJECT_TOTAL_MS,
@@ -194,10 +204,10 @@ const BODY_MIN_CSS = 16;
 const TV_LOGO_SCALE = 4;
 /** The four colours of the console's 16-bit stripe, top to bottom. */
 const STRIPE_TOKENS: readonly PaletteToken[] = ['pumpkin', 'gold', 'mint', 'periwinkle'];
-/** Art px the ember shadow of the TV logo sits down-right of the gold letters. */
-const LOGO_SHADOW = 2;
-/** Scale of the ghost on the TV Home picture. */
-const TV_GHOST_SCALE = 3;
+/** The HD ghost's side, art px (frames are 32x32). */
+const HD_GHOST_PX = 32;
+/** Art px an inserted cartridge stands up out of the slot mouth. */
+const CART_STICK_OUT = 7;
 
 /** Share of the cartridge path spent on the lift (the rest is the drop into the slot). */
 const INSERT_LIFT_SHARE = (() => {
@@ -359,6 +369,11 @@ class DomButtons {
     this.buttons.get(id)?.element.focus();
   }
 
+  /** Hides or shows every button (focus stays where it is; a hidden button cannot be clicked). */
+  setHidden(hidden: boolean): void {
+    this.layer.style.visibility = hidden ? 'hidden' : 'visible';
+  }
+
   /** Takes focus off any console button (focus goes back to the page). */
   blurAll(): void {
     const active = document.activeElement;
@@ -454,10 +469,17 @@ export class ConsoleScene extends Phaser.Scene {
   private viewport: TvViewport = { x: 0, y: 0, width: 320, height: 240, scale: 1, cssPerArt: 1 };
   private readonly artModes = new Set<boolean>();
 
-  /** The idle ghost on the TV picture (Home, insert title, completion), animated with `frameAt`. */
+  /** The HD ghost on the TV picture (Home, insert title, completion), animated with `frameAt`. */
   private homeGhost: Phaser.GameObjects.Image | null = null;
   private homeGhostFrame = 0;
+  /** On the Home picture the ghost flies (`ghostFlightAt`) from this TV origin; null where it only floats. */
+  private flightOrigin: { x: number; y: number } | null = null;
+  /** The soft sparkle trail behind the flying ghost. */
+  private homeTrail: Phaser.GameObjects.Graphics | null = null;
   private idleMs = 0;
+  /** The dim over the room while the view zooms into the TV (0 = none). */
+  private dim = 0;
+  private dimCover: Phaser.GameObjects.Graphics | null = null;
 
   /** The ghost pointer above the highlighted spine, bobbing with `frameAt` (<= 2 Hz). */
   private homePointer: Phaser.GameObjects.Image | null = null;
@@ -471,6 +493,8 @@ export class ConsoleScene extends Phaser.Scene {
 
   private transition!: Transition;
   private moving: Phaser.GameObjects.Container | null = null;
+  /** The shape that cuts the moving cartridge off at the slot mouth. */
+  private movingMaskShape: Phaser.GameObjects.Graphics | null = null;
   private fadeCover: Phaser.GameObjects.Rectangle | null = null;
   /** TV warm-up drawing during the insert slide: the dark screen, the bright line and its opening. */
   private warmUp: Phaser.GameObjects.Graphics | null = null;
@@ -556,6 +580,22 @@ export class ConsoleScene extends Phaser.Scene {
     this.setSettings({ language });
   }
 
+  /**
+   * Dims the room round the TV cabinet (0..1, ink): the lights go down as the view
+   * zooms into the TV, and up again on the way out. The TV itself stays bright.
+   */
+  setDim(level: number): void {
+    const next = Number.isFinite(level) ? Math.min(1, Math.max(0, level)) : 0;
+    if (next === this.dim) return;
+    this.dim = next;
+    this.drawDim();
+  }
+
+  /** Hides the DOM buttons (while the canvas moves during the zoom, they would not line up). */
+  setControlsHidden(hidden: boolean): void {
+    this.dom?.setHidden(hidden);
+  }
+
   setNotice(key: string | null): void {
     this.noticeKey = key;
     this.redraw();
@@ -582,8 +622,12 @@ export class ConsoleScene extends Phaser.Scene {
     this.layerScreen = this.add.container(0, 0);
     this.layerFade = this.add.container(0, 0);
     this.layerShelf = this.add.container(0, 0);
-    this.layerMoving = this.add.container(0, 0);
     this.layerBase = this.add.container(0, 0);
+    // The moving cartridge is over the console, but cut off at the slot mouth's lower edge
+    // (`updateMovingMask`), so it goes into the slot rather than in front of the console.
+    this.layerMoving = this.add.container(0, 0);
+    this.movingMaskShape = this.make.graphics({}, false);
+    this.layerMoving.setMask(this.movingMaskShape.createGeometryMask());
     this.layerModal = this.add.container(0, 0);
     // The camera stays transparent: the room covers everything but the TV screen.
     this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');
@@ -619,6 +663,90 @@ export class ConsoleScene extends Phaser.Scene {
     this.props.onFrame?.(delta);
   }
 
+  /** The Home ghost flies and leaves a trail only with motion on and colours on (static in high contrast). */
+  private get homeFlies(): boolean {
+    return !this.settings.reducedMotion && !this.settings.highContrast;
+  }
+
+  /** The look of the room and the TV pictures. */
+  private get theme(): RoomTheme {
+    return this.settings.theme === 'day' ? 'day' : 'night';
+  }
+
+  /** Texture key of an HD ghost `idle` frame in the current mode (generated once). */
+  private hdGhostKey(frame: number): string {
+    const hc = this.settings.highContrast;
+    const index = Math.max(0, Math.min(HD_GHOST.idle.length - 1, Math.floor(frame)));
+    const key = `hdghost:idle:${index}${hc ? ':hc' : ''}`;
+    if (!this.textures.exists(key)) {
+      const sprite = HD_GHOST.idle[index] ?? HD_GHOST.idle[0];
+      if (sprite !== undefined) {
+        const { data, palette } = gameTextureData(hdGhostSprite(sprite, hc), hc);
+        this.textures.generate(key, { data: [...data], palette: palette as unknown as Phaser.Types.Create.Palette, pixelWidth: 1 });
+      }
+    }
+    return key;
+  }
+
+  /** The sparkles behind the flying ghost: steady colours that move with it, nothing fades or blinks. */
+  private drawTrail(): void {
+    const g = this.homeTrail;
+    const origin = this.flightOrigin;
+    if (g === null || origin === null) return;
+    g.clear();
+    if (!this.homeFlies) return;
+    const day = this.theme === 'day';
+    const tones = {
+      bright: this.colour('cream'),
+      mid: this.colour(day ? 'gold' : 'mint'),
+      faint: this.colour(day ? 'cream' : 'periwinkle'),
+    } as const;
+    for (const dot of ghostTrailAt(this.idleMs)) {
+      const x = origin.x + dot.x;
+      const y = origin.y + dot.y;
+      g.fillStyle(tones[dot.tone], 1);
+      if (dot.size === 3) {
+        g.fillRect(x - 1, y, 3, 1);
+        g.fillRect(x, y - 1, 1, 3);
+      } else if (dot.size === 2) {
+        g.fillRect(x, y, 2, 1);
+      } else {
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+
+  /** The moving cartridge shows only above the slot mouth's lower edge (all of it where there is no slot). */
+  private updateMovingMask(): void {
+    const shape = this.movingMaskShape;
+    if (shape === null) return;
+    const slot = this.lay.regions.slot;
+    const bottom = slot.w > 0 && slot.h > 0 ? slot.y + slot.h : this.lay.artHeight;
+    shape.clear();
+    shape.fillStyle(0xffffff, 1);
+    shape.fillRect(0, 0, this.lay.artWidth, bottom);
+  }
+
+  /** The dim cover: ink over everything but the TV cabinet, at the zoom's level. */
+  private drawDim(): void {
+    if (!this.ready) return;
+    if (this.dimCover === null) {
+      this.dimCover = this.add.graphics();
+      this.dimCover.setDepth(1000);
+    }
+    const g = this.dimCover;
+    g.clear();
+    if (this.dim <= 0) return;
+    const cab = this.lay.regions.tvCabinet;
+    const W = this.lay.artWidth;
+    const H = this.lay.artHeight;
+    g.fillStyle(toInt('ink', this.settings.highContrast), this.dim);
+    g.fillRect(0, 0, W, cab.y);
+    g.fillRect(0, cab.y + cab.h, W, H - cab.y - cab.h);
+    g.fillRect(0, cab.y, cab.x, cab.h);
+    g.fillRect(cab.x + cab.w, cab.y, W - cab.x - cab.w, cab.h);
+  }
+
   private teardown(): void {
     window.removeEventListener('keydown', this.onKeyDown);
     this.scale.off('resize', this.layout, this);
@@ -627,15 +755,20 @@ export class ConsoleScene extends Phaser.Scene {
     this.ready = false;
   }
 
-  /** Idle ghost on the TV: 2 frames at 1 Hz; held on frame 0 under reduced motion. */
+  /** The ghost on the TV floats (4 frames at 2 a second) and, on the Home picture, flies; still under reduced motion. */
   private animateIdle(delta: number): void {
     if (Number.isFinite(delta) && delta > 0) this.idleMs += delta;
     const ghost = this.homeGhost;
     if (ghost !== null) {
-      const frame = frameAt(GHOST_IDLE_ANIM, this.idleMs, this.settings.reducedMotion);
+      const frame = frameAt(HD_GHOST_ANIM_SPECS.idle, this.idleMs, this.settings.reducedMotion);
       if (frame !== this.homeGhostFrame) {
         this.homeGhostFrame = frame;
-        ghost.setTexture(ghostFrameKey('idle', frame, this.settings.highContrast));
+        ghost.setTexture(this.hdGhostKey(frame));
+      }
+      if (this.flightOrigin !== null && this.homeFlies) {
+        const p = ghostFlightAt(this.idleMs);
+        ghost.setPosition(this.flightOrigin.x + p.x, this.flightOrigin.y + p.y);
+        this.drawTrail();
       }
     }
     // Ghost pointer beside the highlighted spine bobs up 2 art px (<= 2 Hz; static when reduced).
@@ -709,7 +842,9 @@ export class ConsoleScene extends Phaser.Scene {
       next.height !== this.viewport.height ||
       next.cssPerArt !== this.viewport.cssPerArt;
     this.viewport = next;
+    this.updateMovingMask();
     this.redraw();
+    this.drawDim();
     if (changed) this.props.onViewportChange?.(next);
   }
 
@@ -749,12 +884,12 @@ export class ConsoleScene extends Phaser.Scene {
     return true;
   }
 
-  /** Repaints the room texture when the layout or the mode changed. */
+  /** Repaints the room texture when the layout, the mode or the look changed. */
   private ensureRoom(): void {
     const hc = this.settings.highContrast;
-    const key = `room:${roomSignature(this.lay)}${hc ? ':hc' : ''}`;
+    const key = `room:${roomSignature(this.lay)}:${this.theme}${hc ? ':hc' : ''}`;
     if (key === this.roomKey) return;
-    if (!this.putRaster(key, paintRoom(this.lay, hc), hc)) return;
+    if (!this.putRaster(key, paintRoom(this.lay, hc, this.theme), hc)) return;
     this.roomImage.setTexture(key);
     const old = this.roomKey;
     this.roomKey = key;
@@ -763,10 +898,28 @@ export class ConsoleScene extends Phaser.Scene {
 
   private screenGlowKey(): string {
     const hc = this.settings.highContrast;
-    const key = `room:screen${hc ? ':hc' : ''}`;
+    const key = `room:screen:${this.theme}${hc ? ':hc' : ''}`;
     const tv = this.lay.regions.tvScreen;
-    this.putRaster(key, paintScreenGlow(tv.w, tv.h, hc), hc);
+    this.putRaster(key, paintScreenGlow(tv.w, tv.h, hc, this.theme), hc);
     return key;
+  }
+
+  /** The start screen's painted background (sky, moon or sun, hills) in the current look. */
+  private tvHomeKey(): string {
+    const hc = this.settings.highContrast;
+    const key = `room:tvhome:${this.theme}${hc ? ':hc' : ''}`;
+    const tv = this.lay.regions.tvScreen;
+    this.putRaster(key, paintTvHome(tv.w, tv.h, this.theme, hc), hc);
+    return key;
+  }
+
+  /** The brand logo (outlined, extruded) at a glyph scale; returns its key and art. */
+  private logoKey(scale: number): { key: string; art: ReturnType<typeof paintLogo> } {
+    const hc = this.settings.highContrast;
+    const art = paintLogo(rasterizeText(CONSOLE_BRAND, 'gold').rows, scale, hc);
+    const key = `room:logo:${scale}${hc ? ':hc' : ''}`;
+    this.putRaster(key, art.raster, hc);
+    return { key, art };
   }
 
   // ----- drawing helpers ----------------------------------------------------
@@ -822,6 +975,8 @@ export class ConsoleScene extends Phaser.Scene {
     this.ensureArt();
     this.ensureRoom();
     this.homeGhost = null;
+    this.flightOrigin = null;
+    this.homeTrail = null;
     this.homePointer = null;
     this.menuPointer = null;
     this.ledImage = null;
@@ -871,45 +1026,54 @@ export class ConsoleScene extends Phaser.Scene {
     }
   }
 
-  /** Home: the console's title picture, the brand, the idle ghost and the purpose line. */
+  /**
+   * Home: the console's animated start screen. The painted sky and hills (moon or sun,
+   * by the look), the outlined 16-bit logo with its four-colour stripe, the HD ghost
+   * gliding across the sky with a soft sparkle trail, and the purpose line on the front
+   * hill. Static (the ghost resting in the middle, no trail) under reduced motion and
+   * in high contrast.
+   */
   private drawHomePicture(tv: Rect): void {
     const hc = this.settings.highContrast;
     const layer = this.layerScreen;
-    layer.add(this.add.image(tv.x, tv.y, this.screenGlowKey()).setOrigin(0, 0));
+    layer.add(this.add.image(tv.x, tv.y, this.tvHomeKey()).setOrigin(0, 0));
 
-    // Brand, centred on its ink, with a thin ember drop shadow down-right (light from the top-left),
-    // at the largest scale that fits, and the four-colour 16-bit stripe under it.
-    const ink = inkBounds(rasterizeText(CONSOLE_BRAND, 'gold').rows);
-    const s = Math.max(1, Math.min(TV_LOGO_SCALE, Math.floor((tv.w - 32) / Math.max(1, ink.w))));
-    const logoX = tv.x + Math.floor((tv.w - ink.w * s) / 2) - ink.x * s;
-    const logoY = tv.y + 30 - ink.y * s;
-    if (!hc) {
-      const shadow = textTexture(this, CONSOLE_BRAND, 'ember', s, hc);
-      layer.add(this.add.image(logoX + LOGO_SHADOW, logoY + LOGO_SHADOW, shadow).setOrigin(0, 0));
-    }
-    layer.add(this.add.image(logoX, logoY, textTexture(this, CONSOLE_BRAND, 'gold', s, hc)).setOrigin(0, 0));
-    const stripeY = tv.y + 30 + ink.h * s + 5;
+    // The logo at the largest scale that fits, centred on its letters' ink.
+    const glyphs = inkBounds(rasterizeText(CONSOLE_BRAND, 'gold').rows);
+    const s = Math.max(1, Math.min(TV_LOGO_SCALE, Math.floor((tv.w - 36) / Math.max(1, glyphs.w))));
+    const { key, art } = this.logoKey(s);
+    const logoX = tv.x + Math.floor((tv.w - art.inkW) / 2);
+    const logoY = tv.y + TV_HOME.logoTop;
+    this.stamp(layer, key, logoX - art.inkX, logoY - art.inkY);
+
+    // The four-colour stripe under the logo, with an ink outline (yellow and white in high contrast).
+    const stripeY = logoY + art.inkH + 6;
     const stripe = this.gfx(layer);
+    if (!hc) {
+      stripe.fillStyle(this.colour('ink'), 1);
+      stripe.fillRect(logoX - 1, stripeY - 1, art.inkW + 2, 2 * STRIPE_TOKENS.length + 2);
+    }
     STRIPE_TOKENS.forEach((token, i) => {
       stripe.fillStyle(hc ? (i % 2 === 0 ? 0xffff00 : 0xffffff) : this.colour(token), 1);
-      stripe.fillRect(logoX + ink.x * s, stripeY + i * 2, ink.w * s, 2);
+      stripe.fillRect(logoX, stripeY + i * 2, art.inkW, 2);
     });
 
-    const ghostSize = 16 * TV_GHOST_SCALE;
-    const frame = frameAt(GHOST_IDLE_ANIM, this.idleMs, this.settings.reducedMotion);
-    const ghost = this.add
-      .image(tv.x + Math.floor((tv.w - ghostSize) / 2), tv.y + 96, ghostFrameKey('idle', frame, hc))
-      .setOrigin(0, 0)
-      .setScale(TV_GHOST_SCALE);
+    // The trail first, then the ghost over it.
+    this.homeTrail = this.gfx(layer);
+    const frame = frameAt(HD_GHOST_ANIM_SPECS.idle, this.idleMs, this.settings.reducedMotion);
+    const at = ghostFlightAt(this.homeFlies ? this.idleMs : 0);
+    this.flightOrigin = { x: tv.x, y: tv.y };
+    const ghost = this.add.image(tv.x + at.x, tv.y + at.y, this.hdGhostKey(frame)).setOrigin(0, 0).setScale(HOME_GHOST_SCALE);
     layer.add(ghost);
     this.homeGhost = ghost;
     this.homeGhostFrame = frame;
+    this.drawTrail();
 
-    // The purpose line in the body font, cream on indigoDeep (a TEXT_PAIRS pair).
-    this.text(layer, tv.x + tv.w / 2, tv.y + 190, this.tr('console.purpose'), this.bodyArtPx, this.cssHex('cream'), {
+    // The purpose line in the body font, cream on the dark front hill (a TEXT_PAIRS / DAY_TEXT_PAIRS pair).
+    this.text(layer, tv.x + tv.w / 2, tv.y + TV_HOME.textTop, this.tr('console.purpose'), this.bodyArtPx, this.cssHex('cream'), {
       family: BODY_FONT,
       bold: false,
-      wrap: tv.w - 32,
+      wrap: tv.w - 40,
       originY: 0,
     });
   }
@@ -1018,10 +1182,10 @@ export class ConsoleScene extends Phaser.Scene {
     return lines.length * lineH + Math.max(0, lines.length - 1) * gap;
   }
 
-  /** The friendly ghost on the TV, idle-animated (static under reduced motion). */
+  /** The friendly HD ghost on the TV at a whole scale, floating (static under reduced motion). */
   private tvGhost(layer: Phaser.GameObjects.Container, x: number, y: number, scale: number): void {
-    const frame = frameAt(GHOST_IDLE_ANIM, this.idleMs, this.settings.reducedMotion);
-    const ghost = this.stamp(layer, ghostFrameKey('idle', frame, this.settings.highContrast), x, y, scale);
+    const frame = frameAt(HD_GHOST_ANIM_SPECS.idle, this.idleMs, this.settings.reducedMotion);
+    const ghost = this.stamp(layer, this.hdGhostKey(frame), x, y, scale);
     this.homeGhost = ghost;
     this.homeGhostFrame = frame;
   }
@@ -1106,7 +1270,10 @@ export class ConsoleScene extends Phaser.Scene {
     this.menuPointerFrame = frame;
   }
 
-  /** Insert: the game's title on the lit TV, gold kiro8 with an ember shadow, and the ghost. */
+  /**
+   * Insert: the game's title on the lit TV and the ghost. Night: gold kiro8 with an
+   * ember shadow; day: ink with a cream emboss on the pale sky (both readable).
+   */
   private drawInsertPicture(tv: Rect): void {
     const layer = this.layerScreen;
     this.drawScreenGlow(tv);
@@ -1123,12 +1290,13 @@ export class ConsoleScene extends Phaser.Scene {
     lines = lines.slice(0, this.lay.textLineBudget.dialog);
     const gap = 2 * scale;
     const textH = lines.length * GLYPH_H * scale + (lines.length - 1) * gap;
-    const ghostScale = textH + 48 + 16 <= tv.h - 24 ? 3 : 2;
-    const ghostH = 16 * ghostScale;
-    const blockH = ghostH + 16 + textH;
+    const ghostScale = textH + 2 * HD_GHOST_PX + 16 <= tv.h - 24 ? 2 : 1;
+    const ghostH = HD_GHOST_PX * ghostScale;
+    const blockH = ghostH + 12 + textH;
     const top = tv.y + Math.max(8, Math.floor((tv.h - blockH) / 2));
     this.tvGhost(layer, tv.x + Math.floor((tv.w - ghostH) / 2), top, ghostScale);
-    this.pixelLines(layer, lines, box, top + ghostH + 16, 'gold', scale, gap, 'ember');
+    const day = this.theme === 'day' && !this.settings.highContrast;
+    this.pixelLines(layer, lines, box, top + ghostH + 12, day ? 'ink' : 'gold', scale, gap, day ? 'cream' : 'ember');
   }
 
   /**
@@ -1159,8 +1327,8 @@ export class ConsoleScene extends Phaser.Scene {
     const gap = this.lineGap(message.length, lineH, d.h);
     const msgH = message.length * lineH + (message.length - 1) * gap;
     // The ghost joins in when the box has room for it above the message.
-    const ghostScale = Math.min(3, Math.floor((d.h - msgH - 3 * TEXT_GAP) / 16));
-    const ghostH = ghostScale >= 2 ? 16 * ghostScale : 0;
+    const ghostScale = Math.min(2, Math.floor((d.h - msgH - 3 * TEXT_GAP) / HD_GHOST_PX));
+    const ghostH = ghostScale >= 1 ? HD_GHOST_PX * ghostScale : 0;
     const between = ghostH > 0 ? Math.min(12, Math.floor((d.h - msgH - ghostH) / 3)) : 0;
     const blockH = ghostH + between + msgH;
     const top = d.y + Math.floor((d.h - blockH) / 2);
@@ -1477,10 +1645,10 @@ export class ConsoleScene extends Phaser.Scene {
     return cell === undefined ? null : this.spineCard(cell, false);
   }
 
-  /** Where a card ends inside the console: centred on the slot, its top on the strip's top lip, so the strip hides it. */
+  /** Where a card ends inside the console: centred on the slot mouth, its top standing up out of it; the console hides the rest. */
   private slotTarget(card: Rect): { x: number; y: number } {
     const slot = this.lay.regions.slot;
-    return { x: slot.x + Math.floor((slot.w - card.w) / 2), y: this.lay.regions.consoleBody.y };
+    return { x: slot.x + Math.floor((slot.w - card.w) / 2), y: slot.y - CART_STICK_OUT };
   }
 
   /** A moving copy of a spine card: a container with its top-left at the card's origin. */
@@ -1578,17 +1746,6 @@ export class ConsoleScene extends Phaser.Scene {
     const home = this.shell.screen === 'home';
     const highlight = home && !this.panelOpen ? this.highlightIndex : null;
 
-    // Empty cells hold a few decorations (books, a one-button switch), standing on the plank.
-    for (const [index, cell] of this.lay.cartridgeSlots(12).entries()) {
-      if (index < entries.length) continue;
-      const decor = shelfDecoration(index);
-      if (decor === null) continue;
-      const dw = decor.rows[0]?.length ?? 0;
-      const dh = decor.rows.length;
-      if (dw > cell.w || dh > cell.h) continue;
-      this.drawSpriteArt(this.gfx(layer), decor.rows, cell.x + Math.floor((cell.w - dw) / 2), cell.y + cell.h - dh, 1);
-    }
-
     entries.forEach((entry, index) => {
       const cell = cells[index];
       if (cell === undefined || entry.manifest.id === off) return;
@@ -1607,8 +1764,14 @@ export class ConsoleScene extends Phaser.Scene {
     this.drawCaption(layer, shown, entries.length === 0, hc);
   }
 
-  /** The wooden bookcase: ink outline, wood frame, dark back panel, shelf planks and a top ornament. */
+  /**
+   * The wooden wall shelf: one ink outline, a wood frame lit on the top and left, a
+   * top board that overhangs a little, a dark back panel of upright boards, and a
+   * plank under each row of cartridges with its lit front edge and a hard shadow
+   * under it. High contrast: white outlines and planks on black.
+   */
   private drawBookcase(layer: Phaser.GameObjects.Container, book: Rect, hc: boolean): void {
+    if (book.w < 8 || book.h < 8) return;
     const g = this.gfx(layer);
     const frameT = 3;
     g.fillStyle(this.edgeColour, 1);
@@ -1618,6 +1781,13 @@ export class ConsoleScene extends Phaser.Scene {
     g.fillRect(inner.x, inner.y, inner.w, inner.h);
 
     if (!hc) {
+      // Upright boards of the back panel, and the shadow of the top board.
+      g.fillStyle(this.colour('ink'), 1);
+      for (let x = inner.x + 23; x < inner.x + inner.w - 4; x += 24) g.fillRect(x, inner.y, 1, inner.h);
+      g.fillStyle(this.colour('wood'), 1);
+      for (let x = inner.x + 24; x < inner.x + inner.w - 4; x += 24) g.fillRect(x, inner.y + 2, 1, inner.h - 2);
+      g.fillStyle(this.colour('ink'), 1);
+      g.fillRect(inner.x, inner.y, inner.w, 2);
       // Wood frame ring, lit on the top and left, shaded on the bottom and right.
       g.fillStyle(this.colour('wood'), 1);
       g.fillRect(book.x + 1, book.y + 1, book.w - 2, frameT - 1);
@@ -1632,37 +1802,38 @@ export class ConsoleScene extends Phaser.Scene {
       g.fillRect(book.x + book.w - 2, book.y + 1, 1, book.h - 2);
     }
 
-    // A plank under every shelf row of the fixed grid, so the case reads as full even with few books.
-    const rowBottoms = new Set<number>();
-    for (const c of this.lay.cartridgeSlots(12)) {
+    // A plank under every shelf row, so the case reads as full even with few cartridges.
+    for (const c of this.lay.cartridgeSlots(6 * this.lay.shelfRows)) {
       const yb = c.y + c.h;
-      if (yb > inner.y && yb <= inner.y + inner.h - 1) rowBottoms.add(yb);
-    }
-    for (const yb of rowBottoms) {
-      g.fillStyle(hc ? 0xffffff : this.colour('wood'), 1);
-      g.fillRect(inner.x, yb, inner.w, 3);
-      if (!hc) {
-        g.fillStyle(this.colour('woodLight'), 1);
-        g.fillRect(inner.x, yb, inner.w, 1);
-        g.fillStyle(this.colour('woodDark'), 1);
-        g.fillRect(inner.x, yb + 2, inner.w, 1);
+      if (yb <= inner.y || yb + 4 > book.y + book.h) continue;
+      if (c.x !== this.lay.cartridgeSlots(1)[0]?.x) continue;
+      if (hc) {
+        g.fillStyle(0xffffff, 1);
+        g.fillRect(inner.x, yb, inner.w, 2);
+        continue;
       }
+      g.fillStyle(this.colour('woodLight'), 1);
+      g.fillRect(inner.x, yb, inner.w, 1);
+      g.fillStyle(this.colour('wood'), 1);
+      g.fillRect(inner.x, yb + 1, inner.w, 2);
+      g.fillStyle(this.colour('ink'), 1);
+      g.fillRect(inner.x, yb + 3, inner.w, 1);
+      // The plank's shadow on the back panel, a hard dither.
+      for (let x = inner.x; x < inner.x + inner.w; x += 2) g.fillRect(x + ((yb >> 0) & 1), yb + 4, 1, 1);
     }
 
-    this.drawOrnament(layer, book, hc);
-  }
-
-  /** A small pumpkin resting on top of the bookcase (landscape only, where the wall is above it). */
-  private drawOrnament(layer: Phaser.GameObjects.Container, book: Rect, hc: boolean): void {
-    if (this.lay.orientation !== 'landscape') return;
-    const sprite = SPRITES.pumpkin;
-    const ow = sprite.rows[0]?.length ?? 16;
-    const oh = sprite.rows.length;
-    const oy = book.y - oh + 1;
-    const ox = book.x + book.w - ow - 6;
-    if (oy < 2 || ox < book.x) return;
-    const g = this.gfx(layer);
-    this.drawSpriteArt(g, sprite.rows, ox, oy, 1);
+    // The top board overhangs the frame by 2 px on each side.
+    const top: Rect = { x: Math.max(0, book.x - 2), y: Math.max(0, book.y - 3), w: 0, h: 4 };
+    const right = Math.min(this.lay.artWidth, book.x + book.w + 2);
+    const board: Rect = { ...top, w: right - top.x };
+    g.fillStyle(this.edgeColour, 1);
+    g.fillRect(board.x, board.y, board.w, board.h);
+    g.fillStyle(hc ? 0x000000 : this.colour('woodLight'), 1);
+    g.fillRect(board.x + 1, board.y + 1, board.w - 2, 1);
+    if (!hc) {
+      g.fillStyle(this.colour('wood'), 1);
+      g.fillRect(board.x + 1, board.y + 2, board.w - 2, 1);
+    }
   }
 
   /** One cartridge as a standing book: a labelColours card with the labelArt sprite as its emblem. */
@@ -1690,7 +1861,7 @@ export class ConsoleScene extends Phaser.Scene {
    * manifest's colours with the game's picture. High contrast: a white outline,
    * white ridges, a yellow band, the picture in the high-contrast rule.
    */
-  private drawCardArt(g: Phaser.GameObjects.Graphics, entry: ShelfEntry, card: Rect, hc: boolean): void {
+  private drawCardArt(g: Phaser.GameObjects.Graphics, entry: ShelfEntry, card: Rect, hc: boolean, maxRows = Infinity): void {
     const colors = entry.manifest.labelColors;
     const bg = hc ? 0x000000 : hexToInt(colors.background);
     const accent = hc ? 0xffff00 : hexToInt(colors.accent);
@@ -1700,7 +1871,7 @@ export class ConsoleScene extends Phaser.Scene {
       const ch = rows[r]?.charAt(c) ?? '';
       return ch === '' || ch === '.';
     };
-    for (let r = 0; r < rows.length; r++) {
+    for (let r = 0; r < Math.min(rows.length, maxRows); r++) {
       const row = rows[r] ?? '';
       for (let c = 0; c < row.length; c++) {
         const ch = row.charAt(c);
@@ -1722,6 +1893,7 @@ export class ConsoleScene extends Phaser.Scene {
         g.fillRect(card.x + c, card.y + r, 1, 1);
       }
     }
+    if (maxRows < rows.length) return;
     // The label picture, centred in the label below the band.
     const picture = labelPictureSprite(entry.manifest.labelArt);
     const pw = picture.rows[0]?.length ?? 0;
@@ -1758,9 +1930,11 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   /**
-   * The caption plaque: cream paper with an ink border. Shows the highlighted
-   * cartridge's title (kiro8) and its therapy goal with a small goal icon, each
-   * wrapped within 2 lines by `planCaption`; the empty-shelf message (`planShelfMessage`) when the shelf is empty.
+   * The caption plaque: cream paper with one ink outline, a lavender inner rule and a
+   * hard ink drop shadow. Shows the highlighted cartridge's title (kiro8, one scale
+   * larger than the goal where it fits) and, under a dotted rule, its therapy goal in
+   * plum with the goal star, each wrapped within 2 lines by `planCaption`; the
+   * empty-shelf message (`planShelfMessage`) when the shelf is empty.
    */
   private drawCaption(
     layer: Phaser.GameObjects.Container,
@@ -1769,11 +1943,25 @@ export class ConsoleScene extends Phaser.Scene {
     hc: boolean,
   ): void {
     const cap = this.lay.regions.caption;
+    if (cap.w < 8 || cap.h < 8) return;
     const g = this.gfx(layer);
+    // The plate keeps 2 px of its region free on the right and bottom for its drop shadow.
+    const plate: Rect = { x: cap.x, y: cap.y, w: cap.w - 2, h: cap.h - 2 };
+    if (!hc) {
+      g.fillStyle(this.colour('ink'), 1);
+      g.fillRect(plate.x + 2, plate.y + 2, plate.w, plate.h);
+    }
     g.fillStyle(this.edgeColour, 1);
-    g.fillRect(cap.x, cap.y, cap.w, cap.h);
+    g.fillRect(plate.x, plate.y, plate.w, plate.h);
     g.fillStyle(hc ? 0x000000 : this.colour('cream'), 1);
-    g.fillRect(cap.x + 1, cap.y + 1, cap.w - 2, cap.h - 2);
+    g.fillRect(plate.x + 1, plate.y + 1, plate.w - 2, plate.h - 2);
+    if (!hc) {
+      this.frameRect(g, { x: plate.x + 3, y: plate.y + 3, w: plate.w - 6, h: plate.h - 6 }, this.colour('lavender'));
+      g.fillStyle(this.colour('gold'), 1);
+      for (const [x, y] of [[plate.x + 3, plate.y + 3], [plate.x + plate.w - 4, plate.y + 3], [plate.x + 3, plate.y + plate.h - 4], [plate.x + plate.w - 4, plate.y + plate.h - 4]] as const) {
+        g.fillRect(x, y, 1, 1);
+      }
+    }
 
     const token: PaletteToken = hc ? 'cream' : 'ink';
     const F = Math.max(1, this.lay.glyphScale);
@@ -1786,13 +1974,23 @@ export class ConsoleScene extends Phaser.Scene {
     }
     if (highlighted === undefined) return;
 
-    // Title, then the goal icon (cartridge accent) and the therapy goal, as planned by the pure caption plan.
+    // Title, a dotted rule, then the goal icon (cartridge accent) and the therapy goal, as planned by the pure caption plan.
     const plan = planCaption(cap, F, this.localizedTitle(highlighted), this.localizedGoal(highlighted));
-    for (const line of [...plan.title, ...plan.goal]) {
-      this.stamp(layer, textTexture(this, line.text, token, F, hc), line.x, line.y, 1);
+    for (const line of plan.title) {
+      this.stamp(layer, textTexture(this, line.text, token, plan.titleScale, hc), line.x, line.y, 1);
+    }
+    for (const line of plan.goal) {
+      this.stamp(layer, textTexture(this, line.text, hc ? 'cream' : 'plum', plan.goalScale, hc), line.x, line.y, 1);
+    }
+    const lastTitle = plan.title[plan.title.length - 1];
+    const firstGoal = plan.goal[0];
+    if (!hc && lastTitle !== undefined && firstGoal !== undefined) {
+      const ruleY = Math.floor((lastTitle.y + lastTitle.h + firstGoal.y) / 2) - 1;
+      g.fillStyle(this.colour('lavender'), 1);
+      for (let x = plate.x + 8; x < plate.x + plate.w - 8; x += 2) g.fillRect(x, ruleY, 1, 1);
     }
     const accentInt = hc ? 0xffff00 : hexToInt(highlighted.manifest.labelColors.accent);
-    drawPixels(this.gfx(layer), GOAL_ICON, { a: accentInt }, plan.icon.x, plan.icon.y, F);
+    drawPixels(this.gfx(layer), GOAL_ICON, { a: accentInt }, plan.icon.x, plan.icon.y, plan.goalScale);
   }
 
   private localizedTitle(entry: ShelfEntry): string {
@@ -1816,18 +2014,28 @@ export class ConsoleScene extends Phaser.Scene {
     const layer = this.layerBase;
     const { consoleBody: body, slot, led, eject, hatch, bigScreen } = this.lay.regions;
 
-    this.drawConsoleBody(layer, body, hc);
-    this.drawVents(layer, hc);
+    if (this.lay.theatre) this.drawTheatreStrip(layer, body, hc);
+    else this.drawConsoleBody(layer, body, hc);
     this.drawSlotMouth(layer, slot, hc);
+    this.drawFront(layer, hc);
 
     // Power LED: steady on while a cartridge is in, dark otherwise; never blinking. During the
     // insert slide it stays dark until the cartridge clicks into the slot.
     if (led.w > 0 && led.h > 0) {
       const powered = this.shell.screen !== 'home' && !this.insertDark;
+      const g = this.gfx(layer);
+      // The LED's round bezel, set into the front.
+      g.fillStyle(this.edgeColour, 1);
+      g.fillRect(led.x + 1, led.y, led.w - 2, led.h);
+      g.fillRect(led.x, led.y + 1, led.w, led.h - 2);
+      if (!hc) {
+        g.fillStyle(this.colour('plum'), 1);
+        g.fillRect(led.x + 1, led.y + 1, led.w - 2, led.h - 2);
+      }
       const ledSprite = SPRITES.consoleLedOn;
       const lw = ledSprite.rows[0]?.length ?? 8;
       const lh = ledSprite.rows.length;
-      const ls = Math.max(1, Math.min(Math.floor(led.w / lw), Math.floor(led.h / lh)));
+      const ls = Math.max(1, Math.min(Math.floor((led.w - 2) / lw), Math.floor((led.h - 2) / lh)));
       this.ledImage = this.stamp(
         layer,
         spriteKey(powered ? 'consoleLedOn' : 'consoleLedOff', hc),
@@ -1853,161 +2061,287 @@ export class ConsoleScene extends Phaser.Scene {
       }
     }
 
-    this.drawHatch(layer, hatch, hc);
+    this.drawOptionsKey(layer, hatch, hc);
     if (!this.panelOpen) {
-      this.addSpec('hatch', hatch, this.tr('a11y.hatch'), () => this.props.onHatchToggle());
+      this.addSpec('hatch', hatch, this.tr('a11y.options'), () => this.props.onHatchToggle());
+    }
+
+    this.drawToggles(hc);
+  }
+
+  /** Fills a rect with its four corner pixels cut off (a rounded 1-px corner). */
+  private roundRect(g: Phaser.GameObjects.Graphics, r: Rect, colour: number, cut = 1): void {
+    if (r.w <= 2 * cut || r.h <= 2 * cut) {
+      g.fillStyle(colour, 1);
+      g.fillRect(r.x, r.y, r.w, r.h);
+      return;
+    }
+    g.fillStyle(colour, 1);
+    g.fillRect(r.x + cut, r.y, r.w - 2 * cut, r.h);
+    g.fillRect(r.x, r.y + cut, r.w, r.h - 2 * cut);
+    if (cut >= 2) {
+      g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
     }
   }
 
+  /** The depth of the console's top deck above the key row (the lit top surface with the slot). */
+  private get deckH(): number {
+    const { consoleBody: body, eject } = this.lay.regions;
+    return Math.max(1, eject.y - 2 - body.y);
+  }
+
+  /** The 16-bit stripe colour `i` (yellow and white in high contrast). */
+  private stripeColour(i: number): number {
+    const hc = this.settings.highContrast;
+    return hc ? (i % 2 === 0 ? 0xffff00 : 0xffffff) : this.colour(STRIPE_TOKENS[i] ?? 'gold');
+  }
+
   /**
-   * The console body: lilac plastic with rounded corners and one ink
-   * outline, lit from the top-left (a cream edge and a lavender band on top, a
-   * lavender left edge), plum shadow on the right and a plum base, and the
-   * four-colour 16-bit stripe running along the front above the base (in the
-   * big-screen strip: four dots). High contrast: black with a white outline and
-   * a yellow and white stripe.
+   * The console body, a 16-bit console seen a little from above: rounded corners and
+   * one ink outline; the lit top deck (cream edge, lavender top, a plum crease where it
+   * meets the front) with a power slider and a vent grille where it is deep enough; the
+   * lilac front, lit on the left and shaded on the right; a recessed well round each key;
+   * the four-colour stripe along the base; little rubber feet. High contrast: black with
+   * white outlines and a yellow and white stripe.
    */
   private drawConsoleBody(layer: Phaser.GameObjects.Container, r: Rect, hc: boolean): void {
+    if (r.w < 8 || r.h < 8) return;
+    const g = this.gfx(layer);
+    const { eject, hatch, bigScreen, slot } = this.lay.regions;
+    const deck = Math.min(this.deckH, r.h - 2);
+    const keyBottom = eject.y + eject.h + 2;
+    const base = r.y + r.h - keyBottom;
+
+    // Silhouette: ink with rounded corners (2-1 px).
+    this.roundRect(g, r, this.edgeColour, 2);
+    const ix = r.x + 1;
+    const iw = r.w - 2;
+    if (hc) {
+      g.fillStyle(0x000000, 1);
+      g.fillRect(ix + 1, r.y + 1, iw - 2, r.h - 2);
+      g.fillRect(ix, r.y + 2, iw, r.h - 4);
+      g.fillStyle(0xffffff, 1);
+      g.fillRect(ix + 1, r.y + deck, iw - 2, 1);
+    } else {
+      // The top deck, seen from above: a cream lit edge, then lavender.
+      g.fillStyle(this.colour('lavender'), 1);
+      g.fillRect(ix + 1, r.y + 1, iw - 2, deck);
+      g.fillRect(ix, r.y + 2, iw, deck - 1);
+      g.fillStyle(this.colour('cream'), 1);
+      g.fillRect(ix + 2, r.y + 1, iw - 4, 1);
+      // The front: lilac, lit on the left, shaded on the right.
+      g.fillStyle(this.colour('lilac'), 1);
+      g.fillRect(ix, r.y + deck + 1, iw, r.h - deck - 3);
+      g.fillRect(ix + 1, r.y + r.h - 2, iw - 2, 1);
+      g.fillStyle(this.colour('lavender'), 1);
+      g.fillRect(ix, r.y + deck + 1, 1, r.h - deck - 3);
+      g.fillStyle(this.colour('plum'), 1);
+      g.fillRect(ix + iw - 1, r.y + deck + 1, 1, r.h - deck - 3);
+      // The crease between the deck and the front.
+      g.fillRect(ix, r.y + deck, iw, 1);
+      // The base: a plum band at the bottom of the front.
+      g.fillRect(ix + 1, r.y + r.h - 3, iw - 2, 2);
+    }
+
+    // Deck details where the deck is deep enough: a power slider on the left, a vent grille on the right.
+    if (deck >= 10 && !hc) {
+      const sy = r.y + Math.floor(deck / 2) - 2;
+      const sx = r.x + 10;
+      g.fillStyle(this.colour('plum'), 1);
+      g.fillRect(sx, sy, 22, 5);
+      g.fillStyle(this.colour('ink'), 1);
+      g.fillRect(sx + 1, sy + 1, 20, 3);
+      g.fillStyle(this.colour('pumpkin'), 1);
+      g.fillRect(sx + 13, sy, 7, 5);
+      g.fillStyle(this.colour('gold'), 1);
+      g.fillRect(sx + 13, sy, 7, 1);
+      g.fillStyle(this.colour('ember'), 1);
+      g.fillRect(sx + 13, sy + 4, 7, 1);
+      const v0 = slot.x + slot.w + 14;
+      const v1 = r.x + r.w - 12;
+      for (let x = v0; x < v1; x += 3) {
+        g.fillStyle(this.colour('plum'), 1);
+        g.fillRect(x, r.y + 4, 1, deck - 6);
+        g.fillStyle(this.colour('cream'), 1);
+        g.fillRect(x + 1, r.y + 5, 1, deck - 7);
+      }
+    }
+
+    // A recessed well round each key: an ink rim and a plum floor, 2 px out from the key.
+    for (const key of [eject, bigScreen, hatch]) {
+      if (key.w <= 0 || key.h <= 0) continue;
+      const well: Rect = { x: key.x - 2, y: key.y - 2, w: key.w + 4, h: key.h + 4 };
+      this.roundRect(g, well, hc ? 0xffffff : this.colour('ink'));
+      g.fillStyle(hc ? 0x000000 : this.colour('plum'), 1);
+      g.fillRect(well.x + 1, well.y + 1, well.w - 2, well.h - 2);
+    }
+
+    // The four-colour stripe: along the base under the keys, or across the front's middle when the base is thin.
+    const n = STRIPE_TOKENS.length;
+    if (base >= n + 3) {
+      const y0 = keyBottom + Math.floor((base - 2 - n) / 2);
+      STRIPE_TOKENS.forEach((_, i) => {
+        g.fillStyle(this.stripeColour(i), 1);
+        g.fillRect(ix + 3, y0 + i, iw - 6, 1);
+      });
+    } else {
+      const x0 = this.lay.regions.led.x + this.lay.regions.led.w + 6;
+      const x1 = bigScreen.x - 6;
+      const y0 = keyBottom - n - 2;
+      if (x1 > x0) {
+        STRIPE_TOKENS.forEach((_, i) => {
+          g.fillStyle(this.stripeColour(i), 1);
+          g.fillRect(x0, y0 + i, x1 - x0, 1);
+        });
+      }
+    }
+
+    // Rubber feet under the corners where the floor shows below the console.
+    if (!hc && r.y + r.h + 2 <= this.lay.artHeight) {
+      g.fillStyle(this.colour('ink'), 1);
+      g.fillRect(r.x + 8, r.y + r.h, 14, 2);
+      g.fillRect(r.x + r.w - 22, r.y + r.h, 14, 2);
+    }
+  }
+
+  /** The slim big-screen strip: the same lilac plastic, keys in their wells, the stripe between them. */
+  private drawTheatreStrip(layer: Phaser.GameObjects.Container, r: Rect, hc: boolean): void {
     if (r.w < 4 || r.h < 4) return;
     const g = this.gfx(layer);
-    // Outline with the four corner pixels cut off (rounded corners).
-    g.fillStyle(this.edgeColour, 1);
-    g.fillRect(r.x + 1, r.y, r.w - 2, r.h);
-    g.fillRect(r.x, r.y + 1, r.w, r.h - 2);
+    this.roundRect(g, r, this.edgeColour, 2);
     const ix = r.x + 1;
     const iy = r.y + 1;
     const iw = r.w - 2;
     const ih = r.h - 2;
-    const theatre = this.lay.theatre;
     if (hc) {
       g.fillStyle(0x000000, 1);
-      g.fillRect(ix, iy, iw, ih);
+      g.fillRect(ix, iy + 1, iw, ih - 2);
+      g.fillRect(ix + 1, iy, iw - 2, ih);
     } else {
       g.fillStyle(this.colour('lilac'), 1);
-      g.fillRect(ix, iy, iw, ih);
+      g.fillRect(ix, iy + 1, iw, ih - 2);
+      g.fillRect(ix + 1, iy, iw - 2, ih);
       g.fillStyle(this.colour('cream'), 1);
       g.fillRect(ix + 1, iy, iw - 2, 1);
       g.fillStyle(this.colour('lavender'), 1);
-      g.fillRect(ix, iy + 1, iw, 2);
-      g.fillRect(ix, iy + 1, 1, ih - 1);
+      g.fillRect(ix, iy + 1, 1, ih - 2);
+      g.fillRect(ix + 1, iy + 1, iw - 2, 1);
       g.fillStyle(this.colour('plum'), 1);
-      g.fillRect(ix + iw - 1, iy + 3, 1, ih - 3);
-      g.fillRect(ix, iy + ih - 3, iw, 3);
-      // The deck edge: a thin plum groove under the lit top.
-      g.fillRect(ix + 1, iy + 4, iw - 2, 1);
+      g.fillRect(ix + iw - 1, iy + 1, 1, ih - 2);
+      g.fillRect(ix + 1, iy + ih - 1, iw - 2, 1);
     }
-    // The 16-bit stripe (or four dots on the slim big-screen strip).
-    const stripeColour = (i: number): number =>
-      hc ? (i % 2 === 0 ? 0xffff00 : 0xffffff) : this.colour(STRIPE_TOKENS[i] ?? 'gold');
-    if (!theatre && iw > 24) {
-      const y0 = iy + ih - 3 - STRIPE_TOKENS.length - 1;
+    const { eject, hatch, bigScreen } = this.lay.regions;
+    for (const key of [eject, bigScreen, hatch]) {
+      const well: Rect = { x: key.x - 1, y: key.y - 1, w: key.w + 2, h: key.h + 2 };
+      g.fillStyle(hc ? 0xffffff : this.colour('ink'), 1);
+      g.fillRect(well.x, well.y, well.w, well.h);
+    }
+    const n = STRIPE_TOKENS.length;
+    if (r.h > r.w) {
+      const x0 = ix + Math.floor((iw - n) / 2);
+      const from = eject.y + eject.h + 6;
+      const to = hatch.y - 6;
       STRIPE_TOKENS.forEach((_, i) => {
-        g.fillStyle(stripeColour(i), 1);
-        g.fillRect(ix + 3, y0 + i, iw - 6, 1);
+        g.fillStyle(this.stripeColour(i), 1);
+        if (to > from) g.fillRect(x0 + i, from, 1, to - from);
       });
     } else {
-      // The slim big-screen strip: the stripe runs along it between EJECT and the next key.
-      const { eject, hatch, bigScreen } = this.lay.regions;
-      const n = STRIPE_TOKENS.length;
-      if (r.h > r.w) {
-        const x0 = ix + Math.floor((iw - n) / 2);
-        const from = eject.y + eject.h + 6;
-        const to = hatch.y - 6;
-        STRIPE_TOKENS.forEach((_, i) => {
-          g.fillStyle(stripeColour(i), 1);
-          if (to > from) g.fillRect(x0 + i, from, 1, to - from);
-        });
-      } else {
-        const y0 = iy + Math.floor((ih - n) / 2);
-        const from = eject.x + eject.w + 6;
-        const to = bigScreen.x - 6;
-        STRIPE_TOKENS.forEach((_, i) => {
-          g.fillStyle(stripeColour(i), 1);
-          if (to > from) g.fillRect(from, y0 + i, to - from, 1);
-        });
+      const y0 = iy + Math.floor((ih - n) / 2);
+      const from = eject.x + eject.w + 6;
+      const to = bigScreen.x - 6;
+      // The brand badge in the middle of the row where it fits, the stripe running out to both sides.
+      const ink = inkBounds(rasterizeText(CONSOLE_BRAND, 'gold').rows);
+      const badge: Rect = { x: 0, y: iy + Math.floor((ih - ink.h - 6) / 2), w: ink.w + 6, h: ink.h + 6 };
+      const fits = to - from >= badge.w + 16 && badge.h <= ih - 2;
+      const bx = from + Math.floor((to - from - badge.w) / 2);
+      const segments: Array<[number, number]> = fits ? [[from, bx - 5], [bx + badge.w + 5, to]] : [[from, to]];
+      STRIPE_TOKENS.forEach((_, i) => {
+        g.fillStyle(this.stripeColour(i), 1);
+        for (const [a, b] of segments) if (b > a) g.fillRect(a, y0 + i, b - a, 1);
+      });
+      if (fits) {
+        g.fillStyle(this.edgeColour, 1);
+        g.fillRect(bx, badge.y, badge.w, badge.h);
+        g.fillStyle(hc ? 0x000000 : this.colour('ink'), 1);
+        g.fillRect(bx + 1, badge.y + 1, badge.w - 2, badge.h - 2);
+        if (!hc) {
+          g.fillStyle(this.colour('plum'), 1);
+          g.fillRect(bx + 1, badge.y + badge.h - 1, badge.w - 2, 1);
+        }
+        this.stamp(layer, textTexture(this, CONSOLE_BRAND, 'gold', 1, hc), bx + 3 - ink.x, badge.y + 3 - ink.y, 1);
       }
     }
   }
 
-  /** Vent slits on the console front, in the free space between the slot and the big screen key. */
-  private drawVents(layer: Phaser.GameObjects.Container, hc: boolean): void {
-    if (this.lay.theatre) return;
-    const { consoleBody: body, slot, bigScreen } = this.lay.regions;
-    const plate = this.plan.brandPlate?.rect ?? null;
-    const x0 = slot.x + slot.w + 8;
-    const x1 = bigScreen.x - 8;
-    const y0 = body.y + 8;
-    let y1 = body.y + body.h - 12;
-    if (plate !== null && plate.x < x1 && plate.x + plate.w > x0) y1 = Math.min(y1, plate.y - 3);
-    if (x1 - x0 < 8 || y1 - y0 < 6) return;
+  /** The brand badge and the two controller ports on the console front. */
+  private drawFront(layer: Phaser.GameObjects.Container, hc: boolean): void {
     const g = this.gfx(layer);
-    for (let x = x0; x < x1; x += 3) {
-      g.fillStyle(hc ? 0xffffff : this.colour('plum'), 1);
-      g.fillRect(x, y0, 1, y1 - y0);
+    for (const port of this.plan.ports) {
+      this.roundRect(g, port, this.edgeColour);
+      g.fillStyle(hc ? 0x000000 : this.colour('indigoDeep'), 1);
+      g.fillRect(port.x + 1, port.y + 1, port.w - 2, port.h - 2);
+      g.fillStyle(hc ? 0xffffff : this.colour('lavender'), 1);
+      for (let x = port.x + 3; x < port.x + port.w - 3; x += 3) g.fillRect(x, port.y + Math.floor(port.h / 2), 1, 1);
       if (!hc) {
         g.fillStyle(this.colour('lavender'), 1);
-        g.fillRect(x + 1, y0 + 1, 1, y1 - y0 - 1);
+        g.fillRect(port.x + 1, port.y + port.h, port.w - 2, 1);
       }
     }
   }
 
   /**
-   * The cartridge slot: a dark recessed mouth with a plum rim and an ink outline.
-   * While a cartridge is in the console its top end shows in the mouth: the lilac
-   * shell with its grip ridges and a line of the label's accent colour.
+   * The cartridge slot on the top deck: a raised plum lip round a dark mouth. While a
+   * cartridge is in the console it stands up out of the mouth: the top of its shell with
+   * the grip ridges and the top of its label.
    */
   private drawSlotMouth(layer: Phaser.GameObjects.Container, r: Rect, hc: boolean): void {
-    if (r.w < 6 || r.h < 6) return;
+    if (r.w < 6 || r.h < 2) return;
     const g = this.gfx(layer);
-    g.fillStyle(this.edgeColour, 1);
-    g.fillRect(r.x, r.y, r.w, r.h);
-    if (hc) {
-      g.fillStyle(0x000000, 1);
-      g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-    } else {
-      g.fillStyle(this.colour('plum'), 1);
-      g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-      g.fillStyle(this.colour('indigoDeep'), 1);
-      g.fillRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
-      g.fillStyle(this.colour('ink'), 1);
-      g.fillRect(r.x + 2, r.y + 2, r.w - 4, 1);
+    const lip: Rect = { x: r.x - 2, y: r.y - 1, w: r.w + 4, h: r.h + 2 };
+    this.roundRect(g, lip, hc ? 0xffffff : this.colour('plum'));
+    if (!hc) {
+      g.fillStyle(this.colour('cream'), 1);
+      g.fillRect(lip.x + 1, lip.y + lip.h - 1, lip.w - 2, 1);
     }
+    g.fillStyle(this.colour('ink'), 1);
+    g.fillRect(r.x, r.y, r.w, r.h);
     const inside = this.shell.screen !== 'home' && !this.insertDark ? this.entryById(this.shell.cartridgeId) : undefined;
     if (inside === undefined || this.moving !== null) return;
-    const cw = Math.min(r.w - 8, cartridgeSize({ w: 48, h: 48 }).w);
-    const cx = r.x + Math.floor((r.w - cw) / 2);
-    const top = r.y + 3;
-    const ch = r.h - 5;
+    const size = cartridgeSize({ w: 48, h: 48 });
+    const card: Rect = { x: r.x + Math.floor((r.w - size.w) / 2), y: r.y - CART_STICK_OUT, w: size.w, h: size.h };
+    this.drawCardArt(g, inside, card, hc, CART_STICK_OUT + Math.max(1, r.h - 1));
+  }
+
+  /** A key cap in its well: a face colour, a lit top and left edge and a darker 3-px lip in front. */
+  private keyCap(g: Phaser.GameObjects.Graphics, r: Rect, face: number, light: number, lip: number): number {
     g.fillStyle(this.edgeColour, 1);
-    g.fillRect(cx, top, cw, ch);
-    g.fillStyle(hc ? 0x000000 : this.colour('lilac'), 1);
-    g.fillRect(cx + 1, top + 1, cw - 2, ch - 1);
-    g.fillStyle(hc ? 0xffffff : this.colour('lavender'), 1);
-    g.fillRect(cx + 1, top + 1, cw - 2, 1);
-    g.fillStyle(hc ? 0xffffff : this.colour('plum'), 1);
-    for (let y = top + 3; y < top + ch - 3; y += 2) g.fillRect(cx + 3, y, cw - 6, 1);
-    g.fillStyle(hc ? 0xffff00 : hexToInt(inside.manifest.labelColors.accent), 1);
-    g.fillRect(cx + 3, top + ch - 2, cw - 6, 2);
+    g.fillRect(r.x, r.y, r.w, r.h);
+    g.fillStyle(lip, 1);
+    g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+    g.fillStyle(face, 1);
+    g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 5);
+    if (!this.settings.highContrast) {
+      g.fillStyle(light, 1);
+      g.fillRect(r.x + 2, r.y + 1, r.w - 3, 1);
+      g.fillRect(r.x + 1, r.y + 1, 1, r.h - 6);
+    }
+    return r.h - 4;
   }
 
   /**
-   * A big, chunky pumpkin EJECT key with its kiro8 label; on the slim big-screen
-   * strip, where the word does not fit, the eject symbol (a triangle over a bar).
+   * The big pumpkin EJECT key with its kiro8 label; on the slim big-screen strip,
+   * where the word does not fit, the eject symbol (a triangle over a bar).
    */
   private drawEjectKey(layer: Phaser.GameObjects.Container, r: Rect, hc: boolean): void {
+    if (r.w <= 2 || r.h <= 5) return;
     const g = this.gfx(layer);
-    const face = hc ? 0xffff00 : this.colour('pumpkin');
-    const shadow = hc ? 0xffffff : this.colour('ember');
-    g.fillStyle(this.edgeColour, 1);
-    g.fillRect(r.x, r.y, r.w, r.h);
-    g.fillStyle(shadow, 1);
-    g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-    g.fillStyle(face, 1);
-    g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 4);
-    if (!hc) {
-      g.fillStyle(this.colour('gold'), 1);
-      g.fillRect(r.x + 1, r.y + 1, r.w - 2, 1);
-    }
+    const faceH = this.keyCap(
+      g,
+      r,
+      hc ? 0xffff00 : this.colour('pumpkin'),
+      hc ? 0xffff00 : this.colour('gold'),
+      hc ? 0xffffff : this.colour('ember'),
+    );
     const label = this.tr('button.eject');
     const len = Math.max(1, [...label].length);
     if (r.w < len * 8 + 2 * EJECT_LABEL_PAD_X) {
@@ -2017,30 +2351,26 @@ export class ConsoleScene extends Phaser.Scene {
     // The layout widens the key so the caption fits at the glyph scale (>= 16 CSS px).
     const s = Math.max(
       1,
-      Math.min(
-        Math.floor((r.w - 2 * EJECT_LABEL_PAD_X) / (len * 8)),
-        Math.floor((r.h - EJECT_LABEL_PAD_Y) / 10),
-      ),
+      Math.min(Math.floor((r.w - 2 * EJECT_LABEL_PAD_X) / (len * 8)), Math.floor((r.h - EJECT_LABEL_PAD_Y) / 10)),
     );
-    // Centre the drawn ink horizontally (glyphs keep blank columns at their right).
+    // Centre the drawn ink on the face (glyphs keep blank columns at their right).
     const ink = inkBounds(rasterizeText(label, 'ink').rows);
-    const th = 10 * s;
     this.stamp(
       layer,
       textTexture(this, label, 'ink', s, hc),
       r.x + Math.floor((r.w - ink.w * s) / 2) - ink.x * s,
-      r.y + Math.floor((r.h - 4 - th) / 2),
+      r.y + 1 + Math.floor((faceH - ink.h * s) / 2) - ink.y * s,
       1,
     );
   }
 
   /** The eject symbol: an upward triangle over a bar, centred on the key face. */
   private drawEjectSymbol(g: Phaser.GameObjects.Graphics, r: Rect, colour: number): void {
-    const size = Math.max(6, Math.floor(Math.min(r.w, r.h - 3) * 0.55));
+    const size = Math.max(6, Math.floor(Math.min(r.w, r.h - 4) * 0.55));
     const half = Math.floor(size / 2);
     const cx = r.x + Math.floor(r.w / 2);
     const triH = Math.max(3, Math.floor(size * 0.55));
-    const top = r.y + Math.floor((r.h - 3 - (triH + 2 + Math.max(2, Math.floor(size / 6)))) / 2);
+    const top = r.y + Math.floor((r.h - 4 - (triH + 2 + Math.max(2, Math.floor(size / 6)))) / 2);
     g.fillStyle(colour, 1);
     for (let row = 0; row < triH; row++) {
       const w = Math.max(1, Math.round(((row + 1) / triH) * size));
@@ -2050,28 +2380,25 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   /**
-   * The big screen key: lavender with a plum lip, lit gold while the big-screen
-   * setting is on. Its symbol is four corner brackets pointing out (make the TV
-   * big) or, on the big-screen strip, pointing in (back to the whole console).
+   * The big screen key: a lavender cap, lit gold while the big-screen setting is on.
+   * Its symbol is four corner brackets pointing out (make the TV big) or, on the
+   * big-screen strip, pointing in (back to the whole console).
    */
   private drawBigScreenKey(layer: Phaser.GameObjects.Container, r: Rect, hc: boolean): void {
+    if (r.w <= 2 || r.h <= 5) return;
     const g = this.gfx(layer);
     const on = this.settings.bigScreen === true;
-    g.fillStyle(this.edgeColour, 1);
-    g.fillRect(r.x, r.y, r.w, r.h);
-    g.fillStyle(hc ? 0xffffff : this.colour('plum'), 1);
-    g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-    g.fillStyle(hc ? (on ? 0xffff00 : 0x000000) : this.colour(on ? 'gold' : 'lavender'), 1);
-    g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 4);
-    if (!hc) {
-      g.fillStyle(this.colour('cream'), 1);
-      g.fillRect(r.x + 1, r.y + 1, r.w - 2, 1);
-    }
+    const faceH = this.keyCap(
+      g,
+      r,
+      hc ? (on ? 0xffff00 : 0x000000) : this.colour(on ? 'gold' : 'lavender'),
+      hc ? 0xffffff : this.colour('cream'),
+      hc ? 0xffffff : this.colour(on ? 'pumpkin' : 'lilac'),
+    );
     const ink = hc ? (on ? 0x000000 : 0xffffff) : this.colour('ink');
-    const faceH = r.h - 3;
-    const size = Math.max(8, Math.floor(Math.min(r.w, faceH) * 0.6));
+    const size = Math.max(8, Math.floor(Math.min(r.w - 6, faceH - 4) * 0.7));
     const x0 = r.x + Math.floor((r.w - size) / 2);
-    const y0 = r.y + Math.floor((faceH - size) / 2);
+    const y0 = r.y + 1 + Math.floor((faceH - size) / 2);
     const arm = Math.max(3, Math.floor(size / 3));
     const t = size >= 16 ? 2 : 1;
     const inward = this.lay.theatre;
@@ -2096,35 +2423,195 @@ export class ConsoleScene extends Phaser.Scene {
     }
   }
 
-  /** The therapist hatch: a small door with a bevel and a keyhole. */
-  private drawHatch(layer: Phaser.GameObjects.Container, r: Rect, hc: boolean): void {
+  /**
+   * The options key (the therapist's settings): a lavender cap with a gear. The gear
+   * is drawn on the art grid: a ring with eight square teeth and a hole in the middle.
+   */
+  private drawOptionsKey(layer: Phaser.GameObjects.Container, r: Rect, hc: boolean): void {
+    if (r.w <= 2 || r.h <= 5) return;
     const g = this.gfx(layer);
-    const edge = this.edgeColour;
-    g.fillStyle(edge, 1);
-    g.fillRect(r.x, r.y, r.w, r.h);
-    if (hc) {
-      g.fillStyle(0x000000, 1);
-      g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-    } else {
-      g.fillStyle(this.colour('lilac'), 1);
-      g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-      g.fillStyle(this.colour('lavender'), 1);
-      g.fillRect(r.x + 1, r.y + 1, r.w - 2, 1);
-      g.fillRect(r.x + 1, r.y + 1, 1, r.h - 2);
-      g.fillStyle(this.colour('plum'), 1);
-      g.fillRect(r.x + 1, r.y + r.h - 2, r.w - 2, 1);
-      g.fillRect(r.x + r.w - 2, r.y + 1, 1, r.h - 2);
-    }
-    this.frameRect(g, { x: r.x + 3, y: r.y + 3, w: r.w - 6, h: r.h - 6 }, edge);
+    const faceH = this.keyCap(
+      g,
+      r,
+      hc ? 0x000000 : this.colour('lavender'),
+      hc ? 0xffffff : this.colour('cream'),
+      hc ? 0xffffff : this.colour('lilac'),
+    );
+    const outer = Math.max(4, Math.floor(Math.min(r.w - 8, faceH - 6) / 2));
+    const cx = r.x + r.w / 2;
+    const cy = r.y + 1 + faceH / 2;
+    this.drawGear(g, cx, cy, outer, hc ? 0xffffff : this.colour('ink'), hc ? 0x000000 : this.colour('plum'));
+  }
 
-    const kx = r.x + Math.floor(r.w / 2);
-    const ky = r.y + Math.floor(r.h * 0.42);
-    const rad = Math.max(2, Math.floor(r.w / 9));
-    g.fillStyle(hc ? 0xffff00 : this.colour('gold'), 1);
-    g.fillCircle(kx, ky, rad + 1);
-    g.fillStyle(hc ? 0x000000 : this.colour('ink'), 1);
-    g.fillCircle(kx, ky, rad);
-    g.fillRect(kx - 1, ky, 2, rad * 2);
+  /** A gear of outer radius `outer` centred at (cx, cy): eight teeth, a ring and a hole (art px, no anti-aliasing). */
+  private drawGear(g: Phaser.GameObjects.Graphics, cx: number, cy: number, outer: number, ink: number, body: number): void {
+    const toothLen = Math.max(1, Math.round(outer * 0.28));
+    const ring = outer - toothLen;
+    const hole = Math.max(1, Math.round(ring * 0.42));
+    const inGear = (x: number, y: number): boolean => {
+      const dx = x + 0.5 - cx;
+      const dy = y + 0.5 - cy;
+      const d = Math.hypot(dx, dy);
+      if (d <= hole) return false;
+      if (d <= ring) return true;
+      if (d > outer) return false;
+      // Eight teeth: within a narrow band round each 45-degree spoke.
+      const a = Math.atan2(dy, dx);
+      const k = Math.round(a / (Math.PI / 4));
+      const off = Math.abs(a - k * (Math.PI / 4)) * d;
+      return off <= Math.max(1, outer * 0.2);
+    };
+    for (let y = Math.floor(cy - outer - 1); y <= Math.ceil(cy + outer + 1); y++) {
+      for (let x = Math.floor(cx - outer - 1); x <= Math.ceil(cx + outer + 1); x++) {
+        if (!inGear(x, y)) continue;
+        const edge = !inGear(x - 1, y) || !inGear(x + 1, y) || !inGear(x, y - 1) || !inGear(x, y + 1);
+        g.fillStyle(edge ? ink : body, 1);
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+
+  /**
+   * The day/night key and the language key, on the wall (DOM-mirrored, >= 44 CSS).
+   * Day/night is a rocker light switch: a sun on its top half and a moon on its lower
+   * half, the half of the current look pressed in and lit. The language key shows
+   * "EN" over "PL" in kiro8, the current language on gold.
+   */
+  private drawToggles(hc: boolean): void {
+    const { theme: themeKey, language: langKey } = this.lay.regions;
+    const layer = this.layerBase;
+    if (themeKey.w > 4 && themeKey.h > 8) {
+      this.drawThemeSwitch(layer, themeKey, hc);
+      const toggle = this.props.onThemeToggle;
+      if (!this.panelOpen && toggle !== undefined) {
+        const label = this.tr(this.theme === 'day' ? 'a11y.theme.toNight' : 'a11y.theme.toDay');
+        this.addSpec('theme', themeKey, label, () => toggle());
+      }
+    }
+    if (langKey.w > 4 && langKey.h > 8) {
+      this.drawLanguageKey(layer, langKey, hc);
+      const toggle = this.props.onLanguageToggle;
+      if (!this.panelOpen && toggle !== undefined) {
+        const label = this.tr(this.settings.language === 'pl' ? 'a11y.language.toEn' : 'a11y.language.toPl');
+        this.addSpec('language', langKey, label, () => toggle());
+      }
+    }
+  }
+
+  /** A wall plate: ink outline, a cream (lavender-bevelled) plate and a hard ink shadow; returns the inner rect. */
+  private wallPlate(g: Phaser.GameObjects.Graphics, r: Rect, hc: boolean): Rect {
+    if (!hc) {
+      g.fillStyle(this.colour('ink'), 1);
+      g.fillRect(r.x + 1, r.y + 1, r.w, r.h);
+    }
+    this.roundRect(g, { x: r.x, y: r.y, w: r.w - 1, h: r.h - 1 }, this.edgeColour);
+    g.fillStyle(hc ? 0x000000 : this.colour('cream'), 1);
+    g.fillRect(r.x + 1, r.y + 1, r.w - 3, r.h - 3);
+    if (!hc) {
+      g.fillStyle(this.colour('lavender'), 1);
+      g.fillRect(r.x + 1, r.y + r.h - 3, r.w - 3, 1);
+      g.fillRect(r.x + r.w - 3, r.y + 1, 1, r.h - 3);
+    }
+    return { x: r.x + 3, y: r.y + 3, w: r.w - 7, h: r.h - 7 };
+  }
+
+  private drawThemeSwitch(layer: Phaser.GameObjects.Container, r: Rect, hc: boolean): void {
+    const g = this.gfx(layer);
+    const inner = this.wallPlate(g, r, hc);
+    const day = this.theme === 'day';
+    const halfH = Math.floor(inner.h / 2);
+    const top: Rect = { x: inner.x, y: inner.y, w: inner.w, h: halfH };
+    const bottom: Rect = { x: inner.x, y: inner.y + halfH, w: inner.w, h: inner.h - halfH };
+    // The rocker: the pressed half is sunk (a dark edge on its top), the other stands out.
+    for (const [half, active, isSun] of [[top, day, true], [bottom, !day, false]] as const) {
+      g.fillStyle(this.edgeColour, 1);
+      g.fillRect(half.x, half.y, half.w, half.h);
+      const fill = hc
+        ? active ? 0xffff00 : 0x000000
+        : active ? this.colour(isSun ? 'gold' : 'indigo') : this.colour('lavender');
+      g.fillStyle(fill, 1);
+      g.fillRect(half.x + 1, half.y + 1, half.w - 2, half.h - 2);
+      if (!hc) {
+        g.fillStyle(active ? this.colour(isSun ? 'pumpkin' : 'indigoDeep') : this.colour('cream'), 1);
+        g.fillRect(half.x + 1, half.y + 1, half.w - 2, 1);
+      }
+      const size = Math.max(5, Math.min(half.w - 4, half.h - 4));
+      const cx = half.x + half.w / 2;
+      const cy = half.y + half.h / 2 + (active ? 0.5 : 0);
+      if (isSun) this.drawSunIcon(g, cx, cy, size, active, hc);
+      else this.drawMoonIcon(g, cx, cy, size, active, hc);
+    }
+  }
+
+  /** A small sun: a disc with eight short rays. */
+  private drawSunIcon(g: Phaser.GameObjects.Graphics, cx: number, cy: number, size: number, active: boolean, hc: boolean): void {
+    const r = Math.max(1.5, size * 0.24);
+    const ray = hc ? (active ? 0x000000 : 0xffffff) : this.colour(active ? 'ember' : 'plum');
+    const disc = hc ? (active ? 0x000000 : 0xffffff) : this.colour(active ? 'cream' : 'gold');
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * 2 * Math.PI;
+      for (let d = r + 1.5; d <= size / 2; d += 1) {
+        g.fillStyle(ray, 1);
+        g.fillRect(Math.round(cx - 0.5 + Math.cos(a) * d), Math.round(cy - 0.5 + Math.sin(a) * d), 1, 1);
+      }
+    }
+    for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) {
+      for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
+        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+        if (d > r) continue;
+        g.fillStyle(d > r - 1 ? ray : disc, 1);
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+
+  /** A small crescent moon. */
+  private drawMoonIcon(g: Phaser.GameObjects.Graphics, cx: number, cy: number, size: number, active: boolean, hc: boolean): void {
+    const r = Math.max(2, size * 0.36);
+    const colour = hc ? (active ? 0x000000 : 0xffffff) : this.colour(active ? 'cream' : 'plum');
+    const ox = r * 0.55;
+    const oy = -r * 0.35;
+    g.fillStyle(colour, 1);
+    for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) {
+      for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
+        const inDisc = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r;
+        const inBite = Math.hypot(x + 0.5 - (cx + ox), y + 0.5 - (cy + oy)) <= r * 0.86;
+        if (inDisc && !inBite) g.fillRect(x, y, 1, 1);
+      }
+    }
+    if (active && !hc) {
+      // A tiny star beside the moon.
+      g.fillStyle(this.colour('gold'), 1);
+      g.fillRect(Math.round(cx + r * 0.5), Math.round(cy + r * 0.45), 1, 1);
+    }
+  }
+
+  private drawLanguageKey(layer: Phaser.GameObjects.Container, r: Rect, hc: boolean): void {
+    const g = this.gfx(layer);
+    const inner = this.wallPlate(g, r, hc);
+    const halfH = Math.floor(inner.h / 2);
+    const pl = this.settings.language === 'pl';
+    const rows: Array<[Rect, string, boolean]> = [
+      [{ x: inner.x, y: inner.y, w: inner.w, h: halfH }, 'EN', !pl],
+      [{ x: inner.x, y: inner.y + halfH, w: inner.w, h: inner.h - halfH }, 'PL', pl],
+    ];
+    for (const [half, text, active] of rows) {
+      g.fillStyle(this.edgeColour, 1);
+      g.fillRect(half.x, half.y, half.w, half.h);
+      g.fillStyle(hc ? (active ? 0xffff00 : 0x000000) : this.colour(active ? 'gold' : 'lavender'), 1);
+      g.fillRect(half.x + 1, half.y + 1, half.w - 2, half.h - 2);
+      // The largest whole scale up to the glyph scale whose two letters fit the half.
+      const scale = Math.max(1, Math.min(this.lay.glyphScale, Math.floor((half.w - 3) / 15), Math.floor((half.h - 2) / 7)));
+      const ink = inkBounds(rasterizeText(text, 'ink').rows);
+      const token: PaletteToken = hc ? (active ? 'ink' : 'cream') : 'ink';
+      this.stamp(
+        layer,
+        textTexture(this, text, token, scale, hc),
+        half.x + Math.floor((half.w - ink.w * scale) / 2) - ink.x * scale,
+        half.y + Math.floor((half.h - ink.h * scale) / 2) - ink.y * scale,
+        1,
+      );
+    }
   }
 
   // ----- therapist panel backdrop -------------------------------------------
