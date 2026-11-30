@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CANDLE_KEEPER_JINGLE } from '../../apps/candle-keeper/logic';
 import { GHOST_HOP_JINGLE } from '../../apps/ghost-hop/logic';
-import { FINALE_JINGLE, type PhraseNote } from '../../skeleton/src/console/beep';
+import { FINALE_JINGLE, PEAK_GAIN, type PhraseNote } from '../../skeleton/src/console/beep';
 import { createFakeBeepRig, type FakeAudioContext } from '../helpers/fake-audio-context';
 
-const PEAK = 0.25;
+const PEAK = PEAK_GAIN;
 const EPS = 1e-9;
 
 function onlyOscillator(audio: FakeAudioContext) {
@@ -43,11 +43,11 @@ describe('beep pitch glide', () => {
 });
 
 describe('plain beep', () => {
-  it('behaves as before: square 660 Hz, 80 ms, 0.25 peak into the one limiter', () => {
+  it('a soft triangle 660 Hz, 80 ms, at the low peak gain, into the one limiter', () => {
     const rig = createFakeBeepRig(1, { currentTime: 1, nowMs: 500 });
     rig.player.beep();
     const osc = onlyOscillator(rig.audio);
-    expect(osc.type).toBe('square');
+    expect(osc.type).toBe('triangle');
     expect(osc.frequency.calls).toEqual([{ kind: 'value', value: 660 }]);
     expect(osc.startAt).toBe(1);
     expect(osc.stopAt).toBeCloseTo(1.09, 9);
@@ -71,6 +71,20 @@ describe('plain beep', () => {
     expect(osc.connections).toEqual([gain]);
     expect(gain!.connections).toEqual([limiter]);
     expect(rig.intervals).toEqual([{ startMs: 500, durationMs: 80 }]);
+  });
+
+  it('is quiet by design: one voice peaks at 0.1 or less', () => {
+    expect(PEAK_GAIN).toBeLessThanOrEqual(0.1);
+  });
+
+  it('scales the peak with the relative gain and plays nothing at gain 0', () => {
+    const rig = createFakeBeepRig(1);
+    rig.player.beep({ gain: 0.5 });
+    expect(rig.audio.gains[0]!.gain.peak()).toBeCloseTo(PEAK * 0.5, 9);
+    const silent = createFakeBeepRig(1);
+    silent.player.beep({ gain: 0 });
+    expect(silent.audio.oscillators).toHaveLength(0);
+    expect(silent.intervals).toEqual([]);
   });
 
   it('scales the peak with the volume', () => {
@@ -103,7 +117,7 @@ describe('playPhrase', () => {
     expect(fundamentals.map((o) => o.type)).toEqual(['triangle', 'sine', 'triangle']);
   });
 
-  it('keeps each note peak gain at or below 0.25, all through the one limiter', () => {
+  it('keeps each note peak gain at or below the peak gain, all through the one limiter', () => {
     const single = createFakeBeepRig(1);
     single.player.playPhrase([{ frequency: 880, startMs: 0, durationMs: 300 }]);
     const notePeak = single.audio.gains.reduce((sum, g) => sum + g.gain.peak(), 0);
@@ -190,7 +204,7 @@ describe('CANDLE_KEEPER_JINGLE', () => {
     }
   });
 
-  it('keeps every note at a peak gain of 0.25 or less, through the one limiter, as one interval', () => {
+  it('keeps every note at the peak gain or less, through the one limiter, as one interval', () => {
     const rig = createFakeBeepRig(1, { nowMs: 0 });
     rig.player.playPhrase(CANDLE_KEEPER_JINGLE);
     // Each note is a fundamental plus a soft octave partial; together they stay within the peak.

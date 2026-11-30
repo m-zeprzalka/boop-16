@@ -23,8 +23,10 @@ export interface BeepOptions {
   endFrequency?: number;
   /** Duration in ms. Default 80. */
   durationMs?: number;
-  /** Oscillator shape. Default 'square'. */
+  /** Oscillator shape. Default 'triangle' (soft; no square or saw edges). */
   type?: OscillatorType;
+  /** Loudness of this beep relative to a full beep, 0..1. Default 1. */
+  gain?: number;
 }
 
 /** One note of a phrase. Times are in ms from the start of the phrase. */
@@ -64,7 +66,12 @@ const DEFAULT_FREQUENCY = 660;
 const DEFAULT_DURATION_MS = 80;
 const MIN_DURATION_MS = 10;
 const MAX_DURATION_MS = 5000;
-const PEAK_GAIN = 0.25;
+/**
+ * Peak gain of one voice at volume 100. Kept low on purpose: children with
+ * sensory sensitivities play these games, so every sound is soft, round and
+ * well under the limiter (which then only guards against stacked notes).
+ */
+export const PEAK_GAIN = 0.09;
 const ATTACK_S = 0.005;
 const RELEASE_S = 0.02;
 
@@ -235,10 +242,12 @@ export function createBeepPlayer(
     const durationMs = clampDurationMs(options.durationMs);
     const durationS = durationMs / 1000;
     const t0 = audio.currentTime;
-    const peak = PEAK_GAIN * volume;
+    const relative = Number.isFinite(options.gain) ? Math.min(1, Math.max(0, options.gain as number)) : 1;
+    const peak = PEAK_GAIN * volume * relative;
+    if (peak <= 0) return;
 
     const osc = audio.createOscillator();
-    osc.type = options.type ?? 'square';
+    osc.type = options.type ?? 'triangle';
     if (isPositiveFinite(frequency) && isPositiveFinite(options.endFrequency)) {
       osc.frequency.setValueAtTime(frequency, t0);
       osc.frequency.exponentialRampToValueAtTime(options.endFrequency, t0 + durationS);
