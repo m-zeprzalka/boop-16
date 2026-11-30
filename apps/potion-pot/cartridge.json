@@ -1,0 +1,8 @@
+{
+  "id": "potion-pot",
+  "title": { "en": "Potion Pot", "pl": "Magiczny Kociołek" },
+  "therapyGoal": { "en": "Choosing (scanning)", "pl": "Wybieranie (skanowanie)" },
+  "bestSignals": ["press", "sound", "motion"],
+  "labelColors": { "background": "#1c3438", "accent": "#a3f2d4", "text": "#fff3cf" },
+  "labelArt": "potion"
+}

@@ -15,6 +15,7 @@ import {
 import { contrastRatio, hexOf } from '../../skeleton/src/console/art/palette';
 import { GHOST_IDLE_ANIM } from '../../skeleton/src/console/art/motion';
 import { DEFAULT_LABEL_ART } from '../../skeleton/src/console/discovery';
+import { labelPictureSprite } from '../../skeleton/src/console/art/cartridge-art';
 
 const appsDir = join(__dirname, '..', '..', 'apps');
 
@@ -47,12 +48,14 @@ describe('Sprite kit: ghost', () => {
 });
 
 describe('Sprite kit: label art', () => {
-  it('every labelArt key used by apps/*/cartridge.json resolves to its own sprite', () => {
+  it('every labelArt key used by apps/*/cartridge.json resolves to its own label picture', () => {
+    // The shelf prints the label picture (cartridge-art.ts) on each cartridge; a new game adds its
+    // picture there. The older spine sprites below stay for the first four games.
     const keys = usedLabelArtKeys();
     expect(keys).toEqual(expect.arrayContaining(['ghost', 'candle', 'musicbox']));
-    const sprites = keys.map((key) => labelArtSprite(key));
-    for (const sprite of sprites) expect(sprite).not.toBe(SPRITES.cartDefault);
-    expect(new Set(sprites).size).toBe(new Set(keys).size);
+    const pictures = keys.map((key) => labelPictureSprite(key));
+    for (const picture of pictures) expect(picture).not.toBe(labelPictureSprite(DEFAULT_LABEL_ART));
+    expect(new Set(pictures).size).toBe(new Set(keys).size);
   });
 
   it('maps the four game keys to their spines', () => {
