@@ -6,8 +6,25 @@ import { findPages } from './vite.pages';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * The path the site is served under. GitHub Pages serves the repo at
+ * `/kiroween-2026/`; Vercel (and any host that serves the site at the domain
+ * root) needs `/`. `BASE_PATH` sets it explicitly (vercel.json does that);
+ * otherwise a Vercel build (`VERCEL` is set) uses `/`, everything else the
+ * GitHub Pages path. The manifest, the service worker scope and every page's
+ * asset URLs follow it.
+ */
+function basePath(): string {
+  const explicit = process.env.BASE_PATH?.trim();
+  if (explicit !== undefined && explicit !== '') {
+    const withLead = explicit.startsWith('/') ? explicit : `/${explicit}`;
+    return withLead.endsWith('/') ? withLead : `${withLead}/`;
+  }
+  return process.env.VERCEL ? '/' : '/kiroween-2026/';
+}
+
 export default defineConfig({
-  base: '/kiroween-2026/',
+  base: basePath(),
   plugins: [pwaPlugin()],
   build: {
     rollupOptions: { input: findPages(root) },

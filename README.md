@@ -79,6 +79,8 @@ npm run test:invariants  # every cartridge is playable with one signal
 npm run build        # static build for GitHub Pages in dist/
 ```
 
+Hosting: GitHub Pages serves the site under `/kiroween-2026/` (the default base path). Vercel serves it at the domain root: `vercel.json` builds with `BASE_PATH=/`, and any other root host can do the same.
+
 The microphone and the motion sensor need HTTPS (or localhost). On iPhone, the motion source asks for permission when the therapist taps "Enable motion".
 
 ## Privacy

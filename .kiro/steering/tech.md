@@ -6,7 +6,7 @@ inclusion: always
 
 ## Stack
 - Vite, TypeScript (strict), Phaser 3.90.0 (pinned exact version, no `^` or `~`), Vitest, fast-check.
-- Hosting: GitHub Pages (static, HTTPS). Vite base path `"/kiroween-2026/"` (the repo name).
+- Hosting: GitHub Pages (static, HTTPS), Vite base path `"/kiroween-2026/"` (the repo name); or Vercel at the domain root (`vercel.json` builds with `BASE_PATH=/`; a build with `VERCEL` set also uses `/`).
 - Multi-page build: `index.html` (the console), `debug.html` and every `apps/<id>/index.html`, found by `vite.pages.ts`.
 - Installable web app that works offline after the first load (spec `pwa-offline`). The Vite plugin in `skeleton/pwa/` (build time, Node, no dependency) does four things:
   - adds the install head tags to every page,

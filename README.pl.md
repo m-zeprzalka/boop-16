@@ -79,6 +79,8 @@ npm run test:invariants  # każdy kartridż da się przejść jednym sygnałem
 npm run build        # statyczny build dla GitHub Pages w dist/
 ```
 
+Hosting: GitHub Pages serwuje stronę pod `/kiroween-2026/` (domyślna ścieżka bazowa). Vercel serwuje ją od korzenia domeny: `vercel.json` buduje z `BASE_PATH=/`, a każdy inny hosting od korzenia może zrobić to samo.
+
 Mikrofon i czujnik ruchu wymagają HTTPS (albo localhost). Na iPhonie źródło „ruch" prosi o zgodę, gdy terapeuta stuknie „Włącz czujnik ruchu".
 
 ## Prywatność
