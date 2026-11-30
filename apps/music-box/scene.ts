@@ -374,7 +374,7 @@ class MusicBoxScene extends Phaser.Scene {
     reg('noteIcon', T.noteIcon);
     this.regModes('pumpkin', (hc) => pumpkinSprite('lit', hc));
     CANDLE_KEEPER_TILES.candleFlames[1]!.forEach((sprite, i) => reg(`flame:${i}`, sprite));
-    T.sparkle.forEach((sprite, i) => reg(`sparkle${i}`, sprite));
+    T.sparkle.forEach((sprite, i) => this.regLooks(`sparkle${i}`, (look) => (look === 'day' ? D.sparkle[i]! : sprite)));
     HD_GHOST.idle.forEach((sprite, i) => this.regModes(`ghost:idle:${i}`, (hc) => hdGhostSprite(sprite, hc)));
     T.dancer.forEach((sprite, i) => this.regModes(`dancer${i}`, (hc) => hdGhostSprite(sprite, hc)));
     reg('meterCapLeft', SPRITES.progressCapLeft);

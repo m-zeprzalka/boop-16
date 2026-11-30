@@ -831,6 +831,30 @@ function buildStageWindow(theme: GameTheme): Sprite {
   return toSprite(g);
 }
 
+/**
+ * A Finale sparkle by day: the night sparkle one px larger on each side with
+ * a 1-px `ink` rim round it and its warm tones a step warmer, so it stays
+ * clear on the light wallpaper. Same frames, same twinkle.
+ */
+function rimmed(sprite: Sprite): Sprite {
+  const w = (sprite.rows[0]?.length ?? 0) + 2;
+  const g = blank(w, sprite.rows.length + 2);
+  sprite.rows.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      if (isOpaque(ch)) set(g, x + 1, y + 1, ch === '6' ? 'o' : ch === '7' ? 'c' : ch);
+    }),
+  );
+  const rim: Array<[number, number]> = [];
+  g.forEach((row, y) =>
+    row.forEach((ch, x) => {
+      if (isOpaque(ch)) return;
+      if ([get(g, x - 1, y), get(g, x + 1, y), get(g, x, y - 1), get(g, x, y + 1)].some(isOpaque)) rim.push([x, y]);
+    }),
+  );
+  for (const [x, y] of rim) set(g, x, y, 'k');
+  return toSprite(g);
+}
+
 /** The stage window at night or by day. */
 export function stageWindowSprite(theme: GameTheme): Sprite {
   return theme === 'day' ? STAGE_WINDOW_DAY : STAGE_WINDOW;
@@ -910,12 +934,15 @@ export const MUSIC_BOX_TILES = Object.freeze({
  * The stage room's day pieces, drawn with the day palette: `wall` (tileable
  * 16 x 16, lavender with cream diamonds), `lightPool` (a sunlit pool in the
  * lamp pool's rect) and `window` (the stage window with a blue sky, a little
- * sun and a cloud). Every other tile is the night one in the day palette.
+ * sun and a cloud) and `sparkle` (the Finale's sparkles with an `ink` rim, so
+ * they stay clear on the light wall). Every other tile is the night one in
+ * the day palette.
  */
 export const MUSIC_BOX_DAY_TILES = Object.freeze({
   wall: buildWallDay(),
   lightPool: buildLightPoolDay(),
   window: STAGE_WINDOW_DAY,
+  sparkle: Object.freeze(SPARKLE.map(rimmed)),
 });
 
 export type MusicBoxTiles = typeof MUSIC_BOX_TILES;

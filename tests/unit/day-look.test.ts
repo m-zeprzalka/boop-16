@@ -322,6 +322,9 @@ describe('the music box room by day', () => {
     expect(night.has('z')).toBe(true);
     expect(day.has('z')).toBe(false);
     expect(day.has('3')).toBe(true);
+    // The Finale's sparkles keep their frames by day, with an ink rim so they stay clear on the light wall.
+    expect(MUSIC_BOX_DAY_TILES.sparkle).toHaveLength(MUSIC_BOX_TILES.sparkle.length);
+    for (const sparkle of MUSIC_BOX_DAY_TILES.sparkle) expect(charsOf(sparkle).has('k')).toBe(true);
     // Day wallpaper: light, no indigo night tones.
     for (const ch of ['d', 'i', 'u']) expect(charsOf(MUSIC_BOX_DAY_TILES.wall).has(ch)).toBe(false);
   });
