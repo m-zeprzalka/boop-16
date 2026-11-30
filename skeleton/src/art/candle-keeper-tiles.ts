@@ -608,6 +608,47 @@ const RING_SEGMENT_UNLIT = spriteOf(['.kkk.', 'kh44k', 'k444k', 'k44bk', '.kkk.'
 /** An unlit segment for high contrast: a cream ring (hcInk) round an ink hole (hcBg). */
 const RING_SEGMENT_UNLIT_HC = spriteOf(['.kkk.', 'kccck', 'kckck', 'kccck', '.kkk.']);
 
+/**
+ * The little flame in the middle of the Glow_Ring, 7x9, so the ring over the
+ * ghost's head reads as the candle's light: lit (gold round a warmLight and
+ * cream core) while the ring holds any light, dim (warmDeep, a warmShade
+ * heart) when it is empty. High contrast: the lit core is one gold
+ * (hcAccent) flame; the empty one a cream outline round an ink hole.
+ */
+const RING_CORE_LIT = spriteOf([
+  '...k...',
+  '..kgk..',
+  '.kg7gk.',
+  '.kg7gk.',
+  'kg777gk',
+  'kg7c7gk',
+  'kg777gk',
+  '.kgggk.',
+  '..kkk..',
+]);
+const RING_CORE_UNLIT = spriteOf([
+  '...k...',
+  '..k4k..',
+  '.k444k.',
+  '.k454k.',
+  'k44544k',
+  'k45554k',
+  'k44544k',
+  '.k444k.',
+  '..kkk..',
+]);
+const RING_CORE_UNLIT_HC = spriteOf([
+  '...k...',
+  '..kck..',
+  '.kckck.',
+  '.kckck.',
+  'kckkkck',
+  'kckkkck',
+  'kckkkck',
+  '.kccck.',
+  '..kkk..',
+]);
+
 // ---------------------------------------------------------------------------
 // The old house on the hill
 // ---------------------------------------------------------------------------
@@ -1041,7 +1082,8 @@ const EMBERS: readonly Sprite[] = Object.freeze([
  * - `windLeaves[kind]` holds the 2 flutter frames of each of the 4 leaves.
  * - `houseLit` differs from `houseUnlit` only inside `CANDLE_KEEPER_METRICS.house.windows`,
  *   so a renderer can light the windows one by one (draw `houseLit` cropped to a window rect).
- * - `ringSegmentUnlitHc` replaces `ringSegmentUnlit` in high contrast.
+ * - `ringSegmentUnlitHc` replaces `ringSegmentUnlit` in high contrast, and
+ *   `ringCoreUnlitHc` replaces `ringCoreUnlit`.
  */
 export const CANDLE_KEEPER_TILES = Object.freeze({
   lanternUnlit: LANTERN_UNLIT,
@@ -1059,6 +1101,9 @@ export const CANDLE_KEEPER_TILES = Object.freeze({
   ringSegmentLit: RING_SEGMENT_LIT,
   ringSegmentUnlit: RING_SEGMENT_UNLIT,
   ringSegmentUnlitHc: RING_SEGMENT_UNLIT_HC,
+  ringCoreLit: RING_CORE_LIT,
+  ringCoreUnlit: RING_CORE_UNLIT,
+  ringCoreUnlitHc: RING_CORE_UNLIT_HC,
   lanternSpark: LANTERN_SPARK,
   embers: EMBERS,
 });
@@ -1095,6 +1140,8 @@ export const CANDLE_KEEPER_METRICS = Object.freeze({
   /** The smoke sprite is drawn with its bottom-right puff over the chimney top. */
   smoke: Object.freeze({ w: SMOKE_W, h: SMOKE_H, base: Object.freeze({ x: 11, y: SMOKE_H - 1 }) }),
   ringSegment: Object.freeze({ w: RING_PIP, h: RING_PIP }),
+  /** The ring's flame core, drawn centred on the ring centre. */
+  ringCore: Object.freeze({ w: 7, h: 9 }),
 });
 
 /** The shape of `CANDLE_KEEPER_METRICS`. */

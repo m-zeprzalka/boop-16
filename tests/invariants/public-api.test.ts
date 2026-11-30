@@ -117,7 +117,7 @@ describe('public API', () => {
       // HD ghost candle frames
       'WICK_ANCHOR',
       // glow-ring geometry
-      'RING_SEGMENTS', 'RING_RADIUS', 'RING_CENTRE_FROM_WICK', 'RING_SEGMENT_OFFSETS',
+      'RING_SEGMENTS', 'RING_RADIUS', 'RING_CENTRE_IN_FRAME', 'RING_IN_FRAME', 'RING_SEGMENT_OFFSETS',
       'ringSegmentPositions', 'ringSegmentsLit',
     ]) {
       expect((api as Record<string, unknown>)[name], name).toBeDefined();

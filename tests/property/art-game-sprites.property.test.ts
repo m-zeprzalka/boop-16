@@ -273,6 +273,10 @@ const CK_PROPS: readonly Prop[] = [
 const RING_PIECES: readonly Prop[] = (['ringSegmentLit', 'ringSegmentUnlit', 'ringSegmentUnlitHc'] as const).map((name) =>
   asProp([`CANDLE_KEEPER_TILES.${name}`, CANDLE_KEEPER_TILES[name]]),
 );
+/** So does the little flame in the ring's middle, in every look. */
+const RING_CORES: readonly Prop[] = (['ringCoreLit', 'ringCoreUnlit', 'ringCoreUnlitHc'] as const).map((name) =>
+  asProp([`CANDLE_KEEPER_TILES.${name}`, CANDLE_KEEPER_TILES[name]]),
+);
 
 /** Every AnimSpec this feature adds or changes: the tile loops, the spark, and the candle ghost animations. */
 const NEW_SPECS: readonly AnimSpec[] = [...CANDLE_KEEPER_ANIMS, ...CANDLE_ANIMS.map((anim) => HD_GHOST_ANIM_SPECS[anim])];
@@ -351,7 +355,7 @@ describe('Property 22: The Candle Keeper tiles and new ghost frames are well-for
   });
 
   it('every opaque pixel next to a transparent pixel of a Prop_Sprite or ring bead is ink (one 1-px outline)', () => {
-    const pieces = [...CK_PROPS, ...RING_PIECES];
+    const pieces = [...CK_PROPS, ...RING_PIECES, ...RING_CORES];
     fc.assert(
       fc.property(fc.constantFrom(...pieces), (prop) => {
         prop.sprite.rows.forEach((row, y) => {

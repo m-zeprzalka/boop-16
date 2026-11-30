@@ -16,7 +16,7 @@ import {
   HD_GHOST_ANIM_SPECS,
   HUD_FRAME,
   PROGRESS_HUD,
-  RING_CENTRE_FROM_WICK,
+  RING_CENTRE_IN_FRAME,
   SCROLL_MS,
   SKY_DEPTH,
   SPARK_PUFF_MS,
@@ -137,9 +137,12 @@ import type { CandleKeeperState } from './logic';
  * render (the candle is up 167 ms later), then the `shield` loop cups the
  * flame against the wind. The Candle_Flame (`candleFlames` at `flameSize`,
  * a shape-only sway) stands on the drawn frame's `WICK_ANCHOR`; the Glow_Ring
- * around it shows `ringSegmentsLit(ringFill(state))` lit segments of 12, so
- * ring and flame grow during a hold, wait and drain during a Rest and reset
- * once per lit lantern. A larger lit count starts the Float in the same render:
+ * floats over the ghost's head (`RING_CENTRE_IN_FRAME`, clear of the ghost
+ * and the flame in every candle pose and on a Float) and shows
+ * `ringSegmentsLit(ringFill(state))` lit segments of 12 round a little flame
+ * that lights while the ring holds any light, so ring and flame grow together
+ * during a hold, wait and drain during a Rest and reset once per lit lantern.
+ * A larger lit count starts the Float in the same render:
  * along `floatPath` over FLOAT_MS (the logic's float clock), the candle held
  * up and a short ember trail behind it. When the Float ends the lantern lights,
  * with one Spark_Puff of 6 sparks that ends within SPARK_PUFF_MS; a hold in
@@ -662,6 +665,7 @@ class CandleKeeperScene extends Phaser.Scene {
   private ghost?: Phaser.GameObjects.Image;
   private flame?: Phaser.GameObjects.Image;
   private ringImgs: Phaser.GameObjects.Image[] = [];
+  private ringCore?: Phaser.GameObjects.Image;
   private emberImgs: Phaser.GameObjects.Image[] = [];
   private sparkImgs: Phaser.GameObjects.Image[] = [];
 
@@ -770,6 +774,7 @@ class CandleKeeperScene extends Phaser.Scene {
     for (let i = 0; i < RING_SEGMENT_COUNT; i++) {
       this.ringImgs.push(this.add.image(0, 0, this.tex('ringUnlit')).setOrigin(0, 0).setDepth(DEPTH.ring));
     }
+    this.ringCore = this.add.image(0, 0, this.tex('ringCoreUnlit')).setOrigin(0, 0).setDepth(DEPTH.ring);
     for (let i = 0; i < EMBER_COUNT; i++) {
       this.emberImgs.push(this.add.image(0, 0, this.tex(`ember${i}`)).setOrigin(0, 0).setDepth(DEPTH.ember).setVisible(false));
     }
@@ -961,6 +966,9 @@ class CandleKeeperScene extends Phaser.Scene {
     reg('ringLit', CANDLE_KEEPER_TILES.ringSegmentLit);
     this.regOne('ringUnlit', false, () => CANDLE_KEEPER_TILES.ringSegmentUnlit);
     this.regOne('ringUnlit', true, () => CANDLE_KEEPER_TILES.ringSegmentUnlitHc);
+    reg('ringCoreLit', CANDLE_KEEPER_TILES.ringCoreLit);
+    this.regOne('ringCoreUnlit', false, () => CANDLE_KEEPER_TILES.ringCoreUnlit);
+    this.regOne('ringCoreUnlit', true, () => CANDLE_KEEPER_TILES.ringCoreUnlitHc);
     CANDLE_KEEPER_TILES.lanternSpark.forEach((sprite, i) => reg(`spark${i}`, sprite));
     CANDLE_KEEPER_TILES.embers.forEach((sprite, i) => reg(`ember${i}`, sprite));
     reg('houseLit', CANDLE_KEEPER_TILES.houseLit);
@@ -1375,7 +1383,7 @@ class CandleKeeperScene extends Phaser.Scene {
 
   /**
    * The ghost with its candle, the Candle_Flame on the drawn frame's
-   * Wick_Anchor, the Glow_Ring round it, and the ember trail of a Float.
+   * Wick_Anchor, the Glow_Ring over its head, and the ember trail of a Float.
    */
   private drawGhost(state: CandleKeeperState, time: number, vs: ViewSettings, scroll: number): void {
     const rm = vs.reducedMotion;
@@ -1408,10 +1416,11 @@ class CandleKeeperScene extends Phaser.Scene {
       this.flame.setPosition(x + wick.x - Math.floor(fw / 2), frame.y + wick.y - (fh - 1));
     }
 
-    // The Glow_Ring: floor(fill * 12) lit segments, clockwise from the top; gone once the run is complete.
+    // The Glow_Ring over the ghost's head: floor(fill * 12) lit segments, clockwise from the top;
+    // it rides with the ghost's frame, so it stays steady while the ghost bobs; gone once the run is complete.
     const showRing = !state.finaleStarted && !state.readyForSummary;
     const litSegments = ringSegmentsLit(ringFill(state));
-    const centre = { x: x + wick.x + RING_CENTRE_FROM_WICK.x, y: frame.y + wick.y + RING_CENTRE_FROM_WICK.y };
+    const centre = { x: x + RING_CENTRE_IN_FRAME.x, y: frame.y + RING_CENTRE_IN_FRAME.y };
     ringSegmentPositions(centre).forEach((p, i) => {
       const img = this.ringImgs[i];
       if (img === undefined) return;
@@ -1420,6 +1429,16 @@ class CandleKeeperScene extends Phaser.Scene {
       setTex(img, this.tex(i < litSegments ? 'ringLit' : 'ringUnlit'));
       img.setPosition(p.x, p.y);
     });
+    // The little flame in the ring's middle: lit while the ring holds any light, so the ring reads as the candle's.
+    const core = this.ringCore;
+    if (core) {
+      core.setVisible(showRing);
+      if (showRing) {
+        const { w, h } = CANDLE_KEEPER_METRICS.ringCore;
+        setTex(core, this.tex(litSegments > 0 ? 'ringCoreLit' : 'ringCoreUnlit'));
+        core.setPosition(Math.round(centre.x) - Math.floor(w / 2), Math.round(centre.y) - Math.floor(h / 2));
+      }
+    }
 
     // The ember trail: where the wick was a moment ago, fresh to cool. None under reduced motion.
     const float = this.float;
