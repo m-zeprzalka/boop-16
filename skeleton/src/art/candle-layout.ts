@@ -19,14 +19,16 @@
  *               ghost with its flame and the Glow_Ring over its head, the
  *               float arc and the happy loop (the ring is gone by then)
  *   y  90..195  the Old_House on its hill (its top below the moon's halo)
- *   y 120..204  the lanterns on their posts, standing on the ground line
+ *   y  98..204  the lamp posts with their lanterns and big tags, standing on
+ *               the ground line
  *   y 206..240  foreground band (`EDGE_FRAMING` bush and lantern post)
  *
  * Inside the band: the ghost rests left of its Stop's lantern, with its candle
  * on the lantern side and its Glow_Ring floating over its head, clear of the
- * ghost and the flame in every candle pose; every Lantern_Tag hangs on its
- * post below the resting ghosts and rings of its own and every later Stop
- * (the path only rises) and right of every earlier Stop's ghost and ring, so
+ * ghost and the flame in every candle pose. Each lamp post stands half way
+ * between two resting ghosts, and its big Lantern_Tag (a reveal at glyph
+ * scale 4, up to 58 px wide) hangs on the post under the head, in the column
+ * between the ghost and ring of its own Stop and those of the next Stop, so
  * no tag overlaps a resting ghost, a ring, a lantern's glass, another tag, the
  * house or the progress display.
  *
@@ -38,9 +40,9 @@
  */
 
 import type { Rect } from '../console/art/layout';
-import { CANDLE_KEEPER_METRICS, CANDLE_KEEPER_TILES } from './candle-keeper-tiles';
+import { CANDLE_KEEPER_METRICS, CANDLE_KEEPER_TILES, lanternTagWidth } from './candle-keeper-tiles';
 import { HD_GHOST_SIZE, WICK_ANCHOR } from './ghost';
-import { GAME_VIEW_W } from './scene-layout';
+import { GAME_VIEW_W, revealAt } from './scene-layout';
 
 /** A whole-pixel point in art px. */
 export interface Point {
@@ -165,8 +167,8 @@ const FLAME_IN_FRAME: Rect = flameBoundsInFrame();
 
 /** Fixed path measurements, all whole art px. */
 export const CANDLE_PATH_METRICS = Object.freeze({
-  /** Centre-to-centre distance between neighbouring Stops (the Start_Stop included). */
-  spacing: 72,
+  /** Centre-to-centre distance between neighbouring Stops (the Start_Stop included): room for a big tag between two ghosts. */
+  spacing: 92,
   /** World_Bounds margin left of the Start_Stop. */
   worldMarginLeft: 40,
   /** World_Bounds margin right of the Old_House. */
@@ -181,10 +183,10 @@ export const CANDLE_PATH_METRICS = Object.freeze({
   riseHalfIndex: 8,
   /** The ghost's rest point (the bottom-centre of its 32x32 frame) above its Stop's ground line. */
   ghostHover: 30,
-  /** Lantern post centre right of its Stop's x (the candle side of the ghost). */
-  lanternDx: 35,
-  /** Lantern_Tag top below the lantern's top row; the tag hangs on the post (rows 24..52). */
-  tagDy: 27,
+  /** Lantern post centre right of its Stop's x (the candle side of the ghost), half way to the next Stop. */
+  lanternDx: 46,
+  /** Lantern_Tag top below the lantern's top row; the tag hangs on the post under the head (rows 26..71). */
+  tagDy: 26,
   /** Gap between the last Lantern_Tag and the Old_House. */
   houseGap: 8,
   /** The Old_House's foundation sits this far above the last Stop's ground line: its little hill. */
@@ -198,6 +200,37 @@ export const CANDLE_PATH_METRICS = Object.freeze({
 /** Largest Lantern_Count a path is laid out for. */
 const MAX_LANTERNS = 100;
 
+/** The widest Lantern_Tag any reveal kind or language gives lantern `index`, by index (worked out once). */
+const WIDEST_TAG_WIDTHS: readonly number[] = Array.from({ length: MAX_LANTERNS }, (_, i) => {
+  let widest = lanternTagWidth('');
+  for (const kind of ['numbers', 'letters'] as const) {
+    for (const language of ['en', 'pl'] as const) {
+      widest = Math.max(widest, lanternTagWidth(revealAt(kind, language, i + 1)));
+    }
+  }
+  return widest;
+});
+
+function widestTagWidth(index: number): number {
+  return WIDEST_TAG_WIDTHS[index - 1] ?? lanternTagWidth('');
+}
+
+/**
+ * The Lantern_Tag drawn for reveal `text` ('' for none) on lantern `index`:
+ * `lanternTagWidth(text)` wide, centred on the post in the space the layout
+ * reserves (`layout.lanternTags`), so always inside it. `null` for an index
+ * outside `1..count`.
+ */
+export function lanternTagRect(layout: CandlePathLayout, index: number, text: string): Rect | null {
+  if (!Number.isInteger(index) || index < 1 || index > layout.count) return null;
+  const slot = layout.lanternTags[index - 1];
+  const body = layout.lanterns[index - 1];
+  if (slot === undefined || body === undefined) return null;
+  const w = lanternTagWidth(text);
+  const cx = body.x + CANDLE_KEEPER_METRICS.lantern.postX;
+  return { x: cx - Math.floor(w / 2), y: slot.y, w, h: slot.h };
+}
+
 export interface CandlePathLayout {
   /** Lantern_Count, 1..100. */
   readonly count: number;
@@ -207,11 +240,14 @@ export interface CandlePathLayout {
   readonly stops: readonly Point[];
   /** Ground line (where the lanterns stand) under Stop `p` at `[p]`, for `p` in `0..count`. */
   readonly groundY: readonly number[];
-  /** Lantern `i` (the 17x56 sprite rect, standing on its Stop's ground line) at `[i - 1]`. */
+  /** Lantern `i` (the 17x76 lamp post sprite rect, standing on its Stop's ground line) at `[i - 1]`. */
   readonly lanterns: readonly Rect[];
   /** The glass of lantern `i` at `[i - 1]`. */
   readonly lanternGlass: readonly Rect[];
-  /** The Lantern_Tag of lantern `i` (the 35x24 tag rect on its post) at `[i - 1]`. */
+  /**
+   * The space reserved for the Lantern_Tag of lantern `i` on its post at `[i - 1]`, as wide as the
+   * widest tag any reveal kind or language gives it (`lanternTagRect` centres the drawn tag in it).
+   */
   readonly lanternTags: readonly Rect[];
   /** The resting ghost's 32x32 frame at Stop `p` at `[p]`, for `p` in `0..count`. */
   readonly ghostRest: readonly Rect[];
@@ -265,9 +301,9 @@ export function candlePathLayout(lanternCount: number): CandlePathLayout {
   const houseSize = CANDLE_KEEPER_METRICS.house;
   const count = clampCount(lanternCount);
 
-  const tagHalf = Math.floor(tag.w / 2);
   // x of each piece measured from the Start_Stop's x.
-  const lastTagEnd = count * m.spacing + m.lanternDx - tagHalf + tag.w;
+  const lastTagW = widestTagWidth(count);
+  const lastTagEnd = count * m.spacing + m.lanternDx - Math.floor(lastTagW / 2) + lastTagW;
   const houseDx = lastTagEnd + m.houseGap;
   const width = m.worldMarginLeft + houseDx + houseSize.w + m.worldMarginRight;
   const scrolls = width > GAME_VIEW_W;
@@ -299,7 +335,8 @@ export function candlePathLayout(lanternCount: number): CandlePathLayout {
     lanternGlass.push(
       Object.freeze({ x: body.x + lantern.glass.x, y: body.y + lantern.glass.y, w: lantern.glass.w, h: lantern.glass.h }),
     );
-    lanternTags.push(Object.freeze({ x: cx - tagHalf, y: body.y + m.tagDy, w: tag.w, h: tag.h }));
+    const tagW = widestTagWidth(i);
+    lanternTags.push(Object.freeze({ x: cx - Math.floor(tagW / 2), y: body.y + m.tagDy, w: tagW, h: tag.h }));
   }
 
   const lastGround = groundY[count] ?? m.startGroundY;

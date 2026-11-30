@@ -67,6 +67,7 @@ export {
   houseSprite,
   lanternSprite,
   lanternTagSprite,
+  lanternTagWidth,
 } from './candle-keeper-tiles';
 export type { CandleKeeperMetrics, CandleKeeperTiles } from './candle-keeper-tiles';
 
@@ -117,6 +118,7 @@ export {
   candleGhostFrame,
   candlePathLayout,
   floatPath,
+  lanternTagRect,
   ringSegmentPositions,
   ringSegmentsLit,
 } from './candle-layout';

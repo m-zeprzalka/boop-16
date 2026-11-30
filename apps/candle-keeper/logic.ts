@@ -337,19 +337,23 @@ export function soundCues(prev: CandleKeeperState, next: CandleKeeperState): Sou
   return { chime: next.chimeDueIndex, jingle: next.jingleDue };
 }
 
-/** Total length of a Lantern_Chime. */
-export const LANTERN_CHIME_MS = 250;
+/**
+ * Total length of a Lantern_Chime: short, so in sound mode the microphone is
+ * ignored for only 310 ms after the release (the chime plus 150 ms), and the
+ * child's next sound right after a lantern is heard.
+ */
+export const LANTERN_CHIME_MS = 160;
 
 /**
- * The chime for Lantern `index`: two soft notes in 250 ms, a triangle at
- * 440 + 40 * (index mod 8) Hz and a sine a fifth above.
+ * The chime for Lantern `index`: two quick soft notes in 160 ms, a triangle
+ * at 440 + 40 * (index mod 8) Hz and a sine a fifth above.
  */
 export function lanternChime(index: number): readonly PhraseNote[] {
   const i = Number.isFinite(index) ? Math.trunc(index) : 0;
   const frequency = 440 + 40 * (((i % 8) + 8) % 8);
   return Object.freeze([
-    { frequency, startMs: 0, durationMs: 100, type: 'triangle' },
-    { frequency: frequency * 1.5, startMs: 100, durationMs: LANTERN_CHIME_MS - 100, type: 'sine' },
+    { frequency, startMs: 0, durationMs: 70, type: 'triangle' },
+    { frequency: frequency * 1.5, startMs: 70, durationMs: LANTERN_CHIME_MS - 70, type: 'sine' },
   ] satisfies PhraseNote[]);
 }
 

@@ -36,7 +36,9 @@ import {
   hdGhostSprite,
   houseSprite,
   lanternSprite,
+  lanternTagRect,
   lanternTagSprite,
+  lanternTagWidth,
   lookKeySuffix,
   lookTextureData,
   lookToInt,
@@ -79,7 +81,8 @@ import type { CandleKeeperState } from './logic';
  * HOP:
  *   0.0  night sky: an ordered-dither gradient of the night ramp, with stars
  *        that twinkle no faster than once a second (static, never scrolls)
- *   0.06 slow drifting clouds, behind the moon's face but over its halo
+ *   0.06 slow drifting clouds, behind the moon, its halo and the sun's rays
+ *        (`SKY_DEPTH`): nothing in the sky ever covers them
  *   <=0.1 the big friendly moon and its steady dithered halo (`moonRect`)
  *   0.2  far hills with the cosy cottage on the ridge, its windows lit
  *   0.35 near hills
@@ -113,17 +116,21 @@ import type { CandleKeeperState } from './logic';
  * smoke, leaves or dither; the path keeps a white edge so its climb reads,
  * and the Start_Stump is white with black rings.
  *
- * The lanterns: one on its wooden post beside every Stop 1..count
- * (`candlePathLayout`), each with its tag nailed to the post. Unlit: cold iron
- * and dark glass, a moonlit plank. Lit (lantern k lit while k <= the lit
- * count): a warm steady flame behind the glass, a steady dithered halo round
- * the head and a dithered light pool on the path at its foot, the plank warmed
- * by the lantern; each switched on once and never changing after. A lit
- * lantern's tag shows its Reveal (`revealAt` of the run's kind, language and
- * k), branded into the plank in kiro8 at glyph scale 2 (`lanternTagSprite`),
- * until the run ends; unlit tags stay bare. High contrast: a solid hcAccent
- * pane in the lit lantern, hcBg glass in the unlit one, no halo or pool, and
- * every tag a black plate in a white frame, the reveal white on it.
+ * The lanterns: one on its tall wooden lamp post half way between every Stop
+ * and the next (`candlePathLayout`), each with a big tag nailed to the post
+ * under the head. Unlit: cold iron and dark glass, a quiet moonlit plank.
+ * Lit (lantern k lit while k <= the lit count, from the render of the hold
+ * that lit it): a warm steady flame behind the glass, a steady dithered halo
+ * round the head and a dithered light pool on the path at its foot, the plank
+ * warmed by the lantern; each switched on once and never changing after. A
+ * lit lantern's tag shows its Reveal (`revealAt` of the run's kind, language
+ * and k), big and clear for a child with poor sight: branded into the plank
+ * in kiro8 at glyph scale 4, a capital 20 x 24 art px (`lanternTagSprite`,
+ * as wide as the reveal needs: `lanternTagRect`), until the run ends; unlit
+ * tags stay bare, already as wide as they will be. A run that reveals nothing
+ * shows no tags. High contrast: a solid hcAccent pane in the lit lantern, hcBg
+ * glass in the unlit one, no halo or pool, and every tag a black plate in a
+ * white frame, the reveal white on it.
  *
  * The view: the View_Offset eases in whole pixels toward
  * `candleCameraOffset(layout, litCount)` within SCROLL_MS, with no overshoot
@@ -151,11 +158,11 @@ import type { CandleKeeperState } from './logic';
  * `ringSegmentsLit(ringFill(state))` lit segments of 12 round a little flame
  * that lights while the ring holds any light, so ring and flame grow together
  * during a hold, wait and drain during a Rest and reset once per lit lantern.
- * A larger lit count starts the Float in the same render:
+ * A larger lit count lights the lantern in the same render as the hold (so
+ * the child sees at once that the sound was long enough), with one Spark_Puff
+ * of 6 sparks that ends within SPARK_PUFF_MS, and starts the Float to it:
  * along `floatPath` over FLOAT_MS (the logic's float clock), the candle held
- * up and a short ember trail behind it. When the Float ends the lantern lights,
- * with one Spark_Puff of 6 sparks that ends within SPARK_PUFF_MS; a hold in
- * mid-float lights the lantern it was heading to at once and re-aims from the
+ * up and a short ember trail behind it; a hold in mid-float re-aims from the
  * drawn position. The Finale lights every house window once, the ghost flies
  * one Happy_Loop over the last stop (candle held high, within HAPPY_LOOP_MS,
  * inside the TV), then rests by the house; a run made ready early lights the
@@ -282,12 +289,10 @@ interface GhostLook {
   readonly point: Point;
 }
 
-/** A Float on its way: from the drawn point when it began to the target Stop's rest point. */
+/** A Float on its way: from the drawn point when it began to the Stop of the lantern just lit. */
 interface FloatTrack {
   readonly from: Point;
   readonly to: Point;
-  /** The lantern it lights when it ends. */
-  readonly target: number;
 }
 
 /** A Spark_Puff at a lantern's glass centre (world px), started at scene time `start`. */
@@ -554,21 +559,21 @@ function groundPlacements(layout: CandlePathLayout, profile: GroundProfile): { g
   };
   for (let p = -1; p < layout.count; p++) {
     const sx = startX + p * m.spacing;
-    // Behind the path, from the tag's right edge to the next ghost: roots on the lawn just over the path.
-    const bx = sx + 54;
+    // Behind the path, from the lamp post to the next ghost: roots on the lawn just over the path.
+    const bx = sx + m.lanternDx + 18;
     grassPiece(bx, pathTop(bx, GRASS_W) - 1);
     // On the near lawn under the ghost and the lantern, a little below the path.
     const fx = sx + 6;
     grassPiece(fx, pathBottom(fx, GRASS_W) + 10);
-    // A small tuft on the lawn left of the lantern, a mushroom at the path's lower edge.
-    const tx = sx + 20;
+    // A small tuft on the lawn under the ghost, a mushroom at the path's lower edge.
+    const tx = sx + 4;
     details.push({ name: p % 2 === 0 ? 'tuft0' : 'tuft1', x: tx, y: pathTop(tx, 7) - TUFT_H, w: 7, phase: 0 });
-    const mx = sx + 60;
+    const mx = sx + m.lanternDx + 32;
     if (p >= 0 && p % 2 === 1) {
       details.push({ name: 'mushroom0', x: mx, y: pathBottom(mx, 7) - MUSHROOM_H + 3, w: 7, phase: 0 });
     }
     // Where the path has climbed, the near lawn below it gets a row of its own: a clump and a tuft.
-    const nx = sx + 40;
+    const nx = sx + m.lanternDx + 4;
     const nearBottom = pathBottom(nx, GRASS_W) + NEAR_ROW_DROP;
     if (nearBottom <= NEAR_ROW_MAX_BOTTOM) {
       grassPiece(nx, nearBottom);
@@ -698,9 +703,7 @@ class CandleKeeperScene extends Phaser.Scene {
   private emberImgs: Phaser.GameObjects.Image[] = [];
   private sparkImgs: Phaser.GameObjects.Image[] = [];
 
-  // The ghost's motion and the lantern lighting it drives.
-  /** Lanterns drawn lit: the lit count, less the lantern a running Float is still heading to. */
-  private shownLit = 0;
+  // The ghost's motion.
   private float: FloatTrack | null = null;
   private sparks: SparkPuff[] = [];
   /** The ghost point last drawn (world px), where a new Float starts. */
@@ -887,7 +890,6 @@ class CandleKeeperScene extends Phaser.Scene {
   private startRun(state: CandleKeeperState, time: number): void {
     this.lastLit = state.litCount;
     // The ghost rests at the lit count's Stop with every reached lantern lit; no float, spark or sound carried over.
-    this.shownLit = state.litCount;
     this.float = null;
     this.sparks = [];
     this.restSince = time;
@@ -1029,12 +1031,19 @@ class CandleKeeperScene extends Phaser.Scene {
     this.regLooks('lanternLit', (look) => lanternSprite(true, hc(look), themeOf(look)));
     reg('lanternGlow', CANDLE_KEEPER_TILES.lanternGlow);
     reg('lanternPool', CANDLE_KEEPER_TILES.lanternPool);
-    this.regLooks('tag', (look) => lanternTagSprite('', false, hc(look)));
     reg('lanternIcon', CANDLE_KEEPER_TILES.lanternIcon);
     reg('meterCapLeft', SPRITES.progressCapLeft);
     reg('meterCapRight', SPRITES.progressCapRight);
     reg('meterEmpty', SPRITES.progressCellEmpty);
     reg('meterFull', SPRITES.progressCellFull);
+  }
+
+  /** The bare tag of an unlit lantern, as wide as the tag it becomes with Reveal `text`, generated on first use. */
+  private bareTagTex(text: string): string {
+    const w = lanternTagWidth(text);
+    const name = `tag:${w}`;
+    this.regLooks(name, (look) => lanternTagSprite(text, false, look === 'highContrast'));
+    return this.tex(name);
   }
 
   /** The tag of a lit lantern with Reveal `text` ('' for none) in the current mode, generated on first use. */
@@ -1203,7 +1212,7 @@ class CandleKeeperScene extends Phaser.Scene {
     const lit = Math.min(this.count, Math.max(0, Math.floor(state.litCount)));
     this.drawGhost(state, time, vs, scroll);
     this.drawHouse(time, vs, scroll, state);
-    this.drawLanterns(state, Math.min(lit, this.shownLit), vs, scroll);
+    this.drawLanterns(state, lit, vs, scroll);
     this.drawSparks(time, vs, scroll);
     this.drawHud(lit, vs);
   }
@@ -1226,10 +1235,16 @@ class CandleKeeperScene extends Phaser.Scene {
       const lantern = this.pooled(this.lanternImgs, used, DEPTH.lantern);
       setTex(lantern, this.tex(isLit ? 'lanternLit' : 'lanternUnlit'));
       lantern.setPosition(x, body.y).setVisible(true);
-      const tagRect = this.layout.lanternTags[i - 1]!;
+      // The tag: as wide as its reveal needs, bare until the lantern is lit; none when the run reveals nothing.
+      const text = revealAt(state.reveal, state.language, i);
+      const tagRect = lanternTagRect(this.layout, i, text);
       const tag = this.pooled(this.tagImgs, used, DEPTH.tag);
-      setTex(tag, isLit ? this.litTagTex(revealAt(state.reveal, state.language, i)) : this.tex('tag'));
-      tag.setPosition(tagRect.x - scroll, tagRect.y).setVisible(true);
+      if (state.reveal === 'none' || tagRect === null) {
+        tag.setVisible(false);
+      } else {
+        setTex(tag, isLit ? this.litTagTex(text) : this.bareTagTex(text));
+        tag.setPosition(tagRect.x - scroll, tagRect.y).setVisible(true);
+      }
       used++;
       if (!isLit || !glows) continue;
       const glass = this.layout.lanternGlass[i - 1]!;
@@ -1352,12 +1367,14 @@ class CandleKeeperScene extends Phaser.Scene {
   }
 
   /**
-   * Takes in a larger lit count: the lantern a running Float was heading to
-   * lights at once, and a new Float starts from the drawn point to the new
-   * Stop (several holds in one update light all but the last at once). Under
-   * reduced motion there is no Float: every reached lantern lights at once.
-   * A Float ends when the logic's float clock reaches FLOAT_MS: its lantern
-   * lights, with a Spark_Puff unless reduced motion is on.
+   * Takes in a larger lit count: the lantern a hold lights shines at once, in
+   * the same render as the hold (the child sees at once that the sound was
+   * long enough), with one Spark_Puff on its glass, and the ghost floats over
+   * to it from where it is drawn (a hold in mid-float re-aims from there;
+   * several holds in one update light every lantern and float to the last).
+   * The Float ends when the logic's float clock reaches FLOAT_MS. Under
+   * reduced motion there is no Float and no spark: the ghost is at the new
+   * Stop in the same render.
    */
   private stepFloat(state: CandleKeeperState, time: number, rm: boolean): void {
     const lit = Math.min(this.count, Math.max(0, Math.floor(state.litCount)));
@@ -1365,28 +1382,19 @@ class CandleKeeperScene extends Phaser.Scene {
       this.ghostLit = lit;
       if (rm) {
         this.float = null;
-        this.shownLit = lit;
         this.restSince = time;
         return;
       }
-      if (this.float !== null) this.shownLit = Math.max(this.shownLit, this.float.target);
-      this.shownLit = Math.max(this.shownLit, lit - 1);
-      this.float = { from: this.drawnPoint, to: this.stopPoint(lit), target: lit };
+      const glass = this.layout.lanternGlass[lit - 1];
+      if (glass !== undefined) {
+        this.sparks.push({ x: glass.x + Math.floor(glass.w / 2), y: glass.y + Math.floor(glass.h / 2), start: time });
+      }
+      this.float = { from: this.drawnPoint, to: this.stopPoint(lit) };
     }
     if (this.float !== null && (rm || state.floatClockMs >= FLOAT_MS)) {
-      const target = this.float.target;
       this.float = null;
-      this.shownLit = Math.max(this.shownLit, target);
       this.restSince = time;
-      if (!rm) {
-        const glass = this.layout.lanternGlass[target - 1];
-        if (glass !== undefined) {
-          this.sparks.push({ x: glass.x + Math.floor(glass.w / 2), y: glass.y + Math.floor(glass.h / 2), start: time });
-        }
-      }
     }
-    // With no Float running, every reached lantern is lit.
-    if (this.float === null) this.shownLit = lit;
   }
 
   /**

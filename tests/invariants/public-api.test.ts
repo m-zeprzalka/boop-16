@@ -137,8 +137,8 @@ describe('public API', () => {
       // tiles, metrics and their animations
       'CANDLE_KEEPER_TILES', 'CANDLE_KEEPER_METRICS', 'CANDLE_KEEPER_ANIMS', 'CANDLE_FLAME_ANIMS',
       'WIND_LEAF_ANIM', 'GRASS_SWAY_ANIM', 'CHIMNEY_SMOKE_ANIM', 'LANTERN_SPARK_ANIM',
-      // per-mode lantern and tag sprites with the branded reveal
-      'lanternSprite', 'lanternTagSprite', 'TAG_REVEAL_SCALE',
+      // per-mode lantern and tag sprites with the branded reveal, the tag's width and place
+      'lanternSprite', 'lanternTagSprite', 'TAG_REVEAL_SCALE', 'lanternTagWidth', 'lanternTagRect',
       // HD ghost candle frames
       'WICK_ANCHOR',
       // glow-ring geometry

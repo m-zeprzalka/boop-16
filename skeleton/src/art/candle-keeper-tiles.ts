@@ -45,7 +45,7 @@ import type { AnimSpec } from '../console/art/motion';
 import type { Rect } from '../console/art/layout';
 import type { Sprite } from '../console/art/sprites';
 import type { GameTheme } from './game-palette';
-import { tightTextSprite } from './night-world';
+import { revealInk, tightTextSprite } from './night-world';
 
 const TRANSPARENT = '.';
 
@@ -153,7 +153,8 @@ function mirrorX(g: Grid): Grid {
 // ---------------------------------------------------------------------------
 
 const LANTERN_W = 17;
-const LANTERN_H = 56;
+/** A tall lamp post: the head, then the post, long enough to carry the big tag under the head. */
+const LANTERN_H = 76;
 /** The glass of the lantern box (cols 5..11, rows 11..19). */
 const LANTERN_GLASS: Rect = Object.freeze({ x: 5, y: 11, w: 7, h: 9 });
 /** First row of the wooden post under the lantern head. */
@@ -161,14 +162,16 @@ const LANTERN_POST_TOP = 24;
 /** Centre column of the post (and of the whole lantern). */
 const LANTERN_POST_X = 8;
 
-const TAG_W = 35;
-const TAG_H = 24;
-/**
- * The plain face kept clear for a reveal: one reveal in tight text at glyph
- * scale 2, the widest ("100") 30 px wide, 19 rows from the lifted diacritic
- * to the ogonek (see `lanternTagSprite`).
- */
-const TAG_TEXT: Rect = Object.freeze({ x: 2, y: 3, w: 31, h: 19 });
+/** The narrowest tag (no reveal, or one letter or digit) and the widest (a two-digit number, or "100"). */
+const TAG_MIN_W = 36;
+const TAG_MAX_W = 58;
+const TAG_H = 46;
+/** The outline, the rim and the bare face kept on each side of a reveal. */
+const TAG_SIDE = 6;
+/** The face of a tag (inside its outline and rim), for a tag `w` px wide: every reveal stroke stays on it. */
+function tagFace(w: number): Rect {
+  return { x: 2, y: 2, w: w - 4, h: TAG_H - 4 };
+}
 
 const ICON_SIZE = 14;
 
@@ -260,11 +263,11 @@ function lanternHead(lit: boolean, theme: GameTheme = 'night'): string[] {
   ];
 }
 
-/** The wooden post (lit left, shade right) with a little flared foot. */
+/** The wooden post (lit left, shade right) with a few knots and a little flared foot. */
 function lanternPost(): string[] {
   const rows: string[] = [];
   for (let y = LANTERN_POST_TOP; y < LANTERN_H - 3; y++) {
-    const knot = y === 33 || y === 43;
+    const knot = y === 37 || y === 52 || y === 64;
     rows.push(L(knot ? 'khwwk' : 'khhwk'));
   }
   rows.push(L('khhhwwk'));
@@ -334,13 +337,19 @@ const LANTERN_POOL = buildLanternPool();
 /** The tones of a tag plank: its face, its lit and shaded rims and the grain on the face. */
 interface TagTones {
   readonly face: string;
+  /** A darker tone dithered into the face (ordered, 6 of every 16 px), or none. */
+  readonly faceShade?: string;
   readonly litRim: string;
   readonly shadeRim: string;
   readonly grain: string;
 }
 
-/** The tag in moonlight: a `woodLight` face, a warm lit rim and a `wood` shade rim. */
-const TAG_MOONLIT: TagTones = Object.freeze({ face: 'h', litRim: '5', shadeRim: 'w', grain: 'w' });
+/**
+ * The bare tag of an unlit lantern, in moonlight: a `woodLight` face dimmed
+ * by an ordered `wood` dither, a `woodLight` lit rim, a `woodDark` shade rim
+ * and grain, so it stays quiet until its lantern lights and warms it.
+ */
+const TAG_MOONLIT: TagTones = Object.freeze({ face: 'h', faceShade: 'w', litRim: 'h', shadeRim: 'b', grain: 'b' });
 /**
  * The tag of a lit lantern, warmed by the lantern above it: a `warmShade`
  * face, a `warmMid` lit rim and the same `wood` shade rim. `ink` on the
@@ -348,56 +357,67 @@ const TAG_MOONLIT: TagTones = Object.freeze({ face: 'h', litRim: '5', shadeRim: 
  */
 const TAG_LANTERN_LIT: TagTones = Object.freeze({ face: '5', litRim: '6', shadeRim: 'w', grain: 'h' });
 
-/** The grain strokes in the tag's margins (start x, row, length) and the two nail heads on the post line. */
-const TAG_GRAIN: ReadonlyArray<readonly [number, number, number]> = [
-  [4, 2, 5],
-  [24, 2, 4],
-  [6, TAG_H - 3, 4],
-  [23, TAG_H - 3, 6],
-];
-const TAG_NAILS: ReadonlyArray<readonly [number, number]> = [
-  [Math.floor(TAG_W / 2), 2],
-  [Math.floor(TAG_W / 2), TAG_H - 3],
-];
+/** The grain strokes in the margins of a tag `w` px wide (start x, row, length). */
+function tagGrain(w: number): ReadonlyArray<readonly [number, number, number]> {
+  const len = Math.max(4, Math.floor(w / 6));
+  return [
+    [4, 3, len],
+    [w - 5 - len, 3, len],
+    [6, TAG_H - 4, len],
+    [w - 7 - len, TAG_H - 4, len + 1],
+    [3, Math.floor(TAG_H / 2) - 6, 2],
+    [w - 5, Math.floor(TAG_H / 2) + 5, 2],
+  ];
+}
 
-/** The rounded plank's shape: corners cut by 2 px, outlined in `ink`, filled with `fill`. */
-function tagPlank(fill: string): Grid {
-  const g = blank(TAG_W, TAG_H);
+/** The two iron nail heads on the post line, above and below the reveal. */
+function tagNails(w: number): ReadonlyArray<readonly [number, number]> {
+  return [
+    [Math.floor(w / 2), 2],
+    [Math.floor(w / 2), TAG_H - 3],
+  ];
+}
+
+/** The rounded plank's shape, `w` x TAG_H: corners cut by 3 px, outlined in `ink`, filled with `fill`. */
+function tagPlank(fill: string, w: number): Grid {
+  const g = blank(w, TAG_H);
   const cut = (x: number, y: number): boolean => {
-    const dx = Math.min(x, TAG_W - 1 - x);
+    const dx = Math.min(x, w - 1 - x);
     const dy = Math.min(y, TAG_H - 1 - y);
-    return dx + dy < 2;
+    return dx + dy < 3;
   };
-  for (let y = 0; y < TAG_H; y++) for (let x = 0; x < TAG_W; x++) if (!cut(x, y)) set(g, x, y, fill);
+  for (let y = 0; y < TAG_H; y++) for (let x = 0; x < w; x++) if (!cut(x, y)) set(g, x, y, fill);
   inkOutline4(g);
   return g;
 }
 
 /**
- * A rounded wooden plank in `tones`: the face, a lit rim on the top and left
- * edges, a shade rim on the bottom and right, grain only in the margins, and
- * two iron nail heads on the post line above and below the text. `keep(x, y)`
- * false leaves the face bare there (no grain, no nail), for a reveal's cut.
+ * A rounded wooden plank `w` px wide in `tones`: the face, a lit rim on the
+ * top and left edges, a shade rim on the bottom and right, grain only in the
+ * margins, and two iron nail heads on the post line above and below the text.
+ * `keep(x, y)` false leaves the face bare there (no grain, no nail), for a
+ * reveal's cut.
  */
-function tagGrid(tones: TagTones, keep: (x: number, y: number) => boolean = () => true): Grid {
+function tagGrid(tones: TagTones, w: number, keep: (x: number, y: number) => boolean = () => true): Grid {
   const FACE = '#';
-  const g = tagPlank(FACE);
+  const g = tagPlank(FACE, w);
   g.forEach((row, y) =>
     row.forEach((ch, x) => {
       if (ch !== FACE) return;
       const shade = get(g, x + 1, y) === 'k' || get(g, x, y + 1) === 'k';
       const lit = get(g, x - 1, y) === 'k' || get(g, x, y - 1) === 'k';
-      set(g, x, y, shade ? tones.shadeRim : lit ? tones.litRim : tones.face);
+      const face = tones.faceShade !== undefined && bayer4(x, y) < 6 ? tones.faceShade : tones.face;
+      set(g, x, y, shade ? tones.shadeRim : lit ? tones.litRim : face);
     }),
   );
-  for (const [x0, y, len] of TAG_GRAIN) {
+  for (const [x0, y, len] of tagGrain(w)) {
     for (let x = x0; x < x0 + len; x++) if (keep(x, y)) set(g, x, y, tones.grain);
   }
-  for (const [x, y] of TAG_NAILS) if (keep(x, y)) set(g, x, y, 's');
+  for (const [x, y] of tagNails(w)) if (keep(x, y)) set(g, x, y, 's');
   return g;
 }
 
-const LANTERN_TAG = toSprite(tagGrid(TAG_MOONLIT));
+const LANTERN_TAG = toSprite(tagGrid(TAG_MOONLIT, TAG_MIN_W));
 
 // ---------------------------------------------------------------------------
 // The lantern in each mode, and the lit tag with its branded reveal
@@ -429,50 +449,67 @@ export function lanternSprite(lit: boolean, highContrast: boolean, theme: GameTh
   return highContrast ? LANTERN_LIT_HC : LANTERN_LIT;
 }
 
-/** Glyph scale of a reveal on a tag. */
-export const TAG_REVEAL_SCALE = 2;
+/** Glyph scale of a reveal on a tag: big and clear, a capital 20 x 24 art px (GHOST HOP's clouds use the same). */
+export const TAG_REVEAL_SCALE = 4;
 /** Row of the glyph cell's top on the tag: the cap height (cell rows 1-6) sits centred on the face. */
-const TAG_GLYPH_TOP = 4;
-/** The diacritic row is lifted this far off the cap's top bar, as in GHOST HOP's carved reveals. */
-const TAG_MARK_LIFT = 1;
+const TAG_GLYPH_TOP = 6;
 
-/** Ink pixels of `text` in tight kiro8 at the tag scale, centred on the tag (diacritics lifted). */
-function tagRevealInk(text: string): ReadonlyArray<readonly [number, number]> {
-  const ink = tightTextSprite(text, 'k', TAG_REVEAL_SCALE);
-  const width = ink.rows[0]?.length ?? 0;
-  const x0 = Math.floor((TAG_W - width) / 2);
-  const pixels: Array<readonly [number, number]> = [];
-  ink.rows.forEach((row, y) => {
-    [...row].forEach((ch, x) => {
-      if (ch !== 'k') return;
-      pixels.push([x0 + x, TAG_GLYPH_TOP + y - (y < TAG_REVEAL_SCALE ? TAG_MARK_LIFT : 0)]);
-    });
-  });
-  return pixels;
+/**
+ * Glyph scale of reveal `text` on a tag: `TAG_REVEAL_SCALE`, or one scale
+ * smaller for a number too wide for the widest tag at that scale ("100").
+ */
+export function tagRevealScale(text: string): number {
+  const ink = tightTextSprite(text, 'k', TAG_REVEAL_SCALE).rows[0]?.length ?? 0;
+  return ink + 2 * TAG_SIDE <= TAG_MAX_W ? TAG_REVEAL_SCALE : TAG_REVEAL_SCALE - 1;
 }
 
 /**
- * The Lantern_Tag of a lantern in the current mode, 35x24 (the `lanternTag`
- * rect). An unlit lantern's tag is bare: the moonlit plank (`lanternTag`).
- * A lit lantern's tag shows its Reveal `text` (kiro8 at glyph scale 2,
- * tight); `text` is ignored while the lantern is unlit.
+ * Width of the Lantern_Tag for reveal `text` ('' for none): one width for no
+ * reveal and for every letter or digit, the ink plus `TAG_SIDE` on each side
+ * for a longer number, never wider than 58. An unlit tag is as wide as the
+ * tag it becomes, so lighting changes colours and the text only.
+ */
+export function lanternTagWidth(text: string): number {
+  if (text === '') return TAG_MIN_W;
+  const scale = tagRevealScale(text);
+  const ink = tightTextSprite(text, 'k', scale).rows[0]?.length ?? 0;
+  return Math.max(TAG_MIN_W, Math.min(TAG_MAX_W, ink + 2 * TAG_SIDE));
+}
+
+/** Ink pixels of `text` at its tag scale (`revealInk`: marks lifted, the acute slanted), centred on a tag `w` px wide. */
+function tagRevealInk(text: string, w: number): ReadonlyArray<readonly [number, number]> {
+  const scale = tagRevealScale(text);
+  const { pixels, width } = revealInk(text, scale);
+  const x0 = Math.floor((w - width) / 2);
+  // A smaller scale (a long number) keeps the cap centred on the same line as the big letters.
+  const y0 = TAG_GLYPH_TOP + (TAG_REVEAL_SCALE - scale) * 4;
+  return pixels.map(([x, y]) => [x0 + x, y0 + y] as const);
+}
+
+/**
+ * The Lantern_Tag of a lantern in the current mode, `lanternTagWidth(text)`
+ * x 46: a big signboard nailed to the lamp post under the lantern head. An
+ * unlit lantern's tag is bare: the moonlit plank (`lanternTag` for a one-glyph
+ * or empty reveal). A lit lantern's tag shows its Reveal `text`, big and clear
+ * (kiro8 at `tagRevealScale(text)`, tight: a capital 20 x 24 art px); `text`
+ * only sets the width while the lantern is unlit.
  *
  * Normal mode, lit: the plank warmed by the lantern above it (`warmShade`
- * face) with the reveal branded in, the same cut as GHOST HOP's carved
- * reveals: each stroke burnt in `ink`, with a 1-px `wood` lip on the
- * upper-left (the cut's shaded wall) and a 1-px `warmMid` edge on the
- * lower-right (its lit wall), never over a stroke and only on the face. Grain
- * and nails stay clear of the cut. `ink` on `warmShade` is 7:1.
+ * face) with the reveal burnt in as plain, solid `ink` strokes (no lips or
+ * bevel at this size, so every letter keeps a clean outline for a child with
+ * poor sight). Grain and nails keep two bare pixels clear of every stroke.
+ * `ink` on `warmShade` is 7:1.
  *
  * High contrast, lit or unlit: a solid `ink` plate (hcBg) framed by a 1-px
- * `cream` edge (hcInk) that keeps one black pixel clear of the widest
+ * `cream` edge (hcInk) that keeps black pixels clear round the widest
  * reveal, and the reveal in `cream` glyphs, white on black (21:1).
  */
 export function lanternTagSprite(text: string, lit: boolean, highContrast: boolean): Sprite {
-  const glyph = !lit || text === '' ? [] : tagRevealInk(text);
+  const w = lanternTagWidth(text);
+  const glyph = !lit || text === '' ? [] : tagRevealInk(text, w);
   if (highContrast) {
     // A black plate framed by a 1-px `cream` edge, so it reads on the black sky; the reveal in `cream`.
-    const g = tagPlank('k');
+    const g = tagPlank('k', w);
     g.forEach((row, y) =>
       row.forEach((ch, x) => {
         if (ch === 'k' && touchesTransparent(g, x, y)) set(g, x, y, 'c');
@@ -481,7 +518,7 @@ export function lanternTagSprite(text: string, lit: boolean, highContrast: boole
     for (const [x, y] of glyph) set(g, x, y, 'c');
     return toSprite(g);
   }
-  if (!lit) return LANTERN_TAG;
+  if (!lit) return w === TAG_MIN_W ? LANTERN_TAG : toSprite(tagGrid(TAG_MOONLIT, w));
   const strokes = new Set(glyph.map(([x, y]) => `${x},${y}`));
   const isStroke = (x: number, y: number): boolean => strokes.has(`${x},${y}`);
   // Grain and nails keep one bare pixel round the cut and its lips.
@@ -489,15 +526,7 @@ export function lanternTagSprite(text: string, lit: boolean, highContrast: boole
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (isStroke(x + dx, y + dy)) return true;
     return false;
   };
-  const g = tagGrid(TAG_LANTERN_LIT, (x, y) => !nearCut(x, y));
-  const onFace = (x: number, y: number): boolean => x >= 2 && x <= TAG_W - 3 && y >= 2 && y <= TAG_H - 3;
-  for (const [x, y] of glyph) {
-    if (!isStroke(x - 1, y - 1) && onFace(x - 1, y - 1)) set(g, x - 1, y - 1, 'w');
-  }
-  // The lit edge wins where a shaded lip and a lit edge meet (applied last).
-  for (const [x, y] of glyph) {
-    if (!isStroke(x + 1, y + 1) && onFace(x + 1, y + 1)) set(g, x + 1, y + 1, '6');
-  }
+  const g = tagGrid(TAG_LANTERN_LIT, w, (x, y) => !nearCut(x, y));
   for (const [x, y] of glyph) set(g, x, y, 'k');
   return toSprite(g);
 }
@@ -1164,7 +1193,12 @@ export const CANDLE_KEEPER_METRICS = Object.freeze({
   lanternGlow: Object.freeze({ w: LANTERN_GLOW.rows[0]?.length ?? 0, h: LANTERN_GLOW.rows.length }),
   /** The pool is drawn centred under the lantern's foot. */
   lanternPool: Object.freeze({ w: LANTERN_POOL.rows[0]?.length ?? 0, h: LANTERN_POOL.rows.length }),
-  tag: Object.freeze({ w: TAG_W, h: TAG_H, text: TAG_TEXT }),
+  /**
+   * The Lantern_Tag: `w` the narrowest (no reveal, one letter or digit), `maxW` the widest, every
+   * tag `h` tall; `face` is the bare plank of the narrowest tag, inside its outline and rim (a wider
+   * tag's face is as much wider). Reveal strokes stay on the face.
+   */
+  tag: Object.freeze({ w: TAG_MIN_W, maxW: TAG_MAX_W, h: TAG_H, face: Object.freeze(tagFace(TAG_MIN_W)) }),
   icon: Object.freeze({ w: ICON_SIZE, h: ICON_SIZE }),
   house: Object.freeze({
     w: HOUSE_W,

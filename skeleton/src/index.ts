@@ -359,6 +359,7 @@ export {
   WIND_LEAF_ANIM,
   lanternSprite,
   lanternTagSprite,
+  lanternTagWidth,
 } from './art/index';
 export type { CandleKeeperMetrics, CandleKeeperTiles, HdGhostCandleAnim, WickPoint } from './art/index';
 
@@ -382,6 +383,7 @@ export {
   candleGhostFrame,
   candlePathLayout,
   floatPath,
+  lanternTagRect,
   ringSegmentPositions,
   ringSegmentsLit,
 } from './art/index';
