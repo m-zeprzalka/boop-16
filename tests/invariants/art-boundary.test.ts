@@ -117,10 +117,10 @@ describe('art boundary', () => {
     expect(src).not.toMatch(/heading-blitter/);
   });
 
-  it('"KIRO-8" is written only in brand.ts among skeleton/src and apps .ts files', () => {
-    expect(readFileSync(BRAND_FILE, 'utf8')).toContain('KIRO-8');
+  it('"KIRO-16BIT" is written only in brand.ts among skeleton/src and apps .ts files', () => {
+    expect(readFileSync(BRAND_FILE, 'utf8')).toContain('KIRO-16BIT');
     const files = [...listTs(SRC), ...listTs('apps')].filter((f) => f !== join(BRAND_FILE));
     expect(files.length).toBeGreaterThan(20);
-    for (const f of files) expect(readFileSync(f, 'utf8'), f).not.toContain('KIRO-8');
+    for (const f of files) expect(readFileSync(f, 'utf8'), f).not.toContain('KIRO-16BIT');
   });
 });

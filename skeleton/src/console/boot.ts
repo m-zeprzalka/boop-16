@@ -29,9 +29,14 @@ import { readStoredSettingsText, writeStoredSettingsText, type StorageLike } fro
 import { buildAddressWithQuery, diffSettings } from '../settings/settings-sync';
 import { getSharedBeepPlayer } from './beep';
 import { loadCartridgeModules, type ModuleLoaders } from './cartridge-loader';
-import { createConsoleController, type ConsoleController } from './console-controller';
+import { createConsoleController, type ConsoleController, type ControllerView } from './console-controller';
 import { needsCalibrationOnLoad, computeGateForSensitivity } from './calibration-wizard';
 import { buildShelf } from './discovery';
+import { createMotionRest } from './motion-rest';
+import { isOwnControl } from './own-control';
+import { TOUCH_GUARD_CSS } from './touch-guards';
+import type { ShellScreen } from './shell-flow';
+import { keepScreenAwake, type WakeLockEnv } from './wake-lock';
 import { createPanelCalibrationView, type PanelCalibrationViewHandle } from './panel-calibration-view';
 import { createPanelLinkView, type PanelLinkViewHandle } from './panel-link-view';
 import { createPanelMotionView, type MotionStatus, type PanelMotionViewHandle } from './panel-motion-view';
@@ -56,20 +61,59 @@ export interface ConsoleHandle {
 
 /**
  * True for events that act on one of the console's own buttons. Those must not
- * also count as a press: a click on a cartridge or a Space on a focused button
- * is a menu action, not a signal. (Requirement 5.8, 4.x)
+ * also count as a press: a click on a cartridge or Enter on a focused button is
+ * a menu action, not a signal. Space is different: the buttons ignore it, so a
+ * Space (what most assistive switches send) is always the child's signal, even
+ * when a button has focus. (Requirement 5.8, 4.x)
  */
 function isOwnControlEvent(event: Event): boolean {
   const target = event.target;
   if (typeof Element === 'undefined' || !(target instanceof Element)) return false;
-  // Input inside the therapist panel is never a game signal (the panel also stops it at its root).
-  if (target.closest('.sk-panel') !== null) return true;
-  if (target.closest('button') === null) return false;
-  if (event.type.startsWith('key')) {
-    const code = (event as KeyboardEvent).code;
-    return code === 'Enter' || code === 'Space' || code === 'NumpadEnter';
+  return isOwnControl({
+    // Input inside the therapist panel is never a game signal (the panel also stops it at its root).
+    inPanel: target.closest('.sk-panel') !== null,
+    onButton: target.closest('button') !== null,
+    type: event.type,
+    code: event.type.startsWith('key') ? (event as KeyboardEvent).code : undefined,
+  });
+}
+
+function installTouchGuards(): () => void {
+  const style = document.createElement('style');
+  style.dataset['skTouchGuards'] = '';
+  style.textContent = TOUCH_GUARD_CSS;
+  document.head.appendChild(style);
+  // A long press or a right click outside the panel opens no menu.
+  const onContextMenu = (event: Event): void => {
+    const target = event.target;
+    if (target instanceof Element && target.closest('.sk-panel') !== null) return;
+    event.preventDefault();
+  };
+  window.addEventListener('contextmenu', onContextMenu);
+  return () => {
+    window.removeEventListener('contextmenu', onContextMenu);
+    style.remove();
+  };
+}
+
+/** Browser fullscreen for the big screen button, where the browser has it (not on iPhone). */
+function requestPageFullscreen(): void {
+  const root = document.documentElement as HTMLElement & { requestFullscreen?: () => Promise<void> };
+  if (document.fullscreenElement !== null && document.fullscreenElement !== undefined) return;
+  try {
+    void root.requestFullscreen?.().catch(() => undefined);
+  } catch {
+    // No fullscreen here: the big-screen layout alone still fills the window.
   }
-  return true;
+}
+
+function exitPageFullscreen(): void {
+  if (document.fullscreenElement === null || document.fullscreenElement === undefined) return;
+  try {
+    void document.exitFullscreen?.().catch(() => undefined);
+  } catch {
+    // Nothing to undo.
+  }
 }
 
 /** `window` as a PressEventTarget that leaves out events on the console's own buttons. */
@@ -159,6 +203,9 @@ export async function startConsole(
 
   let controller: ConsoleController | undefined;
   let signalMode: SignalSource = settings.signalSource;
+  let shellScreen: ShellScreen = 'home';
+  let onShellScreen = (_screen: ShellScreen): void => undefined;
+  let toggleBigScreen = (): void => undefined;
 
   const host = createPhaserHost({
     parent,
@@ -172,6 +219,7 @@ export async function startConsole(
         language: settings.language,
         highContrast: settings.highContrast,
         reducedMotion: settings.reducedMotion,
+        bigScreen: settings.bigScreen,
       },
       onPickCartridge: (id) => controller?.pick(id),
       onPickHighlighted: () => controller?.pickHighlighted(),
@@ -180,6 +228,7 @@ export async function startConsole(
       onSummaryDismiss: () => controller?.dismissSummary(),
       onPlayAgain: () => controller?.playAgain(),
       onHatchToggle: () => togglePanel(),
+      onBigScreenToggle: () => toggleBigScreen(),
       // In press mode the PressAdapter already hears this click; in sound mode it is
       // the only way a pointer reaches the pipeline, as one press.
       onBlankPress: () => {
@@ -191,10 +240,26 @@ export async function startConsole(
   });
   const scene = host.consoleScene;
 
+  // The controller drives the scene; boot also hears every screen change (big screen, motion rest).
+  const view: ControllerView = {
+    setShellState: (state) => {
+      scene.setShellState(state);
+      if (state.screen !== shellScreen) {
+        shellScreen = state.screen;
+        onShellScreen(state.screen);
+      }
+    },
+    setHighlightIndex: (index) => scene.setHighlightIndex(index),
+    setSummary: (summary, targetReached) => scene.setSummary(summary, targetReached),
+    setCompletion: (completion) => scene.setCompletion(completion),
+    setPanelOpen: (open) => scene.setPanelOpen(open),
+    skipTransition: () => scene.skipTransition(),
+  };
+
   const ctl = createConsoleController({
     shelf,
     settings,
-    view: scene,
+    view,
     engine,
     loadCartridge: (entry) => loadCartridgeModules(entry, logicLoaders, sceneLoaders),
     mountGame: (loaded, getState) =>
@@ -335,10 +400,13 @@ export async function startConsole(
   const motionApi = (): MotionPermissionApi | undefined =>
     (globalThis as { DeviceMotionEvent?: MotionPermissionApi }).DeviceMotionEvent;
 
+  // Each game start makes the phone's position the child's new rest (start) position (motion-rest.ts).
+  const motionRest = createMotionRest();
   const onMotionRaw = (timestamp: number, on: boolean): void => {
     motionOn = on;
     ctl.onRaw(timestamp, on || pressOn);
     calibrationView?.pushMotionRaw(timestamp, on);
+    if (motionRest.signal(performance.now(), on)) motion?.setStartPosition();
   };
 
   function setMotionStatus(next: MotionStatus): void {
@@ -455,6 +523,10 @@ export async function startConsole(
     }
     if (change.volume) beeps.setVolume(next.volume / 100);
     if (change.signalSource) switchSource(next.signalSource);
+    if (change.bigScreen) {
+      host.setViewSettings({ bigScreen: next.bigScreen });
+      syncTheatre();
+    }
     persistSettings(next, storage);
   }
 
@@ -495,6 +567,36 @@ export async function startConsole(
     onSetStart: () => motion?.setStartPosition(),
   });
 
+  // ----- big screen -----------------------------------------------------------
+  /** The TV fills the window while a game is on, when the big-screen setting is on. */
+  function syncTheatre(): void {
+    host.setTheatre(settings.bigScreen && shellScreen === 'playing');
+  }
+  toggleBigScreen = () => {
+    const on = !settings.bigScreen;
+    // The button press is a user gesture, so the browser may also go fullscreen (not on iPhone).
+    if (on) requestPageFullscreen();
+    else exitPageFullscreen();
+    applySettings({ ...settings, bigScreen: on });
+    panelView?.render(panelState);
+  };
+
+  onShellScreen = (screen) => {
+    syncTheatre();
+    if (screen === 'playing' && signalMode === 'motion' && motion !== null && motion.hasReadings) {
+      if (motionRest.gameStarted(performance.now(), motionOn)) motion.setStartPosition();
+    }
+  };
+
+  const removeTouchGuards = installTouchGuards();
+
+  // The screen never sleeps while the console is open (a phone on the child's arm is never touched).
+  const wakeLock = keepScreenAwake({
+    wakeLock: (navigator as Navigator & { wakeLock?: WakeLockEnv['wakeLock'] }).wakeLock,
+    document,
+    window,
+  });
+
   if (signalMode === 'sound') {
     // No microphone without a gesture: the first click or key starts it.
     startSoundOnFirstGesture();
@@ -515,6 +617,8 @@ export async function startConsole(
       panelView?.render(panelState);
     },
     destroy(): void {
+      wakeLock.stop();
+      removeTouchGuards();
       removeGestureListeners();
       press.stop();
       sound?.stop();

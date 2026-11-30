@@ -55,6 +55,7 @@ export function interactiveRects(layout: Layout, count: number): [string, Rect][
   return [
     ['eject', layout.regions.eject],
     ['hatch', layout.regions.hatch],
+    ['big screen', layout.regions.bigScreen],
     ...layout.cartridgeSlots(count).map((r, i): [string, Rect] => [`cartridge ${i}`, r]),
     ['choice 0', layout.choiceButtons[0]],
     ['choice 1', layout.choiceButtons[1]],

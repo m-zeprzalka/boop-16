@@ -61,6 +61,8 @@ export interface PhaserHost {
   readonly consoleScene: ConsoleScene;
   /** Language, high contrast and reduced motion at once; the CRT overlay follows high contrast. */
   setViewSettings(partial: Partial<ConsoleViewSettings>): void;
+  /** The big-screen layout on or off: only the TV and its control strip, as large as the window allows. */
+  setTheatre(on: boolean): void;
   /** Adds the game scene below the console scene. Done after the current frame, never inside it. */
   mountGame(options: MountOptions): void;
   /** Stops and removes the game scene. Done after the current frame. */
@@ -182,13 +184,14 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
   let destroyed = false;
   let highContrast = options.props.settings.highContrast;
   let reducedMotion = options.props.settings.reducedMotion;
+  let theatre = false;
 
   const parentElement = resolveParent(options.parent);
   const readViewport = (): Viewport => {
     const size = containerSize(game?.canvas?.parentElement ?? parentElement);
     return { cssWidth: size.width, cssHeight: size.height, dpr: devicePixelRatioNow() };
   };
-  let layout: Layout = computeLayout(readViewport());
+  let layout: Layout = computeLayout(readViewport(), { theatre });
 
   function applyCamera(): void {
     const scene = mountedScene;
@@ -220,13 +223,23 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
       wallTileKey = key;
       wallTileUrl = wallTileDataUrl(scale, highContrast);
     }
+    const style = body.style;
+    if (layout.theatre) {
+      // Big screen: the room is dark round the TV, so the page around the canvas is too.
+      const dark = toInt('ink', highContrast).toString(16).padStart(6, '0');
+      style.backgroundImage = `linear-gradient(#${dark}, #${dark})`;
+      style.backgroundSize = '100% 100%';
+      style.backgroundPosition = '0 0';
+      style.backgroundRepeat = 'no-repeat';
+      style.imageRendering = 'pixelated';
+      return;
+    }
     if (wallTileUrl === null) return;
     const tileRows = SPRITES.wallTile.rows;
     const tileCss = wallTileCssSize(layout, tileRows[0]?.length ?? 8);
     const tileCssH = wallTileCssSize(layout, tileRows.length);
     const canvasBox = canvas.getBoundingClientRect();
     const bodyBox = body.getBoundingClientRect();
-    const style = body.style;
     // The floor continues below the room's floor line; the wall tile shows everywhere above it.
     const floor = letterboxFloorCss(layout, canvasBox.top - bodyBox.top, devicePixelRatioNow(), highContrast);
     style.backgroundImage = `${floor}, url("${wallTileUrl}")`;
@@ -263,7 +276,7 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
   /** Recompute the layout for the current window and apply it everywhere. */
   function relayout(): void {
     if (destroyed || game === null) return;
-    layout = computeLayout(readViewport());
+    layout = computeLayout(readViewport(), { theatre });
     applyCanvas();
     consoleScene.setArtLayout(layout);
     appliedCamera = '';
@@ -356,6 +369,11 @@ export function createPhaserHost(options: PhaserHostOptions): PhaserHost {
       return game as Phaser.Game;
     },
     consoleScene,
+    setTheatre(on: boolean): void {
+      if (on === theatre) return;
+      theatre = on;
+      relayout();
+    },
     setViewSettings(partial: Partial<ConsoleViewSettings>): void {
       if (partial.highContrast !== undefined) highContrast = partial.highContrast;
       if (partial.reducedMotion !== undefined) reducedMotion = partial.reducedMotion;

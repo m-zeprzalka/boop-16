@@ -239,24 +239,35 @@ function windowParts(win: Rect): WindowParts {
 
 /** Free x-range on the console strip between the slot and the hatch, for the brand plate. */
 function planBrandPlate(layout: Layout): RoomPlan['brandPlate'] {
-  const { slot, hatch, consoleBody } = layout.regions;
+  if (layout.theatre) return null;
+  const { slot, bigScreen, consoleBody, led, eject } = layout.regions;
   const raster = rasterizeText(CONSOLE_BRAND, 'gold');
   const ink = inkBounds(raster.rows);
   if (ink.w === 0) return null;
+  const plate = (x: number, y: number, scale: number, pad: number, w: number, h: number): RoomPlan['brandPlate'] => ({
+    rect: rectOf(x, y, w, h),
+    scale,
+    text: { x: x + pad - ink.x * scale, y: y + pad - ink.y * scale },
+  });
+  // Beside the slot, between the slot and the big screen button (largest scale that fits)...
   const left = slot.x + slot.w + 6;
-  const right = hatch.x - 6;
+  const right = bigScreen.x - 6;
   for (let scale = Math.max(1, layout.glyphScale); scale >= 1; scale--) {
     const pad = 2 + scale;
     const w = ink.w * scale + 2 * pad;
     const h = ink.h * scale + 2 * pad;
     if (w > right - left || h > consoleBody.h - 8) continue;
-    const x = left + Math.floor((right - left - w) / 2);
-    const y = slot.y + Math.floor((slot.h - h) / 2);
-    return {
-      rect: rectOf(x, y, w, h),
-      scale,
-      text: { x: x + pad - ink.x * scale, y: y + pad - ink.y * scale },
-    };
+    return plate(left + Math.floor((right - left - w) / 2), slot.y + Math.floor((slot.h - h) / 2), scale, pad, w, h);
+  }
+  // ...else printed small under the slot, centred between the LED and the big screen button.
+  const pad = 2;
+  const w = ink.w + 2 * pad;
+  const h = ink.h + 2 * pad;
+  const from = Math.max(led.x, eject.x + eject.w + 2);
+  const to = bigScreen.x - 2;
+  const y = slot.y + slot.h + 2;
+  if (w <= to - from && y + h <= consoleBody.y + consoleBody.h - 3) {
+    return plate(from + Math.floor((to - from - w) / 2), y, 1, pad, w, h);
   }
   return null;
 }
@@ -264,6 +275,20 @@ function planBrandPlate(layout: Layout): RoomPlan['brandPlate'] {
 /** Where every decoration goes for this layout. */
 export function planRoom(layout: Layout): RoomPlan {
   const { tvCabinet: cab, tvScreen: scr, consoleBody: strip, bookcase } = layout.regions;
+  if (layout.theatre) {
+    // Big screen: the room lights are off. Only the TV cabinet (and its knobs) is painted.
+    return {
+      floorY: layout.artHeight,
+      window: null,
+      moon: null,
+      lamp: null,
+      lampLight: null,
+      rug: null,
+      antenna: { cx: cab.x + Math.floor(cab.w / 2), baseY: cab.y },
+      panel: rectOf(scr.x + scr.w, cab.y, cab.x + cab.w - (scr.x + scr.w), cab.h),
+      brandPlate: null,
+    };
+  }
   const W = layout.artWidth;
   const H = layout.artHeight;
   const landscape = layout.orientation === 'landscape';
@@ -727,9 +752,36 @@ function paintAntenna(g: Grid, plan: RoomPlan, hc: boolean): void {
  * Paints the whole room for this layout: every art px is opaque except the TV screen,
  * which is {@link CLEAR}. Deterministic: the same layout and mode give the same pixels.
  */
+/** Art px of faint TV light spilling round the cabinet into the dark big-screen room. */
+const THEATRE_SPILL = 10;
+
+/** The big-screen room: dark, with a faint ordered-dither spill of TV light round the cabinet. */
+function paintTheatre(g: Grid, layout: Layout, hc: boolean): void {
+  const cab = layout.regions.tvCabinet;
+  for (let y = 0; y < g.height; y++) {
+    for (let x = 0; x < g.width; x++) {
+      if (hc) {
+        g.set(x, y, I.ink);
+        continue;
+      }
+      const dx = Math.max(cab.x - x, 0, x - (cab.x + cab.w - 1));
+      const dy = Math.max(cab.y - y, 0, y - (cab.y + cab.h - 1));
+      const d = Math.hypot(dx, dy);
+      const level = d < THEATRE_SPILL ? 0.45 * (1 - d / THEATRE_SPILL) : 0;
+      g.set(x, y, bayer(x, y) < level ? I.indigoDeep : I.ink);
+    }
+  }
+}
+
 export function paintRoom(layout: Layout, highContrast: boolean): RoomRaster {
   const g = new Grid(layout.artWidth, layout.artHeight);
   const plan = planRoom(layout);
+  if (layout.theatre) {
+    paintTheatre(g, layout, highContrast);
+    paintCabinet(g, layout, plan, highContrast);
+    g.fill(layout.regions.tvScreen, CLEAR);
+    return { width: g.width, height: g.height, pixels: g.pixels };
+  }
   paintWall(g, plan, highContrast);
   paintFloor(g, plan, highContrast);
   if (plan.rug !== null) paintRug(g, plan.rug, highContrast);

@@ -43,6 +43,7 @@ const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   stepReveal: fc.constantFrom('none' as const, 'numbers' as const, 'letters' as const),
   motionAngle: fc.integer({ min: 10, max: 90 }),
   timingWindow: fc.integer({ min: 20, max: 100 }),
+  bigScreen: fc.boolean(),
 });
 
 const ctxArb = fc.record({

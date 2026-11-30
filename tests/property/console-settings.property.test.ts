@@ -22,6 +22,7 @@ const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   stepReveal: fc.constantFrom('none' as const, 'numbers' as const, 'letters' as const),
   motionAngle: fc.integer({ min: 10, max: 90 }),
   timingWindow: fc.integer({ min: 20, max: 100 }),
+  bigScreen: fc.boolean(),
 });
 
 const ctxArb = fc.record({
@@ -29,7 +30,7 @@ const ctxArb = fc.record({
   prefersReducedMotion: fc.boolean(),
 });
 
-const KEYS = ['v', 'src', 'scan', 'reps', 'contrast', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'foo', 'lang', 'reducedMotion'];
+const KEYS = ['v', 'src', 'scan', 'reps', 'contrast', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'foo', 'lang', 'reducedMotion'];
 const valueArb = fc.oneof(
   fc.integer({ min: -100000, max: 100000 }).map(String),
   fc.constantFrom(
@@ -143,9 +144,10 @@ const fullRangeSettingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   stepReveal: fc.constantFrom('none' as const, 'numbers' as const, 'letters' as const),
   motionAngle: rangeArb(10, 90),
   timingWindow: rangeArb(20, 100),
+  bigScreen: fc.boolean(),
 });
 
-const WRITE_ORDER = ['v', 'src', 'scan', 'reps', 'lang', 'contrast', 'reducedMotion', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win'];
+const WRITE_ORDER = ['v', 'src', 'scan', 'reps', 'lang', 'contrast', 'reducedMotion', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big'];
 
 describe('Settings_Codec properties (therapist-panel)', () => {
   // Feature: therapist-panel, Property 7: Settings encode/decode round trip (extended fields)

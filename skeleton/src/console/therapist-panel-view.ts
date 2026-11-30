@@ -696,7 +696,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
 
   const buildToggle = (
     parent: HTMLElement,
-    field: 'highContrast' | 'reducedMotion',
+    field: 'highContrast' | 'reducedMotion' | 'bigScreen',
     labelKey: string,
   ): void => {
     const row = el('div', 'sk-row');
@@ -792,6 +792,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   ]);
   buildToggle(displaySection, 'highContrast', 'control.highContrast');
   buildToggle(displaySection, 'reducedMotion', 'control.reducedMotion');
+  buildToggle(displaySection, 'bigScreen', 'control.bigScreen');
   buildSlider(displaySection, SLIDERS.volume);
 
   const linkSection = section('panel.group.link');

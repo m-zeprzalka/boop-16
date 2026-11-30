@@ -21,11 +21,12 @@ describe('Settings_Codec', () => {
       acceptanceDelayMs: 0,
       ignoreRepeatMs: 0,
       holdThresholdMs: 1000,
-      volume: 70,
+      volume: 50,
       sensitivity: 50,
       stepReveal: 'none',
       motionAngle: 30,
       timingWindow: 60,
+      bigScreen: false,
     });
   });
 
@@ -49,9 +50,10 @@ describe('Settings_Codec', () => {
       stepReveal: 'letters',
       motionAngle: 45,
       timingWindow: 40,
+      bigScreen: true,
     });
     expect(q).toBe(
-      'v=1&src=sound&scan=1000&reps=5&lang=pl&contrast=1&reducedMotion=1&delay=100&repeat=200&hold=300&vol=10&sens=20&reveal=letters&angle=45&win=40',
+      'v=1&src=sound&scan=1000&reps=5&lang=pl&contrast=1&reducedMotion=1&delay=100&repeat=200&hold=300&vol=10&sens=20&reveal=letters&angle=45&win=40&big=1',
     );
   });
 
@@ -97,6 +99,7 @@ describe('Settings_Codec', () => {
       stepReveal: 'none',
       motionAngle: 30,
       timingWindow: 60,
+      bigScreen: false,
     });
     expect(isSettingsLink(encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, stepReveal: 'numbers' }))).toBe(true);
   });
@@ -190,6 +193,7 @@ describe('Settings_Codec', () => {
       signalSource: 'sound' as const, scanIntervalMs: 3000, repetitionTarget: 42, language: 'pl' as const,
       highContrast: true, reducedMotion: true, acceptanceDelayMs: 500, ignoreRepeatMs: 1500,
       holdThresholdMs: 2500, volume: 0, sensitivity: 100, stepReveal: 'numbers' as const, motionAngle: 60, timingWindow: 100,
+      bigScreen: true,
     };
     expect(decodeConsoleSettings(encodeConsoleSettings(settings), ctx)).toEqual(settings);
   });

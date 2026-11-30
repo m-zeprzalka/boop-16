@@ -45,6 +45,9 @@ const STRINGS = {
   'summary.title': { en: 'Summary', pl: 'Podsumowanie' },
   'summary.repetitions': { en: 'Repetitions', pl: 'Powtórzenia' },
   'summary.activeTime': { en: 'Active time', pl: 'Czas aktywności' },
+  'summary.sessionTime': { en: 'Session time', pl: 'Czas sesji' },
+  'summary.wholeSeconds': { en: '{sec} s', pl: '{sec} s' },
+  'summary.minutesSeconds': { en: '{min} min {sec} s', pl: '{min} min {sec} s' },
   'summary.longestHold': { en: 'Longest hold', pl: 'Najdłuższe przytrzymanie' },
   'summary.seconds': { en: '{value} s', pl: '{value} s' },
 
@@ -102,6 +105,7 @@ const STRINGS = {
   'control.language.pl': { en: 'Polski', pl: 'Polski' },
   'control.highContrast': { en: 'High contrast', pl: 'Wysoki kontrast' },
   'control.reducedMotion': { en: 'Reduced motion', pl: 'Ograniczony ruch' },
+  'control.bigScreen': { en: 'Big screen while playing', pl: 'Duży ekran w czasie gry' },
   'control.volume': { en: 'Volume', pl: 'Głośność' },
   'control.sensitivity': { en: 'Sensitivity', pl: 'Czułość' },
   'control.stepReveal': { en: 'Show on each step', pl: 'Pokaż na każdym kroku' },
@@ -258,6 +262,8 @@ const STRINGS = {
 
   // Accessible labels
   'a11y.eject': { en: 'Eject the cartridge', pl: 'Wysuń kartridż' },
+  'a11y.bigScreenOn': { en: 'Big screen: show only the TV while playing', pl: 'Duży ekran: w czasie gry tylko telewizor' },
+  'a11y.bigScreenOff': { en: 'Back to the whole console', pl: 'Wróć do całej konsoli' },
   'a11y.hatch': {
     en: 'Open the therapist panel',
     pl: 'Otwórz panel terapeuty',

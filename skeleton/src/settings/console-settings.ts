@@ -34,6 +34,7 @@ export interface ConsoleSettings {
   readonly stepReveal: StepReveal; // none | numbers | letters
   readonly motionAngle: number; // 10..90 degrees from the start position (motion source)
   readonly timingWindow: number; // 20..100 percent: the window of a timing game (PUMPKIN CATCH)
+  readonly bigScreen: boolean; // while a game is on, the TV fills the window and the shelf hides
 }
 
 export interface DecodeContext {
@@ -61,11 +62,12 @@ export const DEFAULT_CONSOLE_SETTINGS: ConsoleSettings = {
   acceptanceDelayMs: 0,
   ignoreRepeatMs: 0,
   holdThresholdMs: 1000,
-  volume: 70,
+  volume: 50,
   sensitivity: 50,
   stepReveal: 'none',
   motionAngle: MOTION_ANGLE_DEFAULT,
   timingWindow: 60,
+  bigScreen: false,
 };
 
 export const SETTINGS_LINK_VERSION = 1;
@@ -99,6 +101,7 @@ export function clampConsoleSettings(settings: ConsoleSettings): ConsoleSettings
     timingWindow: Number.isNaN(Number(settings.timingWindow))
       ? TIMING_WINDOW_DEFAULT
       : clampInt(Number(settings.timingWindow), TIMING_WINDOW_MIN, TIMING_WINDOW_MAX),
+    bigScreen: settings.bigScreen === true,
   };
 }
 
@@ -121,6 +124,7 @@ export function encodeConsoleSettings(settings: ConsoleSettings): string {
   if (s.stepReveal !== d.stepReveal) parts.push(`reveal=${s.stepReveal}`);
   if (s.motionAngle !== d.motionAngle) parts.push(`angle=${s.motionAngle}`);
   if (s.timingWindow !== d.timingWindow) parts.push(`win=${s.timingWindow}`);
+  if (s.bigScreen !== d.bigScreen) parts.push(`big=${s.bigScreen ? 1 : 0}`);
   return parts.join('&');
 }
 
@@ -191,5 +195,6 @@ export function decodeConsoleSettings(query: string, context: DecodeContext): Co
     stepReveal: isStepReveal(reveal) ? reveal : d.stepReveal,
     motionAngle: parseNumber(q.get('angle')) ?? d.motionAngle,
     timingWindow: parseNumber(q.get('win')) ?? d.timingWindow,
+    bigScreen: parseBool(q.get('big')) ?? d.bigScreen,
   });
 }

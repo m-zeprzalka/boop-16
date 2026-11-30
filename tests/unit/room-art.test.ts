@@ -109,13 +109,16 @@ describe.each(VIEWPORTS)('room art at $cssWidth x $cssHeight dpr $dpr', (vp) => 
     expect(plan.moon.y).toBeGreaterThanOrEqual(win.y);
   });
 
-  it('fits the brand plate on the console strip between the slot and the hatch', () => {
+  it('fits the brand plate on the console strip, beside or under the slot, clear of every key', () => {
     const plate = planRoom(layout).brandPlate;
     expect(plate).not.toBeNull();
     if (plate === null) return;
-    const { slot, hatch, consoleBody } = layout.regions;
-    expect(plate.rect.x).toBeGreaterThanOrEqual(slot.x + slot.w);
-    expect(plate.rect.x + plate.rect.w).toBeLessThanOrEqual(hatch.x);
+    const { slot, hatch, eject, bigScreen, consoleBody } = layout.regions;
+    const apart = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean =>
+      a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+    for (const key of [slot, hatch, eject, bigScreen]) expect(apart(plate.rect, key)).toBe(true);
+    expect(plate.rect.x).toBeGreaterThanOrEqual(eject.x + eject.w);
+    expect(plate.rect.x + plate.rect.w).toBeLessThanOrEqual(bigScreen.x);
     expect(inside(consoleBody, plate.rect)).toBe(true);
     expect(plate.scale).toBeGreaterThanOrEqual(1);
     expect(plate.scale).toBeLessThanOrEqual(layout.glyphScale);

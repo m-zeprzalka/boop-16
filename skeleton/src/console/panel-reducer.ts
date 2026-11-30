@@ -65,7 +65,7 @@ export function acceptsGameSignals(state: PanelState): boolean {
   return state.screen === 'closed';
 }
 
-const BOOLEAN_FIELDS: ReadonlySet<string> = new Set(['highContrast', 'reducedMotion']);
+const BOOLEAN_FIELDS: ReadonlySet<string> = new Set(['highContrast', 'reducedMotion', 'bigScreen']);
 const NUMBER_FIELDS: ReadonlySet<string> = new Set([
   'scanIntervalMs',
   'repetitionTarget',

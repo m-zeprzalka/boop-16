@@ -16,6 +16,7 @@ export interface SettingsChange {
   readonly stepReveal: boolean;
   readonly motionAngle: boolean;
   readonly timingWindow: boolean;
+  readonly bigScreen: boolean;
 }
 
 /** Compares two settings field by field. */
@@ -35,10 +36,12 @@ export function diffSettings(prev: ConsoleSettings, next: ConsoleSettings): Sett
   const stepReveal = prev.stepReveal !== next.stepReveal;
   const motionAngle = prev.motionAngle !== next.motionAngle;
   const timingWindow = prev.timingWindow !== next.timingWindow;
+  const bigScreen = prev.bigScreen !== next.bigScreen;
   return {
     any:
       filters || scanInterval || repetitionTarget || language || highContrast ||
-      reducedMotion || volume || signalSource || sensitivity || stepReveal || motionAngle || timingWindow,
+      reducedMotion || volume || signalSource || sensitivity || stepReveal || motionAngle || timingWindow ||
+      bigScreen,
     filters,
     scanInterval,
     repetitionTarget,
@@ -51,6 +54,7 @@ export function diffSettings(prev: ConsoleSettings, next: ConsoleSettings): Sett
     stepReveal,
     motionAngle,
     timingWindow,
+    bigScreen,
   };
 }
 

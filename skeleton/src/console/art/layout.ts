@@ -62,6 +62,7 @@ export type RegionId =
   | 'led'
   | 'eject'
   | 'hatch'
+  | 'bigScreen'
   | 'bookcase'
   | 'caption'
   | 'notice';
@@ -106,6 +107,13 @@ export const EJECT_LABEL_PAD_Y = 8;
 /** The computed layout. Every rect is in art px. */
 export interface Layout {
   readonly orientation: Orientation;
+  /**
+   * The big-screen ("theatre") layout: only the TV, as large as the window
+   * allows, and a slim column (landscape) or row (portrait) with the big
+   * screen, EJECT and hatch buttons. The shelf, caption, window and slot are
+   * empty rects (w = h = 0) and are not drawn.
+   */
+  readonly theatre: boolean;
   /** Flexible: landscape 640..800, portrait 360..400. */
   readonly artWidth: number;
   /** Flexible: landscape 320..400, portrait 640..800. */
@@ -477,6 +485,9 @@ function buildLandscape(scaling: Scaling): Built {
     hatchSide,
     hatchSide,
   );
+  // The big screen button: the same size as the hatch, just left of it (both shrink only on
+  // windows far smaller than any phone, so they never reach the EJECT key).
+  const bigScreen = rect(hatch.x - 6 - hatchSide, hatch.y, hatchSide, hatchSide);
 
   // Right column: window + moon up top, bookcase in the middle, caption and
   // notice at the bottom. (The lamp and moon are decorative; the scene places
@@ -511,6 +522,7 @@ function buildLandscape(scaling: Scaling): Built {
     led,
     eject,
     hatch,
+    bigScreen,
     bookcase,
     caption,
     notice,
@@ -607,12 +619,11 @@ function buildPortrait(scaling: Scaling): Built {
   const eject = rect(cabX + 8, stripY + (stripH - ejectSide) / 2, ejectW, ejectSide);
   const led = rect(eject.x + eject.w + 12, stripY + (stripH - 16) / 2, 16, 16);
   const slot = rect(led.x + led.w + 12, stripY + (stripH - 18) / 2, slotW, 18);
-  const hatch = rect(
-    cabX + cabW - 8 - hatchSide,
-    stripY + (stripH - hatchSide) / 2,
-    hatchSide,
-    hatchSide,
-  );
+  // The big screen key and the hatch share the room right of EJECT; on windows far smaller
+  // than any phone they shrink so that they never reach it.
+  const keySide = Math.max(1, Math.min(hatchSide, Math.floor((cabX + cabW - 8 - (eject.x + eject.w) - 16) / 2)));
+  const hatch = rect(cabX + cabW - 8 - keySide, stripY + (stripH - keySide) / 2, keySide, keySide);
+  const bigScreen = rect(hatch.x - 8 - keySide, hatch.y, keySide, keySide);
 
   const noticeY = Math.min(stripY + stripH + 6, artHeight - 18);
   const notice = rect(cabX, noticeY, cabW, 14);
@@ -628,6 +639,7 @@ function buildPortrait(scaling: Scaling): Built {
     led,
     eject,
     hatch,
+    bigScreen,
     bookcase,
     caption,
     notice,
@@ -666,27 +678,184 @@ function slotRect(bookcase: Bookcase, i: number): Rect {
 }
 
 // ---------------------------------------------------------------------------
+// Big screen ("theatre")
+
+/** Art px around the TV and the control strip in the big-screen layout. */
+const THEATRE_MARGIN = 4;
+/** Frame of the control strip around its buttons, art px per side. */
+const THEATRE_STRIP_PAD = 3;
+/** Gap between two control buttons, art px. */
+const THEATRE_GAP = 6;
+/** Smallest side of a big-screen control button, art px. */
+const THEATRE_BUTTON_MIN = 28;
+/** CSS px the big-screen buttons aim for: above the 44 minimum, easy to hit on a phone. */
+const THEATRE_BUTTON_CSS = 50;
+
+/**
+ * Scaling for a fixed art size (the big-screen layout does not stretch its long
+ * side): the same near-integer snap and filtering rules as `computeScaling`.
+ */
+function fitArt(viewport: Viewport, artWidth: number, artHeight: number): Scaling {
+  const degenerate = !isFinitePositive(viewport.cssWidth) || !isFinitePositive(viewport.cssHeight);
+  const cssWidth = degenerate ? 1280 : viewport.cssWidth;
+  const cssHeight = degenerate ? 720 : viewport.cssHeight;
+  const dpr = isFinitePositive(viewport.dpr) ? clamp(viewport.dpr, 1, 16) : 1;
+  const orientation: Orientation = degenerate || cssWidth >= cssHeight ? 'landscape' : 'portrait';
+
+  const deviceW = Math.max(1, Math.floor(cssWidth * dpr));
+  const deviceH = Math.max(1, Math.floor(cssHeight * dpr));
+  const fitRaw = Math.min(deviceW / artWidth, deviceH / artHeight);
+  const fitScale = isFinitePositive(fitRaw) ? fitRaw : 1;
+  const floorScale = Math.floor(fitScale);
+  const snapped = floorScale >= 1 && fitScale / floorScale <= 1 + SNAP_TOLERANCE;
+  const prescale = Math.max(1, snapped ? floorScale : Math.ceil(fitScale));
+  const displayScale = snapped ? floorScale : fitScale;
+  const filtering: Filtering = snapped ? 'nearest' : 'linear';
+  const rawCssPerArt = displayScale / dpr;
+  const cssPerArt = isFinitePositive(rawCssPerArt) ? rawCssPerArt : 1;
+  const glyphScale = clamp(Math.ceil(16 / (GLYPH_H * cssPerArt)), 1, 8);
+  return {
+    artWidth,
+    artHeight,
+    orientation,
+    prescale,
+    displayScale,
+    filtering,
+    cssPerArt,
+    glyphScale,
+    canvasCssWidth: Math.min(artWidth * cssPerArt, cssWidth),
+    canvasCssHeight: Math.min(artHeight * cssPerArt, cssHeight),
+  };
+}
+
+/** The empty rect of a region the big-screen layout does not show. */
+const NONE: Rect = Object.freeze({ x: 0, y: 0, w: 0, h: 0 });
+
+/**
+ * The big-screen layout: the TV cabinet as large as the window allows, with a
+ * slim control strip beside it (landscape, a column) or below it (portrait, a
+ * row). The strip holds three buttons: big screen (back to the whole console),
+ * EJECT and the therapist hatch. The button side follows the scale (>= 50 CSS
+ * where it can), so the art size is found in a few rounds; it only grows.
+ */
+function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
+  const landscape =
+    !isFinitePositive(viewport.cssWidth) ||
+    !isFinitePositive(viewport.cssHeight) ||
+    viewport.cssWidth >= viewport.cssHeight;
+  const m = THEATRE_MARGIN;
+  const pad = THEATRE_STRIP_PAD;
+  const cabW = TV_SCREEN_W + 2 * TV_BORDER;
+  const cabH = TV_SCREEN_H + 2 * TV_BORDER;
+  // Three buttons and two gaps fit beside (landscape) or below (portrait) the cabinet.
+  const sideMax = landscape
+    ? Math.floor((cabH - 2 * pad - 2 * THEATRE_GAP) / 3)
+    : Math.floor((cabW - 2 * pad - 2 * THEATRE_GAP) / 3);
+  const artSize = (side: number): [number, number] =>
+    landscape ? [m + cabW + m + side + 2 * pad + m, m + cabH + m] : [m + cabW + m, m + cabH + m + side + 2 * pad + m];
+
+  let side = THEATRE_BUTTON_MIN;
+  let scaling = fitArt(viewport, ...artSize(side));
+  for (let round = 0; round < 4; round++) {
+    const wanted = clamp(minArt(THEATRE_BUTTON_CSS, scaling.cssPerArt), THEATRE_BUTTON_MIN, sideMax);
+    if (wanted <= side) break;
+    side = wanted;
+    scaling = fitArt(viewport, ...artSize(side));
+  }
+  const { artWidth, artHeight, cssPerArt, glyphScale } = scaling;
+
+  const tvCabinet = rect(m, m, cabW, cabH);
+  const tvScreen = rect(m + TV_BORDER, m + TV_BORDER, TV_SCREEN_W, TV_SCREEN_H);
+  let consoleBody: Rect;
+  let bigScreen: Rect;
+  let eject: Rect;
+  let hatch: Rect;
+  if (landscape) {
+    const x = m + cabW + m;
+    consoleBody = rect(x, m, side + 2 * pad, cabH);
+    bigScreen = rect(x + pad, m + pad, side, side);
+    eject = rect(x + pad, m + pad + side + THEATRE_GAP, side, side);
+    hatch = rect(x + pad, m + cabH - pad - side, side, side);
+  } else {
+    const y = m + cabH + m;
+    consoleBody = rect(m, y, cabW, side + 2 * pad);
+    // EJECT keeps its word where the row has room for it, else it is the eject icon.
+    const label = EJECT_LABEL_CELLS * GLYPH_W * glyphScale + 2 * EJECT_LABEL_PAD_X;
+    const ejectW = clamp(label, side, cabW - 2 * pad - 2 * side - 2 * THEATRE_GAP - 8);
+    eject = rect(m + pad, y + pad, ejectW, side);
+    hatch = rect(m + cabW - pad - side, y + pad, side, side);
+    bigScreen = rect(hatch.x - THEATRE_GAP - side, y + pad, side, side);
+  }
+  // A notice (e.g. a microphone error) shows over the bottom of the TV picture.
+  const notice = rect(tvScreen.x + 4, tvScreen.y + tvScreen.h - 18, tvScreen.w - 8, 14);
+  const art = rect(0, 0, artWidth, artHeight);
+
+  const regions: Record<RegionId, Rect> = {
+    art,
+    wall: art,
+    window: NONE,
+    tvCabinet,
+    tvScreen,
+    consoleBody,
+    slot: NONE,
+    led: NONE,
+    eject,
+    hatch,
+    bigScreen,
+    bookcase: NONE,
+    caption: NONE,
+    notice,
+  };
+  const tv = buildTvRects(tvScreen, cssPerArt, glyphScale);
+  return {
+    scaling,
+    built: {
+      regions,
+      dialog: tv.dialog,
+      choiceButtons: tv.choiceButtons,
+      summaryButton: tv.summaryButton,
+      summaryRow: tv.summaryRow,
+      bookcase: { origin: NONE, cellW: 0, cellH: 0, colGap: 0, rowGap: 0, plank: 0 },
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Public API
+
+/** Layout options. */
+export interface LayoutOptions {
+  /** The big-screen layout: only the TV and its control strip (see `Layout.theatre`). */
+  readonly theatre?: boolean;
+}
 
 /**
  * Compute the full layout for a viewport. Pure and total: never throws, never
  * divides by zero, always returns a usable layout (a degenerate viewport falls
  * back to landscape with prescale >= 1).
  */
-export function computeLayout(viewport: Viewport): Layout {
-  const scaling = computeScaling(viewport);
-  const built = scaling.orientation === 'landscape' ? buildLandscape(scaling) : buildPortrait(scaling);
+export function computeLayout(viewport: Viewport, options: LayoutOptions = {}): Layout {
+  const theatre = options.theatre === true;
+  let scaling: Scaling;
+  let built: Built;
+  if (theatre) {
+    ({ scaling, built } = buildTheatre(viewport));
+  } else {
+    scaling = computeScaling(viewport);
+    built = scaling.orientation === 'landscape' ? buildLandscape(scaling) : buildPortrait(scaling);
+  }
   const { bookcase } = built;
 
   const cartridgeSlots = (count: number): readonly Rect[] => {
     const n = clamp(Number.isFinite(count) ? Math.floor(count) : 0, 0, MAX_SLOTS);
     const slots: Rect[] = [];
-    for (let i = 0; i < n; i++) slots.push(slotRect(bookcase, i));
+    for (let i = 0; i < n; i++) slots.push(theatre ? NONE : slotRect(bookcase, i));
     return slots;
   };
 
   return {
     orientation: scaling.orientation,
+    theatre,
     artWidth: scaling.artWidth,
     artHeight: scaling.artHeight,
     prescale: scaling.prescale,
