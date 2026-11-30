@@ -4,5 +4,9 @@
   "therapyGoal": { "en": "Counting repetitions", "pl": "Liczenie powtórzeń" },
   "bestSignals": ["motion", "press"],
   "labelColors": { "background": "#5a2a4a", "accent": "#7bdff2", "text": "#fff4e0" },
-  "labelArt": "musicbox"
+  "labelArt": "musicbox",
+  "howTo": {
+    "press": { "en": "Tap to wind the music box and hear the song!", "pl": "Stuknij, a pozytywka zagra kawałek melodii!" },
+    "voice": { "en": "Say the letter on the card to wind the music box!", "pl": "Powiedz literę z karty, a pozytywka zagra!" }
+  }
 }

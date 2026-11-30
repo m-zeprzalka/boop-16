@@ -1,9 +1,13 @@
 {
   "id": "candle-keeper",
   "title": { "en": "Candle Keeper", "pl": "Strażnik Świecy" },
-  "therapyGoal": { "en": "Holding a signal", "pl": "Podtrzymanie sygnału" },
-  "bestSignals": ["sound", "blow", "press"],
+  "therapyGoal": { "en": "Long holds", "pl": "Długie przytrzymanie" },
+  "bestSignals": ["sound", "press"],
   "labelColors": { "background": "#261b52", "accent": "#ffd54f", "text": "#fff3cf" },
   "defaultRepetitions": "alphabet",
-  "labelArt": "candle"
+  "labelArt": "candle",
+  "howTo": {
+    "press": { "en": "Hold your finger down to light the next lantern!", "pl": "Przytrzymaj palec, a zapali się następna latarnia!" },
+    "voice": { "en": "Make a long sound to light the next lantern!", "pl": "Wydaj długi dźwięk, a zapali się następna latarnia!" }
+  }
 }

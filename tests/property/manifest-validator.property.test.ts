@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { validateManifest } from '../../skeleton/src/console/manifest-validator';
+import { HOW_TO_MAX_LENGTH, validateManifest } from '../../skeleton/src/console/manifest-validator';
 
 // Each field arbitrary yields { value, valid } where `valid` is known by construction
 // from the structural rule of Requirement 2.7. `value` undefined means "field absent".
@@ -36,12 +36,12 @@ const localizedField: fc.Arbitrary<Field> = fc
     valid: typeof v.en === 'string' && v.en !== '' && typeof v.pl === 'string' && v.pl !== '',
   }));
 
-const kinds = fc.constantFrom('press', 'sound', 'motion', 'blow');
+const kinds = fc.constantFrom('press', 'sound', 'motion');
 const signalsField: fc.Arbitrary<Field> = fc.oneof(
   fc.array(kinds, { minLength: 1, maxLength: 4 }).map((value) => ({ value, valid: true })),
   fc.constant({ value: [], valid: false }),
   fc
-    .tuple(fc.array(kinds, { maxLength: 3 }), fc.constantFrom('breath', 'PRESS', '', 5, null))
+    .tuple(fc.array(kinds, { maxLength: 3 }), fc.constantFrom('breath', 'blow', 'PRESS', '', 5, null))
     .map(([a, bad]) => ({ value: [...a, bad], valid: false })),
   fc.constant({ value: 'press', valid: false }),
 );
@@ -70,6 +70,26 @@ const artField: fc.Arbitrary<Field> = fc.oneof(
   fc.constantFrom<unknown>(5, null, true, {}, ['a'], '').map((value) => ({ value, valid: false })),
 );
 
+/** A how-to sentence: valid when non-empty and at most HOW_TO_MAX_LENGTH characters. */
+const sentence = fc.oneof(
+  { weight: 4, arbitrary: fc.string({ minLength: 1, maxLength: 60 }).filter((s) => s.trim() !== '') },
+  fc.constant(''),
+  fc.constant('x'.repeat(HOW_TO_MAX_LENGTH + 1)),
+  fc.constant(undefined),
+);
+const sentenceValid = (v: unknown): boolean =>
+  typeof v === 'string' && v.trim() !== '' && v.length <= HOW_TO_MAX_LENGTH;
+const howToField: fc.Arbitrary<Field> = fc.oneof(
+  fc.constant({ value: undefined, valid: true }),
+  fc
+    .record({ pe: sentence, pp: sentence, ve: sentence, vp: sentence })
+    .map((h) => ({
+      value: { press: { en: h.pe, pl: h.pp }, voice: { en: h.ve, pl: h.vp } },
+      valid: [h.pe, h.pp, h.ve, h.vp].every(sentenceValid),
+    })),
+  fc.constantFrom<unknown>('Tap!', 5, null, [], { press: { en: 'a', pl: 'b' } }).map((value) => ({ value, valid: false })),
+);
+
 describe('Manifest_Validator property tests', () => {
   // Feature: console-shell, Property 4: Manifest validator agrees with the structural predicate
   // **Validates: Requirements 2.7**
@@ -82,7 +102,8 @@ describe('Manifest_Validator property tests', () => {
         signalsField,
         colorsField,
         artField,
-        (id, title, goal, signals, colors, art) => {
+        howToField,
+        (id, title, goal, signals, colors, art, howTo) => {
           const data: Record<string, unknown> = {
             id: id.value,
             title: title.value,
@@ -91,7 +112,8 @@ describe('Manifest_Validator property tests', () => {
             labelColors: colors.value,
           };
           if (art.value !== undefined) data.labelArt = art.value;
-          const expected = [id, title, goal, signals, colors, art].every((f) => f.valid);
+          if (howTo.value !== undefined) data.howTo = howTo.value;
+          const expected = [id, title, goal, signals, colors, art, howTo].every((f) => f.valid);
           expect(validateManifest(data).ok).toBe(expected);
         },
       ),

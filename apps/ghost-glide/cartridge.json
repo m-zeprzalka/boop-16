@@ -2,7 +2,11 @@
   "id": "ghost-glide",
   "title": { "en": "Ghost Glide", "pl": "Lot Duszka" },
   "therapyGoal": { "en": "Holding and timing", "pl": "Utrzymanie i wyczucie czasu" },
-  "bestSignals": ["press", "sound", "blow"],
+  "bestSignals": ["press", "sound"],
   "labelColors": { "background": "#172d55", "accent": "#a3f2d4", "text": "#fff3cf" },
-  "labelArt": "glide"
+  "labelArt": "glide",
+  "howTo": {
+    "press": { "en": "Hold your finger down to fly up and catch the lanterns!", "pl": "Przytrzymaj palec, a duszek poleci w górę po lampiony!" },
+    "voice": { "en": "Make a long sound to fly up and catch the lanterns!", "pl": "Wydaj długi dźwięk, a duszek poleci w górę po lampiony!" }
+  }
 }

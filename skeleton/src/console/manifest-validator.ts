@@ -1,7 +1,7 @@
 // Pure structural validation of a parsed cartridge.json (Requirement 2.7).
 // No DOM, no Phaser.
 
-import type { LabelColors, LocalizedText, Manifest, SignalSourceKind } from '../cartridge';
+import type { HowTo, LabelColors, LocalizedText, Manifest, SignalSourceKind } from '../cartridge';
 
 export type ManifestValidationError = string;
 
@@ -11,7 +11,9 @@ export type ManifestValidationResult =
 
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-const SIGNAL_KINDS: readonly SignalSourceKind[] = ['press', 'sound', 'motion', 'blow'];
+const SIGNAL_KINDS: readonly SignalSourceKind[] = ['press', 'sound', 'motion'];
+/** The longest how-to sentence: it must fit the tutorial banner in two or three lines. */
+export const HOW_TO_MAX_LENGTH = 80;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -58,7 +60,7 @@ export function validateManifest(data: unknown): ManifestValidationResult {
   } else {
     const bad = data.bestSignals.filter((s) => !SIGNAL_KINDS.includes(s as SignalSourceKind));
     if (bad.length > 0) {
-      errors.push('bestSignals: every entry must be one of "press", "sound", "motion", "blow"');
+      errors.push('bestSignals: every entry must be one of "press", "sound", "motion"');
     } else {
       bestSignals = data.bestSignals as SignalSourceKind[];
     }
@@ -104,6 +106,25 @@ export function validateManifest(data: unknown): ManifestValidationResult {
     }
   }
 
+  let howTo: HowTo | undefined;
+  if (data.howTo !== undefined) {
+    if (!isRecord(data.howTo)) {
+      errors.push('howTo: when present, must be an object with "press" and "voice" sentences');
+    } else {
+      const press = checkLocalized(data.howTo.press, 'howTo.press', errors);
+      const voice = checkLocalized(data.howTo.voice, 'howTo.voice', errors);
+      for (const [field, text] of [['howTo.press', press], ['howTo.voice', voice]] as const) {
+        if (text === null) continue;
+        for (const lang of ['en', 'pl'] as const) {
+          if (text[lang].length > HOW_TO_MAX_LENGTH) {
+            errors.push(`${field}.${lang}: must be at most ${HOW_TO_MAX_LENGTH} characters`);
+          }
+        }
+      }
+      if (press !== null && voice !== null) howTo = { press, voice };
+    }
+  }
+
   if (errors.length > 0 || id === null || title === null || therapyGoal === null ||
       bestSignals === null || labelColors === null) {
     return { ok: false, errors };
@@ -117,6 +138,7 @@ export function validateManifest(data: unknown): ManifestValidationResult {
     labelColors,
     ...(labelArt === undefined ? {} : { labelArt }),
     ...(defaultRepetitions === undefined ? {} : { defaultRepetitions }),
+    ...(howTo === undefined ? {} : { howTo }),
   };
   return { ok: true, manifest };
 }
