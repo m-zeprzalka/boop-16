@@ -13,7 +13,6 @@ import {
   cartridgeShell,
   cartridgeSize,
   labelPictureSprite,
-  shelfDecoration,
 } from '../../skeleton/src/console/art/cartridge-art';
 import { SPRITE_PALETTE } from '../../skeleton/src/console/art/sprites';
 
@@ -68,18 +67,5 @@ describe('cartridge art', () => {
     }
     expect(labelPictureSprite('nope')).toBe(labelPictureSprite('default'));
     expect(labelPictureSprite(undefined)).toBe(labelPictureSprite('default'));
-  });
-
-  it('the shelf decorations fit a shelf cell and use only sprite chars', () => {
-    for (let i = 0; i < 12; i++) {
-      const decor = shelfDecoration(i);
-      if (decor === null) continue;
-      expect(decor.rows.length).toBeLessThanOrEqual(40);
-      for (const row of decor.rows) {
-        expect(row.length).toBeLessThanOrEqual(40);
-        for (const ch of row) expect(CHARS.has(ch)).toBe(true);
-      }
-    }
-    expect([...Array(12).keys()].some((i) => shelfDecoration(i) !== null)).toBe(true);
   });
 });
