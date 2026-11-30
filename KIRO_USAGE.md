@@ -29,6 +29,8 @@ A map from each Kiro feature to the real files in this repo. Every path below ex
 | `music-box` | Feature, design-first | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
 | `motion-adapter` | Quick spec | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `pumpkin-catch` | Feature, design-first (the `new-cartridge` skill's flow); later: the trapdoor is the window, the "now!" glow, the miss hop | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
+| `ghost-glide` | Feature, design-first (the `new-cartridge` skill's flow) | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
+| `potion-pot` | Feature, design-first (the `new-cartridge` skill's flow) | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
 | `blow-adapter` | Quick spec | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `pwa-offline` | Quick spec | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 
