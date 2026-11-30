@@ -111,6 +111,8 @@ To nie jest wyrób medyczny. Wspiera ćwiczenia zadane przez terapeutę.
 
 Cała grafika jest rysowana w kodzie jako tablice pikseli (także ikony aplikacji, tworzone podczas budowania), a cały dźwięk syntezowany w Web Audio: bez plików graficznych i dźwiękowych, bez cudzych postaci i muzyki. Kołysanki to tradycyjne melodie z domeny publicznej we własnej aranżacji.
 
+Krój pisma też jest nasz: **Olinek Pixel**, proporcjonalny font pikselowy w odmianie zwykłej i pogrubionej (z polskimi literami), zapisany jako dane pikseli w `skeleton/src/console/art/font.ts`. Canvas rysuje jego piksele, a build zamienia te same piksele w dwa małe pliki TrueType dla panelu ustawień i instrukcji, więc każde słowo w aplikacji, na ekranie telewizora i w DOM, jest złożone jednym krojem. Bez cudzych plików fontów.
+
 ## Ujawnienie
 
 Skeleton Key powstał na Kiroween 2026, od 2026-11-25, przy użyciu **Kiro we współpracy z Claude Opus 5.5** (Anthropic).

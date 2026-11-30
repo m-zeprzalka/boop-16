@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DAY_PALETTE, HIGH_CONTRAST, PALETTE } from '../../skeleton/src/console/art/palette';
-import { GLYPH_H, GLYPH_W } from '../../skeleton/src/console/art/font';
+import { ASCENT, CAP_HEIGHT, CELL_H, DESCENT, EM, FONT_FAMILY, TRACKING, X_HEIGHT } from '../../skeleton/src/console/art/font';
+import { DOM_TYPE, SPACE, TYPE_SCALE, type TypeRole } from '../../skeleton/src/console/art/typography';
 import { GAME_DAY_PALETTE, GAME_HIGH_CONTRAST, GAME_PALETTE } from '../../skeleton/src/art/game-palette';
 
 /** The design-system steering file documents the real art tokens (Requirements 13, 19.7). */
@@ -73,9 +74,34 @@ describe('design-system steering file', () => {
     expect(art).toMatch(/High contrast wins over the day/);
   });
 
-  it('states the real kiro8 cell size', () => {
-    expect(/GLYPH_W = (\d+)/.exec(TEXT)?.[1]).toBe(String(GLYPH_W));
-    expect(/GLYPH_H = (\d+)/.exec(TEXT)?.[1]).toBe(String(GLYPH_H));
+  it('states the real font metrics', () => {
+    const typo = section(TEXT, 'Typography');
+    expect(typo).toContain(FONT_FAMILY);
+    for (const [name, value] of Object.entries({ CELL_H, ASCENT, DESCENT, CAP_HEIGHT, X_HEIGHT, EM, TRACKING })) {
+      expect(new RegExp(`${name} = (\\d+)`).exec(typo)?.[1], name).toBe(String(value));
+    }
+  });
+
+  it('documents the type scale exactly as typography.ts has it, and the DOM sizes', () => {
+    const typo = section(TEXT, 'Typography');
+    for (const [role, token] of Object.entries(TYPE_SCALE) as Array<[TypeRole, (typeof TYPE_SCALE)[TypeRole]]>) {
+      const row = new RegExp(`\\| \`${role}\` \\| (\\w+) \\| F(?: \\+ (\\d))? \\| (\\d+) \\|`).exec(typo);
+      expect(row, role).not.toBeNull();
+      expect(row?.[1], role).toBe(token.cut);
+      expect(Number(row?.[2] ?? 0), role).toBe(token.step);
+      expect(Number(row?.[3]), role).toBe(token.line);
+    }
+    expect(typo).toContain(`${DOM_TYPE.body.px} px`);
+    expect(typo).toContain(`${DOM_TYPE.title.px} px`);
+    for (const [name, value] of Object.entries(SPACE)) expect(typo, name).toContain(`\`${name}\` ${value}`);
+  });
+
+  it('has a Components section with the buttons, the keys, the plaques, the panel and the do-and-do-not list', () => {
+    const components = section(TEXT, 'Components');
+    for (const part of ['Primary button', 'Secondary button', 'Focus', 'Keys', 'Tiles', 'Plaques and cards', 'Dialogs', 'Notices', 'The settings panel', 'Do and don']) {
+      expect(components, part).toContain(part);
+    }
+    expect(TEXT).not.toMatch(/kiro8/);
   });
 
   it('has a Candle Keeper note naming lift, shield and the Wick_Anchor (candle-keeper 19.1, 19.2)', () => {

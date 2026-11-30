@@ -427,7 +427,7 @@ Scope notes:
 3. ON a phone held upright (the window's short side under 600 CSS px) THE room SHALL show no window and no lamp; the wall above the TV SHALL show a string of little pennants hung between the two wall keys instead.
 4. THE lamp SHALL stand only at the right end of a landscape bookcase on a desktop or a tablet, clear of the window, the wall keys and the ghost pointer; a phone shows no lamp.
 5. Empty shelf cells SHALL hold nothing; with up to 6 cartridges the bookcase SHALL have one shelf (more need two), and every layout property (regions inside the art, no overlapping keys, 44 CSS) SHALL hold for both.
-6. THE caption plaque SHALL keep at least 8 art px between its edge and its text at the sides and 6 at the top and bottom, and SHALL show the title one glyph scale larger than the therapy goal wherever the title still fits its two lines.
+6. THE caption plaque SHALL keep at least 8 art px between its edge and its text at the sides and 6 at the top and bottom, and SHALL show the title one font scale larger than the therapy goal (the title role, Requirement 35) wherever the title still fits its two lines.
 
 ### Requirement 26: Day and night
 
@@ -487,7 +487,7 @@ Scope notes:
 #### Acceptance Criteria
 
 1. WHILE the Shell_Flow is in the Home state, THE TV SHALL show the games menu over the painted sky: the console logo small at the top, the localized title "Choose a game" / "Wybierz grę", and one big labelled cartridge per Shelf entry.
-2. EACH game on the menu SHALL show its cartridge picture (from `art/cartridge-art.ts`) and its localized name in the body font at least 16 CSS px tall; all cartridges on the menu SHALL be drawn at one size (twice the shelf size where every cell has room).
+2. EACH game on the menu SHALL show its cartridge picture (from `art/cartridge-art.ts`) and its localized name in the heading role (Requirement 35), at least 16 CSS px; all cartridges on the menu SHALL be drawn at one size (twice the shelf size where every cell has room).
 3. THE menu SHALL work for 1 to 12 games (one row up to 3, then 2x2, 3x2, 4x2, 3x3, 4x3); every cell SHALL lie inside the TV, apart from the others and the title, and be at least 44 CSS px on both sides on a supported window.
 4. EVERY game on the menu SHALL be mirrored by a DOM button with a focus ring and the accessible name `a11y.game` ("Play {title}").
 5. WHEN a game on the menu is clicked or tapped, THE Console SHALL insert it with the same insert animation as from the Shelf.
@@ -514,7 +514,7 @@ Scope notes:
 
 #### Acceptance Criteria
 
-1. THE EJECT key SHALL become End: the word "End" / "Zakończ" on the console where it fits at the glyph scale (the key is 7 cells wide), a little house (back to the games) on the big-screen strip, the accessible name `a11y.end` ("End the game and go back to the games"); WHILE there is nothing to end, the key SHALL rest dimmed (a lavender cap).
+1. THE EJECT key SHALL become End: the word "End" / "Zakończ" on the console where it fits at the base font scale (the key is at least `EJECT_LABEL_FONT_W` font px wide), a little house (back to the games) on the big-screen strip, the accessible name `a11y.end` ("End the game and go back to the games"); WHILE there is nothing to end, the key SHALL rest dimmed (a lavender cap).
 2. WHEN End is pressed during a game, THE Shell_Flow SHALL move to the Summary state.
 3. WHEN End is pressed before the game starts (Inserting or Choosing), THE Shell_Flow SHALL go straight back to Home, and the cartridge SHALL return to the Shelf.
 4. WHEN the game is complete, THE TV SHALL show the big buttons "Play again" / "Zagraj jeszcze raz" and "Back to the games" / "Wróć do gier" over the session values; "Back to the games" SHALL go straight to Home.
@@ -530,7 +530,7 @@ Scope notes:
 1. THE Manifest SHALL have `howTo`: one short, friendly sentence for tapping (`press`) and one for the voice (`voice`), each in EN and PL, each at most 80 characters, checked by the Manifest_Validator; every shipped game SHALL have one.
 2. ON the first run of a game on this device, THE Console SHALL show the tutorial banner for the first 3 repetitions; the game id SHALL then be remembered in this browser (key `skeleton-key.tutorials-seen`, written by the Settings_Store module only).
 3. ON every later run, THE Console SHALL show the banner as a short reminder until the first repetition or for about 4 s, whichever comes first; once hidden it SHALL stay hidden for that run.
-4. THE banner SHALL lie over the bottom of the TV, at most half of it (over the top instead WHEN the Manifest's optional `tutorialAt` is `top`, for a game whose action is near the bottom: Ghost Hop, Ghost Glide, Potion Pot), with the sentence for the way of playing (a general sentence for phone movement or a game without `howTo`) in a bold body font at least 20 CSS px tall and a calm animated icon: a tapping finger, a sound wave or a tilting phone.
+4. THE banner SHALL lie over the bottom of the TV, at most half of it (over the top instead WHEN the Manifest's optional `tutorialAt` is `top`, for a game whose action is near the bottom: Ghost Hop, Ghost Glide, Potion Pot), with the sentence for the way of playing (a general sentence for phone movement or a game without `howTo`) in the heading role (bold) at least 20 CSS px and a calm animated icon: a tapping finger, a sound wave or a tilting phone.
 5. THE banner SHALL have a high-contrast version (black, white border, white text) and SHALL rest on its first icon frame under Reduced_Motion_Mode; its icon SHALL change at most 3 times per second and keep its colours.
 
 ### Requirement 34: Blowing withdrawn; phone movement only in Advanced
@@ -543,4 +543,17 @@ Scope notes:
 2. Phone movement SHALL be turned on only in the Advanced settings (`motionControl`, `motion=1` in the link); an older link with `src=motion` and no `motion` value SHALL turn it on.
 3. WHILE phone movement is off, the motion source SHALL never be the way to play.
 4. THE "Move" button SHALL be offered only on a touch device with a motion sensor (Requirement 31.2).
+
+### Requirement 35: One type family and one design system
+
+**User Story:** As a child, a parent or a therapist, I want every word in the app to be pretty, readable and set the same way, so that the screens feel calm and I can read them at a glance.
+
+#### Acceptance Criteria
+
+1. THE app SHALL set every word, on the canvas and in the DOM, in one pixel font of its own, Olinek Pixel (`font.ts`): proportional, a regular and a bold cut, cap height 7 and x-height 5 font px, one px between glyphs, `I`/`l`/`1` and `O`/`0` distinct, the Polish letters with their marks clear of the letter; no system font and no text drawn by Phaser.
+2. THE font SHALL cover every character of the EN and PL strings, the manifests (titles, goals, how-to sentences) and the song names.
+3. THE DOM (the settings panel, the guide, the debug page) SHALL use the same font as real, selectable text, from TrueType files the build makes from the same pixel data, served in dev, emitted and preloaded in the build and precached by the service worker; one font px SHALL be a whole number of CSS px.
+4. THE type scale (`typography.ts`) SHALL have the roles display, title, heading, body and caption (a cut, a step over the base font scale, a line advance); the base scale SHALL be the smallest whole number that makes text at least 16 CSS px, and no text SHALL be smaller.
+5. Spacing SHALL use one scale (1, 2, 4, 8, 12, 16, 24 art px; twice that in CSS px in the DOM); buttons, keys, tiles, plaques, cards, dialogs, notices and the panel SHALL each have one look, documented in the design-system steering file with do and don't rules.
+6. THE big letters and numbers for the children SHALL be bold at font scale 4 (a capital 28 art px tall) wherever they fit their cloud, tag or card, with their marks and ogonek on it.
 
