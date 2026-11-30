@@ -15,7 +15,7 @@
  *   --viewports  WxH or WxH@dpr, comma separated (default 1280x720,1280x630,1920x1080,390x844,844x390;
  *                phones, the shorter side under 600, default to dpr 3 with touch)
  *   --modes      normal,high-contrast,reduced-motion,day (day: the sunny day theme, theme=day)
- *   --screens    home,highlight,insert,playing,completion,summary,panel,debug, the GHOST HOP
+ *   --screens    home,highlight,insert,choose,tutorial,playing,completion,summary,panel,debug, the GHOST HOP
  *                scenario gh-start,gh-hop,gh-wave,gh-scroll,gh-celebration,gh-completion,gh-reveal
  *                and the CANDLE KEEPER scenario ck-start,ck-holding,ck-full,ck-float,ck-rest,
  *                ck-scroll,ck-celebration,ck-completion,ck-summary,ck-reveal
@@ -35,6 +35,14 @@
  * Writes .screenshots/<out>/<screen>[-<game>]-<w>x<h>-<mode>[-pl].png (open panel: one shot per
  * scroll step, -2, -3, ...) and console-errors.json with page console errors, page errors, failed
  * requests and harness problems. The Vite dev server and the browser are closed on exit.
+ *
+ * The game screens follow a first-time visitor, with clicks only: the game is chosen on the TV's
+ * games menu ("insert" a moment after that click), then "How do you want to play?" ("choose"),
+ * then Tap is clicked and the tutorial banner shows ("tutorial"); "playing" comes after the first
+ * press, "completion" when the run is done, "summary" after a click on End. "highlight" turns
+ * one-switch scanning on (scanning=1 in the link) and shoots after one scan step. The scenario
+ * runs below remember every game's tutorial as seen, so their shots show the game, not the
+ * first-time banner.
  *
  * GHOST HOP scenario (gh-*). Each run gets its own browser context with the Playwright clock
  * installed before load (page.clock.install), so requestAnimationFrame, timers, performance.now,
@@ -86,7 +94,7 @@
  * PUMPKIN CATCH scenario (pc-*), driven the same way, on a 3-pumpkin run at the default Timing
  * window. Where the pumpkin is depends on time, so the scenario first plays one run to its end
  * (any rhythm completes it: after three misses in a row the pumpkin waits on the trapdoor) and
- * picks "play again" with a signal; the second run starts at that known moment, with the first
+ * clicks "Play again"; the second run starts at that known moment, with the first
  * pumpkin at the left end of the shelf, and every shot below is timed from it:
  *   pc-start        the first pumpkin rolling in from the left, the trapdoor and its glow ahead
  *   pc-in-window    the pumpkin over the trapdoor: the "now!" cue (it glows, the halo, the lit door)
@@ -101,7 +109,7 @@
  *
  * POTION POT scenario (pp-*), driven the same way on a 2-ingredient run (a fixed length, letter
  * labels, the default speed: 2 s on each cubby). As for pc-*, a first run is played to its end and
- * "play again" is picked with a signal, so the second run starts at a known moment:
+ * "Play again" is clicked, so the second run starts at a known moment:
  *   pp-think       the first wish in the bubble, the two open cubbies, nothing lit yet
  *   pp-lit         the light on the left cubby (not the wish)
  *   pp-miss        a signal while it is lit: the ingredient wiggles, the wish shines (the help)
@@ -164,6 +172,8 @@ const ALL_SCREENS = [
   'home',
   'highlight',
   'insert',
+  'choose',
+  'tutorial',
   'playing',
   'completion',
   'summary',
@@ -177,7 +187,7 @@ const ALL_SCREENS = [
   ...GG_SCREENS,
 ];
 const DEFAULT_VIEWPORTS = '1280x720,1280x630,1920x1080,390x844,844x390';
-const GAME_SCREENS = ['insert', 'playing', 'completion', 'summary'];
+const GAME_SCREENS = ['insert', 'choose', 'tutorial', 'playing', 'completion', 'summary'];
 
 /** Low repetition target so "completion" is reached with a few presses. */
 const REPETITION_TARGET = 2;
@@ -197,6 +207,8 @@ const INSERT_SKIP_BEFORE_MS = 1_800;
 const INSERT_DONE_FRAMES = 40;
 const AFTER_PRESS_MS = 700;
 const COMPLETION_WAIT_MS = 1500;
+/** After the insert the view zooms into the TV (TV_ZOOM_MS 750) before the ways-to-play buttons show. */
+const ZOOM_SETTLE_MS = 1_000;
 const PANEL_OPEN_MS = 500;
 const MAX_PANEL_STEPS = 20;
 const READY_TIMEOUT_MS = 30000;
@@ -575,6 +587,7 @@ async function main() {
   // The real codec and strings, so links and button labels match the app.
   const codec = await server.ssrLoadModule('/skeleton/src/settings/console-settings.ts');
   const i18n = await server.ssrLoadModule('/skeleton/src/i18n/i18n.ts');
+  const store = await server.ssrLoadModule('/skeleton/src/settings/settings-store.ts');
   const label = (key, values) => i18n.t(key, lang, values);
   const settingsFor = (mode, overrides = {}) =>
     codec.clampConsoleSettings({
@@ -689,13 +702,10 @@ async function main() {
         await page.keyboard.up('Space');
       };
 
-      /** Clicks the game's cartridge on the shelf; returns the click time. */
+      /** Clicks the game on the TV's games menu (as a first-time visitor would); returns the click time. */
       const clickCartridge = async (page, game) => {
-        const cartLabel = label('a11y.cartridge', {
-          title: game.manifest.title[lang] ?? game.manifest.title.en,
-          goal: game.manifest.therapyGoal[lang] ?? game.manifest.therapyGoal.en,
-        });
-        await button(page, cartLabel).click();
+        const gameLabel = label('a11y.game', { title: game.manifest.title[lang] ?? game.manifest.title.en });
+        await button(page, gameLabel).click();
         const clickedAt = Date.now();
         // Count animation frames from the click (awaited in waitInserted).
         await page.evaluate((frames) => {
@@ -728,6 +738,29 @@ async function main() {
         await wait(SETTLE_MS);
       };
 
+      /**
+       * "How do you want to play?": waits for its buttons (they show once the zoom into the TV
+       * ends) and clicks Tap; the game starts with that click.
+       */
+      const chooseTap = async (page) => {
+        const tap = button(page, label('a11y.choose.press'));
+        await tap.waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
+        await tap.click();
+      };
+
+      /** Every game's tutorial counts as seen in this context (the scenario shots show the game). */
+      const seenAll = (ctx) =>
+        ctx.addInitScript(
+          ({ key, ids }) => {
+            try {
+              window.localStorage.setItem(key, ids.join(','));
+            } catch {
+              // No storage: the first-time banner shows, as on a first visit.
+            }
+          },
+          { key: store.TUTORIALS_STORAGE_KEY, ids: allGames.map((g) => g.manifest.id) },
+        );
+
       /** Runs one shot sequence; on failure closes its page and retries once (slow headless phones). */
       const attempt = async (name, run) => {
         for (let tries = 1; ; tries++) {
@@ -756,9 +789,14 @@ async function main() {
           await wait(SETTLE_MS);
           if (screens.has('home')) await shot(page, tag('home'));
           if (screens.has('highlight')) {
-            await wait(readyAt + settings.scanIntervalMs + 400 - Date.now()); // one scan step
-            await shot(page, tag('highlight'));
+            // The scanning highlight moves only with one-switch scanning on (scanning=1 in the link).
+            const scanPage = await openConsole(`${tag('highlight')}-scan`, { url: consoleLink({ ...settings, scanning: true }) });
+            const scanReadyAt = Date.now();
+            await wait(scanReadyAt + settings.scanIntervalMs + 400 - Date.now()); // one scan step
+            await shot(scanPage, tag('highlight'));
+            await scanPage.close();
           }
+          void readyAt;
           if (screens.has('panel')) {
             await button(page, label('a11y.options')).click();
             await page.locator('[role="dialog"]').first().waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
@@ -798,9 +836,15 @@ async function main() {
               await wait(clickedAt + insertMs - Date.now());
               await shot(page, tag('insert', game.folder));
             }
-            if (!['playing', 'completion', 'summary'].some((s) => screens.has(s))) return void (await page.close());
+            if (!['choose', 'tutorial', 'playing', 'completion', 'summary'].some((s) => screens.has(s))) return void (await page.close());
 
             await waitInserted(page, clickedAt);
+            await wait(ZOOM_SETTLE_MS);
+            if (screens.has('choose')) await shot(page, tag('choose', game.folder));
+            await chooseTap(page);
+            await wait(AFTER_PRESS_MS);
+            if (screens.has('tutorial')) await shot(page, tag('tutorial', game.folder));
+            if (!['playing', 'completion', 'summary'].some((s) => screens.has(s))) return void (await page.close());
             await press(page);
             await wait(AFTER_PRESS_MS);
             if (screens.has('playing')) await shot(page, tag('playing', game.folder));
@@ -821,8 +865,8 @@ async function main() {
             if (screens.has('completion')) await shot(page, tag('completion', game.folder));
 
             if (screens.has('summary')) {
-              await button(page, label('a11y.eject')).first().click();
-              await button(page, label('a11y.backToShelf')).waitFor({ state: 'attached', timeout: READY_TIMEOUT_MS });
+              await button(page, label('a11y.end')).first().click();
+              await button(page, label('a11y.backToGames')).waitFor({ state: 'attached', timeout: READY_TIMEOUT_MS });
               await wait(AFTER_PRESS_MS);
               await shot(page, tag('summary', game.folder));
             }
@@ -857,10 +901,12 @@ async function main() {
           attempt(name, async () => {
             const runSettings = settingsFor(mode, overrides);
             const ctx = await browser.newContext(contextOptions);
+            await seenAll(ctx);
             try {
               const page = await openConsole(name, { ctx, url: consoleLink(runSettings), clock: true });
               await wait(SETTLE_MS);
               await waitInserted(page, await clickCartridge(page, game));
+              await chooseTap(page);
               await pauseSoon(page);
               await body(page, runSettings);
             } finally {
@@ -1013,9 +1059,9 @@ async function main() {
               await page.clock.runFor(GH_SETTLE_MS);
               if (await stop('ck-completion')) return;
 
-              await button(page, label('a11y.eject')).first().click();
+              await button(page, label('a11y.end')).first().dispatchEvent('click');
               await page.clock.runFor(GH_SETTLE_MS);
-              await button(page, label('a11y.backToShelf')).waitFor({ state: 'attached', timeout: READY_TIMEOUT_MS });
+              await button(page, label('a11y.backToGames')).waitFor({ state: 'attached', timeout: READY_TIMEOUT_MS });
               await page.clock.runFor(GH_SETTLE_MS);
               await stop('ck-summary');
             });
@@ -1078,8 +1124,7 @@ async function main() {
               if (screens.has(screen)) await shot(page, tag(screen, PC_GAME));
               return PC_SCREENS.indexOf(screen) >= lastPcScreen;
             };
-            // 1. The first run to its end, then "play again" with a signal (the first choice is
-            //    highlighted when the choice shows): the second run starts with that press.
+            // 1. The first run to its end, then a click on "Play again": the second run starts with that click.
             const playAgain = button(page, label('a11y.playAgain'));
             for (let i = 0; (await playAgain.count()) === 0; i++) {
               if (i >= PC_SYNC_MAX_STEPS) throw new Error(`no completion choice after ${i} signals`);
@@ -1101,13 +1146,11 @@ async function main() {
               await page.clock.runFor(s.ignoreRepeatMs + GH_PRESS_GAP_MS);
               t += s.acceptanceDelayMs + GH_TAP_MS + s.ignoreRepeatMs + GH_PRESS_GAP_MS;
             };
-            await keyDown(page);
-            await page.clock.runFor(s.acceptanceDelayMs);
-            t = 0; // the press that picks "play again" starts the second run
-            await page.clock.runFor(GH_TAP_MS);
-            await page.keyboard.up('Space');
+            // The clock is paused, so the click is sent straight to the button (no wait for animation frames).
+            await playAgain.dispatchEvent('click');
+            t = 0; // the click on "Play again" starts the second run
             await page.clock.runFor(s.ignoreRepeatMs + GH_PRESS_GAP_MS);
-            t = GH_TAP_MS + s.ignoreRepeatMs + GH_PRESS_GAP_MS;
+            t = s.ignoreRepeatMs + GH_PRESS_GAP_MS;
 
             const lap = p.BASE_LAP_MS;
             const doorAt = p.BASKET_POS * lap;
@@ -1184,10 +1227,12 @@ async function main() {
         await attempt(name, async () => {
           const runSettings = settingsFor(mode, { repetitionTarget: PP_TARGET, repetitionsAuto: false, stepReveal: 'letters' });
           const ctx = await browser.newContext(contextOptions);
+          await seenAll(ctx);
           try {
             const page = await openConsole(name, { ctx, url: consoleLink(runSettings), clock: true });
             await wait(SETTLE_MS);
             await waitInserted(page, await clickCartridge(page, ppGame));
+            await chooseTap(page);
             await pauseAhead(page);
             const s = runSettings;
             const stop = async (screen) => {
@@ -1198,7 +1243,7 @@ async function main() {
               await blurActive(page);
               await page.keyboard.down('Space');
             };
-            // 1. The first run to its end (any rhythm completes it), then "play again" with a signal.
+            // 1. The first run to its end (any rhythm completes it), then a click on "Play again".
             const playAgain = button(page, label('a11y.playAgain'));
             for (let i = 0; (await playAgain.count()) === 0; i++) {
               if (i >= 120) throw new Error(`no completion choice after ${i} signals`);
@@ -1220,12 +1265,8 @@ async function main() {
               await page.keyboard.up('Space');
               t += s.acceptanceDelayMs + GH_TAP_MS;
             };
-            await tapDown();
-            await page.clock.runFor(s.acceptanceDelayMs);
-            t = 0; // the press that picks "play again" starts the second run
-            await page.clock.runFor(GH_TAP_MS);
-            await page.keyboard.up('Space');
-            t = GH_TAP_MS;
+            await playAgain.dispatchEvent('click');
+            t = 0; // the click on "Play again" starts the second run
             const dwell = p.BASE_DWELL_MS;
             // The first wish: slot 0 lit from THINK_MS, the wish (slot 1) one dwell later.
             await runTo(p.THINK_MS / 2);
