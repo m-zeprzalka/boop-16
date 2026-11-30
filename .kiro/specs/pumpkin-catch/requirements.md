@@ -59,3 +59,10 @@ Feedback round: in play testing the game was too easy. The window was a glow far
 
 1. THE screenshot harness SHALL have a `pc-*` scenario (start, in the window, miss hop, catch, waiting) driven by the settings link and signals only, timed from a "play again" picked with a signal.
 2. THE correctness properties of design.md SHALL be property tests with fast-check that never import Phaser, and the generic invariant tests SHALL cover PUMPKIN CATCH like every cartridge.
+
+### Requirement 8: Day and night, and a fuller patch
+
+1. WHILE the console's `theme` is `day`, THE scene SHALL draw the patch in the sun with the shared day art: a blue sky with no stars, the sun and its rays where the moon is, white clouds, hazy hills and sunlit trees, and butterflies over the lawn where the fireflies are at night; the rolling pumpkin, the trapdoor, the glow and the "now!" cue SHALL look as at night.
+2. THE basket SHALL stand on the lawn under the trapdoor, with the ghost beside it; the patch SHALL have slow clouds, a tree at each edge behind the fence, little pumpkins, tufts and mushrooms on the lawn and a band of foreground grass, all clear of the shelf, the trapdoor, the basket and the ghost.
+3. WHILE High_Contrast_Mode is on, THE scene SHALL draw its high-contrast art whatever the time of day, with no clouds, trees, tufts, mushrooms, fireflies or butterflies.
+4. THE scene SHALL read the `theme` every frame; WHEN it changes while a pumpkin rolls, THE scene SHALL change its look only, never the logic state, the trapdoor's width, the pumpkin's place or a sound. The basket's place is drawing only: the catch window stays the trapdoor (Requirement 2.1).

@@ -517,10 +517,18 @@ Each property is implemented by a single fast-check test (≥100 runs), tagged `
 
 **Validates: Requirements 22.2, 22.3, 22.4, 22.6**
 
+
+### Property 21: The day look is a parallel palette and high contrast wins
+
+*For all* game tokens, both values of High_Contrast_Mode and every theme (`night`, `day` or missing), `gameHexOf(token, highContrast, theme)` is the high-contrast colour whenever high contrast is on, else the day colour by day and the night colour otherwise (missing is night); `gameLook` gives `highContrast`, `day` or `night` in that order of precedence, each look has its own texture key suffix, and `lookTextureData` of any sprite keeps its rows and maps every character to its token's colour in that look.
+
+**Validates: Requirements 23.1, 23.2**
+
 ---
 
 ## Error Handling
 
+- **Theme change mid-run**: the scene turns `getViewSettings()` into a look (`gameLook`) every frame; a new look generates its textures on first use (`lookKeySuffix` keys) and swaps every object's texture, nothing else, so the run, the view and the sound go on (Req 23.4).
 - **Out-of-range or non-finite repetition target**: `create` rounds and clamps to `1..100`; a `NaN`/`Infinity` target becomes 1. The run is always completable.
 - **Invalid `stepReveal` in a link**: `clampConsoleSettings` and `decodeConsoleSettings` coerce any value other than `numbers`/`letters` to `none`; decoding never throws for any query string (Req 8.3, 8.7). A pre-feature `v=1` link simply has no `reveal` param and decodes to `none` (Req 8.4).
 - **Reveal index past the alphabet**: `letters` wraps with `(index-1) mod 26` (EN) or `mod 32` (PL), so indices up to 100 never fall off the alphabet and never request a missing glyph (Req 7.4, 7.5, 7.12).

@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import {
+  BUTTERFLY_ANIM,
+  DAY_WORLD,
   EDGE_FRAMING,
   FIREFLY_ANIM,
   HAPPY_LOOP_RADIUS,
@@ -22,11 +24,14 @@ import {
   cameraOffset,
   crownShadow,
   frameAt,
-  gameTextureData,
+  gameLook,
   gameToInt,
   getSharedBeepPlayer,
   hdGhostSprite,
   hopPath,
+  lookKeySuffix,
+  lookTextureData,
+  lookToInt,
   moonHaloRect,
   moonRect,
   moonSprite,
@@ -44,6 +49,7 @@ import {
 } from '../../skeleton/src/index';
 import type {
   AnimSpec,
+  GameLook,
   GameSceneCtor,
   GameToken,
   HdGhostAnim,
@@ -60,8 +66,9 @@ import type { GhostHopState } from './logic';
  * GHOST HOP, render only. The friendly ghost hops along a row of big pumpkins
  * through a cosy autumn night that scrolls with the camera. Everything is
  * drawn on the 320 x 240 TV grid in whole art pixels from the shared game-art
- * module (`NIGHT_WORLD`, `HD_GHOST`), every texture generated once with
- * `gameTextureData` under a normal and a `:hc` key. The scene reads
+ * module (`NIGHT_WORLD`, `DAY_WORLD`, `HD_GHOST`), every texture generated
+ * with `lookTextureData` once per look (night, `:day` and `:hc` keys), the
+ * first time that look is drawn. The scene reads
  * `getState()` and `getViewSettings()` every frame and reads no input.
  *
  * Parallax layers, far to near (each shifts by its own whole-pixel fraction
@@ -132,6 +139,16 @@ import type { GhostHopState } from './logic';
  * foreground blades or dither; a plain path, one white moon face, a white
  * stump, orange step pumpkins with black faces that turn hcAccent when lit;
  * the Reveal_Clouds white with black text, and the count white on black.
+ * Day (the console's `theme` is `day`): the same world in the day palette
+ * (`GAME_DAY_PALETTE`) and the day's own tiles (`DAY_WORLD`): a blue sky
+ * with no stars, the friendly sun and its steady rays where the moon and its
+ * halo are, white clouds, hazy far hills, the cottage with sky in its
+ * windows, sunlit trees and butterflies where the fireflies are. Before it is
+ * lit a step pumpkin is pale and sun-washed; lit, it is bright orange with its
+ * face aglow, its warm ring and pool, as at night. The theme is read every
+ * frame: a switch swaps the textures (each look generated once, on its first
+ * use) and changes nothing else, so a run goes on where it was.
+ *
  * Reduced motion: no star twinkle, no firefly drift, a one-frame View_Offset
  * jump, reveals at once; the ghost does not float, a hop is a one-frame move,
  * no star puff, a static wave pose, and the celebration is one static happy
@@ -142,7 +159,6 @@ const VIEW_W = 320;
 const SKY_H = ROW_METRICS.groundY; // the sky fills down to the ground line
 
 const KEY = 'ghost-hop';
-const HC = ':hc';
 
 // Parallax fractions, far to near (the moon's comes from `moonRect`).
 const FRACTION = {
@@ -359,6 +375,16 @@ interface BandItem {
   readonly worldX: number;
   readonly baseY: number;
   readonly phase: number;
+  /** A firefly's butterfly kind by day (index into `DAY_WORLD.butterflies`). */
+  readonly kind?: number;
+}
+
+/** How many butterfly kinds fly by day. */
+const BUTTERFLY_KINDS = DAY_WORLD.butterflies.length;
+
+/** The theme part of a look (high contrast draws the night's high-contrast art). */
+function themeOf(look: GameLook): 'night' | 'day' {
+  return look === 'day' ? 'day' : 'night';
 }
 
 /** One Step_Pumpkin of the row with its glow ring, light pool and (once shown) Reveal_Cloud. */
@@ -376,7 +402,7 @@ class GhostHopScene extends Phaser.Scene {
   private readonly getState: () => GhostHopState;
   private readonly getViewSettings: () => ViewSettings;
 
-  // Mode-dependent objects, swapped between the normal and `:hc` textures.
+  // Look-dependent objects, swapped between the night, `:day` and `:hc` textures.
   private readonly skinned: Array<{ obj: Phaser.GameObjects.Components.Texture & Phaser.GameObjects.GameObject; base: string }> =
     [];
 
@@ -451,7 +477,10 @@ class GhostHopScene extends Phaser.Scene {
   /** A scroll that starts while another is still moving eases out (no restart from rest). */
   private scrollEaseOut = false;
 
-  private lastHighContrast = false;
+  /** The look drawn now: night, day or high contrast (`gameLook` of the view settings). */
+  private look: GameLook = 'night';
+  /** Every texture's sprite per look, so a look's textures are generated on its first use. */
+  private readonly builders = new Map<string, (look: GameLook) => Sprite>();
   private ready = false;
 
   constructor(args: {
@@ -466,7 +495,7 @@ class GhostHopScene extends Phaser.Scene {
 
   create(): void {
     const vs = this.getViewSettings();
-    this.lastHighContrast = vs.highContrast;
+    this.look = gameLook(vs);
     this.registerTextures();
 
     const state = this.getState();
@@ -540,14 +569,17 @@ class GhostHopScene extends Phaser.Scene {
       this.details.push({ obj, worldX: 24 + i * DETAIL_PERIOD, baseY: isMushroom ? 207 : 194, phase: 0 });
     }
 
+    // Fireflies at night, butterflies by day, on the same band.
     const fireflyCount = Math.ceil(VIEW_W / FIREFLY_PERIOD) + 2;
     for (let i = 0; i < fireflyCount; i++) {
-      const obj = this.add.image(0, 0, this.tex('firefly0')).setOrigin(0.5, 0.5).setDepth(DEPTH.firefly);
+      const kind = i % BUTTERFLY_KINDS;
+      const obj = this.add.image(0, 0, this.tex(`fly${kind}:0`)).setOrigin(0.5, 0.5).setDepth(DEPTH.firefly);
       this.fireflies.push({
         obj,
         worldX: 40 + i * FIREFLY_PERIOD,
         baseY: 146 + ((i * 37) % 42),
         phase: (i * 1.7) % (Math.PI * 2),
+        kind,
       });
     }
 
@@ -575,7 +607,7 @@ class GhostHopScene extends Phaser.Scene {
     this.buildRow();
     this.buildHud();
 
-    this.applyMode(vs.highContrast);
+    this.applyLook(this.look);
 
     const now = this.game.loop.time;
     this.startRun(state, now, vs, false);
@@ -588,10 +620,9 @@ class GhostHopScene extends Phaser.Scene {
     const state = this.getState();
     const vs = this.getViewSettings();
 
-    if (vs.highContrast !== this.lastHighContrast) {
-      this.applyMode(vs.highContrast);
-      this.lastHighContrast = vs.highContrast;
-    }
+    // High contrast and the day/night theme may change while a run goes on: swap the look only.
+    const look = gameLook(vs);
+    if (look !== this.look) this.applyLook(look);
     // A new run (play again, or a new target): draw it at once from the Start_Stump.
     if (
       state.steps !== this.count ||
@@ -714,7 +745,7 @@ class GhostHopScene extends Phaser.Scene {
   // ---- texture registration -------------------------------------------------
 
   private tex(name: string): string {
-    return this.lastHighContrast ? `${KEY}:${name}${HC}` : `${KEY}:${name}`;
+    return `${KEY}:${name}${lookKeySuffix(this.look)}`;
   }
 
   private track(
@@ -737,61 +768,81 @@ class GhostHopScene extends Phaser.Scene {
     return ts;
   }
 
+  /**
+   * Register texture `name` with its sprite per look, and generate it for the
+   * look drawn now; another look's texture is generated when that look is
+   * first drawn (`applyLook`).
+   */
+  private regLooks(name: string, build: (look: GameLook) => Sprite): void {
+    if (!this.builders.has(name)) this.builders.set(name, build);
+    this.generate(name, this.look);
+  }
+
+  private generate(name: string, look: GameLook): void {
+    const key = `${KEY}:${name}${lookKeySuffix(look)}`;
+    const build = this.builders.get(name);
+    if (build === undefined || this.textures.exists(key)) return;
+    const { data, palette } = lookTextureData(build(look), look);
+    this.textures.generate(key, {
+      data,
+      palette: palette as unknown as Phaser.Types.Create.Palette,
+      pixelWidth: 1,
+    });
+  }
+
   private registerTextures(): void {
     const sky = buildSky();
-    const reg = (name: string, sprite: Sprite): void => {
-      for (const hc of [false, true]) {
-        const key = `${KEY}:${name}${hc ? HC : ''}`;
-        if (this.textures.exists(key)) continue;
-        const { data, palette } = gameTextureData(sprite, hc);
-        this.textures.generate(key, {
-          data,
-          palette: palette as unknown as Phaser.Types.Create.Palette,
-          pixelWidth: 1,
-        });
-      }
-    };
+    const reg = (name: string, sprite: Sprite): void => this.regLooks(name, () => sprite);
+    // A sprite with its own day version (the night one in high contrast, which collapses it).
+    const regDay = (name: string, night: Sprite, day: Sprite): void =>
+      this.regLooks(name, (look) => (look === 'day' ? day : night));
+    const hc = (look: GameLook): boolean => look === 'highContrast';
 
     reg('sky', sky);
     reg('starSmall', NIGHT_WORLD.starSmall);
     reg('twinkle0', NIGHT_WORLD.starTwinkle[0]!);
     reg('twinkle1', NIGHT_WORLD.starTwinkle[1]!);
-    this.regModes('moon', (hc) => moonSprite(hc));
-    reg('moonHalo', NIGHT_WORLD.moonHalo);
-    NIGHT_WORLD.clouds.forEach((sprite, i) => reg(`cloud${i}`, sprite));
-    reg('farHills', NIGHT_WORLD.farHills);
-    reg('cottage', NIGHT_WORLD.cottage);
+    this.regLooks('moon', (look) => (look === 'day' ? DAY_WORLD.sun : moonSprite(hc(look))));
+    regDay('moonHalo', NIGHT_WORLD.moonHalo, DAY_WORLD.sunRays);
+    NIGHT_WORLD.clouds.forEach((sprite, i) => regDay(`cloud${i}`, sprite, DAY_WORLD.clouds[i]!));
+    regDay('farHills', NIGHT_WORLD.farHills, DAY_WORLD.farHills);
+    regDay('cottage', NIGHT_WORLD.cottage, DAY_WORLD.cottage);
     reg('nearHills', NIGHT_WORLD.nearHills);
     reg('fence', NIGHT_WORLD.fence);
-    reg('tree0', NIGHT_WORLD.trees[0]!);
-    reg('tree1', NIGHT_WORLD.trees[1]!);
+    regDay('tree0', NIGHT_WORLD.trees[0]!, DAY_WORLD.trees[0]!);
+    regDay('tree1', NIGHT_WORLD.trees[1]!, DAY_WORLD.trees[1]!);
     reg('pumpkinPatch', NIGHT_WORLD.pumpkinPatch);
     reg('branch', NIGHT_WORLD.branch);
     reg('foregroundBush', NIGHT_WORLD.foregroundBush);
     reg('lanternPost', NIGHT_WORLD.lanternPost);
     reg('groundFill', NIGHT_WORLD.groundFill);
     reg('ground', NIGHT_WORLD.ground);
-    this.regModes('path', (hc) => pathSprite(hc));
+    this.regLooks('path', (look) => pathSprite(hc(look)));
     reg('foregroundGrass', NIGHT_WORLD.foregroundGrass);
     reg('tuft0', NIGHT_WORLD.grassTufts[0]!);
     reg('tuft1', NIGHT_WORLD.grassTufts[1]!);
     reg('mushroom0', NIGHT_WORLD.mushrooms[0]!);
     reg('mushroom1', NIGHT_WORLD.mushrooms[1]!);
-    reg('firefly0', NIGHT_WORLD.firefly[0]!);
-    reg('firefly1', NIGHT_WORLD.firefly[1]!);
+    for (let kind = 0; kind < BUTTERFLY_KINDS; kind++) {
+      for (let frame = 0; frame < 2; frame++) {
+        regDay(`fly${kind}:${frame}`, NIGHT_WORLD.firefly[frame]!, DAY_WORLD.butterflies[kind]![frame]!);
+      }
+    }
     for (const anim of GHOST_ANIMS) {
-      HD_GHOST[anim].forEach((sprite, i) => this.regModes(`ghost:${anim}:${i}`, (hc) => hdGhostSprite(sprite, hc)));
+      HD_GHOST[anim].forEach((sprite, i) => this.regLooks(`ghost:${anim}:${i}`, (look) => hdGhostSprite(sprite, hc(look))));
     }
     HD_GHOST_SHADOWS.forEach((_, size) => {
       reg(`shadow:start:${size}`, crownShadow(stumpSprite(false), size));
       NIGHT_WORLD.stepUnlit.forEach((step, v) => reg(`shadow:step${v}:${size}`, crownShadow(step, size)));
     });
     NIGHT_WORLD.starParticle.forEach((sprite, i) => reg(`puff${i}`, sprite));
-    this.regModes('stump', (hc) => stumpSprite(hc));
+    this.regLooks('stump', (look) => stumpSprite(hc(look)));
     NIGHT_WORLD.stepUnlit.forEach((_, v) => {
-      for (const look of STEP_LOOKS) this.regModes(`step${v}:${look}`, (hc) => stepPumpkinSprite(v, look, hc));
+      for (const step of STEP_LOOKS) {
+        this.regLooks(`step${v}:${step}`, (look) => stepPumpkinSprite(v, step, hc(look), themeOf(look)));
+      }
     });
-    this.regModes('pumpkinLit', (hc) => pumpkinSprite('lit', hc));
+    this.regLooks('pumpkinLit', (look) => pumpkinSprite('lit', hc(look)));
     reg('lightPool', NIGHT_WORLD.lightPool);
     reg('glowPool', NIGHT_WORLD.glowPool);
     reg('stepHalo', NIGHT_WORLD.stepHalo);
@@ -801,39 +852,33 @@ class GhostHopScene extends Phaser.Scene {
     reg('meterFull', SPRITES.progressCellFull);
   }
 
-  /** Generate a sprite once under `name` (normal) and `name:hc`, from per-mode sprites. */
-  private regModes(name: string, build: (highContrast: boolean) => Sprite): void {
-    for (const hc of [false, true]) {
-      const key = `${KEY}:${name}${hc ? HC : ''}`;
-      if (this.textures.exists(key)) continue;
-      const { data, palette } = gameTextureData(build(hc), hc);
-      this.textures.generate(key, {
-        data,
-        palette: palette as unknown as Phaser.Types.Create.Palette,
-        pixelWidth: 1,
-      });
-    }
-  }
-
   /** The texture of the Reveal_Cloud for `text` at `step`, generated on first use (white with black text in HC). */
   private cloudTex(text: string, step: RevealStep): string {
     const name = `cloud:${text}:${step}`;
-    this.regModes(name, () => revealCloud(text, step));
+    this.regLooks(name, () => revealCloud(text, step));
     return this.tex(name);
   }
 
   /** The texture of the step count `text`, generated on first use (cream; white in HC). */
   private countTex(text: string): string {
     const name = `count:${text}`;
-    this.regModes(name, () => tightTextSprite(text, 'c', 2));
+    this.regLooks(name, () => tightTextSprite(text, 'c', 2));
     return this.tex(name);
   }
 
-  /** Swap every mode-dependent object to the current mode, and hide the glows in HC. */
-  private applyMode(highContrast: boolean): void {
-    this.lastHighContrast = highContrast;
-    this.cameras.main.setBackgroundColor(gameToInt('nightDeep', highContrast));
+  /**
+   * Draw in `look` from now on: generate its textures the first time, swap
+   * every look-dependent object, hide the glows and the atmosphere in high
+   * contrast and the stars by day. Nothing of the run changes.
+   */
+  private applyLook(look: GameLook): void {
+    this.look = look;
+    for (const name of this.builders.keys()) this.generate(name, look);
+    const highContrast = look === 'highContrast';
+    this.cameras.main.setBackgroundColor(lookToInt('nightDeep', look));
     for (const { obj, base } of this.skinned) obj.setTexture(this.tex(base));
+    // No stars by day (the row, the clouds, the twinkles and the fireflies pick their texture in `draw`).
+    for (const star of [...this.smallStars, ...this.twinkleStars]) star.setVisible(look !== 'day');
     this.halo?.setVisible(!highContrast);
     for (const ff of this.fireflies) ff.obj.setVisible(!highContrast);
     // Atmospheric and framing layers drop out in high contrast (silhouettes only, no dither).
@@ -1178,6 +1223,7 @@ class GhostHopScene extends Phaser.Scene {
       const cx = x + Math.floor(rect.w / 2);
       if (lit && !hc) {
         setTex(item.pool, this.tex(glow ? 'glowPool' : 'lightPool'));
+        setTex(item.halo, this.tex('stepHalo'));
         item.pool.setPosition(cx - Math.floor(POOL_W / 2), rect.y + rect.h - 1 - POOL_CORE_ROW);
         item.halo.setPosition(cx - Math.floor(HALO_W / 2), rect.y + Math.floor((rect.h - HALO_H) / 2) + HALO_DROP);
       }
@@ -1228,9 +1274,10 @@ class GhostHopScene extends Phaser.Scene {
   ): void {
     if (items.length === 0) return;
     const span = period * items.length;
-    const fireflyKey = isFirefly
-      ? this.tex(frameAt(FIREFLY_ANIM, time, vs.reducedMotion) >= 1 ? 'firefly1' : 'firefly0')
-      : '';
+    // Fireflies glow at night; by day the same band holds butterflies beating their wings.
+    const flyFrame = isFirefly
+      ? Math.min(1, frameAt(this.look === 'day' ? BUTTERFLY_ANIM : FIREFLY_ANIM, time, vs.reducedMotion))
+      : 0;
     const hcHidden = (isFirefly || hiddenInHc) && vs.highContrast;
     for (const item of items) {
       const drift = isFirefly && !vs.reducedMotion ? Math.sin(time / 900 + item.phase) : 0;
@@ -1242,7 +1289,7 @@ class GhostHopScene extends Phaser.Scene {
       if (!visible) continue;
       const y = isFirefly ? item.baseY + Math.round(drift * driftY) : item.baseY;
       item.obj.setPosition(Math.round(x), y);
-      if (isFirefly && fireflyKey && item.obj.texture.key !== fireflyKey) item.obj.setTexture(fireflyKey);
+      if (isFirefly) setTex(item.obj, this.tex(`fly${item.kind ?? 0}:${flyFrame}`));
     }
   }
 }

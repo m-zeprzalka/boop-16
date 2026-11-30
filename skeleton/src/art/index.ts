@@ -14,9 +14,12 @@ import { CANDLE_KEEPER_ANIMS } from './candle-keeper-tiles';
 import { MUSIC_BOX_ANIMS } from './music-box-tiles';
 import { HD_GHOST_ANIMS } from './ghost';
 import { NIGHT_WORLD_ANIMS } from './night-world';
+import { DAY_WORLD_ANIMS } from './day-world';
 
 export {
+  GAME_DAY_PALETTE,
   GAME_HIGH_CONTRAST,
+  GAME_LOOKS,
   GAME_PALETTE,
   GAME_RAMPS,
   GAME_RAMP_TOKENS,
@@ -25,10 +28,19 @@ export {
   GAME_TOKENS,
   gameContrastRatio,
   gameHexOf,
+  gameLook,
   gameTextureData,
   gameToInt,
+  lookHexOf,
+  lookKeySuffix,
+  lookTextureData,
+  lookToInt,
 } from './game-palette';
-export type { GameRampName, GameRampToken, GameToken } from './game-palette';
+export type { GameLook, GameRampName, GameRampToken, GameTheme, GameToken } from './game-palette';
+
+// The sunny day of the shared world (day-world.ts): sun and rays, white clouds, hazy hills, butterflies
+export { BUTTERFLY_ANIM, DAY_WORLD, DAY_WORLD_ANIMS } from './day-world';
+export type { DayWorld } from './day-world';
 
 export {
   HD_GHOST,
@@ -52,6 +64,7 @@ export {
   LANTERN_SPARK_ANIM,
   TAG_REVEAL_SCALE,
   WIND_LEAF_ANIM,
+  houseSprite,
   lanternSprite,
   lanternTagSprite,
 } from './candle-keeper-tiles';
@@ -61,12 +74,14 @@ export type { CandleKeeperMetrics, CandleKeeperTiles } from './candle-keeper-til
 export {
   DANCER_TURN_ANIM,
   MUSIC_BOX_ANIMS,
+  MUSIC_BOX_DAY_TILES,
   MUSIC_BOX_METRICS,
   MUSIC_BOX_TILES,
   SPARKLE_TWINKLE_ANIM,
   musicBoxSprite,
   musicKeySprite,
   noteSlotSprite,
+  stageWindowSprite,
 } from './music-box-tiles';
 export type { MusicBoxTiles } from './music-box-tiles';
 
@@ -114,6 +129,7 @@ export {
   REVEAL_MARK_LIFT,
   STAR_PUFF_ANIM,
   STAR_TWINKLE_ANIM,
+  cottageSprite,
   crownRow,
   crownShadow,
   moonSprite,
@@ -123,6 +139,7 @@ export {
   stepPumpkinSprite,
   stumpSprite,
   tightTextSprite,
+  treeSprite,
 } from './night-world';
 export type { RevealStep, StepLook } from './night-world';
 
@@ -182,13 +199,14 @@ export type {
 
 /**
  * Every game animation of the shared art module in one list: the HD ghost
- * animations, then the autumn-night tile animations, then the Candle Keeper tile
- * animations. Frame 0 of each is the calm resting look; every looping
+ * animations, then the autumn-night and the day tile animations, then the
+ * Candle Keeper and the Music Box tile animations. Frame 0 of each is the calm resting look; every looping
  * (`idle: true`) spec passes `withinFlashLimit`.
  */
 export const GAME_ANIMATIONS: readonly AnimSpec[] = Object.freeze([
   ...HD_GHOST_ANIMS,
   ...NIGHT_WORLD_ANIMS,
+  ...DAY_WORLD_ANIMS,
   ...CANDLE_KEEPER_ANIMS,
   ...MUSIC_BOX_ANIMS,
 ]);

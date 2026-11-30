@@ -318,6 +318,21 @@ Every visual task ends with a screenshot review. Set `SK_CHROMIUM_PATH` (a headl
     - Run `npm run typecheck`, `npm test` and `npm run build`
     - _Requirements: 19.1, 22.1_
 
+- [x] 17. A sunny day look that follows the console's theme
+  - [x] 17.1 Add the Day_Palette and the look of a scene in `skeleton/src/art/game-palette.ts`
+    - `GAME_DAY_PALETTE` (console tokens unchanged, ramp tokens sunlit), an optional `theme` on `gameHexOf`, `gameToInt`, `gameContrastRatio` and `gameTextureData` with high contrast over it; `GameLook`, `gameLook`, `lookHexOf`, `lookToInt`, `lookTextureData`, `lookKeySuffix`
+    - Property 21 in `tests/property/art-day-palette.property.test.ts`; palette completeness, the day hexes, ramp order and contrast in `tests/unit/day-look.test.ts`
+    - _Requirements: 23.1, 23.2_
+  - [x] 17.2 Draw the day of the shared world in `skeleton/src/art/day-world.ts` and `skeleton/src/art/night-world.ts`
+    - `DAY_WORLD`: the sun and its rays in the moon's rects, white clouds, hazy far hills, the day cottage (`cottageSprite`), sunlit trees (`treeSprite`), butterflies and `BUTTERFLY_ANIM`; `stepPumpkinSprite(variant, look, highContrast, theme)` with the pale unlit pumpkin by day
+    - Unit tests for every day sprite (sizes, shapes kept, outlines, high contrast unchanged) and the butterfly frames in Property 15
+    - _Requirements: 23.3, 23.5_
+  - [x] 17.3 Follow the theme in `apps/ghost-hop/scene.ts`
+    - Read the look every frame; register every texture per look and generate a look's textures on first use; no stars by day, butterflies on the fireflies' band; the camera background in the look's sky
+    - Invariant `tests/invariants/day-look-boundary.test.ts`: no game logic reads the theme, every scene reads the look in `update`
+    - Screenshot review: `--modes=normal,day,high-contrast --screens=gh-hop,gh-reveal` at 1280x720 and 390x844
+    - _Requirements: 23.2, 23.3, 23.4_
+
 ## Notes
 
 - All test sub-tasks are required and sit right after the code they test.
@@ -360,7 +375,10 @@ Every visual task ends with a screenshot review. Set `SK_CHROMIUM_PATH` (a headl
     { "id": 26, "tasks": ["16.1"] },
     { "id": 27, "tasks": ["16.2"] },
     { "id": 28, "tasks": ["16.3"] },
-    { "id": 29, "tasks": ["16.4"] }
+    { "id": 29, "tasks": ["16.4"] },
+    { "id": 30, "tasks": ["17.1"] },
+    { "id": 31, "tasks": ["17.2"] },
+    { "id": 32, "tasks": ["17.3"] }
   ]
 }
 ```

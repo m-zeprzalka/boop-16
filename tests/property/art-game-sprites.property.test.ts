@@ -26,6 +26,7 @@ import { RING_RADIUS, RING_SEGMENTS, RING_SEGMENT_OFFSETS, ringSegmentPositions 
 import { revealAt, tightTextWidth } from '../../skeleton/src/art/scene-layout';
 import { GAME_HIGH_CONTRAST, GAME_SPRITE_PALETTE } from '../../skeleton/src/art/game-palette';
 import { GAME_ANIMATIONS } from '../../skeleton/src/art/index';
+import { BUTTERFLY_ANIM, DAY_WORLD } from '../../skeleton/src/art/day-world';
 import { HC_COLOURS } from '../../skeleton/src/console/art/palette';
 import { CAP_HEIGHT, GLYPH_H } from '../../skeleton/src/console/art/font';
 import { withinFlashLimit, type AnimSpec } from '../../skeleton/src/console/art/motion';
@@ -116,6 +117,7 @@ const FRAMES_BY_SPEC: ReadonlyMap<string, readonly (readonly Sprite[])[]> = new 
   ...GHOST_ANIM_NAMES.map((anim) => [HD_GHOST_ANIM_SPECS[anim].name, [HD_GHOST[anim]]] as const),
   [STAR_TWINKLE_ANIM.name, [NIGHT_WORLD.starTwinkle]],
   [FIREFLY_ANIM.name, [NIGHT_WORLD.firefly]],
+  [BUTTERFLY_ANIM.name, DAY_WORLD.butterflies],
   [STAR_PUFF_ANIM.name, [NIGHT_WORLD.starParticle]],
   ...CK_FRAME_SETS,
   [DANCER_TURN_ANIM.name, [MUSIC_BOX_TILES.dancer]],

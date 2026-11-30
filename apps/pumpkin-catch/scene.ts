@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
 import {
+  BUTTERFLY_ANIM,
+  DAY_WORLD,
+  FIREFLY_ANIM,
   GAME_VIEW_H,
   GAME_VIEW_W,
   NIGHT_WORLD,
@@ -15,10 +18,13 @@ import {
   STAR_TWINKLE_ANIM,
   catchZoneSprite,
   frameAt,
-  gameTextureData,
+  gameLook,
   gameToInt,
   getSharedBeepPlayer,
   hdGhostSprite,
+  lookKeySuffix,
+  lookTextureData,
+  lookToInt,
   moonSprite,
   nowHaloSprite,
   progressCountText,
@@ -27,15 +33,17 @@ import {
   tightTextSprite,
   trapdoorSprite,
 } from '../../skeleton/src/index';
-import type { GameSceneCtor, GameToken, HdGhostAnim, Sprite, ViewSettings } from '../../skeleton/src/index';
+import type { GameLook, GameSceneCtor, GameToken, HdGhostAnim, Sprite, ViewSettings } from '../../skeleton/src/index';
 import { BASKET_PX, DROP_MS, PUMPKIN_CATCH_JINGLE, SHELF_PX, catchChime, doorWidthPx, overDoor, soundCues } from './logic';
 import type { PumpkinCatchState } from './logic';
 
 /*
- * PUMPKIN CATCH, render only. A moonlit pumpkin patch: the night sky, the big
- * friendly moon and the hills of GHOST HOP's world, a wooden shelf on posts
- * across the patch, and under a double trapdoor in the shelf a wicker basket
- * with our friendly ghost beside it. A lit pumpkin rolls along the shelf from
+ * PUMPKIN CATCH, render only. A moonlit pumpkin patch: the night sky with
+ * slow clouds, the big friendly moon and the hills, trees and fence of GHOST
+ * HOP's world, a wooden shelf on posts across the patch, and under a double
+ * trapdoor in the shelf a wicker basket standing on the lawn with our friendly
+ * ghost beside it; little pumpkins, tufts and mushrooms on the lawn and a few
+ * fireflies over it. A lit pumpkin rolls along the shelf from
  * left to right. The trapdoor is the catch window, to the pixel: it is as wide
  * as the logic's window (`doorWidthPx`, from the Timing window and the help),
  * a steady warm glow stands on the shelf over exactly its span, and a small
@@ -56,13 +64,23 @@ import type { PumpkinCatchState } from './logic';
  *   short jingle plays. The scene keeps drawing under the Completion_View.
  *
  * Everything is drawn on the 320 x 240 TV grid in whole art pixels from the
- * shared art (`NIGHT_WORLD`, `pumpkinSprite`, `HD_GHOST`, `PUMPKIN_CATCH_TILES`),
- * every texture generated once per mode. The scene reads `getState()` and
+ * shared art (`NIGHT_WORLD`, `DAY_WORLD`, `pumpkinSprite`, `HD_GHOST`,
+ * `PUMPKIN_CATCH_TILES`), every texture generated with `lookTextureData` once
+ * per look (night, `:day` and `:hc` keys), the first time that look is drawn.
+ * The scene reads `getState()` and
  * `getViewSettings()` every frame and reads no input.
+ *
+ * Day (the console's `theme` is `day`): the same patch in the sun, with the
+ * day palette and `DAY_WORLD`: a blue sky with no stars, the sun and its rays
+ * where the moon is, white clouds, hazy hills, sunlit trees and butterflies
+ * where the fireflies are; the rolling pumpkin, the glow and the "now!" cue
+ * are as at night. The theme is read every frame; a switch swaps the
+ * textures only.
  *
  * Reduced motion: the pumpkin slides without turning, a miss lifts it 2 px
  * for the hop's time with no arc, a catch puts it in the basket at once (no
- * drop, no open door), the ghost stays still, no star twinkle. High contrast:
+ * drop, no open door), the ghost stays still, no star twinkle, no cloud drift,
+ * the fireflies and butterflies rest. High contrast:
  * the HC palette, no hills or moon halo, no glow dither (the window is a solid
  * accent bar with edge ticks, the "now!" halo an accent ring). Sound only
  * through the shared beep player: the catch chime and the jingle; a miss
@@ -72,19 +90,21 @@ import type { PumpkinCatchState } from './logic';
 const VIEW_W = GAME_VIEW_W;
 const VIEW_H = GAME_VIEW_H;
 const KEY = 'pumpkin-catch';
-const HC = ':hc';
 
 const DEPTH = {
   sky: 0,
   stars: 1,
   moonHalo: 2,
+  clouds: 2.5,
   moon: 3,
   farHills: 4,
   nearHills: 5,
+  trees: 5.5,
   fence: 6,
   posts: 7,
   ground: 8,
   decor: 9,
+  flies: 9.5,
   basketBack: 10,
   caught: 11,
   basketFront: 12,
@@ -112,7 +132,8 @@ const PUMPKIN = 14;
 /** The middle of the trapdoor and the basket: the logic's BASKET_PX along the shelf. */
 const BASKET_X = TRACK_X0 + BASKET_PX;
 const BASKET_LEFT = BASKET_X - Math.floor(M.basket.w / 2);
-const BASKET_TOP = SHELF_Y + 22;
+/** The basket stands on the lawn, a little in front of the fence's foot. */
+const BASKET_TOP = GROUND_Y + 14 - M.basket.h;
 const GHOST_X = BASKET_LEFT + M.basket.w + 4;
 const GHOST_Y = BASKET_TOP + M.basket.h - HD_GHOST_SIZE - 2;
 const POST_XS = [22, 104, 300] as const;
@@ -132,7 +153,35 @@ const SMALL_STARS: ReadonlyArray<readonly [number, number]> = [
   [30, 84], [84, 96], [140, 88], [196, 104], [262, 96],
 ];
 const TWINKLE_STARS: ReadonlyArray<readonly [number, number]> = [[56, 26], [168, 44], [224, 84], [276, 72]];
-const DECOR_PUMPKINS: ReadonlyArray<readonly [number, number]> = [[10, 208], [44, 222], [250, 214], [286, 226]];
+/** The lawn in front: small unlit pumpkins in twos and threes, grass tufts and mushrooms, clear of the basket and the ghost. */
+const DECOR_PUMPKINS: ReadonlyArray<readonly [number, number]> = [
+  [10, 212],
+  [26, 218],
+  [56, 204],
+  [118, 216],
+  [214, 210],
+  [230, 216],
+  [292, 222],
+];
+const DECOR_DETAILS: ReadonlyArray<readonly [string, number, number]> = [
+  ['tuft0', 92, 199],
+  ['tuft1', 150, 228],
+  ['tuft0', 282, 198],
+  ['mushroom0', 140, 205],
+  ['mushroom1', 268, 214],
+  ['tuft1', 6, 196],
+];
+/** Round trees behind the fence at both edges of the patch, their feet hidden by the fence. */
+const TREES: ReadonlyArray<readonly [number, number, number]> = [[0, -6, 112], [1, 292, 112]];
+/** Slow clouds in the upper sky: sprite, resting x, y. They drift right to left and wrap. */
+const CLOUDS: ReadonlyArray<readonly [number, number, number]> = [[0, 20, 34], [1, 150, 58], [2, 300, 22]];
+const CLOUD_SPAN = 420;
+/** Cloud drift in art px per ms: ~4 px/s, a position change only. */
+const CLOUD_DRIFT = 0.004;
+/** Fireflies at night, butterflies by day, over the lawn (rest x, rest y, phase). */
+const FLIES: ReadonlyArray<readonly [number, number, number]> = [[64, 196, 0], [158, 210, 2.1], [300, 204, 4.2]];
+const FLY_KINDS = DAY_WORLD.butterflies.length;
+const FOREGROUND_Y = 233;
 
 const BAYER4: readonly (readonly number[])[] = [
   [0, 8, 2, 10],
@@ -176,6 +225,13 @@ class PumpkinCatchScene extends Phaser.Scene {
   private readonly skinned: Array<{ obj: Skinned; base: string }> = [];
 
   private moonHalo?: Phaser.GameObjects.Image;
+  private smallStars: Phaser.GameObjects.Image[] = [];
+  private clouds: Phaser.GameObjects.Image[] = [];
+  private flies: Phaser.GameObjects.Image[] = [];
+  private trees: Phaser.GameObjects.Image[] = [];
+  /** The lawn's tufts and mushrooms: decoration, left out in high contrast. */
+  private lawnDecor: Phaser.GameObjects.Image[] = [];
+  private foreground?: Phaser.GameObjects.TileSprite;
   private farHills?: Phaser.GameObjects.TileSprite;
   private nearHills?: Phaser.GameObjects.TileSprite;
   private twinkles: Phaser.GameObjects.Image[] = [];
@@ -198,7 +254,10 @@ class PumpkinCatchScene extends Phaser.Scene {
   private prevState: PumpkinCatchState | null = null;
   private lastX = trackX(0);
   private target = 0;
-  private highContrast = false;
+  /** The look drawn now: night, day or high contrast (`gameLook` of the view settings). */
+  private look: GameLook = 'night';
+  /** Every texture's sprite per look, so a look's textures are generated on its first use. */
+  private readonly builders = new Map<string, (look: GameLook) => Sprite>();
   private ready = false;
 
   constructor(args: { getState: () => PumpkinCatchState; soundVolume: number; getViewSettings: () => ViewSettings }) {
@@ -209,12 +268,14 @@ class PumpkinCatchScene extends Phaser.Scene {
 
   create(): void {
     const vs = this.getViewSettings();
-    this.highContrast = vs.highContrast;
+    this.look = gameLook(vs);
     this.registerTextures();
 
     this.track(this.add.image(0, 0, this.tex('sky')).setOrigin(0, 0).setDepth(DEPTH.sky), 'sky');
     for (const [x, y] of SMALL_STARS) {
-      this.track(this.add.image(x, y, this.tex('starSmall')).setOrigin(0, 0).setDepth(DEPTH.stars), 'starSmall');
+      const star = this.add.image(x, y, this.tex('starSmall')).setOrigin(0, 0).setDepth(DEPTH.stars);
+      this.track(star, 'starSmall');
+      this.smallStars.push(star);
     }
     for (const [x, y] of TWINKLE_STARS) {
       this.twinkles.push(this.add.image(x, y, this.tex('twinkle0')).setOrigin(0.5, 0.5).setDepth(DEPTH.stars));
@@ -229,12 +290,22 @@ class PumpkinCatchScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setDepth(DEPTH.moonHalo);
     this.track(this.moonHalo, 'moonHalo');
+    for (const [sprite, , y] of CLOUDS) {
+      const cloud = this.add.image(0, y, this.tex(`cloud${sprite}`)).setOrigin(0, 0).setDepth(DEPTH.clouds);
+      this.track(cloud, `cloud${sprite}`);
+      this.clouds.push(cloud);
+    }
     this.farHills = this.add.tileSprite(0, 92, VIEW_W, 96, this.tex('farHills')).setOrigin(0, 0).setDepth(DEPTH.farHills);
     this.track(this.farHills, 'farHills');
     this.farHills.tilePositionX = 40;
     this.nearHills = this.add.tileSprite(0, 124, VIEW_W, 64, this.tex('nearHills')).setOrigin(0, 0).setDepth(DEPTH.nearHills);
     this.track(this.nearHills, 'nearHills');
     this.nearHills.tilePositionX = 90;
+    for (const [variant, x, y] of TREES) {
+      const tree = this.add.image(x, y, this.tex(`tree${variant}`)).setOrigin(0, 0).setDepth(DEPTH.trees);
+      this.track(tree, `tree${variant}`);
+      this.trees.push(tree);
+    }
     const fenceH = NIGHT_WORLD.fence.rows.length;
     this.track(this.add.tileSprite(0, GROUND_Y - fenceH + 6, VIEW_W, fenceH, this.tex('fence')).setOrigin(0, 0).setDepth(DEPTH.fence), 'fence');
 
@@ -250,6 +321,19 @@ class PumpkinCatchScene extends Phaser.Scene {
     for (const [x, y] of DECOR_PUMPKINS) {
       this.track(this.add.image(x, y, this.tex('pumpkinUnlit')).setOrigin(0, 0).setDepth(DEPTH.decor), 'pumpkinUnlit');
     }
+    for (const [name, x, y] of DECOR_DETAILS) {
+      const detail = this.add.image(x, y, this.tex(name)).setOrigin(0, 1).setDepth(DEPTH.decor);
+      this.track(detail, name);
+      this.lawnDecor.push(detail);
+    }
+    FLIES.forEach((_, i) => {
+      this.flies.push(this.add.image(0, 0, this.tex(`fly${i % FLY_KINDS}:0`)).setOrigin(0.5, 0.5).setDepth(DEPTH.flies));
+    });
+    this.foreground = this.add
+      .tileSprite(0, FOREGROUND_Y, VIEW_W, NIGHT_WORLD.foregroundGrass.rows.length, this.tex('foregroundGrass'))
+      .setOrigin(0, 0)
+      .setDepth(DEPTH.decor);
+    this.track(this.foreground, 'foregroundGrass');
 
     this.track(this.add.image(BASKET_LEFT, BASKET_TOP, this.tex('basketBack')).setOrigin(0, 0).setDepth(DEPTH.basketBack), 'basketBack');
     for (let i = 0; i < SHOWN_CAUGHT; i++) {
@@ -277,7 +361,7 @@ class PumpkinCatchScene extends Phaser.Scene {
 
     const state = this.getState();
     this.startRun(state);
-    this.applyMode(vs.highContrast);
+    this.applyLook(this.look);
     this.ready = true;
     this.draw(state, this.game.loop.time, vs);
   }
@@ -286,7 +370,9 @@ class PumpkinCatchScene extends Phaser.Scene {
     if (!this.ready) return;
     const state = this.getState();
     const vs = this.getViewSettings();
-    if (vs.highContrast !== this.highContrast) this.applyMode(vs.highContrast);
+    // High contrast and the day/night theme may change while the pumpkin rolls: swap the look only.
+    const look = gameLook(vs);
+    if (look !== this.look) this.applyLook(look);
     const prev = this.prevState;
     if (state.target !== this.target || (prev !== null && state.caught < prev.caught)) this.startRun(state);
     else if (prev !== null && prev !== state) {
@@ -325,36 +411,66 @@ class PumpkinCatchScene extends Phaser.Scene {
   // ---- textures ----------------------------------------------------------------------
 
   private tex(name: string): string {
-    return this.highContrast ? `${KEY}:${name}${HC}` : `${KEY}:${name}`;
+    return `${KEY}:${name}${lookKeySuffix(this.look)}`;
   }
 
   private track(obj: Skinned, base: string): void {
     this.skinned.push({ obj, base });
   }
 
+  /**
+   * Register texture `name` with its sprite per look, and generate it for the
+   * look drawn now; another look's texture is generated when that look is
+   * first drawn (`applyLook`).
+   */
+  private regLooks(name: string, build: (look: GameLook) => Sprite): void {
+    if (!this.builders.has(name)) this.builders.set(name, build);
+    this.generate(name, this.look);
+  }
+
+  private generate(name: string, look: GameLook): void {
+    const key = `${KEY}:${name}${lookKeySuffix(look)}`;
+    const build = this.builders.get(name);
+    if (build === undefined || this.textures.exists(key)) return;
+    const { data, palette } = lookTextureData(build(look), look);
+    this.textures.generate(key, { data, palette: palette as unknown as Phaser.Types.Create.Palette, pixelWidth: 1 });
+  }
+
+  /** `regLooks` for a sprite that only tells high contrast apart (the night's sprite by day). */
   private regModes(name: string, build: (highContrast: boolean) => Sprite): void {
-    for (const hc of [false, true]) {
-      const key = `${KEY}:${name}${hc ? HC : ''}`;
-      if (this.textures.exists(key)) continue;
-      const { data, palette } = gameTextureData(build(hc), hc);
-      this.textures.generate(key, { data, palette: palette as unknown as Phaser.Types.Create.Palette, pixelWidth: 1 });
-    }
+    this.regLooks(name, (look) => build(look === 'highContrast'));
   }
 
   private registerTextures(): void {
-    const reg = (name: string, sprite: Sprite): void => this.regModes(name, () => sprite);
+    const reg = (name: string, sprite: Sprite): void => this.regLooks(name, () => sprite);
+    // A sprite with its own day version (the night one in high contrast, which collapses it).
+    const regDay = (name: string, night: Sprite, day: Sprite): void =>
+      this.regLooks(name, (look) => (look === 'day' ? day : night));
     const T = PUMPKIN_CATCH_TILES;
     reg('sky', buildSky());
     reg('starSmall', NIGHT_WORLD.starSmall);
     reg('twinkle0', NIGHT_WORLD.starTwinkle[0]!);
     reg('twinkle1', NIGHT_WORLD.starTwinkle[1]!);
-    this.regModes('moon', (hc) => moonSprite(hc));
-    reg('moonHalo', NIGHT_WORLD.moonHalo);
-    reg('farHills', NIGHT_WORLD.farHills);
+    this.regLooks('moon', (look) => (look === 'day' ? DAY_WORLD.sun : moonSprite(look === 'highContrast')));
+    regDay('moonHalo', NIGHT_WORLD.moonHalo, DAY_WORLD.sunRays);
+    NIGHT_WORLD.clouds.forEach((sprite, i) => regDay(`cloud${i}`, sprite, DAY_WORLD.clouds[i]!));
+    regDay('farHills', NIGHT_WORLD.farHills, DAY_WORLD.farHills);
     reg('nearHills', NIGHT_WORLD.nearHills);
+    regDay('tree0', NIGHT_WORLD.trees[0]!, DAY_WORLD.trees[0]!);
+    regDay('tree1', NIGHT_WORLD.trees[1]!, DAY_WORLD.trees[1]!);
     reg('fence', NIGHT_WORLD.fence);
     reg('ground', NIGHT_WORLD.ground);
     reg('groundFill', NIGHT_WORLD.groundFill);
+    reg('tuft0', NIGHT_WORLD.grassTufts[0]!);
+    reg('tuft1', NIGHT_WORLD.grassTufts[1]!);
+    reg('mushroom0', NIGHT_WORLD.mushrooms[0]!);
+    reg('mushroom1', NIGHT_WORLD.mushrooms[1]!);
+    reg('foregroundGrass', NIGHT_WORLD.foregroundGrass);
+    for (let kind = 0; kind < FLY_KINDS; kind++) {
+      for (let frame = 0; frame < 2; frame++) {
+        regDay(`fly${kind}:${frame}`, NIGHT_WORLD.firefly[frame]!, DAY_WORLD.butterflies[kind]![frame]!);
+      }
+    }
     this.regModes('pumpkinUnlit', (hc) => pumpkinSprite('unlit', hc));
     this.regModes('pumpkinLit', (hc) => pumpkinSprite('lit', hc));
     this.regModes('pumpkinGlow', (hc) => pumpkinSprite('glow', hc));
@@ -394,13 +510,23 @@ class PumpkinCatchScene extends Phaser.Scene {
     return this.tex(name);
   }
 
-  private applyMode(highContrast: boolean): void {
-    this.highContrast = highContrast;
-    this.cameras.main.setBackgroundColor(gameToInt('nightDeep', highContrast));
+  /**
+   * Draw in `look` from now on: generate its textures the first time and swap
+   * every look-dependent object; the atmosphere and the decoration drop out
+   * in high contrast, the stars by day. Nothing of the run changes.
+   */
+  private applyLook(look: GameLook): void {
+    this.look = look;
+    for (const name of this.builders.keys()) this.generate(name, look);
+    const highContrast = look === 'highContrast';
+    this.cameras.main.setBackgroundColor(lookToInt('nightDeep', look));
     for (const { obj, base } of this.skinned) obj.setTexture(this.tex(base));
+    for (const star of [...this.smallStars, ...this.twinkles]) star.setVisible(look !== 'day');
     this.moonHalo?.setVisible(!highContrast);
     this.farHills?.setVisible(!highContrast);
     this.nearHills?.setVisible(!highContrast);
+    for (const item of [...this.trees, ...this.lawnDecor]) item.setVisible(!highContrast);
+    this.foreground?.setVisible(!highContrast);
     this.hudFrameKey = '';
   }
 
@@ -478,6 +604,29 @@ class PumpkinCatchScene extends Phaser.Scene {
     const caught = Math.min(this.target, Math.max(0, Math.floor(state.caught)));
     const twinkle = this.tex(frameAt(STAR_TWINKLE_ANIM, time, rm) >= 1 ? 'twinkle1' : 'twinkle0');
     for (const star of this.twinkles) setTex(star, twinkle);
+
+    // Clouds drift slowly right to left and wrap; none in high contrast.
+    const drift = rm ? 0 : Math.round(time * CLOUD_DRIFT);
+    CLOUDS.forEach(([, x0], i) => {
+      const cloud = this.clouds[i];
+      if (cloud === undefined) return;
+      const base = (((x0 - drift) % CLOUD_SPAN) + CLOUD_SPAN) % CLOUD_SPAN;
+      const x = base < VIEW_W ? base : base - CLOUD_SPAN;
+      const visible = vs.highContrast === false && x > -cloud.width && x < VIEW_W;
+      cloud.setVisible(visible);
+      if (visible) cloud.setX(x);
+    });
+    // Fireflies glow over the lawn at night; by day butterflies flutter there. None in high contrast.
+    const flyFrame = Math.min(1, frameAt(this.look === 'day' ? BUTTERFLY_ANIM : FIREFLY_ANIM, time, rm));
+    FLIES.forEach(([x0, y0, phase], i) => {
+      const fly = this.flies[i];
+      if (fly === undefined) return;
+      fly.setVisible(!vs.highContrast);
+      if (vs.highContrast) return;
+      const sway = rm ? 0 : Math.sin(time / 900 + phase);
+      setTex(fly, this.tex(`fly${i % FLY_KINDS}:${flyFrame}`));
+      fly.setPosition(Math.round(x0 + sway * 10), Math.round(y0 + sway * 5));
+    });
 
     const now = overDoor(state) && !state.celebrating;
     this.drawZone(state, time, now);

@@ -112,6 +112,10 @@ Reads `getState()` and `getViewSettings()` every frame, reads no input. Layout o
 - Reduced motion: no floating notes (one still note beside the lid while the box plays), no sparkles, one still happy pose while playing, the calm rest frame otherwise, no flame sway. Key, row, sounds kept.
 - High contrast: the HC palette and sprites, no wallpaper or light pool.
 
+## Day and night
+
+The scene turns `getViewSettings()` into a look every frame (`gameLook`: high contrast, else the `theme`, missing is night) and keeps a texture per look (`lookKeySuffix`), each generated the first time its look is drawn. The stage window (`stageWindowSprite(theme)`, 84 x 62) stands centred behind the box at y 20, its foot hidden by the lid: the night sky with stars and a sleepy moon, or by day a blue sky with a little sun and a cloud. By day the wallpaper and the pool come from `MUSIC_BOX_DAY_TILES`; every other tile is the night one in the day palette, which keeps the console tokens, so the box, the curtains and the dancer look the same. In high contrast the wallpaper, the window and the pool are hidden. A switch changes textures only.
+
 ## Correctness Properties
 
 1. **Phrases follow the repetitions in run order.** For any settings, melody and stream of events with frame-sized elapsed times, phrases start at most one per update, numbered 0, 1, 2, ... in run order; `phrasesStarted + queued <= turns`; a repetition while nothing plays (and the run goes on) starts its phrase in the same update.

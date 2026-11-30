@@ -44,6 +44,7 @@
 import type { AnimSpec } from '../console/art/motion';
 import type { Rect } from '../console/art/layout';
 import type { Sprite } from '../console/art/sprites';
+import type { GameTheme } from './game-palette';
 import { tightTextSprite } from './night-world';
 
 const TRANSPARENT = '.';
@@ -199,6 +200,23 @@ const GLASS_UNLIT: readonly string[] = [
 ];
 
 /**
+ * Unlit glass by day: clear glass that shows the blue sky (a `nightLight`
+ * pane, `nightMid` toward the lower right, a `cream` sun glint at the
+ * top-left) round a cold cream candle stub, so it reads as glass, not lit.
+ */
+const GLASS_UNLIT_DAY: readonly string[] = [
+  'c333332',
+  '3c33332',
+  '33c3322',
+  '3333322',
+  '3333222',
+  '333k222',
+  '33cv222',
+  '33cv222',
+  '3222222',
+];
+
+/**
  * Lit glass: a steady warm glow in gold and warmMid only (both hcAccent in high
  * contrast), brightest round the flame; the wax lit cream from above.
  */
@@ -220,8 +238,8 @@ const GLASS_LIT: readonly string[] = [
  * iron uprights, a base plate and a collar that takes the post. Lit, the
  * brim's underside and the rails round the glass catch the warm light.
  */
-function lanternHead(lit: boolean): string[] {
-  const glass = lit ? GLASS_LIT : GLASS_UNLIT;
+function lanternHead(lit: boolean, theme: GameTheme = 'night'): string[] {
+  const glass = lit ? GLASS_LIT : theme === 'day' ? GLASS_UNLIT_DAY : GLASS_UNLIT;
   return [
     L('kkk'),
     L('kyxtk'),
@@ -255,14 +273,15 @@ function lanternPost(): string[] {
   return rows;
 }
 
-function buildLantern(lit: boolean): Sprite {
-  const g = gridOf([...lanternHead(lit), ...lanternPost()]);
+function buildLantern(lit: boolean, theme: GameTheme = 'night'): Sprite {
+  const g = gridOf([...lanternHead(lit, theme), ...lanternPost()]);
   inkOutline4(g);
   return toSprite(g);
 }
 
 const LANTERN_UNLIT = buildLantern(false);
 const LANTERN_LIT = buildLantern(true);
+const LANTERN_UNLIT_DAY = buildLantern(false, 'day');
 
 /**
  * Steady warm halo drawn behind a lit lantern head, centred on the glass:
@@ -400,9 +419,13 @@ function buildLanternLitHc(): Sprite {
 
 const LANTERN_LIT_HC = buildLanternLitHc();
 
-/** The path lantern, unlit or lit, in the current mode (`lanternLit` has a solid hcAccent pane in high contrast). */
-export function lanternSprite(lit: boolean, highContrast: boolean): Sprite {
-  if (!lit) return LANTERN_UNLIT;
+/**
+ * The path lantern, unlit or lit, in the current mode (`lanternLit` has a
+ * solid hcAccent pane in high contrast, which wins over the theme). By day
+ * the unlit glass shows the sky; the lit glass glows warm as at night.
+ */
+export function lanternSprite(lit: boolean, highContrast: boolean, theme: GameTheme = 'night'): Sprite {
+  if (!lit) return theme === 'day' && !highContrast ? LANTERN_UNLIT_DAY : LANTERN_UNLIT;
   return highContrast ? LANTERN_LIT_HC : LANTERN_LIT;
 }
 
@@ -798,17 +821,20 @@ function shadeHouse({ g, m }: HousePaint): void {
  * Glass: unlit dark violet with a dusk glint top-left (all hcBg); lit warm
  * from inside in gold and warmMid (both hcAccent), brightest at the centre.
  */
-function glassTone(x: number, y: number, w: number, h: number, lit: boolean): string {
+function glassTone(x: number, y: number, w: number, h: number, lit: boolean, theme: GameTheme = 'night'): string {
   if (lit) {
     const d = Math.hypot((x - (w - 1) / 2) / w, (y - (h - 1) / 2) / h);
     return d < 0.42 ? 'g' : '6';
   }
-  if (x + y === 2 || (x + y === 3 && x > 0 && y > 0)) return 'u';
+  const glint = x + y === 2 || (x + y === 3 && x > 0 && y > 0);
+  // By day the dark panes show the sky: nightLight, nightMid toward the lower right, a cream sun glint.
+  if (theme === 'day') return glint ? 'c' : x + y > w + h - 7 ? '2' : '3';
+  if (glint) return 'u';
   return x + y > w + h - 7 ? 'd' : 'q';
 }
 
 /** A rectangular window: an ink recess, a woodLight frame with cross bars, four panes of glass. */
-function windowAt(g: Grid, box: Rect, lit: boolean): void {
+function windowAt(g: Grid, box: Rect, lit: boolean, theme: GameTheme = 'night'): void {
   const { x: x0, y: y0, w, h } = box;
   const midX = x0 + Math.floor((w - 1) / 2);
   const midY = y0 + Math.floor((h - 1) / 2);
@@ -819,13 +845,13 @@ function windowAt(g: Grid, box: Rect, lit: boolean): void {
       if (edge) set(g, x, y, 'k');
       else if (frame) set(g, x, y, x === x0 + w - 2 || y === y0 + h - 2 ? 'w' : 'h');
       else if (x === midX || y === midY) set(g, x, y, 'h');
-      else set(g, x, y, glassTone(x - x0 - 2, y - y0 - 2, w - 4, h - 4, lit));
+      else set(g, x, y, glassTone(x - x0 - 2, y - y0 - 2, w - 4, h - 4, lit, theme));
     }
   }
 }
 
 /** The round attic window: an ink ring, a woodLight frame, a cross and four quarter panes. */
-function roundWindowAt(g: Grid, box: Rect, lit: boolean): void {
+function roundWindowAt(g: Grid, box: Rect, lit: boolean, theme: GameTheme = 'night'): void {
   const r = (box.w - 1) / 2;
   const cx = box.x + r;
   const cy = box.y + r;
@@ -836,7 +862,7 @@ function roundWindowAt(g: Grid, box: Rect, lit: boolean): void {
       if (d > r - 0.8) set(g, x, y, 'k');
       else if (d > r - 1.8) set(g, x, y, x > cx && y > cy ? 'w' : 'h');
       else if (x === cx || y === cy) set(g, x, y, 'h');
-      else set(g, x, y, glassTone(x - box.x - 2, y - box.y - 2, box.w - 4, box.h - 4, lit));
+      else set(g, x, y, glassTone(x - box.x - 2, y - box.y - 2, box.w - 4, box.h - 4, lit, theme));
     }
   }
 }
@@ -917,7 +943,7 @@ function spill(g: Grid, spec: WindowSpec): void {
   }
 }
 
-function buildHouse(lit: boolean): Sprite {
+function buildHouse(lit: boolean, theme: GameTheme = 'night'): Sprite {
   const paint = housePaint();
   shadeHouse(paint);
   const { g } = paint;
@@ -927,8 +953,8 @@ function buildHouse(lit: boolean): Sprite {
   // A stone doorstep.
   stamp(g, 13, 77, ['kyyyyyyyyyyk', 'kttttttttttk']);
   for (const spec of HOUSE_WINDOW_SPECS) {
-    if (spec.round) roundWindowAt(g, spec.box, lit);
-    else windowAt(g, spec.box, lit);
+    if (spec.round) roundWindowAt(g, spec.box, lit, theme);
+    else windowAt(g, spec.box, lit, theme);
   }
   flowerBoxAt(g);
   if (lit) for (const spec of HOUSE_WINDOW_SPECS) spill(g, spec);
@@ -938,6 +964,17 @@ function buildHouse(lit: boolean): Sprite {
 
 const HOUSE_UNLIT = buildHouse(false);
 const HOUSE_LIT = buildHouse(true);
+const HOUSE_UNLIT_DAY = buildHouse(false, 'day');
+
+/**
+ * The old house, its windows dark or lit, at night or by day. By day the
+ * dark panes show the sky; lit, the windows glow warm as at night, so the
+ * Finale still reads in the sun. High contrast draws the night sprites.
+ */
+export function houseSprite(lit: boolean, theme: GameTheme): Sprite {
+  if (lit) return HOUSE_LIT;
+  return theme === 'day' ? HOUSE_UNLIT_DAY : HOUSE_UNLIT;
+}
 
 // ---------------------------------------------------------------------------
 // Chimney smoke: a thin wisp of small puffs, 3 position-only frames

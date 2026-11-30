@@ -5,6 +5,7 @@ import {
   CANDLE_KEEPER_TILES,
   CANDLE_PATH_METRICS,
   CHIMNEY_SMOKE_ANIM,
+  DAY_WORLD,
   EDGE_FRAMING,
   FLOAT_MS,
   GAME_VIEW_H,
@@ -29,12 +30,16 @@ import {
   candlePathLayout,
   floatPath,
   frameAt,
-  gameTextureData,
+  gameLook,
   gameToInt,
   getSharedBeepPlayer,
   hdGhostSprite,
+  houseSprite,
   lanternSprite,
   lanternTagSprite,
+  lookKeySuffix,
+  lookTextureData,
+  lookToInt,
   moonHaloRect,
   moonRect,
   moonSprite,
@@ -48,6 +53,7 @@ import {
 } from '../../skeleton/src/index';
 import type {
   CandlePathLayout,
+  GameLook,
   GameSceneCtor,
   GameToken,
   HdGhostCandleAnim,
@@ -63,8 +69,9 @@ import type { CandleKeeperState } from './logic';
  * windy path through the autumn night of GHOST HOP to a little old house on a
  * hill. Everything is drawn on the 320 x 240 TV grid in whole art pixels from
  * the shared game-art module (`NIGHT_WORLD`, `CANDLE_KEEPER_TILES`,
- * `HD_GHOST`), every texture generated once with `gameTextureData` under a
- * normal and a `:hc` key. The scene reads `getState()` and `getViewSettings()`
+ * `DAY_WORLD`, `HD_GHOST`), every texture generated with `lookTextureData`
+ * once per look (night, `:day` and `:hc` keys), the first time that look is
+ * drawn. The scene reads `getState()` and `getViewSettings()`
  * every frame and reads no input.
  *
  * Parallax layers, far to near (each shifts by its own whole-pixel fraction
@@ -154,6 +161,13 @@ import type { CandleKeeperState } from './logic';
  * inside the TV), then rests by the house; a run made ready early lights the
  * windows at once. The scene keeps drawing under the Completion_View.
  *
+ * Day (the console's `theme` is `day`): GHOST HOP's sunny day (the day
+ * palette and `DAY_WORLD`: a blue sky with no stars, the sun and its rays,
+ * white clouds, hazy hills, sunlit trees); the unlit lanterns' glass and the
+ * house's dark windows show the sky, while a lit lantern, its halo and pool,
+ * the candle, the ring and the lit windows of the Finale glow as at night.
+ * The theme is read every frame; a switch swaps the textures only.
+ *
  * Reduced motion: the Float is a one-frame move (no arc, no embers, no
  * sparks), the poses are static (`shield` rest while holding, `carry` rest
  * otherwise, one static happy pose), the flame does not sway; the ring, the
@@ -171,7 +185,11 @@ const VIEW_H = GAME_VIEW_H;
 const SKY_H = 200;
 
 const KEY = 'candle-keeper';
-const HC = ':hc';
+
+/** The theme part of a look (high contrast draws the night's high-contrast art). */
+function themeOf(look: GameLook): 'night' | 'day' {
+  return look === 'day' ? 'day' : 'night';
+}
 
 // Parallax fractions, far to near (the moon's comes from `moonRect`).
 const FRACTION = {
@@ -644,7 +662,7 @@ class CandleKeeperScene extends Phaser.Scene {
   private readonly getState: () => CandleKeeperState;
   private readonly getViewSettings: () => ViewSettings;
 
-  /** Mode-dependent objects with a fixed texture name, swapped between the normal and `:hc` textures. */
+  /** Look-dependent objects with a fixed texture name, swapped between the night, `:day` and `:hc` textures. */
   private readonly skinned: Array<{ obj: Skinned; base: string }> = [];
 
   private halo?: Phaser.GameObjects.Image;
@@ -655,6 +673,7 @@ class CandleKeeperScene extends Phaser.Scene {
   private branch?: Phaser.GameObjects.Image;
   private bush?: Phaser.GameObjects.Image;
   private twinkleStars: Phaser.GameObjects.Image[] = [];
+  private smallStars: Phaser.GameObjects.Image[] = [];
   private clouds: Array<{ readonly obj: Phaser.GameObjects.Image; readonly worldX: number; readonly w: number }> = [];
   private cottages: BandItem[] = [];
   private trees: BandItem[] = [];
@@ -720,7 +739,10 @@ class CandleKeeperScene extends Phaser.Scene {
   private scrollStart = 0;
   /** True when the current scroll was re-aimed mid-way: it eases out from where the view was. */
   private scrollEaseOut = false;
-  private highContrast = false;
+  /** The look drawn now: night, day or high contrast (`gameLook` of the view settings). */
+  private look: GameLook = 'night';
+  /** Every texture's sprite per look, so a look's textures are generated on its first use. */
+  private readonly builders = new Map<string, (look: GameLook) => Sprite>();
   private ready = false;
 
   constructor(args: { getState: () => CandleKeeperState; soundVolume: number; getViewSettings: () => ViewSettings }) {
@@ -731,13 +753,15 @@ class CandleKeeperScene extends Phaser.Scene {
 
   create(): void {
     const vs = this.getViewSettings();
-    this.highContrast = vs.highContrast;
+    this.look = gameLook(vs);
     this.registerTextures();
 
     const sky = this.add.image(0, 0, this.tex('sky')).setOrigin(0, 0).setDepth(DEPTH.sky);
     this.track(sky, 'sky');
     for (const [x, y] of SMALL_STARS) {
-      this.track(this.add.image(x, y, this.tex('starSmall')).setOrigin(0, 0).setDepth(DEPTH.stars), 'starSmall');
+      const star = this.add.image(x, y, this.tex('starSmall')).setOrigin(0, 0).setDepth(DEPTH.stars);
+      this.track(star, 'starSmall');
+      this.smallStars.push(star);
     }
     for (const [x, y] of TWINKLE_STARS) {
       this.twinkleStars.push(this.add.image(x, y, this.tex('twinkle0')).setOrigin(0.5, 0.5).setDepth(DEPTH.stars));
@@ -806,7 +830,7 @@ class CandleKeeperScene extends Phaser.Scene {
     const state = this.getState();
     const now = this.game.loop.time;
     this.startRun(state, now);
-    this.applyMode(vs.highContrast);
+    this.applyLook(this.look);
     this.ready = true;
     this.draw(state, now, vs);
   }
@@ -815,7 +839,9 @@ class CandleKeeperScene extends Phaser.Scene {
     if (!this.ready) return;
     const state = this.getState();
     const vs = this.getViewSettings();
-    if (vs.highContrast !== this.highContrast) this.applyMode(vs.highContrast);
+    // High contrast and the day/night theme may change while a run goes on: swap the look only.
+    const look = gameLook(vs);
+    if (look !== this.look) this.applyLook(look);
     // A new run (play again, or a new target, reveal or language): draw it at once from the Start_Stop.
     if (
       state.lanternCount !== this.count ||
@@ -922,7 +948,7 @@ class CandleKeeperScene extends Phaser.Scene {
   // ---- textures ----------------------------------------------------------------------
 
   private tex(name: string): string {
-    return this.highContrast ? `${KEY}:${name}${HC}` : `${KEY}:${name}`;
+    return `${KEY}:${name}${lookKeySuffix(this.look)}`;
   }
 
   private track(obj: Skinned, base: string): void {
@@ -935,33 +961,43 @@ class CandleKeeperScene extends Phaser.Scene {
     return ts;
   }
 
-  /** Generate a texture once under `name` (normal) and `name:hc`, from per-mode sprites. */
-  private regModes(name: string, build: (highContrast: boolean) => Sprite): void {
-    for (const hc of [false, true]) this.regOne(name, hc, () => build(hc));
+  /**
+   * Register texture `name` with its sprite per look, and generate it for the
+   * look drawn now; another look's texture is generated when that look is
+   * first drawn (`applyLook`).
+   */
+  private regLooks(name: string, build: (look: GameLook) => Sprite): void {
+    if (!this.builders.has(name)) this.builders.set(name, build);
+    this.generate(name, this.look);
   }
 
-  private regOne(name: string, hc: boolean, build: () => Sprite): void {
-    const key = `${KEY}:${name}${hc ? HC : ''}`;
-    if (this.textures.exists(key)) return;
-    const { data, palette } = gameTextureData(build(), hc);
+  private generate(name: string, look: GameLook): void {
+    const key = `${KEY}:${name}${lookKeySuffix(look)}`;
+    const build = this.builders.get(name);
+    if (build === undefined || this.textures.exists(key)) return;
+    const { data, palette } = lookTextureData(build(look), look);
     this.textures.generate(key, { data, palette: palette as unknown as Phaser.Types.Create.Palette, pixelWidth: 1 });
   }
 
   private registerTextures(): void {
-    const reg = (name: string, sprite: Sprite): void => this.regModes(name, () => sprite);
+    const reg = (name: string, sprite: Sprite): void => this.regLooks(name, () => sprite);
+    // A sprite with its own day version (the night one in high contrast, which collapses it).
+    const regDay = (name: string, night: Sprite, day: Sprite): void =>
+      this.regLooks(name, (look) => (look === 'day' ? day : night));
+    const hc = (look: GameLook): boolean => look === 'highContrast';
     const sky = buildSky();
     reg('sky', sky);
     reg('starSmall', NIGHT_WORLD.starSmall);
     reg('twinkle0', NIGHT_WORLD.starTwinkle[0]!);
     reg('twinkle1', NIGHT_WORLD.starTwinkle[1]!);
-    this.regModes('moon', (hc) => moonSprite(hc));
-    reg('moonHalo', NIGHT_WORLD.moonHalo);
-    NIGHT_WORLD.clouds.forEach((sprite, i) => reg(`cloud${i}`, sprite));
-    reg('farHills', NIGHT_WORLD.farHills);
-    reg('cottage', NIGHT_WORLD.cottage);
+    this.regLooks('moon', (look) => (look === 'day' ? DAY_WORLD.sun : moonSprite(hc(look))));
+    regDay('moonHalo', NIGHT_WORLD.moonHalo, DAY_WORLD.sunRays);
+    NIGHT_WORLD.clouds.forEach((sprite, i) => regDay(`cloud${i}`, sprite, DAY_WORLD.clouds[i]!));
+    regDay('farHills', NIGHT_WORLD.farHills, DAY_WORLD.farHills);
+    regDay('cottage', NIGHT_WORLD.cottage, DAY_WORLD.cottage);
     reg('nearHills', NIGHT_WORLD.nearHills);
-    reg('tree0', NIGHT_WORLD.trees[0]!);
-    reg('tree1', NIGHT_WORLD.trees[1]!);
+    regDay('tree0', NIGHT_WORLD.trees[0]!, DAY_WORLD.trees[0]!);
+    regDay('tree1', NIGHT_WORLD.trees[1]!, DAY_WORLD.trees[1]!);
     reg('pumpkinPatch', NIGHT_WORLD.pumpkinPatch);
     reg('branch', NIGHT_WORLD.branch);
     reg('foregroundBush', NIGHT_WORLD.foregroundBush);
@@ -969,31 +1005,31 @@ class CandleKeeperScene extends Phaser.Scene {
     reg('tuft0', NIGHT_WORLD.grassTufts[0]!);
     reg('tuft1', NIGHT_WORLD.grassTufts[1]!);
     reg('mushroom0', NIGHT_WORLD.mushrooms[0]!);
-    this.regModes('stump', (hc) => stumpSprite(hc));
-    reg('houseUnlit', CANDLE_KEEPER_TILES.houseUnlit);
+    this.regLooks('stump', (look) => stumpSprite(hc(look)));
+    this.regLooks('houseUnlit', (look) => houseSprite(false, themeOf(look)));
     CANDLE_KEEPER_TILES.chimneySmoke.forEach((sprite, i) => reg(`smoke${i}`, sprite));
     CANDLE_KEEPER_TILES.grassSway.forEach((sprite, i) => reg(`grass${i}`, sprite));
     CANDLE_KEEPER_TILES.windLeaves.forEach((frames, kind) => frames.forEach((sprite, i) => reg(`leaf${kind}:${i}`, sprite)));
     for (const anim of CANDLE_ANIMS) {
-      HD_GHOST[anim].forEach((sprite, i) => this.regModes(`ghost:${anim}:${i}`, (hc) => hdGhostSprite(sprite, hc)));
+      HD_GHOST[anim].forEach((sprite, i) => this.regLooks(`ghost:${anim}:${i}`, (look) => hdGhostSprite(sprite, hc(look))));
     }
     CANDLE_KEEPER_TILES.candleFlames.forEach((frames, size) =>
       frames.forEach((sprite, i) => reg(`flame:${size + 1}:${i}`, sprite)),
     );
     reg('ringLit', CANDLE_KEEPER_TILES.ringSegmentLit);
-    this.regOne('ringUnlit', false, () => CANDLE_KEEPER_TILES.ringSegmentUnlit);
-    this.regOne('ringUnlit', true, () => CANDLE_KEEPER_TILES.ringSegmentUnlitHc);
+    this.regLooks('ringUnlit', (look) =>
+      hc(look) ? CANDLE_KEEPER_TILES.ringSegmentUnlitHc : CANDLE_KEEPER_TILES.ringSegmentUnlit,
+    );
     reg('ringCoreLit', CANDLE_KEEPER_TILES.ringCoreLit);
-    this.regOne('ringCoreUnlit', false, () => CANDLE_KEEPER_TILES.ringCoreUnlit);
-    this.regOne('ringCoreUnlit', true, () => CANDLE_KEEPER_TILES.ringCoreUnlitHc);
+    this.regLooks('ringCoreUnlit', (look) => (hc(look) ? CANDLE_KEEPER_TILES.ringCoreUnlitHc : CANDLE_KEEPER_TILES.ringCoreUnlit));
     CANDLE_KEEPER_TILES.lanternSpark.forEach((sprite, i) => reg(`spark${i}`, sprite));
     CANDLE_KEEPER_TILES.embers.forEach((sprite, i) => reg(`ember${i}`, sprite));
     reg('houseLit', CANDLE_KEEPER_TILES.houseLit);
-    this.regModes('lanternUnlit', (hc) => lanternSprite(false, hc));
-    this.regModes('lanternLit', (hc) => lanternSprite(true, hc));
+    this.regLooks('lanternUnlit', (look) => lanternSprite(false, hc(look), themeOf(look)));
+    this.regLooks('lanternLit', (look) => lanternSprite(true, hc(look), themeOf(look)));
     reg('lanternGlow', CANDLE_KEEPER_TILES.lanternGlow);
     reg('lanternPool', CANDLE_KEEPER_TILES.lanternPool);
-    this.regModes('tag', (hc) => lanternTagSprite('', false, hc));
+    this.regLooks('tag', (look) => lanternTagSprite('', false, hc(look)));
     reg('lanternIcon', CANDLE_KEEPER_TILES.lanternIcon);
     reg('meterCapLeft', SPRITES.progressCapLeft);
     reg('meterCapRight', SPRITES.progressCapRight);
@@ -1004,14 +1040,14 @@ class CandleKeeperScene extends Phaser.Scene {
   /** The tag of a lit lantern with Reveal `text` ('' for none) in the current mode, generated on first use. */
   private litTagTex(text: string): string {
     const name = `tagLit:${text}`;
-    this.regModes(name, (hc) => lanternTagSprite(text, true, hc));
+    this.regLooks(name, (look) => lanternTagSprite(text, true, look === 'highContrast'));
     return this.tex(name);
   }
 
   /** The "lit / total" count `text` (cream; white in high contrast), generated on first use. */
   private countTex(text: string): string {
     const name = `count:${text}`;
-    this.regModes(name, () => tightTextSprite(text, 'c', 2));
+    this.regLooks(name, () => tightTextSprite(text, 'c', 2));
     return this.tex(name);
   }
 
@@ -1023,15 +1059,23 @@ class CandleKeeperScene extends Phaser.Scene {
     for (let x = x0; x < x0 + CHUNK_W; x++) top = Math.min(top, this.profile.lawn[Math.min(this.profile.width - 1, x)]!);
     // Room for the fence over the lawn's edge.
     top -= NIGHT_WORLD.fence.rows.length - FENCE_SUNK;
-    this.regOne(name, this.highContrast, () => groundChunk(this.profile, x0, top, this.highContrast));
+    const profile = this.profile;
+    this.regLooks(name, (look) => groundChunk(profile, x0, top, look === 'highContrast'));
     return this.tex(name);
   }
 
-  /** Swap every mode-dependent object to the current mode; atmosphere and framing drop out in high contrast. */
-  private applyMode(highContrast: boolean): void {
-    this.highContrast = highContrast;
-    this.cameras.main.setBackgroundColor(gameToInt('nightDeep', highContrast));
+  /**
+   * Draw in `look` from now on: generate its textures the first time, swap
+   * every look-dependent object; atmosphere and framing drop out in high
+   * contrast, the stars by day. Nothing of the run changes.
+   */
+  private applyLook(look: GameLook): void {
+    this.look = look;
+    for (const name of this.builders.keys()) this.generate(name, look);
+    const highContrast = look === 'highContrast';
+    this.cameras.main.setBackgroundColor(lookToInt('nightDeep', look));
     for (const { obj, base } of this.skinned) obj.setTexture(this.tex(base));
+    for (const star of [...this.smallStars, ...this.twinkleStars]) star.setVisible(look !== 'day');
     this.halo?.setVisible(!highContrast);
     for (const cloud of this.clouds) cloud.obj.setVisible(!highContrast);
     this.farHills?.setVisible(!highContrast);

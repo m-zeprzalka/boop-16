@@ -4,6 +4,13 @@
  * characters) plus four 4-tone material ramps: moss, stone, night sky and
  * warm light. The console itself keeps its 16 colours.
  *
+ * Three looks of the same tokens: the night (`GAME_PALETTE`), the sunny day
+ * (`GAME_DAY_PALETTE`) and high contrast (`GAME_HIGH_CONTRAST`), which wins
+ * over both. By day the 16 console tokens keep their colour (the ghost, the
+ * pumpkins, the wood, the flames and every text pair look the same), and the
+ * 16 ramp tokens take their sunlit colour: the night sky becomes a blue day
+ * sky, the moss sunlit greens, the stone a whitewashed daylight grey.
+ *
  * Pure data and functions. No DOM, no Phaser. Imports only console art.
  *
  * Char legend of the 16 game tokens (the console legend is in `sprites.ts`):
@@ -47,6 +54,18 @@ export type GameToken = PaletteToken | GameRampToken;
 
 /** The four game material ramps. */
 export type GameRampName = 'moss' | 'stone' | 'nightSky' | 'warmLight';
+
+/** The console's time of day: the Halloween night or a sunny day (`ViewSettings.theme`). */
+export type GameTheme = 'night' | 'day';
+
+/**
+ * The look a game scene draws in: the night, the day, or high contrast.
+ * High contrast wins over the theme (`gameLook`).
+ */
+export type GameLook = 'night' | 'day' | 'highContrast';
+
+/** Every look, in the order night, day, high contrast. */
+export const GAME_LOOKS: ReadonlyArray<GameLook> = Object.freeze(['night', 'day', 'highContrast'] as const);
 
 /** The 16 added tokens, in the order of the design table. */
 export const GAME_RAMP_TOKENS: ReadonlyArray<GameRampToken> = Object.freeze([
@@ -93,10 +112,44 @@ const RAMP_PALETTE: Readonly<Record<GameRampToken, string>> = {
   warmLight: '#fff1a6', // glow highlight, moon core
 };
 
+/**
+ * The sunlit colour of each ramp token: a blue sky with a pale horizon haze,
+ * sunlit greens, a whitewashed daylight grey for stone and the same warm
+ * light (a lit pumpkin, a candle and a lantern still read as lit by day).
+ */
+const DAY_RAMP_PALETTE: Readonly<Record<GameRampToken, string>> = {
+  mossDeep: '#2a5a3c', // sunlit foliage shadow
+  mossShade: '#3e8048', // grass body in the sun
+  mossMid: '#66a84a', // sunlit grass, tree crowns
+  mossLight: '#a6d65c', // grass tips in full sun
+  stoneDeep: '#5c5f7e', // stone shadow by day
+  stoneShade: '#9198b8', // path dither, picket shade
+  stoneMid: '#c7cce2', // daylight path, whitewashed picket
+  stoneLight: '#f1f3fa', // sunlit picket edge, white walls
+  nightDeep: '#4a94e4', // day sky zenith
+  nightShade: '#68aeee', // day sky upper band
+  nightMid: '#8ec8f4', // day sky lower band
+  nightLight: '#bfe3f9', // horizon haze, cloud shade
+  warmDeep: '#6e6235', // warm pool shadow (as at night)
+  warmShade: '#d4905c', // warm pool mid (as at night)
+  warmMid: '#ffb347', // lit-pumpkin glow (as at night)
+  warmLight: '#fff1a6', // glow highlight, sun core (as at night)
+};
+
 /** Hex strings "#rrggbb"; exactly 32 distinct entries. */
 export const GAME_PALETTE: Readonly<Record<GameToken, string>> = Object.freeze({
   ...PALETTE,
   ...RAMP_PALETTE,
+});
+
+/**
+ * The day colour of each game token: the 16 console tokens unchanged, the 16
+ * ramp tokens sunlit. 32 distinct entries, each ramp lighter from shadow to
+ * light, as at night.
+ */
+export const GAME_DAY_PALETTE: Readonly<Record<GameToken, string>> = Object.freeze({
+  ...PALETTE,
+  ...DAY_RAMP_PALETTE,
 });
 
 /**
@@ -163,31 +216,67 @@ export const GAME_RAMPS: Readonly<Record<GameRampName, readonly GameRampToken[]>
   warmLight: Object.freeze(['warmDeep', 'warmShade', 'warmMid', 'warmLight'] as const),
 });
 
-/** The hex colour of a game token in the current mode. */
-export function gameHexOf(token: GameToken, highContrast: boolean): string {
-  return highContrast ? GAME_HIGH_CONTRAST[token] : GAME_PALETTE[token];
+/** The look a scene draws in for its view settings: high contrast wins, then the theme (missing is night). */
+export function gameLook(view: { readonly highContrast: boolean; readonly theme?: GameTheme }): GameLook {
+  if (view.highContrast) return 'highContrast';
+  return view.theme === 'day' ? 'day' : 'night';
+}
+
+/** The hex colour of a game token in the current mode: high contrast wins over the theme (default night). */
+export function gameHexOf(token: GameToken, highContrast: boolean, theme: GameTheme = 'night'): string {
+  if (highContrast) return GAME_HIGH_CONTRAST[token];
+  return theme === 'day' ? GAME_DAY_PALETTE[token] : GAME_PALETTE[token];
+}
+
+/** The hex colour of a game token in `look`. */
+export function lookHexOf(token: GameToken, look: GameLook): string {
+  return gameHexOf(token, look === 'highContrast', look === 'day' ? 'day' : 'night');
 }
 
 /** Number as 0xRRGGBB for Phaser fills and camera backgrounds. */
-export function gameToInt(token: GameToken, highContrast: boolean): number {
-  return Number.parseInt(gameHexOf(token, highContrast).slice(1), 16);
+export function gameToInt(token: GameToken, highContrast: boolean, theme: GameTheme = 'night'): number {
+  return Number.parseInt(gameHexOf(token, highContrast, theme).slice(1), 16);
+}
+
+/** Number as 0xRRGGBB of a game token in `look`. */
+export function lookToInt(token: GameToken, look: GameLook): number {
+  return Number.parseInt(lookHexOf(token, look).slice(1), 16);
 }
 
 /** WCAG contrast ratio (1 to 21) of two game tokens in the current mode. */
-export function gameContrastRatio(fg: GameToken, bg: GameToken, highContrast: boolean): number {
-  return contrastRatio(gameHexOf(fg, highContrast), gameHexOf(bg, highContrast));
+export function gameContrastRatio(
+  fg: GameToken,
+  bg: GameToken,
+  highContrast: boolean,
+  theme: GameTheme = 'night',
+): number {
+  return contrastRatio(gameHexOf(fg, highContrast, theme), gameHexOf(bg, highContrast, theme));
 }
 
 /**
  * Turn a game sprite into data for `scene.textures.generate(key, { data,
  * palette, pixelWidth: 1 })`, the same shape as `spriteTextureData`. Every
- * game character maps to its token's hex in the current mode; `.` and space
- * stay transparent. The palette carries all 32 characters.
+ * game character maps to its token's hex in the current mode (high contrast
+ * wins over the theme, default night); `.` and space stay transparent. The
+ * palette carries all 32 characters.
  */
-export function gameTextureData(sprite: Sprite, highContrast: boolean): TextureData {
+export function gameTextureData(sprite: Sprite, highContrast: boolean, theme: GameTheme = 'night'): TextureData {
   const palette: Record<string, string> = {};
   for (const [char, token] of Object.entries(GAME_SPRITE_PALETTE)) {
-    palette[char] = gameHexOf(token, highContrast);
+    palette[char] = gameHexOf(token, highContrast, theme);
   }
   return { data: [...sprite.rows], palette };
+}
+
+/** `gameTextureData` for a look. */
+export function lookTextureData(sprite: Sprite, look: GameLook): TextureData {
+  return gameTextureData(sprite, look === 'highContrast', look === 'day' ? 'day' : 'night');
+}
+
+/**
+ * The suffix of a scene's texture key for a look: none at night, `:day` by
+ * day and `:hc` in high contrast, so each look keeps its own textures.
+ */
+export function lookKeySuffix(look: GameLook): string {
+  return look === 'highContrast' ? ':hc' : look === 'day' ? ':day' : '';
 }

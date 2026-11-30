@@ -476,3 +476,14 @@ These decisions settle the open points of the feature description. Later documen
 1. THE Candle_Keeper_Scene SHALL draw the Start_Stop with the shared Start_Stump (a low friendly tree stump), not a stone.
 2. THE Candle_Keeper_Scene SHALL draw the backdrop from the Night_World_Tiles: the smiling moon, stars, hills, a cottage with lit windows, round trees, a pumpkin patch and the picket fence along the lawn, with no grave, gravestone, cross, skull, cemetery fence, church or dead tree.
 3. WHILE High_Contrast_Mode is on, THE Candle_Keeper_Scene SHALL draw the Start_Stump white with black lines and SHALL leave out the cottage, the trees and the pumpkin patch.
+
+### Requirement 24: The day look
+
+**User Story:** As a parent or a therapist, I want CANDLE KEEPER to follow the day or night look chosen on the console, so that the candle walk can be a sunny afternoon as well as a cosy night.
+
+#### Acceptance Criteria
+
+1. WHILE the console's `theme` is `day`, THE Candle_Keeper_Scene SHALL draw the path through GHOST HOP's sunny day (ghost-hop Requirement 23.3): a blue sky with no stars, the sun and its rays, white clouds, hazy far hills, the cottage with sky in its windows and sunlit trees.
+2. WHILE the console's `theme` is `day`, an unlit lantern's glass and the house's dark windows SHALL show the sky, and a lit lantern, its halo and pool, the Candle_Flame, the Glow_Ring and the Finale's lit windows SHALL glow as at night, so a lit lantern still reads as lit in the sun.
+3. WHILE High_Contrast_Mode is on, THE Candle_Keeper_Scene SHALL draw its high-contrast art whatever the time of day.
+4. THE Candle_Keeper_Scene SHALL read the `theme` every frame; WHEN it changes during a hold, a Float or a Rest, THE scene SHALL change its look only, never the logic state, the ring, the lit count, the view or a sound.

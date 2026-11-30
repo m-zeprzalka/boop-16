@@ -223,6 +223,16 @@ Every visual task ends with a screenshot review. Set `SK_CHROMIUM_PATH` (a headl
     - Screenshot review: `--screens=ck-start,ck-holding,ck-full,ck-float,ck-rest,ck-celebration` at 1280x720 and 390x844, normal, high-contrast and reduced-motion
     - _Requirements: 3.6, 20.2, 22.1, 22.2, 22.5, 22.6, 23.1, 23.2, 23.3_
 
+- [x] 14. The day look that follows the console's theme
+  - [x] 14.1 Day tiles in `skeleton/src/art/candle-keeper-tiles.ts`
+    - `lanternSprite(lit, highContrast, theme)`: the unlit glass shows the sky by day; `houseSprite(lit, theme)`: the dark windows show the sky by day, the lit windows glow as at night
+    - Unit tests in `tests/unit/day-look.test.ts`: the shapes kept, the sky in the glass, high contrast unchanged
+    - _Requirements: 24.2, 24.3_
+  - [x] 14.2 Follow the theme in `apps/candle-keeper/scene.ts`
+    - Read the look every frame; textures per look, generated on first use (the ground chunks too); the day world from `DAY_WORLD`; no stars by day
+    - Screenshot review: `--modes=normal,day,high-contrast --screens=ck-holding,ck-celebration` at 1280x720 and 390x844
+    - _Requirements: 24.1, 24.3, 24.4_
+
 ## Notes
 
 - All test sub-tasks are required and sit right after the code they test.
@@ -257,7 +267,9 @@ Every visual task ends with a screenshot review. Set `SK_CHROMIUM_PATH` (a headl
     { "id": 16, "tasks": ["11"] },
     { "id": 17, "tasks": ["12"] },
     { "id": 18, "tasks": ["13.1"] },
-    { "id": 19, "tasks": ["13.2"] }
+    { "id": 19, "tasks": ["13.2"] },
+    { "id": 20, "tasks": ["14.1"] },
+    { "id": 21, "tasks": ["14.2"] }
   ]
 }
 ```

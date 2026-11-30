@@ -5,7 +5,7 @@ import type {
   AnimSpec, Filtering, GhostAnim, Layout, MaterialName, MaterialRamp, Orientation, PaletteToken,
   Rect, RegionId, SlidePoint, Sprite, SpriteName, TextLineBudget, TextureData, Viewport,
   GameRampName, GameRampToken, GameToken, HdGhostAnim, PhraseNote, ProgressHudLayout, RowLayout,
-  RowMetrics, StepReveal, ViewSettings,
+  RowMetrics, StepReveal, ViewSettings, GameLook, GameTheme, DayWorld,
   CandleKeeperMetrics, CandleKeeperTiles, HdGhostCandleAnim, Point, WickPoint,
   CandlePathLayout, ScrollingWorld,
 } from '../../skeleton/src/index';
@@ -21,6 +21,10 @@ export type GameArtTypes = [
   GameRampName, GameRampToken, GameToken, HdGhostAnim, PhraseNote, ProgressHudLayout, RowLayout,
   RowMetrics, StepReveal, ViewSettings,
 ];
+
+// Compile-time check that the day look's types are public, and that a view's theme is a game theme (ghost-hop 23.1).
+export type DayLookTypes = [GameLook, GameTheme, DayWorld];
+export const themeOfView = (view: ViewSettings): GameTheme | undefined => view.theme;
 
 // Compile-time check that the Candle Keeper art types are public (candle-keeper 16.1).
 export type CandleKeeperArtTypes = [
@@ -94,9 +98,20 @@ describe('public API', () => {
     expect(api.GAME_ANIMATIONS).toEqual([
       ...api.HD_GHOST_ANIMS,
       ...api.NIGHT_WORLD_ANIMS,
+      ...api.DAY_WORLD_ANIMS,
       ...api.CANDLE_KEEPER_ANIMS,
       ...api.MUSIC_BOX_ANIMS,
     ]);
+  });
+
+  it('exports the day look: the day palette, the look of a scene and the day tiles (ghost-hop 23.1)', () => {
+    for (const name of [
+      'GAME_DAY_PALETTE', 'GAME_LOOKS', 'gameLook', 'lookHexOf', 'lookToInt', 'lookTextureData', 'lookKeySuffix',
+      'DAY_WORLD', 'DAY_WORLD_ANIMS', 'BUTTERFLY_ANIM', 'cottageSprite', 'treeSprite', 'houseSprite',
+      'MUSIC_BOX_DAY_TILES', 'stageWindowSprite',
+    ]) {
+      expect((api as Record<string, unknown>)[name], name).toBeDefined();
+    }
   });
 
   it('exports the Music Box tiles, metrics and per-mode sprites (music-box 7.1)', () => {

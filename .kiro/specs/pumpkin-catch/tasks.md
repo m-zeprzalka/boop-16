@@ -27,3 +27,12 @@
 - [x] 12. Screenshot harness `pc-*` scenario in `scripts/screenshots.mjs` and its static check
   - _Requirements: 7.1_
 - [x] 13. Checkpoint: `npm run typecheck`, `npm test`, `npm run build`; `pc-*` screenshots at 1280x720 and 390x844 in all three modes
+
+## Feedback round: day and night
+
+- [x] 14. Scene: the look (night, day or high contrast) read every frame, textures per look generated on first use; the day sky, the sun, white clouds, hazy hills and butterflies from `DAY_WORLD`; no stars by day
+  - _Requirements: 8.1, 8.3, 8.4_
+- [x] 15. Scene polish: the basket stands on the lawn and the drop runs to it; slow clouds, a tree at each edge, little pumpkins, tufts, mushrooms, fireflies and foreground grass on the lawn, left out in high contrast
+  - _Requirements: 8.2, 8.3_
+- [x] 16. Screenshot review: `--modes=normal,day,high-contrast --screens=pc-in-window,pc-catch` at 1280x720 and 390x844; `npm run typecheck`, `npm test`, `npm run build`
+  - _Requirements: 7.1, 8.1-8.3_

@@ -57,3 +57,12 @@ Replace the console-shell placeholder in `apps/music-box/` with the real game: m
   - _Requirements: 2.1-2.4, 2.7, 2.8, 3.2, 3.4_
 - [x] 10. Tests: unit tests (the one-phrase queue, falling quiet, the Finale after the queued phrase), Properties 1, 2 and 6, the generic ending bound as one constant; the `mb-queue` screenshot note
   - _Requirements: 2.7, 2.8, 9.1, 9.2, 9.3_
+
+## Feedback round: day and night
+
+- [x] 11. Tiles: the stage window (`stageWindowSprite(theme)`, `MUSIC_BOX_METRICS.window`) and the day tiles (`MUSIC_BOX_DAY_TILES`: wallpaper, sunlit pool, window, sparkles with an ink rim), exported through the public API; unit tests in `tests/unit/day-look.test.ts`
+  - _Requirements: 10.1, 10.2_
+- [x] 12. Scene: the window behind the box; the look (night, day or high contrast) read every frame, textures per look generated on first use; no wallpaper, window or pool in high contrast
+  - _Requirements: 10.1-10.4_
+- [x] 13. Screenshot review: `--modes=normal,day,high-contrast --screens=mb-phrase,mb-finale` at 1280x720 and 390x844; `npm run typecheck`, `npm test`, `npm run build`
+  - _Requirements: 9.3, 10.1-10.3_
