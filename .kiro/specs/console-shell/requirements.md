@@ -361,3 +361,41 @@ Scope notes:
 6. EVERY sound of the animation (click, warm-up hum, title chime) SHALL be synthesized in Web Audio through the Shared_Beep_Player.
 7. THE steps and durations of the full, the reduced and the eject animations SHALL be plain data in `skeleton/src/console/transition.ts`, with pure functions that give the animation's state at any time, so unit tests cover the full version, the reduced version and skipping at any moment.
 
+### Requirement 21: Big screen
+
+**User Story:** As a child with low vision or limited reach, I want the game to fill the screen, so that I can see it well and the room does not distract me; as a therapist, I want to switch it with one key or keep it in the parent's link.
+
+#### Acceptance Criteria
+
+1. WHILE the Big_Screen setting is on and the Shell_Flow is in the Playing state, THE Console SHALL use the big-screen layout: only the TV cabinet, as large as the window allows, and a slim strip beside it (landscape) or below it (portrait) with the big screen key, EJECT and the hatch; the room is dark and the shelf, caption, window and slot are not drawn.
+2. THE big-screen layout SHALL keep the TV at exactly 320 x 240 art px, keep every region inside the art canvas, keep its keys apart and at least 44 CSS px wide and tall on a supported window, and show the TV at least as large as the whole-console layout does.
+3. THE Console SHALL show a big screen key on the console strip and on the big-screen strip; pressing it SHALL switch the Big_Screen setting, and turning it on SHALL ask the browser for fullscreen where the browser allows it.
+4. THE Big_Screen setting SHALL travel in the settings link as `big=1` and SHALL be a toggle in the therapist panel ("Big screen while playing").
+5. WHEN the game ends with EJECT, THE Console SHALL return to the whole-console layout before the summary, so the cartridge's way back to the shelf stays visible.
+
+### Requirement 22: KIRO-16BIT look
+
+**User Story:** As a child, I want the cartridges and the console to look like a real 16-bit game console, so that choosing and inserting a game feels real.
+
+#### Acceptance Criteria
+
+1. THE Shelf SHALL show every cartridge facing the room as a cartridge: a plastic shell with grip ridges, a notch in each side and a narrower connector edge with gold contacts, and a printed label in the manifest's `labelColors` with a picture for its `labelArt` (an unknown key gives a skeleton key).
+2. THE console body SHALL be drawn with rounded corners, a lit top deck, vents, the four-colour 16-bit stripe and the brand badge; while a cartridge is in the console, its top end SHALL show in the slot.
+3. THE console brand SHALL be "KIRO-16BIT", written only in `brand.ts`, and the TV's Home picture SHALL show it with the stripe.
+4. Empty shelf cells MAY hold decorations (books, a one-button switch); a new cartridge takes the cell.
+5. No picture on any cartridge, shelf or game SHALL show graves, gravestones or other frightening things.
+
+### Requirement 23: One switch, one phone, many children
+
+**User Story:** As a child who plays with an assistive switch or a phone on the arm, I want every press to count and the screen to stay on, so that the game never stops working in the middle of an exercise.
+
+#### Acceptance Criteria
+
+1. Space SHALL always be a game signal, even when a console button has focus; console buttons SHALL ignore Space, and Enter SHALL still activate a focused button.
+2. A pointer click on a console button SHALL NOT leave focus on it; WHEN the therapist panel closes, focus SHALL return to the hatch only if the panel was opened from the keyboard.
+3. WHILE the console page is open and visible, THE Console SHALL keep the screen awake where the browser has the Screen Wake Lock API, and SHALL ask again after the page becomes visible or on the next touch or key.
+4. A long touch SHALL NOT open the long-press menu, the magnifier or a text selection, and a double tap SHALL NOT zoom, outside the therapist panel.
+5. WHEN a game starts with the motion source, THE Console SHALL make the phone's position the new start position: at once when the signal is off, else when it goes off, or after 3 s if it stays on.
+6. Every sound SHALL be soft: one voice peaks at a gain of 0.1 or less at full volume, beeps are not square waves, and the default volume is 50.
+7. THE Session_Summary SHALL show the session time (the whole session) next to the repetitions and the longest hold.
+

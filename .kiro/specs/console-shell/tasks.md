@@ -213,6 +213,26 @@ Steering rules that apply to every task:
   - [x] 10.5 Screenshot harness: skip the rest of the insert with one tap after the insert shot, so timed screens stay fast
     - _Requirements: 20.2_
 
+- [x] 11. Big screen (Requirement 21)
+  - [x] 11.1 `layout.ts`: `computeLayout(viewport, { theatre })`, the big-screen builder, the `bigScreen` key region in both whole-console layouts
+    - _Requirements: 21.1, 21.2_
+  - [x] 11.2 Property tests `tests/property/layout-theatre.property.test.ts` (Property 21) and the big screen key in the overlap and target properties
+    - _Requirements: 21.2_
+  - [x] 11.3 `room-art.ts` dark room, `phaser-host.ts` `setTheatre`, `console-scene.ts` strip and key, `boot.ts` (playing only, fullscreen from the key), the `bigScreen` setting (`big=1`) and the panel toggle
+    - _Requirements: 21.1, 21.3, 21.4, 21.5_
+- [x] 12. KIRO-16BIT look (Requirement 22)
+  - [x] 12.1 `art/cartridge-art.ts`: the shell, the label pictures, the shelf decorations; unit tests in `tests/unit/cartridge-art.test.ts`
+    - _Requirements: 22.1, 22.4, 22.5_
+  - [x] 12.2 `console-scene.ts`: cartridges, console body, vents, stripe, slot with the inserted cartridge, the new logo; `brand.ts` renamed
+    - _Requirements: 22.2, 22.3_
+- [x] 13. One switch, one phone (Requirement 23)
+  - [x] 13.1 `own-control.ts` and the DOM buttons (Space, blur after a click, focus after the panel); unit tests
+    - _Requirements: 23.1, 23.2_
+  - [x] 13.2 `wake-lock.ts`, `touch-guards.ts`, `motion-rest.ts` with unit tests; wired in `boot.ts`
+    - _Requirements: 23.3, 23.4, 23.5_
+  - [x] 13.3 `beep.ts` soft voices, the softer insert sounds, the default volume; the session time in `session-tracker.ts` and `summary-format.ts`
+    - _Requirements: 23.6, 23.7_
+
 ## Notes
 
 - All test tasks are required so that the properties in the steering file are proven.
