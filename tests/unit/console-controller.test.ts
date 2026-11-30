@@ -474,7 +474,7 @@ describe('console controller: repetitions from the logic (candle-keeper 11.2, 11
     await play(s);
     s.holdFor(1200);
     s.tap();
-    expect(s.ctl.gameSummary).toEqual({ repetitions: 2, activeMs: 1200, longestHoldMs: 1200 });
+    expect(s.ctl.gameSummary).toMatchObject({ repetitions: 2, activeMs: 1200, longestHoldMs: 1200 });
     s.ctl.eject();
     expect(s.summaries.at(-1)).toEqual({ repetitions: 2, targetReached: false });
   });
@@ -534,11 +534,11 @@ describe('console controller: a direct press is a tap (candle-keeper 12.1, 12.2)
     const s = setup({ target: 5 });
     await play(s);
     s.holdFor(1200);
-    expect(s.ctl.gameSummary).toEqual({ repetitions: 1, activeMs: 1200, longestHoldMs: 1200 });
+    expect(s.ctl.gameSummary).toMatchObject({ repetitions: 1, activeMs: 1200, longestHoldMs: 1200 });
     s.ctl.directPress(s.now());
     s.tick(16);
     s.tick(500); // no press is left open, so no active time builds up
-    expect(s.ctl.gameSummary).toEqual({ repetitions: 2, activeMs: 1200, longestHoldMs: 1200 });
+    expect(s.ctl.gameSummary).toMatchObject({ repetitions: 2, activeMs: 1200, longestHoldMs: 1200 });
   });
 });
 

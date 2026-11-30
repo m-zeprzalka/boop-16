@@ -24,7 +24,21 @@ export interface SummaryLines {
   readonly message: string;
 }
 
-/** All localized lines of the Summary_View. */
+/** A session length: "45 s" under a minute, "2 min 5 s" from a minute on. Never negative. */
+export function formatDuration(ms: number, lang: Lang): string {
+  const total = Math.floor(nonNegative(ms) / 1000);
+  const min = Math.floor(total / 60);
+  const sec = total % 60;
+  return min === 0
+    ? t('summary.wholeSeconds', lang, { sec })
+    : t('summary.minutesSeconds', lang, { min, sec });
+}
+
+/**
+ * All localized lines of the Summary_View: repetitions, the session time (the
+ * whole session, which a therapist can read at a glance; "active time", the time
+ * the signal was on, read as tiny after a few quick taps) and the longest hold.
+ */
 export function buildSummaryLines(
   summary: SessionSummary,
   targetReached: boolean,
@@ -36,7 +50,7 @@ export function buildSummaryLines(
     title: t('summary.title', lang),
     rows: [
       { label: t('summary.repetitions', lang), value: t(repetitionsCountKey(count, lang), lang, { count }) },
-      { label: t('summary.activeTime', lang), value: seconds(summary.activeMs) },
+      { label: t('summary.sessionTime', lang), value: formatDuration(summary.sessionMs ?? summary.activeMs, lang) },
       { label: t('summary.longestHold', lang), value: seconds(summary.longestHoldMs) },
     ],
     message: t(selectSummaryMessage({ ...summary, repetitions: count }, targetReached), lang),

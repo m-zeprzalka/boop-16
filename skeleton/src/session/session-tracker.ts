@@ -3,8 +3,11 @@ import type { SignalEvent } from '../engine';
 
 export interface SessionSummary {
   readonly repetitions: number;
+  /** Time the signal was on. */
   readonly activeMs: number;
   readonly longestHoldMs: number;
+  /** The whole session, from the game start to now (every frame step counts). Set by the tracker. */
+  readonly sessionMs?: number;
 }
 
 export interface SessionTrackerState {
@@ -15,7 +18,7 @@ export interface SessionTrackerState {
 
 export function createSessionTracker(): SessionTrackerState {
   return {
-    summary: { repetitions: 0, activeMs: 0, longestHoldMs: 0 },
+    summary: { repetitions: 0, activeMs: 0, longestHoldMs: 0, sessionMs: 0 },
     openPressTimestamp: null,
   };
 }
@@ -32,6 +35,7 @@ export function updateSessionTracker(
 ): SessionTrackerState {
   const step = Number.isFinite(elapsedMs) && elapsedMs > 0 ? elapsedMs : 0;
   let { repetitions, activeMs, longestHoldMs } = state.summary;
+  const sessionMs = (state.summary.sessionMs ?? 0) + step;
   let open = state.openPressTimestamp;
 
   if (open !== null) activeMs += step;
@@ -51,5 +55,5 @@ export function updateSessionTracker(
   // A hold that started and ended inside one step still counts as active time.
   if (activeMs < longestHoldMs) activeMs = longestHoldMs;
 
-  return { summary: { repetitions, activeMs, longestHoldMs }, openPressTimestamp: open };
+  return { summary: { repetitions, activeMs, longestHoldMs, sessionMs }, openPressTimestamp: open };
 }

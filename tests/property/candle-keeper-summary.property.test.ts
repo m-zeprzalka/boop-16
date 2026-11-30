@@ -478,7 +478,7 @@ describe('Candle Keeper summary: tracker values and the direct press', () => {
             const press: SignalEvent = { type: 'press', timestamp: tap.timestamp };
             expect(gh.received().batches.slice(batchCount)).toEqual([[press, { type: 'release', timestamp: tap.timestamp }]]);
             expect(state()).toEqual(ghostHopLogic.update(before, [press], tap.deltaMs));
-            expect(ctl.gameSummary).toEqual({
+            expect(ctl.gameSummary).toMatchObject({
               repetitions: summaryBefore.repetitions + (ghostHopLogic.isComplete(before) ? 0 : 1),
               activeMs: summaryBefore.activeMs,
               longestHoldMs: summaryBefore.longestHoldMs,
