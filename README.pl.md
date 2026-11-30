@@ -15,8 +15,9 @@ To także szablon: konsola, silnik sygnału, panel terapeuty i wspólna grafika 
 Naciśnij dowolny klawisz albo zezwól na mikrofon i wydaj dźwięk.
 
 - Wybierz kartridż na półce: podświetlenie przesuwa się samo, a jeden sygnał wybiera podświetlony kartridż, który wsuwa się do konsoli. Działa też kliknięcie, dotyk albo strzałki i Enter.
-- Klawisz **dużego ekranu** na konsoli (cztery narożniki) sprawia, że w czasie gry telewizor wypełnia cały ekran.
-- Mała klapka z dziurką od klucza otwiera **panel terapeuty**: źródło sygnału (przycisk, dźwięk, dmuchanie, ruch telefonu), kalibracja mikrofonu, trzy filtry czasowe, cel powtórzeń, okno czasowe, szybkość skanowania, język (EN/PL), wysoki kontrast, ograniczony ruch, duży ekran, głośność, „Kopiuj link dla rodzica" i instrukcja.
+- Gdy kartridż kliknie w konsoli, obraz płynnie przybliża się do telewizora i gra wypełnia ekran (klawisz **dużego ekranu** z czterema narożnikami to wyłącza i włącza).
+- Na ścianie: przełącznik **słońce/księżyc** (wygląd dzienny lub nocny konsoli i wszystkich gier) oraz mały klawisz **EN/PL**.
+- Klawisz **opcji** z kołem zębatym otwiera **panel terapeuty**: źródło sygnału (przycisk, dźwięk, dmuchanie, ruch telefonu), kalibracja mikrofonu, trzy filtry czasowe, cel powtórzeń, okno czasowe, szybkość skanowania, język, pora dnia, wysoki kontrast, ograniczony ruch, duży ekran, głośność, „Kopiuj link dla rodzica" i instrukcja.
 - **EJECT** pokazuje podsumowanie sesji i odkłada kartridż na półkę.
 - Każda gra działa też na własnej stronie, np. `apps/music-box/`. `debug.html` pokazuje na żywo poziom mikrofonu, próg i każde zdarzenie sygnału.
 
@@ -31,7 +32,7 @@ Naciśnij dowolny klawisz albo zezwól na mikrofon i wydaj dźwięk.
 - **Jeden link zamiast konta.** Wszystkie ustawienia są w adresie URL. Terapeuta kopiuje jeden link dla rodzica; nic nie jest zapisywane na serwerze, bo go nie ma.
 - **Da się przejść jednym sygnałem i to jest udowodnione.** Testy property-based i niezmienniki same znajdują każdy kartridż i dowodzą, że da się go ukończyć jednym sygnałem przy dowolnych ustawieniach filtrów, że postęp nigdy nie spada, a podsumowanie liczy każdy przyjęty sygnał.
 - **Oddech jako sygnał.** Źródło „dmuchanie" odróżnia dmuchanie (szum o niskich częstotliwościach, bez wysokości tonu) od głosu, mruczenia i syczenia, do ćwiczeń oddechowych, np. długiego wydechu w Strażniku Świecy.
-- **Zrobione dla dziecka, które gra.** Spacja z przełącznika wspomagającego zawsze jest sygnałem, nigdy akcją menu; ekran nie gaśnie w czasie gry; długi dotyk nie otwiera menu; duży ekran; wysoki kontrast; ograniczony ruch; ciche, łagodne dźwięki; nie da się przegrać, nic nie miga.
+- **Zrobione dla dziecka, które gra.** Spacja z przełącznika wspomagającego zawsze jest sygnałem, nigdy akcją menu; ekran nie gaśnie w czasie gry; długi dotyk nie otwiera menu; na telefonie i tablecie gra przybliża się na cały ekran; wygląd dzienny i nocny; wysoki kontrast; ograniczony ruch; ciche, łagodne dźwięki; ustawienia domyślne dla małych dzieci (liczy się cichy głos, krótkie przytrzymanie, mały ruch, alfabet na kolejnych krokach); nie da się przegrać, nic nie miga.
 - **Szablon.** Nowy folder w `apps/` z `cartridge.json` to nowy kartridż na półce. Skill Kiro `new-cartridge` pisze spec i pliki.
 
 ## Gry

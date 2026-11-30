@@ -15,8 +15,9 @@ It is also a template: the console, the signal engine, the therapist panel and t
 Press any key, or allow the microphone and make a sound.
 
 - Pick a cartridge on the shelf: the highlight moves by itself, and one signal picks the highlighted cartridge, which slides into the console. A click, a tap or the arrow keys and Enter also work.
-- The **big screen** key on the console (four corners) makes the TV fill the screen while a game is on.
-- The small hatch with the keyhole opens the **therapist panel**: signal source (button press, sound, blowing, phone movement), microphone calibration, the three timing filters, repetition target, timing window, scanning speed, language (EN/PL), high contrast, reduced motion, big screen, volume, "Copy link for parent" and the guide.
+- After the cartridge clicks in, the view zooms smoothly into the TV, so the game fills the screen (the **big screen** key with four corners turns this off and on).
+- On the wall: a **sun/moon switch** for the day or night look of the console and every game, and a small **EN/PL** key.
+- The **options** key with the gear opens the **therapist panel**: signal source (button press, sound, blowing, phone movement), microphone calibration, the three timing filters, repetition target, timing window, scanning speed, language, day or night, high contrast, reduced motion, big screen, volume, "Copy link for parent" and the guide.
 - **EJECT** shows the session summary and puts the cartridge back on the shelf.
 - Each game also runs on its own page, for example `apps/music-box/`. `debug.html` shows the live microphone level, the gate and every signal event.
 
@@ -31,7 +32,7 @@ Press any key, or allow the microphone and make a sound.
 - **One link instead of an account.** All settings travel in the URL. The therapist copies one link for the parent; nothing is stored on a server, because there is none.
 - **Playable with one signal, proven.** Property-based and invariant tests find every cartridge on disk and prove that it can be finished with one signal for any filter settings, that progress never goes down and that the summary counts every accepted signal.
 - **Breathing as a signal.** The blow source tells blowing (low-frequency noise with no pitch) from voice, humming and hissing, for breathing exercises such as Candle Keeper's long breath out.
-- **Made for the child who plays it.** Space from an assistive switch is always a signal, never a menu action; the screen never sleeps during a game; long touches open no menus; a big screen mode; high contrast; reduced motion; soft, quiet sounds; no losing and no flashing.
+- **Made for the child who plays it.** Space from an assistive switch is always a signal, never a menu action; the screen never sleeps during a game; long touches open no menus; the game zooms to fill the screen on phones and tablets; a day and a night look; high contrast; reduced motion; soft, quiet sounds; defaults that suit small children (a quiet voice counts, a short hold, a small tilt, the alphabet on the steps); no losing and no flashing.
 - **A template.** A new folder in `apps/` with a `cartridge.json` is a new cartridge on the shelf. The `new-cartridge` Kiro skill writes the spec and the files.
 
 ## The games

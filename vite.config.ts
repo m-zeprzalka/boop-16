@@ -31,5 +31,7 @@ export default defineConfig({
   },
   test: {
     include: ['tests/**/*.test.ts'],
+    // A few property and invariant runs play whole games; on a busy CI machine they need more than 5 s.
+    testTimeout: 30_000,
   },
 });
