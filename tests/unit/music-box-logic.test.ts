@@ -7,11 +7,12 @@ import {
   isDancing,
   keyNotch,
   logic,
+  promptLetter,
   queuedPhrases,
   soundCues,
   type MusicBoxState,
 } from '../../apps/music-box/logic';
-import { BRAHMS, KOTKI, TWINKLE, melodyDurationMs, phraseDurationMs, phraseNotes } from '../../apps/music-box/melodies';
+import { BRAHMS, KOTKI, MELODIES, TWINKLE, melodyDurationMs, phraseDurationMs, phraseNotes } from '../../apps/music-box/melodies';
 import type { GameSettings } from '../../skeleton/src/cartridge';
 import type { SignalEvent } from '../../skeleton/src/engine';
 
@@ -44,12 +45,43 @@ describe('music-box logic', () => {
     expect(logic.progress(s)).toBe(0);
     expect(logic.isComplete(s)).toBe(false);
     expect(createMusicBox(settings(Number.NaN), 7).target).toBe(1);
-    expect(createMusicBox(settings(3), 7).melodyIndex).toBe(1);
+    expect(createMusicBox(settings(3), MELODIES.length + 1).melodyIndex).toBe(1);
+    expect(createMusicBox(settings(3), -1).melodyIndex).toBe(MELODIES.length - 1);
   });
 
-  it('changes the melody each time the cartridge is inserted (create rotates through all three)', () => {
-    const seen = new Set([0, 1, 2].map(() => logic.create(settings(3)).melodyIndex));
-    expect(seen.size).toBe(3);
+  it('with the automatic song, changes the melody each time the cartridge is inserted (create rotates through all nine)', () => {
+    const seen = new Set(MELODIES.map(() => logic.create(settings(3)).melodyIndex));
+    expect(seen.size).toBe(MELODIES.length);
+    const auto = new Set(MELODIES.map(() => logic.create({ ...settings(3), song: 'auto' }).melodyIndex));
+    expect(auto.size).toBe(MELODIES.length);
+    // An unknown song plays the next one in turn too.
+    expect(logic.create({ ...settings(3), song: 'nope' }).melodyIndex).toBeGreaterThanOrEqual(0);
+  });
+
+  it("plays the therapist's song every time when one is set (music-box 11.2)", () => {
+    MELODIES.forEach((melody, i) => {
+      for (let k = 0; k < 3; k++) expect(logic.create({ ...settings(3), song: melody.id }).melodyIndex).toBe(i);
+    });
+  });
+
+  it('shows the letter of the next repetition only when asked to, A, B, C... in the run language (music-box 12.1)', () => {
+    const quiet = createMusicBox(settings(5), 0);
+    expect(quiet.promptLetters).toBe(false);
+    expect(promptLetter(quiet)).toBe('');
+    let s = createMusicBox({ ...settings(30), promptLetters: true }, 0);
+    expect(promptLetter(s)).toBe('A');
+    s = logic.update(s, [press()], 16);
+    expect(promptLetter(s)).toBe('B');
+    // A quick press while the phrase plays counts at once, and moves to the next letter at once.
+    s = logic.update(s, [press(), press()], 16);
+    expect(s.turns).toBe(3);
+    expect(promptLetter(s)).toBe('D');
+    // Polish has its own alphabet: A, Ą, B...
+    const pl = createMusicBox({ ...settings(5), language: 'pl', promptLetters: true }, 0);
+    expect(promptLetter(logic.update(pl, [press()], 16))).toBe('Ą');
+    // Past the last letter it starts again; once every repetition is done the card goes.
+    expect(promptLetter({ ...s, turns: 26 })).toBe('A');
+    expect(promptLetter({ ...s, turns: s.target })).toBe('');
   });
 
   it('a press turns the key one notch and starts the next phrase at once', () => {

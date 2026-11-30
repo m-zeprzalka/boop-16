@@ -1,23 +1,37 @@
 /**
- * MUSIC BOX melodies: three traditional public-domain tunes in our own simple
+ * MUSIC BOX melodies: nine traditional public-domain tunes in our own simple
  * arrangement, stored as note data. Pure data and functions: no Phaser, no DOM,
  * no audio. The scene turns a phrase into `PhraseNote`s for the shared beep
  * player, which synthesizes a music-box pluck in Web Audio.
  *
- * Each melody is a list of phrases of about two bars. Pitches are in Hz, in the
- * high register of a music box (C5 to E6); lengths are in beats of the
- * melody's own tempo. The arrangements (register, rhythm, tempo, the final
- * cadence of "Aaa, kotki dwa") are ours.
+ * Each melody is a list of phrases of about two bars (2 to 3.5 s, at most 8
+ * notes), split where the words breathe. Pitches are in Hz, in the high
+ * register of a music box (C5 to E6); lengths are in beats of the melody's own
+ * tempo. The arrangements (key, register, tempo, the held last note of a short
+ * phrase, the simplified "merrily" bar of Row Your Boat) are ours.
  *
  * - Twinkle Twinkle Little Star: the traditional tune (18th-century French
- *   melody), 6 phrases in C major.
+ *   melody "Ah ! vous dirai-je, maman"), 6 phrases in C major.
  * - Brahms' Lullaby: Johannes Brahms, Wiegenlied Op. 49 No. 4 (1868), 8 phrases
  *   in C major, 3/4.
  * - Aaa, kotki dwa: a traditional Polish lullaby, 4 phrases in A minor.
+ * - Frere Jacques (Panie Janie): a traditional French round (18th century),
+ *   5 phrases in G major; the "sonnez les matines" phrases hold their last note.
+ * - Mary Had a Little Lamb: the traditional American tune (19th century),
+ *   4 phrases in F major.
+ * - Row, Row, Row Your Boat: the traditional tune (19th century), 4 phrases in
+ *   C major, 6/8 (a beat here is an eighth note).
+ * - Wlazl kotek na plotek: a traditional Polish children's song (first printed
+ *   by Moniuszko, 1849), 4 phrases in C major, 3/4: G E E | F D D | C E G |
+ *   G E E | F D D | C E C, each half split where the words breathe.
+ * - London Bridge Is Falling Down: the traditional English tune, 4 phrases in
+ *   C major.
+ * - Old MacDonald Had a Farm: the traditional tune (the verse, E-I-E-I-O), 4
+ *   phrases in G major.
  *
- * _Requirements: music-box 6.1, 6.2, 6.3, 6.4, 6.5_
+ * _Requirements: music-box 6.1, 6.2, 6.3, 6.4, 6.5, 11.1-11.4_
  */
-import type { PhraseNote } from '../../skeleton/src/index';
+import { t, type PhraseNote } from '../../skeleton/src/index';
 
 /** One note of a melody: a pitch in Hz and a length in beats. */
 export interface MelodyNote {
@@ -25,8 +39,12 @@ export interface MelodyNote {
   readonly beats: number;
 }
 
+/** The song ids of the melodies (the console's `song` setting, without 'auto'). */
+export type MelodyId = 'twinkle' | 'brahms' | 'kotki' | 'frere' | 'lamb' | 'row' | 'kotek' | 'bridge' | 'macdonald';
+
 export interface Melody {
-  readonly id: 'twinkle' | 'brahms' | 'kotki';
+  readonly id: MelodyId;
+  /** The song's name as the therapist panel shows it (the `song.<id>` string). */
   readonly title: { readonly en: string; readonly pl: string };
   /** One beat in ms. */
   readonly beatMs: number;
@@ -61,9 +79,14 @@ function sevenNotes(a: NoteName, b: NoteName, c: NoteName, d: NoteName, e: NoteN
   return phrase([a, 1], [b, 1], [c, 1], [d, 1], [e, 1], [f, 1], [g, 2]);
 }
 
+/** The song's name in both languages, from the strings the therapist panel shows. */
+function songTitle(id: MelodyId): Melody['title'] {
+  return Object.freeze({ en: t(`song.${id}`, 'en'), pl: t(`song.${id}`, 'pl') });
+}
+
 export const TWINKLE: Melody = Object.freeze({
   id: 'twinkle',
-  title: Object.freeze({ en: 'Twinkle Twinkle Little Star', pl: 'Twinkle Twinkle Little Star' }),
+  title: songTitle('twinkle'),
   beatMs: 340,
   phrases: Object.freeze([
     sevenNotes('C5', 'C5', 'G5', 'G5', 'A5', 'A5', 'G5'),
@@ -77,7 +100,7 @@ export const TWINKLE: Melody = Object.freeze({
 
 export const BRAHMS: Melody = Object.freeze({
   id: 'brahms',
-  title: Object.freeze({ en: "Brahms' Lullaby", pl: 'Kołysanka Brahmsa' }),
+  title: songTitle('brahms'),
   beatMs: 420,
   phrases: Object.freeze([
     phrase(['E5', 0.5], ['E5', 0.5], ['G5', 2], ['E5', 0.5], ['E5', 0.5], ['G5', 2]),
@@ -93,7 +116,7 @@ export const BRAHMS: Melody = Object.freeze({
 
 export const KOTKI: Melody = Object.freeze({
   id: 'kotki',
-  title: Object.freeze({ en: 'Aaa, kotki dwa', pl: 'Aaa, kotki dwa' }),
+  title: songTitle('kotki'),
   beatMs: 360,
   phrases: Object.freeze([
     sevenNotes('E5', 'A5', 'C6', 'A5', 'B5', 'Gs5', 'E5'),
@@ -103,13 +126,112 @@ export const KOTKI: Melody = Object.freeze({
   ]),
 });
 
-/** The three melodies, in the order the cartridge rotates through them. */
-export const MELODIES: readonly Melody[] = Object.freeze([TWINKLE, BRAHMS, KOTKI]);
+/** Frere Jacques in G: G A B G twice, B C D twice, D E D C B G twice (held G), G D G twice. */
+export const FRERE: Melody = Object.freeze({
+  id: 'frere',
+  title: songTitle('frere'),
+  beatMs: 420,
+  phrases: Object.freeze([
+    phrase(['G5', 1], ['A5', 1], ['B5', 1], ['G5', 1], ['G5', 1], ['A5', 1], ['B5', 1], ['G5', 1]),
+    phrase(['B5', 1], ['C6', 1], ['D6', 2], ['B5', 1], ['C6', 1], ['D6', 2]),
+    phrase(['D6', 0.5], ['E6', 0.5], ['D6', 0.5], ['C6', 0.5], ['B5', 1], ['G5', 2]),
+    phrase(['D6', 0.5], ['E6', 0.5], ['D6', 0.5], ['C6', 0.5], ['B5', 1], ['G5', 2]),
+    phrase(['G5', 1], ['D5', 1], ['G5', 2], ['G5', 1], ['D5', 1], ['G5', 2]),
+  ]),
+});
+
+/** Mary Had a Little Lamb in F: A G F G A A A, G G G A C C, A G F G A A A A, G G A G F. */
+export const LAMB: Melody = Object.freeze({
+  id: 'lamb',
+  title: songTitle('lamb'),
+  beatMs: 380,
+  phrases: Object.freeze([
+    phrase(['A5', 1], ['G5', 1], ['F5', 1], ['G5', 1], ['A5', 1], ['A5', 1], ['A5', 2]),
+    phrase(['G5', 1], ['G5', 1], ['G5', 2], ['A5', 1], ['C6', 1], ['C6', 2]),
+    phrase(['A5', 1], ['G5', 1], ['F5', 1], ['G5', 1], ['A5', 1], ['A5', 1], ['A5', 1], ['A5', 1]),
+    phrase(['G5', 1], ['G5', 1], ['A5', 1], ['G5', 1], ['F5', 4]),
+  ]),
+});
+
+/**
+ * Row, Row, Row Your Boat in C, 6/8, one beat an eighth note: C. C. | C D E. |
+ * E D E F | G. | the "merrily" bar (C' C' C' G, E E E C: two of its four
+ * triplets held, so the phrase keeps at most 8 notes) | G F E D | C.
+ */
+export const ROW: Melody = Object.freeze({
+  id: 'row',
+  title: songTitle('row'),
+  beatMs: 240,
+  phrases: Object.freeze([
+    phrase(['C5', 3], ['C5', 3], ['C5', 2], ['D5', 1], ['E5', 3]),
+    phrase(['E5', 2], ['D5', 1], ['E5', 2], ['F5', 1], ['G5', 6]),
+    phrase(['C6', 1], ['C6', 1], ['C6', 1], ['G5', 3], ['E5', 1], ['E5', 1], ['E5', 1], ['C5', 3]),
+    phrase(['G5', 2], ['F5', 1], ['E5', 2], ['D5', 1], ['C5', 6]),
+  ]),
+});
+
+/** Wlazl kotek na plotek in C, 3/4: G E E F D D | C E G, G E E F D D | C E C (each half's end held). */
+export const KOTEK: Melody = Object.freeze({
+  id: 'kotek',
+  title: songTitle('kotek'),
+  beatMs: 420,
+  phrases: Object.freeze([
+    phrase(['G5', 1], ['E5', 1], ['E5', 1], ['F5', 1], ['D5', 1], ['D5', 1]),
+    phrase(['C5', 1], ['E5', 1], ['G5', 3]),
+    phrase(['G5', 1], ['E5', 1], ['E5', 1], ['F5', 1], ['D5', 1], ['D5', 1]),
+    phrase(['C5', 1], ['E5', 1], ['C5', 3]),
+  ]),
+});
+
+/** London Bridge in C: G A G F E F G, D E F E F G, G A G F E F G, D G E C ("my fair lady"). */
+export const BRIDGE: Melody = Object.freeze({
+  id: 'bridge',
+  title: songTitle('bridge'),
+  beatMs: 360,
+  phrases: Object.freeze([
+    phrase(['G5', 1.5], ['A5', 0.5], ['G5', 1], ['F5', 1], ['E5', 1], ['F5', 1], ['G5', 2]),
+    phrase(['D5', 1], ['E5', 1], ['F5', 2], ['E5', 1], ['F5', 1], ['G5', 2]),
+    phrase(['G5', 1.5], ['A5', 0.5], ['G5', 1], ['F5', 1], ['E5', 1], ['F5', 1], ['G5', 2]),
+    phrase(['D5', 2], ['G5', 2], ['E5', 1], ['C5', 3]),
+  ]),
+});
+
+/** Old MacDonald in G: G G G D E E D, B B A A G (and on his farm: D), G G G D E E D, B B A A G. */
+export const MACDONALD: Melody = Object.freeze({
+  id: 'macdonald',
+  title: songTitle('macdonald'),
+  beatMs: 340,
+  phrases: Object.freeze([
+    phrase(['G5', 1], ['G5', 1], ['G5', 1], ['D5', 1], ['E5', 1], ['E5', 1], ['D5', 2]),
+    phrase(['B5', 1], ['B5', 1], ['A5', 1], ['A5', 1], ['G5', 3], ['D5', 1]),
+    phrase(['G5', 1], ['G5', 1], ['G5', 1], ['D5', 1], ['E5', 1], ['E5', 1], ['D5', 2]),
+    phrase(['B5', 1], ['B5', 1], ['A5', 1], ['A5', 1], ['G5', 4]),
+  ]),
+});
+
+/** The nine melodies, in the order of the console's song list and of the automatic rotation. */
+export const MELODIES: readonly Melody[] = Object.freeze([
+  TWINKLE,
+  BRAHMS,
+  KOTKI,
+  FRERE,
+  LAMB,
+  ROW,
+  KOTEK,
+  BRIDGE,
+  MACDONALD,
+]);
 
 /** Whole-number index into MELODIES (non-finite gives 0; any integer wraps). */
 export function melodyAt(index: number): Melody {
   const i = Number.isFinite(index) ? Math.trunc(index) : 0;
   return MELODIES[((i % MELODIES.length) + MELODIES.length) % MELODIES.length]!;
+}
+
+/** The index of the melody a song setting names, or null for 'auto', a missing or an unknown song. */
+export function melodyIndexForSong(song: string | undefined): number | null {
+  const i = MELODIES.findIndex((m) => m.id === song);
+  return i < 0 ? null : i;
 }
 
 /** The phrase played for run phrase `k` (0-based): the melody loops when the target is longer. */

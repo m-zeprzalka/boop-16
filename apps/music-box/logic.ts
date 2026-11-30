@@ -27,14 +27,22 @@
  * starting queued ones), then applies the events in order, then starts the
  * Finale. Sound cues (`clicks`, `phraseDue`) are set for that single update.
  *
- * The melody changes each time the cartridge is inserted: `logic.create`
- * takes the next of the three melodies in turn (the one piece of module state
- * here). `createMusicBox(settings, melodyIndex)` is the pure form tests use.
+ * The melody: the therapist's song (`settings.song`, one of the nine melody
+ * ids) when one is set; with 'auto' (or no song) it changes each time the
+ * cartridge is inserted: `logic.create` takes the next of the nine melodies
+ * in turn (the one piece of module state here).
+ * `createMusicBox(settings, melodyIndex)` is the pure form tests use.
+ *
+ * Letters to say: with `settings.promptLetters` (the console sets it when the
+ * signal is the child's voice) the scene shows a big letter card, the letter
+ * of repetition `turns` in the alphabet of the run's language (`promptLetter`).
+ * The counting never depends on it.
  *
  * _Requirements: music-box 1.1-1.5, 2.1-2.8, 3.1-3.5, 4.1-4.6, 5.1-5.3, 6.6, 8.1, 8.2_
  */
+import { revealAt } from '../../skeleton/src/index';
 import type { GameLogic, GameSettings, PhraseNote, SignalEvent } from '../../skeleton/src/index';
-import { MELODIES, melodyAt, melodyDurationMs, phraseDurationMs } from './melodies';
+import { MELODIES, melodyAt, melodyDurationMs, melodyIndexForSong, phraseDurationMs } from './melodies';
 
 /** Repetition target range. */
 export const MIN_TARGET = 1;
@@ -72,6 +80,8 @@ export interface MusicBoxState {
   /** The phrase that starts in this update (set for that single update), or null. */
   readonly phraseDue: { readonly k: number; readonly finale: boolean } | null;
   readonly language: 'en' | 'pl';
+  /** Show the letter to say for each repetition (the voice is the signal), fixed at create. */
+  readonly promptLetters: boolean;
 }
 
 let melodyTurn = 0;
@@ -109,7 +119,18 @@ export function createMusicBox(settings: GameSettings, melodyIndex: number): Mus
     clicks: 0,
     phraseDue: null,
     language: settings.language === 'pl' ? 'pl' : 'en',
+    promptLetters: settings.promptLetters === true,
   };
+}
+
+/**
+ * The letter the child says for the next repetition: the alphabet of the run's
+ * language from A, one letter per repetition (wrapping after the last letter),
+ * or '' when the run shows no letters or every repetition is done.
+ */
+export function promptLetter(state: Pick<MusicBoxState, 'promptLetters' | 'language' | 'turns' | 'target'>): string {
+  if (!state.promptLetters || state.turns >= state.target) return '';
+  return revealAt('letters', state.language, state.turns + 1);
 }
 
 /** The phrases waiting behind the playing one, 0..MAX_QUEUED_PHRASES. */
@@ -129,6 +150,9 @@ export function keyNotch(state: MusicBoxState): number {
 
 export const logic: GameLogic<MusicBoxState> = {
   create(settings: GameSettings): MusicBoxState {
+    // The therapist's song when one is set; else the next melody in turn.
+    const chosen = melodyIndexForSong(settings.song);
+    if (chosen !== null) return createMusicBox(settings, chosen);
     const index = melodyTurn;
     melodyTurn = (melodyTurn + 1) % MELODIES.length;
     return createMusicBox(settings, index);
@@ -229,6 +253,7 @@ export const logic: GameLogic<MusicBoxState> = {
       clicks,
       phraseDue,
       language: state.language,
+      promptLetters: state.promptLetters,
     };
   },
 

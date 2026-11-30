@@ -9,6 +9,7 @@ import {
   HD_GHOST_ANIM_SPECS,
   HD_GHOST_SIZE,
   HUD_FRAME,
+  LETTER_CARD,
   MUSIC_BOX_DAY_TILES,
   MUSIC_BOX_METRICS,
   MUSIC_BOX_TILES,
@@ -20,6 +21,7 @@ import {
   gameToInt,
   getSharedBeepPlayer,
   hdGhostSprite,
+  letterCardSprite,
   lookKeySuffix,
   lookTextureData,
   lookToInt,
@@ -28,11 +30,13 @@ import {
   noteSlotSprite,
   progressCountText,
   pumpkinSprite,
+  songPlaqueSprite,
+  stageSkyBodySprite,
   stageWindowSprite,
   tightTextSprite,
 } from '../../skeleton/src/index';
 import type { GameLook, GameSceneCtor, GameToken, PhraseNote, Sprite, ViewSettings } from '../../skeleton/src/index';
-import { KEY_CLICK, KEY_NOTCHES, keyNotch, soundCues } from './logic';
+import { KEY_CLICK, KEY_NOTCHES, keyNotch, promptLetter, soundCues } from './logic';
 import type { MusicBoxState } from './logic';
 import { melodyAt, phraseNotes } from './melodies';
 
@@ -42,7 +46,8 @@ import { melodyAt, phraseNotes } from './melodies';
  * window behind the box with the night sky, a few stars and a sleepy moon, a
  * soft pool of lamp light behind the box, a candle on its holder and a
  * friendly pumpkin. The box's lid is open; on its gold turntable our friendly ghost is
- * the dancer. A big wind-up key sits on the box's right side.
+ * the dancer. A big wind-up key sits on the box's right side. A plaque under
+ * the shelf names the song (the console's language).
  *
  * Everything is drawn on the 320 x 240 TV grid in whole art pixels from the
  * shared game-art module (`MUSIC_BOX_TILES`, `HD_GHOST`, a Candle Keeper
@@ -59,6 +64,16 @@ import { melodyAt, phraseNotes } from './melodies';
  *   rising in whole pixels and fading in three steps.
  * - The Finale plays the whole melody: the dancer turns and sparkles fall
  *   gently over the stage. The scene keeps drawing under the Completion_View.
+ *
+ * The moon (or the sun by day) in the window is its own sprite, drawn over the
+ * window, the floating notes, the Finale's sparkles and everything else in the
+ * sky; no star or cloud is near it and the notes rise left of it.
+ *
+ * Letters to say (`promptLetters`, the voice is the signal): a big letter card
+ * beside the window shows the letter of the next repetition (A, B, C... in
+ * the console language), the next one after each repetition. It rests (soft
+ * lavender) while the box plays, when the console does not listen, and lights
+ * up (cream in a gold frame, a warm glow) when the box is quiet: say it now.
  *
  * Day (the console's `theme` is `day`): the same stage in daylight, drawn with
  * the day tiles (`MUSIC_BOX_DAY_TILES`): soft lavender wallpaper with cream
@@ -97,6 +112,10 @@ const DEPTH = {
   curtains: 10,
   valance: 11,
   sparkles: 12,
+  /** The window's moon or sun: over the notes and the Finale's sparkles (nothing in the sky covers it). */
+  skyBody: 12.5,
+  plaque: 18,
+  card: 19,
   hud: 20,
 } as const;
 
@@ -122,10 +141,20 @@ const SKIRTING_Y = VIEW_H - MUSIC_BOX_TILES.skirting.rows.length;
 const WINDOW_X = Math.round((VIEW_W - M.window.w) / 2);
 const WINDOW_Y = 20;
 
+/** The moon or the sun: its own sprite over the window, centred on its spot in the upper-right pane. */
+const SKY_BODY_CX = WINDOW_X + M.window.skyBody.cx;
+const SKY_BODY_CY = WINDOW_Y + M.window.skyBody.cy;
+
 /** The repetition row: up to 10 note slots under the shelf, 14 px apart. */
 const ROW_MAX = 10;
 const SLOT_GAP = 14;
-const SLOT_Y = SHELF_Y + 18;
+const SLOT_Y = SHELF_Y + 14;
+/** The song plaque under the note row, centred (its body's top). */
+const PLAQUE_Y = VIEW_H - M.plaque.h - M.plaque.shadow - 1;
+
+/** The letter card beside the window, right of it, its body's top-left. */
+const CARD_BODY_X = WINDOW_X + M.window.w + 4;
+const CARD_BODY_Y = 24;
 
 // ---- floating notes ------------------------------------------------------------
 
@@ -137,7 +166,8 @@ const NOTE_FADE: readonly { readonly untilMs: number; readonly alpha: number }[]
   { untilMs: 1000, alpha: 0.66 },
   { untilMs: NOTE_LIFE_MS, alpha: 0.33 },
 ];
-const NOTE_LANES: readonly number[] = [-22, -8, 6, 20];
+/** The notes' lanes over the lid, left of the window's moon or sun (which is drawn over them anyway). */
+const NOTE_LANES: readonly number[] = [-28, -15, -2, 10];
 const MAX_NOTES = 10;
 const NOTE_FROM_X = BOX_X + M.box.notesFrom.x - Math.floor(M.note.w / 2);
 const NOTE_FROM_Y = BOX_Y + M.box.notesFrom.y - M.note.h;
@@ -179,6 +209,9 @@ class MusicBoxScene extends Phaser.Scene {
   private pool?: Phaser.GameObjects.Image;
   private wall?: Phaser.GameObjects.TileSprite;
   private window?: Phaser.GameObjects.Image;
+  private skyBody?: Phaser.GameObjects.Image;
+  private plaque?: Phaser.GameObjects.Image;
+  private card?: Phaser.GameObjects.Image;
   private box?: Phaser.GameObjects.Image;
   private key?: Phaser.GameObjects.Image;
   private dancer?: Phaser.GameObjects.Image;
@@ -229,6 +262,9 @@ class MusicBoxScene extends Phaser.Scene {
     this.track(this.pool, 'lightPool');
     this.window = this.add.image(WINDOW_X, WINDOW_Y, this.tex('window')).setOrigin(0, 0).setDepth(DEPTH.window);
     this.track(this.window, 'window');
+    // The moon (17 px) and the sun (19 px) share one centre pixel; placed per look in `applyLook`.
+    this.skyBody = this.add.image(SKY_BODY_CX, SKY_BODY_CY, this.tex('skyBody')).setOrigin(0, 0).setDepth(DEPTH.skyBody);
+    this.track(this.skyBody, 'skyBody');
     this.track(this.add.image(0, SKIRTING_Y, this.tex('skirting')).setOrigin(0, 0).setDepth(DEPTH.skirting), 'skirting');
 
     this.track(this.add.image(SHELF_X, SHELF_Y, this.tex('shelf')).setOrigin(0, 0).setDepth(DEPTH.shelf), 'shelf');
@@ -258,6 +294,12 @@ class MusicBoxScene extends Phaser.Scene {
       this.sparkleImgs.push(this.add.image(0, 0, this.tex('sparkle0')).setOrigin(0, 0).setDepth(DEPTH.sparkles).setVisible(false));
     }
     this.buildHud();
+    this.plaque = this.add.image(0, PLAQUE_Y, this.tex('skyBody')).setOrigin(0, 0).setDepth(DEPTH.plaque);
+    this.card = this.add
+      .image(CARD_BODY_X - LETTER_CARD.margin, CARD_BODY_Y - LETTER_CARD.margin, this.tex('skyBody'))
+      .setOrigin(0, 0)
+      .setDepth(DEPTH.card)
+      .setVisible(false);
 
     const state = this.getState();
     const now = this.game.loop.time;
@@ -360,6 +402,7 @@ class MusicBoxScene extends Phaser.Scene {
     this.regLooks('wall', (look) => (look === 'day' ? D.wall : T.wall));
     this.regLooks('lightPool', (look) => (look === 'day' ? D.lightPool : T.lightPool));
     this.regLooks('window', (look) => stageWindowSprite(look === 'day' ? 'day' : 'night'));
+    this.regLooks('skyBody', (look) => stageSkyBodySprite(look === 'day' ? 'day' : 'night'));
     reg('skirting', T.skirting);
     reg('shelf', T.shelf);
     reg('corbel', T.corbel);
@@ -390,6 +433,20 @@ class MusicBoxScene extends Phaser.Scene {
     return this.tex(name);
   }
 
+  /** The song plaque for a song's name (generated once per name and look). */
+  private plaqueTex(title: string): string {
+    const name = `plaque:${title}`;
+    this.regModes(name, () => songPlaqueSprite(title));
+    return this.tex(name);
+  }
+
+  /** The letter card for a letter, resting or lit (generated once per letter, look and mode). */
+  private cardTex(letter: string, lit: boolean): string {
+    const name = `card:${letter}:${lit ? 'lit' : 'rest'}`;
+    this.regModes(name, (hc) => letterCardSprite(letter, lit ? 'lit' : 'rest', hc));
+    return this.tex(name);
+  }
+
   /**
    * Draw in `look` from now on: generate its textures the first time and swap
    * every look-dependent object; the wall, the window and the room's glow drop
@@ -404,6 +461,10 @@ class MusicBoxScene extends Phaser.Scene {
     this.pool?.setVisible(!highContrast);
     this.wall?.setVisible(!highContrast);
     this.window?.setVisible(!highContrast);
+    if (this.skyBody) {
+      const { width, height } = this.textures.get(this.tex('skyBody')).getSourceImage();
+      this.skyBody.setPosition(SKY_BODY_CX - Math.floor(width / 2), SKY_BODY_CY - Math.floor(height / 2)).setVisible(!highContrast);
+    }
     this.hudFrameKey = '';
   }
 
@@ -489,6 +550,29 @@ class MusicBoxScene extends Phaser.Scene {
     this.drawNotes(state, time, rm);
     this.drawSparkles(state, time, rm);
     this.drawHud(turns, vs);
+    this.drawPlaque(state);
+    this.drawCard(state);
+  }
+
+  /** The plaque under the shelf names the song in the run's language. */
+  private drawPlaque(state: MusicBoxState): void {
+    if (this.plaque === undefined) return;
+    setTex(this.plaque, this.plaqueTex(melodyAt(state.melodyIndex).title[state.language]));
+    // The plaque's body (its width less the shadow) centred, on a whole pixel.
+    this.plaque.setX(Math.round((VIEW_W - (this.plaque.width - M.plaque.shadow)) / 2));
+  }
+
+  /**
+   * The letter card (voice mode only): the letter of the next repetition. It
+   * rests while the box plays (the console does not listen to the voice
+   * then) and lights up when the box is quiet; gone once every repetition is done.
+   */
+  private drawCard(state: MusicBoxState): void {
+    const card = this.card;
+    if (card === undefined) return;
+    const letter = promptLetter(state);
+    card.setVisible(letter !== '');
+    if (letter !== '') setTex(card, this.cardTex(letter, !state.playing));
   }
 
   /** The candle's small flame on its wick, swaying in shape only (still under reduced motion). */

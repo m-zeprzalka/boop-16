@@ -118,7 +118,7 @@ const STRINGS = {
   'song.frere': { en: 'Frere Jacques', pl: 'Panie Janie' },
   'song.lamb': { en: 'Mary Had a Little Lamb', pl: 'Mary miała owieczkę' },
   'song.row': { en: 'Row, Row, Row Your Boat', pl: 'Wiosłuj, wiosłuj łódką' },
-  'song.kotek': { en: 'Wlazl kotek na plotek', pl: 'Wlazł kotek na płotek' },
+  'song.kotek': { en: 'Wlazł kotek na płotek', pl: 'Wlazł kotek na płotek' },
   'song.bridge': { en: 'London Bridge', pl: 'Most londyński' },
   'song.macdonald': { en: 'Old MacDonald', pl: 'Stary MacDonald' },
   'control.acceptanceDelay': { en: 'Acceptance delay', pl: 'Opóźnienie akceptacji' },
