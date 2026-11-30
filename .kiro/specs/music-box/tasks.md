@@ -66,3 +66,19 @@ Replace the console-shell placeholder in `apps/music-box/` with the real game: m
   - _Requirements: 10.1-10.4_
 - [x] 13. Screenshot review: `--modes=normal,day,high-contrast --screens=mb-phrase,mb-finale` at 1280x720 and 390x844; `npm run typecheck`, `npm test`, `npm run build`
   - _Requirements: 9.3, 10.1-10.3_
+
+## Feedback round: more songs, letters to say, the moon on top
+
+- [x] 14. Melodies: Frere Jacques, Mary Had a Little Lamb, Row Row Row Your Boat, Wlazł kotek na płotek, London Bridge and Old MacDonald in our own arrangement next to the first three, in the song list's order; the titles from the panel's `song.<id>` strings; `melodyIndexForSong`; the EN name of "Wlazł kotek na płotek" with its Polish letters
+  - _Requirements: 6.1, 11.1, 11.4_
+- [x] 15. Logic: the therapist's song (`settings.song`) or the next melody in turn; `promptLetters` and `promptLetter(state)`; counting and music unchanged
+  - _Requirements: 6.5, 11.2, 12.1, 12.4_
+- [x] 16. Shared art: the Letter_Card (`skeleton/src/art/letter-card.ts`, `LETTER_CARD`, `letterCardSprite`), the Sky_Body (`stageSkyBodySprite`, `MUSIC_BOX_METRICS.window.skyBody`), the window without its own moon or sun, the Song_Plaque (`songPlaqueSprite`, `MUSIC_BOX_METRICS.plaque`); exported through the public API
+  - _Requirements: 11.3, 12.2, 12.3, 13.1, 13.2_
+- [x] 17. Scene: the Sky_Body over the notes and sparkles, the note lanes left of it; the Song_Plaque under the shelf (the note row 4 px higher); the Letter_Card beside the window, resting while the box plays
+  - _Requirements: 11.3, 12.1, 12.3, 13.1, 13.3_
+- [x] 18. Tests: the nine tunes note by note, phrase bounds, titles; the song setting and the rotation; `promptLetter`; the card, the plaque and the Sky_Body tiles; the public API
+  - _Requirements: 9.1, 11.1-11.4, 12.1-12.4, 13.1, 13.2_
+- [x] 19. Screenshot review (`mb-start`, `mb-phrase`, `mb-finale` at 1280x720, 390x844 and 1024x768 in normal, day and high contrast; the voice-mode card in a scene preview); `npm run typecheck`, `npm test`, `npm run build`
+  - _Requirements: 9.3, 11.3, 12.2, 13.1_
+

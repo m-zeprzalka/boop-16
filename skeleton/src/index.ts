@@ -400,6 +400,8 @@ export {
   musicBoxSprite,
   musicKeySprite,
   noteSlotSprite,
+  songPlaqueSprite,
+  stageSkyBodySprite,
   stageWindowSprite,
 } from './art/index';
 export type { MusicBoxTiles } from './art/index';
@@ -409,9 +411,11 @@ export {
   PUMPKIN_CATCH_METRICS,
   PUMPKIN_CATCH_TILES,
   PUMPKIN_HOP_MS,
+  basketSprite,
   catchZoneSprite,
   nowHaloSprite,
   pumpkinHopLift,
+  rollingPumpkinSprite,
   trapdoorSprite,
 } from './art/index';
 export type { PumpkinCatchTiles } from './art/index';
@@ -450,6 +454,8 @@ export {
   witchHatSprite,
 } from './art/index';
 export type { PotionColour, PotionIngredient, PotionPotTiles } from './art/index';
+// The Letter_Card: the big letter a child says when the voice is the signal (pure, Phaser-free)
+export { LETTER_CARD, letterCardSprite } from './art/index';
 
 // Insert transition path (pure)
 export { slidePath } from './console/transition';

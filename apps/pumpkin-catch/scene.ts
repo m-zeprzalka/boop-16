@@ -10,18 +10,21 @@ import {
   HD_GHOST_ANIM_SPECS,
   HD_GHOST_SIZE,
   HUD_FRAME,
+  LETTER_CARD,
   PROGRESS_HUD,
   PUMPKIN_CATCH_METRICS,
   PUMPKIN_CATCH_TILES,
   PUMPKIN_HOP_MS,
   SPRITES,
   STAR_TWINKLE_ANIM,
+  basketSprite,
   catchZoneSprite,
   frameAt,
   gameLook,
   gameToInt,
   getSharedBeepPlayer,
   hdGhostSprite,
+  letterCardSprite,
   lookKeySuffix,
   lookTextureData,
   lookToInt,
@@ -30,11 +33,22 @@ import {
   progressCountText,
   pumpkinHopLift,
   pumpkinSprite,
+  rollingPumpkinSprite,
   tightTextSprite,
   trapdoorSprite,
 } from '../../skeleton/src/index';
 import type { GameLook, GameSceneCtor, GameToken, HdGhostAnim, Sprite, ViewSettings } from '../../skeleton/src/index';
-import { BASKET_PX, DROP_MS, PUMPKIN_CATCH_JINGLE, SHELF_PX, catchChime, doorWidthPx, overDoor, soundCues } from './logic';
+import {
+  BASKET_PX,
+  DROP_MS,
+  PUMPKIN_CATCH_JINGLE,
+  SHELF_PX,
+  catchChime,
+  doorWidthPx,
+  overDoor,
+  promptLetter,
+  soundCues,
+} from './logic';
 import type { PumpkinCatchState } from './logic';
 
 /*
@@ -43,14 +57,14 @@ import type { PumpkinCatchState } from './logic';
  * HOP's world, a wooden shelf on posts across the patch, and under a double
  * trapdoor in the shelf a wicker basket standing on the lawn with our friendly
  * ghost beside it; little pumpkins, tufts and mushrooms on the lawn and a few
- * fireflies over it. A lit pumpkin rolls along the shelf from
- * left to right. The trapdoor is the catch window, to the pixel: it is as wide
+ * fireflies over it. A big lit pumpkin (28 px, `rollingPumpkinSprite`) rolls
+ * along the shelf from left to right, as fast as the therapist's Game speed. The trapdoor is the catch window, to the pixel: it is as wide
  * as the logic's window (`doorWidthPx`, from the Timing window and the help),
  * a steady warm glow stands on the shelf over exactly its span, and a small
  * gold arrow points at it.
  *
- * - "Now!": while the pumpkin is over the trapdoor it glows (the brighter
- *   pumpkin, a warm halo rising behind it over the shelf, the trapdoor's edging
+ * - "Now!": while the pumpkin is over the trapdoor it stands upright and glows
+ *   (the brighter pumpkin smiling at the child, a warm halo rising behind it over the shelf, the trapdoor's edging
  *   lit and the glow over it brighter). In high contrast the halo is one
  *   accent ring. Steady: switched on as it rolls on and off as it rolls off.
  * - A catch: the trapdoor opens and the pumpkin drops into the basket
@@ -62,6 +76,13 @@ import type { PumpkinCatchState } from './logic';
  *   and waits there, glowing, for the signal (the logic's help).
  * - The celebration: every pumpkin in the basket glows, the ghost waves, a
  *   short jingle plays. The scene keeps drawing under the Completion_View.
+ * - Letters to say (`promptLetters`, the voice is the signal): a big letter
+ *   card over the trapdoor's arrow shows the letter for the pumpkin rolling
+ *   now (A, B, C... in the console language), the next one after each catch.
+ *   It lights up with the "now!" cue (cream in a gold frame, a warm glow) and
+ *   rests (soft lavender) while the pumpkin is elsewhere.
+ * - The moon (or the sun by day) and its halo (or rays) are drawn over
+ *   everything else in the sky: the clouds drift behind them.
  *
  * Everything is drawn on the 320 x 240 TV grid in whole art pixels from the
  * shared art (`NIGHT_WORLD`, `DAY_WORLD`, `pumpkinSprite`, `HD_GHOST`,
@@ -94,8 +115,8 @@ const KEY = 'pumpkin-catch';
 const DEPTH = {
   sky: 0,
   stars: 1,
-  moonHalo: 2,
-  clouds: 2.5,
+  clouds: 1.8,
+  moonHalo: 2.5,
   moon: 3,
   farHills: 4,
   nearHills: 5,
@@ -115,6 +136,7 @@ const DEPTH = {
   door: 16,
   pumpkin: 17,
   marker: 18,
+  card: 19,
   hud: 20,
 } as const;
 
@@ -128,7 +150,8 @@ const SHELF_Y = 120;
 /** The track: place 0 is just off the left edge, place 1 just off the right edge (the logic's SHELF_PX). */
 const TRACK_X0 = -16;
 const TRACK_LEN = SHELF_PX;
-const PUMPKIN = 14;
+/** The rolling pumpkin's square (`rollingPumpkinSprite`). */
+const PUMPKIN = M.pumpkin.size;
 /** The middle of the trapdoor and the basket: the logic's BASKET_PX along the shelf. */
 const BASKET_X = TRACK_X0 + BASKET_PX;
 const BASKET_LEFT = BASKET_X - Math.floor(M.basket.w / 2);
@@ -137,14 +160,21 @@ const BASKET_TOP = GROUND_Y + 14 - M.basket.h;
 const GHOST_X = BASKET_LEFT + M.basket.w + 4;
 const GHOST_Y = BASKET_TOP + M.basket.h - HD_GHOST_SIZE - 2;
 const POST_XS = [22, 104, 300] as const;
-const MOON_X = 236;
+const MOON_X = 244;
 const MOON_Y = 16;
+/** The arrow over the trapdoor: clear of the rolling pumpkin at the top of its hop. */
+const MARKER_Y = SHELF_Y - PUMPKIN - 8 - M.marker.h - 2;
+/** The letter card over the arrow (voice mode), its body centred on the trapdoor. */
+const CARD_X = BASKET_X - Math.floor(LETTER_CARD.bodyW / 2) - LETTER_CARD.margin;
+const CARD_Y = MARKER_Y - LETTER_CARD.h;
 
 /** Quarter turns of a rolling pumpkin: one every this many px along the shelf (its circumference / 4). */
 const QUARTER_TURN_PX = Math.round((Math.PI * PUMPKIN) / 4);
 /** How many caught pumpkins peek over the rim. */
 const SHOWN_CAUGHT = 3;
-const CAUGHT_SLOTS: readonly number[] = [-16, 0, 16];
+const CAUGHT_SLOTS: readonly number[] = [-24, 0, 24];
+/** A caught pumpkin's bottom row, under the basket's rim: it peeks over the rim. */
+const CAUGHT_BOTTOM = BASKET_TOP + M.basket.rimY + 8;
 /** The ghost waves for this long after a catch. */
 const WAVE_MS = 900;
 
@@ -241,6 +271,7 @@ class PumpkinCatchScene extends Phaser.Scene {
   private ghost?: Phaser.GameObjects.Image;
   private zone?: Phaser.GameObjects.Image;
   private halo?: Phaser.GameObjects.Image;
+  private card?: Phaser.GameObjects.Image;
   private caughtImgs: Phaser.GameObjects.Image[] = [];
 
   private hudPlate?: Phaser.GameObjects.Graphics;
@@ -338,7 +369,7 @@ class PumpkinCatchScene extends Phaser.Scene {
     this.track(this.add.image(BASKET_LEFT, BASKET_TOP, this.tex('basketBack')).setOrigin(0, 0).setDepth(DEPTH.basketBack), 'basketBack');
     for (let i = 0; i < SHOWN_CAUGHT; i++) {
       this.caughtImgs.push(
-        this.add.image(0, 0, this.tex('pumpkinLit')).setOrigin(0.5, 1).setDepth(DEPTH.caught).setVisible(false),
+        this.add.image(0, 0, this.tex('bigLit')).setOrigin(0.5, 1).setDepth(DEPTH.caught).setVisible(false),
       );
     }
     this.track(this.add.image(BASKET_LEFT, BASKET_TOP, this.tex('basketFront')).setOrigin(0, 0).setDepth(DEPTH.basketFront), 'basketFront');
@@ -351,12 +382,13 @@ class PumpkinCatchScene extends Phaser.Scene {
     // Origin at the top middle: the door's span is centred on BASKET_X whatever its (even) width.
     this.door = this.add.image(BASKET_X, SHELF_Y, this.tex('starSmall')).setOrigin(0.5, 0).setDepth(DEPTH.door);
     const marker = this.add
-      .image(BASKET_X - 3, SHELF_Y - PUMPKIN - 12, this.tex('marker'))
+      .image(BASKET_X - Math.floor(M.marker.w / 2), MARKER_Y, this.tex('marker'))
       .setOrigin(0, 0)
       .setDepth(DEPTH.marker);
     this.track(marker, 'marker');
-    this.pumpkin = this.add.image(0, 0, this.tex('pumpkinLit')).setOrigin(0.5, 0.5).setDepth(DEPTH.pumpkin);
-    this.falling = this.add.image(0, 0, this.tex('pumpkinLit')).setOrigin(0.5, 0.5).setDepth(DEPTH.caught).setVisible(false);
+    this.card = this.add.image(CARD_X, CARD_Y, this.tex('marker')).setOrigin(0, 0).setDepth(DEPTH.card).setVisible(false);
+    this.pumpkin = this.add.image(0, 0, this.tex('bigLit')).setOrigin(0.5, 0.5).setDepth(DEPTH.pumpkin);
+    this.falling = this.add.image(0, 0, this.tex('bigLit')).setOrigin(0.5, 0.5).setDepth(DEPTH.caught).setVisible(false);
     this.buildHud();
 
     const state = this.getState();
@@ -473,9 +505,10 @@ class PumpkinCatchScene extends Phaser.Scene {
     }
     this.regModes('pumpkinUnlit', (hc) => pumpkinSprite('unlit', hc));
     this.regModes('pumpkinLit', (hc) => pumpkinSprite('lit', hc));
-    this.regModes('pumpkinGlow', (hc) => pumpkinSprite('glow', hc));
-    reg('basketBack', T.basketBack);
-    reg('basketFront', T.basketFront);
+    this.regModes('bigLit', (hc) => rollingPumpkinSprite('lit', hc));
+    this.regModes('bigGlow', (hc) => rollingPumpkinSprite('glow', hc));
+    this.regModes('basketBack', (hc) => basketSprite('back', hc));
+    this.regModes('basketFront', (hc) => basketSprite('front', hc));
     reg('plank', T.plank);
     reg('post', T.post);
     reg('marker', T.marker);
@@ -507,6 +540,13 @@ class PumpkinCatchScene extends Phaser.Scene {
   private countTex(text: string): string {
     const name = `count:${text}`;
     this.regModes(name, () => tightTextSprite(text, 'c', 2));
+    return this.tex(name);
+  }
+
+  /** The letter card for a letter, resting or lit (generated once per letter, look and mode). */
+  private cardTex(letter: string, lit: boolean): string {
+    const name = `card:${letter}:${lit ? 'lit' : 'rest'}`;
+    this.regModes(name, (hc) => letterCardSprite(letter, lit ? 'lit' : 'rest', hc));
     return this.tex(name);
   }
 
@@ -634,6 +674,19 @@ class PumpkinCatchScene extends Phaser.Scene {
     this.drawBasket(state, caught, time, rm);
     this.drawGhost(state, time, rm);
     this.drawHud(caught, vs);
+    this.drawCard(state, now);
+  }
+
+  /**
+   * The letter card (voice mode only): the letter for the pumpkin rolling now,
+   * lit with the "now!" cue and resting otherwise; gone once every pumpkin is caught.
+   */
+  private drawCard(state: PumpkinCatchState, now: boolean): void {
+    const card = this.card;
+    if (card === undefined) return;
+    const letter = promptLetter(state);
+    card.setVisible(letter !== '');
+    if (letter !== '') setTex(card, this.cardTex(letter, now));
   }
 
   /**
@@ -672,10 +725,11 @@ class PumpkinCatchScene extends Phaser.Scene {
     img.setVisible(show);
     this.halo?.setVisible(show && now);
     if (show) {
-      const quarter = rm ? 0 : Math.floor((x - TRACK_X0) / QUARTER_TURN_PX) % 4;
+      // It rolls a quarter turn at a time, and stands upright, smiling at the child, while it is over the trapdoor.
+      const quarter = rm || now ? 0 : Math.floor((x - TRACK_X0) / QUARTER_TURN_PX) % 4;
       const lift = pumpkinHopLift(time - this.hopSince, rm);
       const y = SHELF_Y - PUMPKIN / 2;
-      setTex(img, this.tex(now ? 'pumpkinGlow' : 'pumpkinLit'));
+      setTex(img, this.tex(now ? 'bigGlow' : 'bigLit'));
       img.setPosition(x, y - lift).setAngle(quarter * 90);
       this.halo?.setPosition(x, y - lift);
       if (time - this.hopSince >= PUMPKIN_HOP_MS) this.hopSince = Number.NEGATIVE_INFINITY;
@@ -690,8 +744,10 @@ class PumpkinCatchScene extends Phaser.Scene {
         const u = Math.min(1, (time - drop.start) / DROP_MS);
         const slide = Math.min(1, u * 3);
         const fx = Math.round(drop.fromX + (BASKET_X - drop.fromX) * slide);
-        const fy = Math.round(SHELF_Y - PUMPKIN / 2 + (BASKET_TOP + M.basket.rimY - (SHELF_Y - PUMPKIN / 2)) * u * u);
-        setTex(this.falling, this.tex('pumpkinGlow'));
+        const fromY = SHELF_Y - PUMPKIN / 2;
+        const toY = CAUGHT_BOTTOM - PUMPKIN / 2;
+        const fy = Math.round(fromY + (toY - fromY) * u * u);
+        setTex(this.falling, this.tex('bigGlow'));
         this.falling.setPosition(fx, fy).setAngle(0);
       }
     }
@@ -702,13 +758,13 @@ class PumpkinCatchScene extends Phaser.Scene {
   private drawBasket(state: PumpkinCatchState, caught: number, time: number, rm: boolean): void {
     const dropping = this.drop !== null && time - this.drop.start < DROP_MS && !rm;
     const inBasket = Math.max(0, caught - (dropping ? 1 : 0));
-    const look = state.celebrating || state.readyForSummary ? 'pumpkinGlow' : 'pumpkinLit';
+    const look = state.celebrating || state.readyForSummary ? 'bigGlow' : 'bigLit';
     this.caughtImgs.forEach((img, i) => {
       const show = i < Math.min(SHOWN_CAUGHT, inBasket);
       img.setVisible(show);
       if (!show) return;
       setTex(img, this.tex(look));
-      img.setPosition(BASKET_X + (CAUGHT_SLOTS[i] ?? 0), BASKET_TOP + M.basket.rimY + 4 - (i === 1 ? 2 : 0));
+      img.setPosition(BASKET_X + (CAUGHT_SLOTS[i] ?? 0), CAUGHT_BOTTOM - (i === 1 ? 3 : 0));
     });
   }
 

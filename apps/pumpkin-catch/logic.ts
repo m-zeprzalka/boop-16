@@ -13,7 +13,15 @@
  * The shelf is measured in the art pixels the scene draws it with (SHELF_PX),
  * so the trapdoor the child sees is the window the logic judges, to the pixel.
  * The therapist's Timing window sets the trapdoor's width (MIN_DOOR_PX at
- * 20 %, MAX_DOOR_PX at 100 %).
+ * 20 %, MAX_DOOR_PX at 100 %). The therapist's Game speed (`settings.speed`,
+ * 40-160 %) sets how fast the pumpkin rolls: one lap takes BASE_LAP_MS at
+ * 100 %, 2.5 times as long at 40 % and a little over half as long at 160 %
+ * (`lapMsForSpeed`); the help's slowest lap stays MAX_LAP_MS at every speed.
+ *
+ * Letters to say: with `settings.promptLetters` (the voice is the signal) the
+ * scene shows a big letter card for each pumpkin, the next letter of the
+ * run's alphabet after each catch (`promptLetter`). The counting never depends
+ * on it.
  *
  * Always completable with one signal, for any filters: the press is judged
  * where the pumpkin was when the signal started (the acceptance delay is taken
@@ -21,7 +29,8 @@
  * HELP_DOOR_PX; every lap without a catch slows the pumpkin down (up to
  * MAX_LAP_MS); and after WAIT_AFTER_MISSES misses in a row the pumpkin rolls
  * on to the trapdoor and waits there, so the next press is a sure catch. A
- * catch resets the help and speeds the pumpkin up one step.
+ * catch resets the help and speeds the pumpkin up one step, never faster than
+ * the therapist's speed.
  *
  * Each update first adds the elapsed time (the roll, the celebration), then
  * applies the events in order, then starts the celebration. Sound cues are
@@ -29,6 +38,7 @@
  *
  * _Requirements: pumpkin-catch 1.1-1.6, 2.1-2.7, 3.1-3.4, 4.1, 5.1-5.3, 6.3, 6.4_
  */
+import { revealAt } from '../../skeleton/src/index';
 import type { GameLogic, GameSettings, PhraseNote, SignalEvent } from '../../skeleton/src/index';
 
 export const MIN_TARGET = 1;
@@ -42,9 +52,9 @@ export const SHELF_PX = 352;
 export const BASKET_PX = 218;
 export const BASKET_POS = BASKET_PX / SHELF_PX;
 /** The trapdoor's width at the narrowest and the widest Timing window (whole, even px). */
-export const MIN_DOOR_PX = 40;
-export const MAX_DOOR_PX = 72;
-/** The timing window range (percent) and its default (a 56-px door). */
+export const MIN_DOOR_PX = 48;
+export const MAX_DOOR_PX = 80;
+/** The timing window range (percent) and its default (a 64-px door). */
 export const MIN_WINDOW_PCT = 20;
 export const MAX_WINDOW_PCT = 100;
 export const DEFAULT_WINDOW_PCT = 60;
@@ -53,9 +63,13 @@ export const HELP_DOOR_PX = 8;
 export const HELP_STEPS = 2;
 /** After this many misses in a row the pumpkin rolls on to the trapdoor and waits there for the signal. */
 export const WAIT_AFTER_MISSES = 3;
-/** One roll along the shelf at the start, and the slowest it gets. */
+/** One roll along the shelf at the start at the default Game speed (100 %), and the slowest the help makes it. */
 export const BASE_LAP_MS = 4500;
 export const MAX_LAP_MS = 12000;
+/** The Game speed range (percent) and its default. */
+export const MIN_SPEED_PCT = 40;
+export const MAX_SPEED_PCT = 160;
+export const DEFAULT_SPEED_PCT = 100;
 /** A lap without a catch makes the roll this much slower; a catch makes it this much faster again. */
 export const SLOW_DOWN = 1.25;
 /** The scene drops a caught pumpkin into the basket in this time (the logic does not wait for it). */
@@ -71,9 +85,11 @@ export interface PumpkinCatchState {
   readonly baseDoorPx: number;
   /** The acceptance delay taken back when a press is judged, fixed at create. */
   readonly acceptanceDelayMs: number;
+  /** One roll along the shelf at the therapist's Game speed (`lapMsForSpeed`), fixed at create: the fastest lap. */
+  readonly baseLapMs: number;
   /** The rolling pumpkin's place along the shelf, 0..1 (it wraps round). */
   readonly pos: number;
-  /** One roll along the shelf now, BASE_LAP_MS..MAX_LAP_MS. */
+  /** One roll along the shelf now, baseLapMs..MAX_LAP_MS. */
   readonly lapMs: number;
   /** Misses since the last catch: the help. */
   readonly misses: number;
@@ -87,6 +103,8 @@ export interface PumpkinCatchState {
   readonly missDue: boolean;
   readonly jingleDue: boolean;
   readonly language: 'en' | 'pl';
+  /** Show the letter to say for each pumpkin (the voice is the signal), fixed at create. */
+  readonly promptLetters: boolean;
 }
 
 function clampTarget(value: number): number {
@@ -97,6 +115,21 @@ function clampTarget(value: number): number {
 function clampWindowPct(value: number | undefined): number {
   if (value === undefined || Number.isNaN(value)) return DEFAULT_WINDOW_PCT;
   return Math.min(MAX_WINDOW_PCT, Math.max(MIN_WINDOW_PCT, value));
+}
+
+function clampSpeedPct(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value)) return DEFAULT_SPEED_PCT;
+  return Math.min(MAX_SPEED_PCT, Math.max(MIN_SPEED_PCT, value));
+}
+
+/**
+ * One roll along the shelf at a Game speed (percent): BASE_LAP_MS at 100 %,
+ * longer when slower (11,250 ms at 40 %), shorter when faster (2,813 ms at
+ * 160 %), a whole ms. A missing or unreadable speed is 100 %. Never slower
+ * than the help's slowest lap, MAX_LAP_MS.
+ */
+export function lapMsForSpeed(speedPct: number | undefined): number {
+  return Math.min(MAX_LAP_MS, Math.round((BASE_LAP_MS * DEFAULT_SPEED_PCT) / clampSpeedPct(speedPct)));
 }
 
 function safeElapsed(elapsedMs: number): number {
@@ -176,14 +209,26 @@ function roll(pos: number, lapMs: number, dt: number, waiting: boolean, half: nu
   return { pos: p, lapMs: lap };
 }
 
+/**
+ * The letter the child says for the pumpkin rolling now: the alphabet of the
+ * run's language from A, the next letter after each catch (wrapping after the
+ * last letter), or '' when the run shows no letters or every pumpkin is caught.
+ */
+export function promptLetter(state: Pick<PumpkinCatchState, 'promptLetters' | 'language' | 'caught' | 'target'>): string {
+  if (!state.promptLetters || state.caught >= state.target) return '';
+  return revealAt('letters', state.language, state.caught + 1);
+}
+
 export function createPumpkinCatch(settings: GameSettings): PumpkinCatchState {
+  const baseLapMs = lapMsForSpeed(settings.speed);
   return {
     target: clampTarget(settings.repetitionTarget),
     caught: 0,
     baseDoorPx: doorPxForWindow(settings.timingWindow),
     acceptanceDelayMs: Number.isFinite(settings.acceptanceDelayMs) ? Math.max(0, settings.acceptanceDelayMs) : 0,
+    baseLapMs,
     pos: 0,
-    lapMs: BASE_LAP_MS,
+    lapMs: baseLapMs,
     misses: 0,
     missTotal: 0,
     celebrationMs: 0,
@@ -193,6 +238,7 @@ export function createPumpkinCatch(settings: GameSettings): PumpkinCatchState {
     missDue: false,
     jingleDue: false,
     language: settings.language === 'pl' ? 'pl' : 'en',
+    promptLetters: settings.promptLetters === true,
   };
 }
 
@@ -230,7 +276,7 @@ export const logic: GameLogic<PumpkinCatchState> = {
         catchDue = caught;
         misses = 0;
         pos = 0; // the next pumpkin rolls in from the left end
-        lapMs = Math.max(BASE_LAP_MS, lapMs / SLOW_DOWN);
+        lapMs = Math.max(Number.isFinite(state.baseLapMs) ? state.baseLapMs : BASE_LAP_MS, lapMs / SLOW_DOWN);
       } else {
         misses += 1;
         missTotal += 1;

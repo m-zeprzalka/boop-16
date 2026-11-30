@@ -34,7 +34,7 @@ signal source -> adapter -> SignalEngine -> press / release / hold
 1. **One mechanic, the same for every source.** A `press` is one repetition. `release` and `hold` do nothing. The logic never knows the source.
 2. **Every press counts at once; at most one phrase waits.** A press while a phrase plays is counted at once (key notch, click, lit note, counter, summary) and, if no phrase waits yet, the next phrase waits behind the playing one (`MAX_QUEUED_PHRASES` = 1). Further presses during the same phrase only count: they queue no more music. So in press and motion mode quick repetitions are never lost, and the box falls quiet at most one phrase after the child stops: the music follows the movement ("I move, so it plays") instead of playing on long after it. Each phrase the box starts is the melody's next one, so the tune is never skipped; a run of quick repetitions simply hears fewer phrases than it has turns. (The first version queued one phrase per press, so fast repetitions piled up music for long after the child stopped.)
 3. **Sound mode needs nothing special in the game.** The scene plays every phrase through the shared beep player, which reports the sound interval; the console mutes the signal engine for it plus 150 ms. So in sound mode the next press can only come after the phrase ends plus 150 ms, and the box's own melody never triggers a phrase.
-4. **The melody rotates per insert.** `logic.create` takes the next of the three melodies in turn (module state, the only impurity, documented). `createMusicBox(settings, melodyIndex)` is the pure form for tests. When the target is longer than the melody, the phrases loop.
+4. **The therapist's song, or a new one each game.** When `settings.song` names a melody, `logic.create` plays it; with `auto` it takes the next of the nine melodies in turn (module state, the only impurity, documented). `createMusicBox(settings, melodyIndex)` is the pure form for tests. When the target is longer than the melody, the phrases loop.
 5. **The Finale is the whole melody, phrase by phrase.** After the last repetition, the phrase playing and the one waiting (if any), the box plays every phrase of the melody once while the dancer turns and sparkles fall, then waits `FINALE_TAIL_MS` (600 ms) and is ready for the summary. Playing it phrase by phrase means a press during the celebration (which ends it at once, as in the other games) stops the music after the current phrase. The same press also drops the waiting phrase: once the run is ready for the summary, no queued phrase starts.
 6. **Instant feedback.** The key turns, the click plays and the next note of the row lights in the same render as the press. The phrase starts in that render too when nothing is playing.
 7. **Counting.** The summary's repetition count is the Session_Tracker's accepted-press count; the logic counts the same presses as `turns`, so no `repetitions()` override is needed. A press while complete is not a repetition.
@@ -45,9 +45,10 @@ signal source -> adapter -> SignalEngine -> press / release / hold
 
 ```ts
 interface MelodyNote { pitch: number /* Hz */; beats: number }
-interface Melody { id: 'twinkle' | 'brahms' | 'kotki'; title: { en; pl }; beatMs: number; phrases: MelodyNote[][] }
-const MELODIES: readonly Melody[]            // [TWINKLE, BRAHMS, KOTKI]
+interface Melody { id: MelodyId; title: { en; pl } /* the panel's song.<id> strings */; beatMs: number; phrases: MelodyNote[][] }
+const MELODIES: readonly Melody[]            // [TWINKLE, BRAHMS, KOTKI, FRERE, LAMB, ROW, KOTEK, BRIDGE, MACDONALD]
 melodyAt(index): Melody                       // wraps any integer
+melodyIndexForSong(song): number | null      // the song setting's melody, or null for auto
 phraseAt(melody, k): MelodyNote[]             // loops: phrases[k mod n]
 phraseDurationMs(melody, k): number           // sum of beats x beatMs
 melodyDurationMs(melody): number
@@ -59,8 +60,14 @@ phraseNotes(melody, k): PhraseNote[]          // back-to-back triangle notes for
 | Twinkle Twinkle Little Star | traditional (18th-century French tune) | 6 x 8 beats | 340 ms | C major |
 | Brahms' Lullaby | J. Brahms, Wiegenlied Op. 49 No. 4 (1868) | 8 x 6 beats | 420 ms | C major, 3/4 |
 | Aaa, kotki dwa | traditional Polish lullaby | 4 x 8 beats | 360 ms | A minor |
+| Frere Jacques (Panie Janie) | traditional French round (18th century) | 3 x 8 and 2 x 5 beats | 420 ms | G major |
+| Mary Had a Little Lamb | traditional American tune (19th century) | 4 x 8 beats | 380 ms | F major |
+| Row, Row, Row Your Boat | traditional tune (19th century) | 4 x 12 eighths | 240 ms an eighth | C major, 6/8 |
+| Wlazł kotek na płotek | traditional Polish children's song (first printed by Moniuszko, 1849) | 2 x 6 and 2 x 5 beats | 420 ms | C major, 3/4 |
+| London Bridge Is Falling Down | traditional English tune | 4 x 8 beats | 360 ms | C major |
+| Old MacDonald Had a Farm | traditional tune (the verse) | 4 x 8 beats | 340 ms | G major |
 
-All three are in the public domain. The arrangement (music-box register C5 to E6, rhythm, tempo, the cadence on A) is ours. Every phrase lasts 2 to 3.5 s and has at most 8 notes.
+All nine are in the public domain. The arrangement (music-box register C5 to E6, key, rhythm, tempo, the cadence on A, the held last note of a short phrase, the simplified "merrily" bar) is ours. Every phrase lasts 2 to 3.5 s and has at most 8 notes; every Finale lasts at most 21 s.
 
 ### `apps/music-box/logic.ts`
 
@@ -80,8 +87,11 @@ interface MusicBoxState {
   clicks: number;             // presses accepted in this update (single update)
   phraseDue: { k: number; finale: boolean } | null;  // phrase starting in this update
   language: 'en' | 'pl';
+  promptLetters: boolean;     // show the letter to say (the voice is the signal), fixed at create
 }
 ```
+
+`promptLetter(state)` is letter `turns + 1` of the run language's alphabet (`revealAt('letters', ...)`), or `''` without `promptLetters` or once every repetition is done.
 
 `update(state, events, elapsedMs)`:
 
@@ -112,9 +122,15 @@ Reads `getState()` and `getViewSettings()` every frame, reads no input. Layout o
 - Reduced motion: no floating notes (one still note beside the lid while the box plays), no sparkles, one still happy pose while playing, the calm rest frame otherwise, no flame sway. Key, row, sounds kept.
 - High contrast: the HC palette and sprites, no wallpaper or light pool.
 
+## Song plaque, letter card and the moon on top
+
+- The Song_Plaque (`songPlaqueSprite(title)`, 28 px tall plus a 2-px shadow) sits centred under the note row at the foot of the screen and names the run's melody in its language for the whole run. The note row moved up 4 px to make room.
+- The Letter_Card (`letterCardSprite(letter, look, hc)`, shared with PUMPKIN CATCH, 54 x 62 with its glow margin) stands beside the window on the right, its body at (206, 24). It shows `promptLetter(state)`; it is `rest` while a phrase plays and `lit` when the box is quiet (the console listens again), and goes when every repetition is done. No card without `promptLetters`.
+- The Sky_Body (`stageSkyBodySprite(theme)`: a 17-px sleepy moon or a 19-px smiling sun with eight rays, outlined) is drawn over the window, the notes and the Finale's sparkles, centred on `MUSIC_BOX_METRICS.window.skyBody` in the upper-right pane; the window keeps no stars or cloud near it, and the note lanes moved left so the notes rise beside it.
+
 ## Day and night
 
-The scene turns `getViewSettings()` into a look every frame (`gameLook`: high contrast, else the `theme`, missing is night) and keeps a texture per look (`lookKeySuffix`), each generated the first time its look is drawn. The stage window (`stageWindowSprite(theme)`, 84 x 62) stands centred behind the box at y 20, its foot hidden by the lid: the night sky with stars and a sleepy moon, or by day a blue sky with a little sun and a cloud. By day the wallpaper and the pool come from `MUSIC_BOX_DAY_TILES`; every other tile is the night one in the day palette, which keeps the console tokens, so the box, the curtains and the dancer look the same. In high contrast the wallpaper, the window and the pool are hidden. A switch changes textures only.
+The scene turns `getViewSettings()` into a look every frame (`gameLook`: high contrast, else the `theme`, missing is night) and keeps a texture per look (`lookKeySuffix`), each generated the first time its look is drawn. The stage window (`stageWindowSprite(theme)`, 84 x 62) stands centred behind the box at y 20, its foot hidden by the lid: the night sky with stars, or by day a blue sky and a cloud; the sleepy moon or the little sun is the Sky_Body drawn over it. By day the wallpaper and the pool come from `MUSIC_BOX_DAY_TILES`; every other tile is the night one in the day palette, which keeps the console tokens, so the box, the curtains and the dancer look the same. In high contrast the wallpaper, the window and the pool are hidden. A switch changes textures only.
 
 ## Correctness Properties
 
@@ -139,5 +155,6 @@ The generic invariant suite (`tests/invariants/`) also covers this cartridge wit
 - `tests/unit/music-box-logic.test.ts`: key notch, the one-phrase queue, falling quiet, Finale after the queued phrase, celebration press, cues.
 - `tests/property/music-box-logic.property.test.ts`: properties 1 to 6 with fast-check (100 runs, 60 for the engine-driven ones).
 - The generic invariant suite bounds every cartridge's ending by one constant (30 s): MUSIC BOX finishes its phrase and at most one waiting phrase, then its melody, whatever the target.
-- `tests/unit/music-box-tiles.test.ts`: palette, outlines, high-contrast visibility, metrics, flash limit.
+- `tests/unit/music-box-tiles.test.ts`: palette, outlines, high-contrast visibility, metrics, flash limit, the Sky_Body's clear pane, the Song_Plaque's width for every song.
+- `tests/unit/letter-card.test.ts`: one card size, every EN and PL letter at glyph scale 4 inside the paper, 7:1, the two looks.
 - Screenshot harness scenario `mb-*` (start, phrase, queue, Finale, completion) at desktop and phone sizes in all three modes.

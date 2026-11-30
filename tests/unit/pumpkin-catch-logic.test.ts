@@ -8,7 +8,9 @@ import {
   HELP_STEPS,
   MAX_DOOR_PX,
   MAX_LAP_MS,
+  MAX_SPEED_PCT,
   MIN_DOOR_PX,
+  MIN_SPEED_PCT,
   SHELF_PX,
   WAIT_AFTER_MISSES,
   catchChime,
@@ -18,8 +20,10 @@ import {
   halfWindow,
   inWindow,
   isWaiting,
+  lapMsForSpeed,
   logic,
   overDoor,
+  promptLetter,
   soundCues,
   type PumpkinCatchState,
 } from '../../apps/pumpkin-catch/logic';
@@ -42,34 +46,34 @@ describe('pumpkin-catch logic', () => {
   it('starts with nothing caught and a trapdoor as wide as the Timing window asks', () => {
     const s = createPumpkinCatch(settings());
     expect(s.caught).toBe(0);
-    expect(s.baseDoorPx).toBe(56);
+    expect(s.baseDoorPx).toBe(64);
     expect(doorPxForWindow(20)).toBe(MIN_DOOR_PX);
     expect(doorPxForWindow(100)).toBe(MAX_DOOR_PX);
     expect(doorPxForWindow(5)).toBe(MIN_DOOR_PX);
-    expect(doorPxForWindow(Number.NaN)).toBe(56);
-    expect(doorPxForWindow(undefined)).toBe(56);
-    // Wider window, wider door, always a whole even px, about 2-3x the old 24-px door.
+    expect(doorPxForWindow(Number.NaN)).toBe(64);
+    expect(doorPxForWindow(undefined)).toBe(64);
+    // Wider window, wider door, always a whole even px; a little wider than before (40-72 px) for the bigger pumpkin.
     for (let pct = 20; pct < 100; pct++) {
       expect(doorPxForWindow(pct + 1)).toBeGreaterThanOrEqual(doorPxForWindow(pct));
       expect(doorPxForWindow(pct) % 2).toBe(0);
     }
-    expect(MIN_DOOR_PX).toBeGreaterThanOrEqual(40);
-    expect(MAX_DOOR_PX).toBeLessThanOrEqual(72);
+    expect(MIN_DOOR_PX).toBe(48);
+    expect(MAX_DOOR_PX).toBe(80);
     expect(logic.progress(s)).toBe(0);
   });
 
   it('the catch window is exactly the trapdoor: half a door either side of its middle, and no further', () => {
     const s = createPumpkinCatch(settings({ timingWindow: 60 }));
-    expect(halfWindow(s) * SHELF_PX).toBe(28);
+    expect(halfWindow(s) * SHELF_PX).toBe(32);
     expect(BASKET_POS * SHELF_PX).toBeCloseTo(BASKET_PX, 9);
-    const near = rollTo(s, at(BASKET_PX - 27.5));
+    const near = rollTo(s, at(BASKET_PX - 31.5));
     expect(inWindow(near)).toBe(true);
     expect(overDoor(near)).toBe(true);
-    const off = rollTo(s, at(BASKET_PX - 30));
+    const off = rollTo(s, at(BASKET_PX - 34));
     expect(inWindow(off)).toBe(false);
     expect(overDoor(off)).toBe(false);
-    expect(inWindow({ ...s, pos: at(BASKET_PX + 27.5) })).toBe(true);
-    expect(inWindow({ ...s, pos: at(BASKET_PX + 30) })).toBe(false);
+    expect(inWindow({ ...s, pos: at(BASKET_PX + 31.5) })).toBe(true);
+    expect(inWindow({ ...s, pos: at(BASKET_PX + 34) })).toBe(false);
   });
 
   it('a press while the pumpkin is over the trapdoor catches it, and the next one rolls in from the left', () => {
@@ -144,6 +148,58 @@ describe('pumpkin-catch logic', () => {
     expect(s.lapMs).toBe(MAX_LAP_MS);
     s = logic.update(rollTo(s, BASKET_POS), [press], 0);
     expect(s.lapMs).toBeLessThan(MAX_LAP_MS);
+  });
+
+  it("rolls as fast as the therapist's Game speed: much slower at 40 %, faster at 160 % (pumpkin-catch 9.1)", () => {
+    expect(lapMsForSpeed(100)).toBe(BASE_LAP_MS);
+    expect(lapMsForSpeed(undefined)).toBe(BASE_LAP_MS);
+    expect(lapMsForSpeed(Number.NaN)).toBe(BASE_LAP_MS);
+    expect(lapMsForSpeed(MIN_SPEED_PCT)).toBe(11_250);
+    expect(lapMsForSpeed(10)).toBe(11_250);
+    expect(lapMsForSpeed(MAX_SPEED_PCT)).toBe(2_813);
+    expect(lapMsForSpeed(500)).toBe(2_813);
+    for (let pct = MIN_SPEED_PCT; pct < MAX_SPEED_PCT; pct++) {
+      expect(lapMsForSpeed(pct + 1)).toBeLessThanOrEqual(lapMsForSpeed(pct));
+      expect(lapMsForSpeed(pct)).toBeLessThanOrEqual(MAX_LAP_MS);
+    }
+    const slow = createPumpkinCatch(settings({ speed: 40 }));
+    const fast = createPumpkinCatch(settings({ speed: 160 }));
+    expect(slow.lapMs).toBe(11_250);
+    expect(fast.lapMs).toBe(2_813);
+    // One second rolls the slow pumpkin 2.5x less far than the default one.
+    const dflt = logic.update(createPumpkinCatch(settings()), [], 1000);
+    expect(logic.update(slow, [], 1000).pos).toBeCloseTo(dflt.pos / 2.5, 6);
+    expect(logic.update(fast, [], 1000).pos).toBeGreaterThan(dflt.pos);
+  });
+
+  it('keeps the help at every speed: a lap with no catch slows down to the slowest roll, a catch never rolls faster than the set speed', () => {
+    for (const speed of [40, 100, 160]) {
+      let s = createPumpkinCatch(settings({ speed }));
+      const base = s.lapMs;
+      for (let i = 0; i < 20; i++) s = logic.update(s, [], s.lapMs);
+      expect(s.lapMs).toBe(MAX_LAP_MS);
+      for (let i = 0; i < 3; i++) {
+        s = logic.update(rollTo(s, BASKET_POS), [press], 0);
+        expect(s.lapMs).toBeGreaterThanOrEqual(base);
+      }
+      // The door is the same at every speed: speed changes time, never the window.
+      expect(doorWidthPx(s)).toBe(64);
+    }
+  });
+
+  it('shows the letter for the pumpkin rolling now only when asked to, the next one after each catch (pumpkin-catch 10.1)', () => {
+    expect(promptLetter(createPumpkinCatch(settings()))).toBe('');
+    let s = createPumpkinCatch(settings({ promptLetters: true, repetitionTarget: 3 }));
+    expect(promptLetter(s)).toBe('A');
+    // A miss keeps the letter: the same pumpkin is still rolling.
+    s = logic.update(rollTo(s, 0.1), [press], 0);
+    expect(promptLetter(s)).toBe('A');
+    s = logic.update(rollTo(s, BASKET_POS), [press], 0);
+    expect(s.caught).toBe(1);
+    expect(promptLetter(s)).toBe('B');
+    const pl = createPumpkinCatch(settings({ promptLetters: true, language: 'pl' }));
+    expect(promptLetter({ ...pl, caught: 1 })).toBe('Ą');
+    expect(promptLetter({ ...s, caught: 3 })).toBe('');
   });
 
   it('a very long elapsed time keeps the pumpkin on the shelf at the slowest roll', () => {

@@ -36,3 +36,17 @@
   - _Requirements: 8.2, 8.3_
 - [x] 16. Screenshot review: `--modes=normal,day,high-contrast --screens=pc-in-window,pc-catch` at 1280x720 and 390x844; `npm run typecheck`, `npm test`, `npm run build`
   - _Requirements: 7.1, 8.1-8.3_
+
+## Feedback round 2: bigger pumpkins, the Game speed, letters to say, the moon on top
+
+- [x] 17. Logic: the Game speed (`lapMsForSpeed`, `baseLapMs` in the state; the help's slowest lap and the catch speed-up kept), the trapdoor 48-80 px (64 by default), `promptLetters` and `promptLetter(state)`
+  - _Requirements: 2.2, 2.5, 9.1, 10.1, 10.4_
+- [x] 18. Tiles: `rollingPumpkinSprite(look, highContrast)` (28 px), a 96-px basket and its calm high-contrast look (`basketSprite(half, highContrast)`), a 44-px "now!" halo, a bigger arrow, an 8-px hop; the shared Letter_Card (`letterCardSprite`); exported through the public API
+  - _Requirements: 6.2, 9.2, 9.3, 9.4, 10.2, 10.3_
+- [x] 19. Scene: the big pumpkin rolling, upright over the trapdoor, dropping and peeking over the rim; the clouds behind the moon's halo; the moon at x 244; the Letter_Card over the arrow, lit with the "now!" cue
+  - _Requirements: 9.2, 9.3, 10.1, 10.3, 11.1, 11.2_
+- [x] 20. Tests: speed (unit and Properties 3-6 at any speed), door sizes, `promptLetter`, the rolling pumpkin and the basket, the public API; the screenshot harness writes the run length into the link (`reps=N`) now that the length is automatic by default
+  - _Requirements: 7.1, 7.2, 9.1-9.3, 10.1-10.4_
+- [x] 21. Screenshot review (`pc-start`, `pc-in-window`, `pc-catch` at 1280x720, 390x844 and 1024x768 in normal, day and high contrast; the voice-mode card in a scene preview); `npm run typecheck`, `npm test`, `npm run build`
+  - _Requirements: 7.1, 9.2, 10.2, 11.1_
+

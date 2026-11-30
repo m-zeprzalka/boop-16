@@ -2,7 +2,9 @@
 
 ## Introduction
 
-MUSIC BOX is game 3 of Skeleton Key in `apps/music-box/`. Therapy goal: counting repetitions of an exercise. Best signals: motion, press. It is an instrument, not a skill game: every repetition turns the wind-up key of a haunted music box one notch and plays the next phrase (about two bars) of a lullaby, while a tiny ghost dancer turns on top. A row of notes shows the repetitions. There is no losing and no timer. The melodies are three traditional public-domain tunes in our own arrangement, synthesized in Web Audio.
+MUSIC BOX is game 3 of Skeleton Key in `apps/music-box/`. Therapy goal: counting repetitions of an exercise. Best signals: motion, press. It is an instrument, not a skill game: every repetition turns the wind-up key of a haunted music box one notch and plays the next phrase (about two bars) of a lullaby, while a tiny ghost dancer turns on top. A row of notes shows the repetitions. There is no losing and no timer. The melodies are nine traditional public-domain tunes in our own arrangement, synthesized in Web Audio.
+
+Feedback round (more songs, letters to say, the moon on top): the owner asked for six more traditional songs, the therapist's song choice, the song's name on the stage, a big letter card to say in voice mode, and the window's moon or sun drawn over everything else in the sky. Requirements 11 to 13 add them; Requirement 6.1 and 6.5 now name the nine melodies and the song setting.
 
 ## Glossary
 
@@ -13,7 +15,11 @@ MUSIC BOX is game 3 of Skeleton Key in `apps/music-box/`. Therapy goal: counting
 - **Phrase_Queue**: the Phrase waiting behind the playing one: at most one (MAX_QUEUED_PHRASES).
 - **Key_Click**: the short tick of the wind-up key on every Turn.
 - **Finale**: the whole Melody played once after the last Turn and the queue.
-- **Melody**: one of Twinkle Twinkle Little Star, Brahms' Lullaby, "Aaa, kotki dwa".
+- **Melody**: one of Twinkle Twinkle Little Star, Brahms' Lullaby, "Aaa, kotki dwa", Frere Jacques (Panie Janie), Mary Had a Little Lamb, Row Row Row Your Boat, "Wlazł kotek na płotek", London Bridge, Old MacDonald.
+- **Song_Setting**: `GameSettings.song`, the therapist's "Music box song": one melody id, or `auto`.
+- **Song_Plaque**: the plaque under the shelf with the song's name.
+- **Letter_Card**: the big card with the letter to say (`letterCardSprite` in `skeleton/src/art/letter-card.ts`), shown when `GameSettings.promptLetters` is true (the console sets it when the signal is the voice).
+- **Sky_Body**: the moon (night) or the sun (day) of the stage window (`stageSkyBodySprite`).
 - **Shared_Beep_Player**: `getSharedBeepPlayer()`, one limiter, reports every sound interval through `onSound`.
 - **Music_Box_Tiles**: the shared art in `skeleton/src/art/music-box-tiles.ts`.
 
@@ -85,11 +91,11 @@ MUSIC BOX is game 3 of Skeleton Key in `apps/music-box/`. Therapy goal: counting
 
 #### Acceptance Criteria
 
-1. THE Melodies SHALL be Twinkle Twinkle Little Star, Brahms' Lullaby and the Polish lullaby "Aaa, kotki dwa", traditional public-domain tunes in our own simple arrangement.
+1. THE Melodies SHALL be Twinkle Twinkle Little Star, Brahms' Lullaby, the Polish lullaby "Aaa, kotki dwa", Frere Jacques, Mary Had a Little Lamb, Row Row Row Your Boat, the Polish children's song "Wlazł kotek na płotek", London Bridge and Old MacDonald, traditional public-domain tunes in our own simple arrangement, in the order of the console's song list.
 2. THE Melodies SHALL be stored as note data in `apps/music-box/melodies.ts`.
 3. EACH Phrase SHALL last 2 to 3.5 s and have at most 8 notes in the music-box register (C5 to E6).
 4. THE Music_Box_Scene SHALL play each Phrase with `playPhrase` of the Shared_Beep_Player (a synthesized music-box pluck in Web Audio, through the limiter).
-5. WHEN the cartridge is inserted, THE Music_Box_Logic SHALL take the next Melody in turn, so the melody changes each time.
+5. WHEN the cartridge is inserted and the Song_Setting is `auto` (or missing or unknown), THE Music_Box_Logic SHALL take the next Melody in turn, so the melody changes each time (Requirement 11).
 6. THE Music_Box_Logic SHALL take any melody index (wrapped) and any target (clamped to 1..100) without failing.
 
 ### Requirement 7: Shared art
@@ -126,3 +132,36 @@ MUSIC BOX is game 3 of Skeleton Key in `apps/music-box/`. Therapy goal: counting
 2. WHILE the console's `theme` is `day`, THE scene SHALL draw the room in daylight: soft lavender wallpaper with cream diamonds, a sunlit pool behind the box and the Finale's sparkles with an ink rim, so they stay clear on the light wall (`MUSIC_BOX_DAY_TILES`); the box, the key, the dancer, the curtains, the candle, the notes and the progress display SHALL look as at night.
 3. WHILE High_Contrast_Mode is on, THE scene SHALL draw its high-contrast art whatever the time of day, with no wallpaper, window or light pool.
 4. THE scene SHALL read the `theme` every frame; WHEN it changes while the box plays, THE scene SHALL change its look only, never the logic state, a phrase, a floating note or the key.
+
+### Requirement 11: More songs and the therapist's choice
+
+**User Story:** As a therapist, I want to choose the song or let the box change it every game, and to see which song plays, so that the child hears a song they know.
+
+#### Acceptance Criteria
+
+1. THE Melodies SHALL hold the nine tunes of Requirement 6.1 as note data, each split into phrases where the words breathe (2 to 3.5 s, at most 8 notes, C5 to E6), each checked against the well-known tune; a phrase too short for 2 s SHALL hold its last note (Frere Jacques' "sonnez les matines", the halves of "Wlazł kotek"), and Row Row Row Your Boat's "merrily" bar SHALL keep its first and third triplet and hold the other two, so it fits 8 notes.
+2. WHEN the Song_Setting names a melody, THE Music_Box_Logic SHALL play that melody in every run; WHEN it is `auto`, missing or unknown, it SHALL take the next of the nine in turn.
+3. THE Music_Box_Scene SHALL show the song's name on the Song_Plaque under the shelf for the whole run, in the run's language (the `song.<id>` strings of the therapist panel), in `kiro8` at glyph scale 2, `ink` on `cream` (at least 7:1 at night, by day and in high contrast), on one line inside the 320-px screen for every song in both languages.
+4. EVERY Melody's Finale SHALL last at most 21 s, so the ending stays inside the generic bound.
+
+### Requirement 12: The letter to say (voice mode)
+
+**User Story:** As a speech therapist, I want the box to show the child the letter to say for each repetition, so that the voice exercise practises the alphabet.
+
+#### Acceptance Criteria
+
+1. WHILE `promptLetters` is true, THE Music_Box_Scene SHALL show a Letter_Card beside the window with the letter of the next repetition: letter `turns + 1` of the run language's alphabet (EN A-Z, PL A, Ą, B ... Ż), wrapping after the last letter; each repetition SHALL move to the next letter in the render of its press. WHEN every repetition is done, the card SHALL go.
+2. THE Letter_Card SHALL show the letter in `kiro8` at glyph scale 4 (24 art px of cap height), `ink` on paper at least 7:1 at night, by day and in high contrast, with every Polish mark and ogonek on the paper, on one fixed card for every letter.
+3. THE Letter_Card SHALL rest (soft lavender paper) while a phrase plays, when the console does not listen to the voice, and light up (cream paper in a gold frame with a steady warm glow; an accent frame and ring in high contrast) when the box is quiet; it SHALL change look at most once per phrase, never flashing.
+4. THE Music_Box_Logic SHALL count and play exactly as without the card: `promptLetters` changes only what the scene shows.
+
+### Requirement 13: The moon and the sun on top
+
+**User Story:** As a child, I want to see the whole moon or sun in the window, so that the picture is clear and friendly.
+
+#### Acceptance Criteria
+
+1. THE Sky_Body SHALL be its own outlined sprite drawn over the stage window, the floating notes, the Finale's sparkles and everything else in the sky, in the window's upper-right pane, where no star or cloud is; the notes SHALL rise left of it.
+2. THE stage window sprite SHALL carry no moon or sun of its own; by day its cloud SHALL float in the upper-left pane.
+3. WHILE High_Contrast_Mode is on, THE Sky_Body SHALL be hidden with the window.
+

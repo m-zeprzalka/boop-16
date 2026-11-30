@@ -39,6 +39,7 @@ import type { Sprite } from '../console/art/sprites';
 import { CANDLE_KEEPER_TILES } from './candle-keeper-tiles';
 import type { GameTheme } from './game-palette';
 import { HD_GHOST } from './ghost';
+import { tightTextSprite } from './night-world';
 
 const T = '.';
 
@@ -744,11 +745,111 @@ function inWindow(x: number, y: number, inset: number): boolean {
 }
 
 /**
+ * The middle of the moon or the sun in the window, in window px: the upper-right
+ * pane, right of the floating notes' lanes. The scene draws it as its own
+ * sprite over the window, the notes and everything else in the sky.
+ */
+const SKY_BODY = { cx: 63, cy: 16 } as const;
+/** Sky kept clear round the moon or the sun (no star, no cloud), in window px from its middle. */
+const SKY_BODY_CLEAR = 11;
+
+function inSkyBody(x: number, y: number): boolean {
+  return Math.abs(x + 0.5 - SKY_BODY.cx) <= SKY_BODY_CLEAR && Math.abs(y + 0.5 - SKY_BODY.cy) <= SKY_BODY_CLEAR;
+}
+
+/** Every transparent pixel that shares an edge with an opaque one becomes `ink`: an outline outside the shape. */
+function rimOutline(g: Grid): void {
+  const rim: Array<[number, number]> = [];
+  g.forEach((row, y) =>
+    row.forEach((ch, x) => {
+      if (isOpaque(ch)) return;
+      if ([get(g, x - 1, y), get(g, x + 1, y), get(g, x, y - 1), get(g, x, y + 1)].some(isOpaque)) rim.push([x, y]);
+    }),
+  );
+  for (const [x, y] of rim) set(g, x, y, 'k');
+}
+
+/**
+ * The window's moon, 17 x 17: a round, sleepy, smiling moon (closed happy
+ * eyes, rosy cheeks), lit on its upper-left, one `ink` outline.
+ */
+function buildWindowMoon(): Sprite {
+  const size = 17;
+  const c = 8;
+  const g = blank(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = x - c;
+      const dy = y - c;
+      if (dx * dx + dy * dy > 7.3 * 7.3) continue;
+      const light = -dx - dy;
+      set(g, x, y, light > 5 ? 'c' : light < -6 ? 'g' : '7');
+    }
+  }
+  rimOutline(g);
+  // Closed happy eyes, a small smile and two rosy cheeks.
+  for (const [x, y, ch] of [
+    [4, 7, 'k'], [5, 8, 'k'], [6, 7, 'k'],
+    [10, 7, 'k'], [11, 8, 'k'], [12, 7, 'k'],
+    [7, 11, 'k'], [8, 12, 'k'], [9, 11, 'k'],
+    [4, 10, 'o'], [12, 10, 'o'],
+  ] as const) {
+    set(g, x, y, ch);
+  }
+  return toSprite(g);
+}
+
+/**
+ * The window's sun, 19 x 19: a round, smiling sun (open eyes, rosy cheeks)
+ * with eight short steady rays, every part outlined in `ink` so it stays clear
+ * on the light day sky. Its rays never move.
+ */
+function buildWindowSun(): Sprite {
+  const size = 19;
+  const c = 9;
+  const g = blank(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = x - c;
+      const dy = y - c;
+      const d = Math.hypot(dx, dy);
+      if (d <= 5.2) {
+        const light = -dx - dy;
+        set(g, x, y, light > 3.5 ? '7' : light < -4 ? '6' : 'g');
+        continue;
+      }
+      // Eight rays: on the axes and the diagonals, from just outside the disc.
+      const onAxis = (dx === 0 || dy === 0) && d >= 7 && d <= 8;
+      const onDiagonal = Math.abs(dx) === Math.abs(dy) && Math.abs(dx) >= 5 && Math.abs(dx) <= 6;
+      if (onAxis || onDiagonal) set(g, x, y, 'g');
+    }
+  }
+  rimOutline(g);
+  for (const [x, y, ch] of [
+    [7, 8, 'k'], [11, 8, 'k'],
+    [7, 11, 'k'], [8, 12, 'k'], [9, 12, 'k'], [10, 12, 'k'], [11, 11, 'k'],
+    [6, 10, 'o'], [12, 10, 'o'],
+  ] as const) {
+    set(g, x, y, ch);
+  }
+  return toSprite(g);
+}
+
+const WINDOW_MOON = buildWindowMoon();
+const WINDOW_SUN = buildWindowSun();
+
+/** The moon (night) or the sun (day) of the stage window, drawn over the window centred on its sky spot. */
+export function stageSkyBodySprite(theme: GameTheme): Sprite {
+  return theme === 'day' ? WINDOW_SUN : WINDOW_MOON;
+}
+
+/**
  * The stage window behind the box, `WINDOW_W` x `WINDOW_H`: a wooden frame
  * with rounded top corners, lit on the upper-left, and a cross of muntins over
  * four panes. Its foot runs on behind the box's lid. At night the panes show
- * the night sky (a dithered fade), a few stars and a round, sleepy moon; by
- * day a blue sky, a little sun with rays and a white cloud.
+ * the night sky (a dithered fade) and a few stars; by day a blue sky and a
+ * white cloud. The moon or the sun is its own sprite (`stageSkyBodySprite`),
+ * drawn over the window in the upper-right pane, where no star or cloud is.
  */
 function buildStageWindow(theme: GameTheme): Sprite {
   const g = blank(WINDOW_W, WINDOW_H);
@@ -788,21 +889,8 @@ function buildStageWindow(theme: GameTheme): Sprite {
     );
   };
   if (day) {
-    // A little sun in the upper-left pane, with short rays; a white cloud in the upper-right pane.
-    paint(11, 7, [
-      '....k.k....',
-      '.k..kgk..k.',
-      '..kkk6kkk..',
-      '..k7ccg6k..',
-      'kkk7cggg6kkk',
-      'g6kcggg66kg6',
-      'kkkggg666kkk',
-      '..k6g666k..',
-      '..kkk6kkk..',
-      '.k..kgk..k.',
-      '....k.k....',
-    ]);
-    paint(48, 12, [
+    // A white cloud in the upper-left pane; the sun (`stageSkyBodySprite`) shines in the upper-right one.
+    paint(6, 11, [
       '.....cccc.......',
       '..cccyyyyc..cc..',
       '.cyyyyyyyyccyyc.',
@@ -811,21 +899,9 @@ function buildStageWindow(theme: GameTheme): Sprite {
       '.33xxxxxxxxxx33.',
     ]);
   } else {
-    // A round sleepy moon in the upper-right pane and a few stars.
-    paint(55, 8, [
-      '...kkkkk...',
-      '..kc77777k.',
-      '.kc7777777k',
-      'kc77k777k7gk',
-      'k777777777gk',
-      'k7777kkk7ggk',
-      'k6777777gggk',
-      '.k77777ggg5k',
-      '..kgggggg5k.',
-      '...kkkkkk...',
-    ]);
-    for (const [x, y] of [[12, 10], [27, 16], [16, 24], [33, 8], [62, 40], [50, 22], [72, 34], [10, 44], [28, 50]] as const) {
-      if (pane(x, y)) set(g, x, y, (x + y) % 3 === 0 ? 'c' : 'p');
+    // A few stars; the moon (`stageSkyBodySprite`) rests in the upper-right pane, clear of them.
+    for (const [x, y] of [[12, 10], [27, 16], [16, 24], [33, 8], [48, 26], [76, 36], [62, 40], [72, 30], [10, 44], [28, 50]] as const) {
+      if (pane(x, y) && !inSkyBody(x, y)) set(g, x, y, (x + y) % 3 === 0 ? 'c' : 'p');
     }
   }
   return toSprite(g);
@@ -898,6 +974,71 @@ const DANCER: readonly Sprite[] = Object.freeze([
 const SPARKLE: readonly Sprite[] = Object.freeze(CANDLE_KEEPER_TILES.lanternSpark.slice(0, 2));
 
 // ---------------------------------------------------------------------------
+// The song plaque
+// ---------------------------------------------------------------------------
+
+/** The plaque's body height (outline included), its drop shadow and the glyph scale of its text. */
+const PLAQUE_H = 28;
+const PLAQUE_SHADOW = 2;
+const PLAQUE_TEXT_SCALE = 2;
+/** Space from the plaque's edge to the text, outline and rule included. */
+const PLAQUE_SIDE = 9;
+/** Row of the plaque where the glyph cell's row 0 goes (the cap starts one scale lower). */
+const PLAQUE_GLYPH_TOP = 5;
+
+/**
+ * The song plaque under the shelf: the song's name in `kiro8` at glyph scale
+ * 2 (tight), `ink` on `cream` paper (at least 7:1), one `ink` outline, a
+ * `lavender` inner rule with `gold` corner pins and a hard 2-px `ink` drop
+ * shadow, like the console's caption plaque. As wide as the name needs
+ * (`PLAQUE_SIDE` px each side of the ink); an acute or a dot is lifted one px
+ * off its cap. High contrast: white paper, black text, a yellow pin.
+ */
+export function songPlaqueSprite(title: string): Sprite {
+  const text = tightTextSprite(title, 'k', PLAQUE_TEXT_SCALE);
+  const textW = title.trim() === '' ? 0 : (text.rows[0]?.length ?? 0);
+  const w = textW + 2 * PLAQUE_SIDE;
+  const h = PLAQUE_H;
+  const g = blank(w + PLAQUE_SHADOW, h + PLAQUE_SHADOW);
+  const corner = (x: number, y: number): boolean =>
+    (x === 0 || x === w - 1) && (y === 0 || y === h - 1);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (corner(x, y)) continue;
+      // The hard shadow first, then the body over it.
+      set(g, x + PLAQUE_SHADOW, y + PLAQUE_SHADOW, 'k');
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (corner(x, y)) {
+        set(g, x, y, T);
+        continue;
+      }
+      const edge = x === 0 || y === 0 || x === w - 1 || y === h - 1 || (x === 1 && (y === 1 || y === h - 2)) || (x === w - 2 && (y === 1 || y === h - 2));
+      const rule = (x === 2 || x === w - 3) && y >= 2 && y <= h - 3 ? true : (y === 2 || y === h - 3) && x >= 2 && x <= w - 3;
+      set(g, x, y, edge ? 'k' : rule ? 'v' : 'c');
+    }
+  }
+  // Gold corner pins on the rule.
+  for (const [x, y] of [
+    [2, 2],
+    [w - 3, 2],
+    [2, h - 3],
+    [w - 3, h - 3],
+  ] as const) {
+    set(g, x, y, 'g');
+  }
+  text.rows.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      if (ch !== 'k') return;
+      set(g, PLAQUE_SIDE + x, PLAQUE_GLYPH_TOP + y - (y < PLAQUE_TEXT_SCALE ? 1 : 0), 'k');
+    }),
+  );
+  return toSprite(g);
+}
+
+// ---------------------------------------------------------------------------
 // Public tile set, metrics and animations
 // ---------------------------------------------------------------------------
 
@@ -965,7 +1106,14 @@ export const MUSIC_BOX_METRICS = Object.freeze({
   valance: Object.freeze({ w: VIEW_W, h: VALANCE_H }),
   shelf: Object.freeze({ w: SHELF_W, h: SHELF_H }),
   candle: Object.freeze({ w: CANDLE_W, h: CANDLE_H, wick: CANDLE_WICK }),
-  window: Object.freeze({ w: WINDOW_W, h: WINDOW_H }),
+  window: Object.freeze({
+    w: WINDOW_W,
+    h: WINDOW_H,
+    /** The middle of the moon or the sun (`stageSkyBodySprite`), in window px. */
+    skyBody: Object.freeze({ cx: SKY_BODY.cx, cy: SKY_BODY.cy }),
+  }),
+  /** The song plaque (`songPlaqueSprite`): its body's height and the hard shadow under it. */
+  plaque: Object.freeze({ h: PLAQUE_H, shadow: PLAQUE_SHADOW, textScale: PLAQUE_TEXT_SCALE }),
 });
 
 /** The dancer's turn while the box plays: 4 poses, 3 changes per second (position and pose only). */
