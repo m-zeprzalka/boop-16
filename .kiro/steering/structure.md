@@ -26,6 +26,7 @@ apps/candle-keeper/        game 2: same files
 apps/music-box/            game 3: same files, plus melodies.ts (the lullabies as note data)
 apps/pumpkin-catch/        game 4: same files
 apps/potion-pot/           game 5: same files
+apps/ghost-glide/          game 6: same files, plus tiles.ts (its own art: the paper lantern and its glow)
 index.html                 the console with the shelf of all cartridges
 tests/unit, tests/property, tests/invariants
 docs/kiro-log/             our daily evidence log

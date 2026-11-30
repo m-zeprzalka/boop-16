@@ -1,0 +1,8 @@
+{
+  "id": "ghost-glide",
+  "title": { "en": "Ghost Glide", "pl": "Lot Duszka" },
+  "therapyGoal": { "en": "Holding and timing", "pl": "Utrzymanie i wyczucie czasu" },
+  "bestSignals": ["press", "sound", "blow"],
+  "labelColors": { "background": "#172d55", "accent": "#a3f2d4", "text": "#fff3cf" },
+  "labelArt": "glide"
+}
