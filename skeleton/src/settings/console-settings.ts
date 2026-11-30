@@ -1,0 +1,195 @@
+import { MOTION_ANGLE_DEFAULT, clampMotionAngle } from '../adapters/motion-adapter';
+import type { StepReveal } from '../cartridge';
+import { clampFilterSettings } from '../engine';
+
+/** The signal sources a therapist can choose. */
+export type SignalSource = 'press' | 'sound' | 'motion';
+
+/** True iff `value` is one of the signal sources. */
+export function isSignalSource(value: unknown): value is SignalSource {
+  return value === 'press' || value === 'sound' || value === 'motion';
+}
+
+/** The Step_Reveal values a settings link may carry; `none` is the default. */
+export const STEP_REVEAL_VALUES: readonly StepReveal[] = ['none', 'numbers', 'letters'];
+
+/** True iff `value` is one of the Step_Reveal values. */
+export function isStepReveal(value: unknown): value is StepReveal {
+  return value === 'none' || value === 'numbers' || value === 'letters';
+}
+
+/** Console settings that travel in the URL. Pure module: no DOM, no storage, no cookies. */
+export interface ConsoleSettings {
+  readonly signalSource: SignalSource;
+  readonly scanIntervalMs: number; // 500..5000
+  readonly repetitionTarget: number; // 1..100
+  readonly language: 'en' | 'pl';
+  readonly highContrast: boolean;
+  readonly reducedMotion: boolean;
+  readonly acceptanceDelayMs: number; // 0..2000
+  readonly ignoreRepeatMs: number; // 0..3000
+  readonly holdThresholdMs: number; // 300..5000
+  readonly volume: number; // 0..100
+  readonly sensitivity: number; // 0..100
+  readonly stepReveal: StepReveal; // none | numbers | letters
+  readonly motionAngle: number; // 10..90 degrees from the start position (motion source)
+  readonly timingWindow: number; // 20..100 percent: the window of a timing game (PUMPKIN CATCH)
+}
+
+export interface DecodeContext {
+  readonly browserLanguageStartsWithPl: boolean;
+  readonly prefersReducedMotion: boolean;
+}
+
+export const SCAN_INTERVAL_MIN_MS = 500;
+export const SCAN_INTERVAL_MAX_MS = 5000;
+export const REPETITION_TARGET_MIN = 1;
+export const REPETITION_TARGET_MAX = 100;
+export const PERCENT_MIN = 0;
+export const PERCENT_MAX = 100;
+export const TIMING_WINDOW_MIN = 20;
+export const TIMING_WINDOW_MAX = 100;
+export const TIMING_WINDOW_DEFAULT = 60;
+
+export const DEFAULT_CONSOLE_SETTINGS: ConsoleSettings = {
+  signalSource: 'press',
+  scanIntervalMs: 2000,
+  repetitionTarget: 10,
+  language: 'en',
+  highContrast: false,
+  reducedMotion: false,
+  acceptanceDelayMs: 0,
+  ignoreRepeatMs: 0,
+  holdThresholdMs: 1000,
+  volume: 70,
+  sensitivity: 50,
+  stepReveal: 'none',
+  motionAngle: MOTION_ANGLE_DEFAULT,
+  timingWindow: 60,
+};
+
+export const SETTINGS_LINK_VERSION = 1;
+const SETTINGS_VERSION = String(SETTINGS_LINK_VERSION);
+
+function clampInt(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+/** Returns a copy of `settings` with every field in range and every number an integer. */
+export function clampConsoleSettings(settings: ConsoleSettings): ConsoleSettings {
+  const filters = clampFilterSettings({
+    acceptanceDelayMs: Math.round(settings.acceptanceDelayMs),
+    ignoreRepeatMs: Math.round(settings.ignoreRepeatMs),
+    holdThresholdMs: Math.round(settings.holdThresholdMs),
+  });
+  return {
+    signalSource: isSignalSource(settings.signalSource) ? settings.signalSource : 'press',
+    scanIntervalMs: clampInt(settings.scanIntervalMs, SCAN_INTERVAL_MIN_MS, SCAN_INTERVAL_MAX_MS),
+    repetitionTarget: clampInt(settings.repetitionTarget, REPETITION_TARGET_MIN, REPETITION_TARGET_MAX),
+    language: settings.language === 'pl' ? 'pl' : 'en',
+    highContrast: settings.highContrast === true,
+    reducedMotion: settings.reducedMotion === true,
+    acceptanceDelayMs: filters.acceptanceDelayMs,
+    ignoreRepeatMs: filters.ignoreRepeatMs,
+    holdThresholdMs: filters.holdThresholdMs,
+    volume: clampInt(settings.volume, PERCENT_MIN, PERCENT_MAX),
+    sensitivity: clampInt(settings.sensitivity, PERCENT_MIN, PERCENT_MAX),
+    stepReveal: isStepReveal(settings.stepReveal) ? settings.stepReveal : 'none',
+    motionAngle: clampMotionAngle(Number(settings.motionAngle)),
+    timingWindow: Number.isNaN(Number(settings.timingWindow))
+      ? TIMING_WINDOW_DEFAULT
+      : clampInt(Number(settings.timingWindow), TIMING_WINDOW_MIN, TIMING_WINDOW_MAX),
+  };
+}
+
+/** Encodes settings as a query string (no leading "?"). */
+export function encodeConsoleSettings(settings: ConsoleSettings): string {
+  const s = clampConsoleSettings(settings);
+  const d = DEFAULT_CONSOLE_SETTINGS;
+  const parts: string[] = [`v=${SETTINGS_VERSION}`];
+  if (s.signalSource !== d.signalSource) parts.push(`src=${s.signalSource}`);
+  if (s.scanIntervalMs !== d.scanIntervalMs) parts.push(`scan=${s.scanIntervalMs}`);
+  if (s.repetitionTarget !== d.repetitionTarget) parts.push(`reps=${s.repetitionTarget}`);
+  parts.push(`lang=${s.language}`);
+  if (s.highContrast !== d.highContrast) parts.push(`contrast=${s.highContrast ? 1 : 0}`);
+  parts.push(`reducedMotion=${s.reducedMotion ? 1 : 0}`);
+  if (s.acceptanceDelayMs !== d.acceptanceDelayMs) parts.push(`delay=${s.acceptanceDelayMs}`);
+  if (s.ignoreRepeatMs !== d.ignoreRepeatMs) parts.push(`repeat=${s.ignoreRepeatMs}`);
+  if (s.holdThresholdMs !== d.holdThresholdMs) parts.push(`hold=${s.holdThresholdMs}`);
+  if (s.volume !== d.volume) parts.push(`vol=${s.volume}`);
+  if (s.sensitivity !== d.sensitivity) parts.push(`sens=${s.sensitivity}`);
+  if (s.stepReveal !== d.stepReveal) parts.push(`reveal=${s.stepReveal}`);
+  if (s.motionAngle !== d.motionAngle) parts.push(`angle=${s.motionAngle}`);
+  if (s.timingWindow !== d.timingWindow) parts.push(`win=${s.timingWindow}`);
+  return parts.join('&');
+}
+
+function parseQuery(query: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const text = typeof query === 'string' ? query.replace(/^\?/, '') : '';
+  for (const pair of text.split('&')) {
+    if (pair === '') continue;
+    const eq = pair.indexOf('=');
+    const rawKey = eq < 0 ? pair : pair.slice(0, eq);
+    const rawValue = eq < 0 ? '' : pair.slice(eq + 1);
+    let key: string;
+    let value: string;
+    try {
+      key = decodeURIComponent(rawKey.replace(/\+/g, ' '));
+      value = decodeURIComponent(rawValue.replace(/\+/g, ' '));
+    } catch {
+      continue; // malformed escape: ignore this pair
+    }
+    if (!out.has(key)) out.set(key, value); // first occurrence wins
+  }
+  return out;
+}
+
+const NUMBER_RE = /^[+-]?\d+(\.\d+)?$/;
+
+/** Parses a number, or returns undefined for a wrong type. Out-of-range values are clamped by the caller. */
+function parseNumber(raw: string | undefined): number | undefined {
+  if (raw === undefined || !NUMBER_RE.test(raw)) return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function parseBool(raw: string | undefined): boolean | undefined {
+  if (raw === '1' || raw === 'true') return true;
+  if (raw === '0' || raw === 'false') return false;
+  return undefined;
+}
+
+/** True iff the query has a parseable `v` parameter equal to SETTINGS_LINK_VERSION. Never throws. */
+export function isSettingsLink(query: string): boolean {
+  return parseNumber(parseQuery(query).get('v')) === SETTINGS_LINK_VERSION;
+}
+
+/** Decodes a query string (with or without leading "?"). Never throws; always returns in-range settings. */
+export function decodeConsoleSettings(query: string, context: DecodeContext): ConsoleSettings {
+  const d = DEFAULT_CONSOLE_SETTINGS;
+  const q = parseQuery(query);
+
+  const src = q.get('src');
+  const lang = q.get('lang');
+  const reveal = q.get('reveal');
+  const contextLanguage: 'en' | 'pl' = context?.browserLanguageStartsWithPl === true ? 'pl' : 'en';
+  const contextReduced = context?.prefersReducedMotion === true;
+
+  return clampConsoleSettings({
+    signalSource: isSignalSource(src) ? src : d.signalSource,
+    scanIntervalMs: parseNumber(q.get('scan')) ?? d.scanIntervalMs,
+    repetitionTarget: parseNumber(q.get('reps')) ?? d.repetitionTarget,
+    language: lang === 'en' || lang === 'pl' ? lang : contextLanguage,
+    highContrast: parseBool(q.get('contrast')) ?? d.highContrast,
+    reducedMotion: parseBool(q.get('reducedMotion')) ?? contextReduced,
+    acceptanceDelayMs: parseNumber(q.get('delay')) ?? d.acceptanceDelayMs,
+    ignoreRepeatMs: parseNumber(q.get('repeat')) ?? d.ignoreRepeatMs,
+    holdThresholdMs: parseNumber(q.get('hold')) ?? d.holdThresholdMs,
+    volume: parseNumber(q.get('vol')) ?? d.volume,
+    sensitivity: parseNumber(q.get('sens')) ?? d.sensitivity,
+    stepReveal: isStepReveal(reveal) ? reveal : d.stepReveal,
+    motionAngle: parseNumber(q.get('angle')) ?? d.motionAngle,
+    timingWindow: parseNumber(q.get('win')) ?? d.timingWindow,
+  });
+}

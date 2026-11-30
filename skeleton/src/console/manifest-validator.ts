@@ -1,0 +1,107 @@
+// Pure structural validation of a parsed cartridge.json (Requirement 2.7).
+// No DOM, no Phaser.
+
+import type { LabelColors, LocalizedText, Manifest, SignalSourceKind } from '../cartridge';
+
+export type ManifestValidationError = string;
+
+export type ManifestValidationResult =
+  | { readonly ok: true; readonly manifest: Manifest }
+  | { readonly ok: false; readonly errors: ManifestValidationError[] };
+
+const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+const SIGNAL_KINDS: readonly SignalSourceKind[] = ['press', 'sound', 'motion'];
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function isNonEmptyString(v: unknown): v is string {
+  return typeof v === 'string' && v.trim().length > 0;
+}
+
+function checkLocalized(data: unknown, field: string, errors: string[]): LocalizedText | null {
+  if (!isRecord(data)) {
+    errors.push(`${field}: must be an object with "en" and "pl" strings`);
+    return null;
+  }
+  let ok = true;
+  for (const lang of ['en', 'pl'] as const) {
+    if (!isNonEmptyString(data[lang])) {
+      errors.push(`${field}.${lang}: must be a non-empty string`);
+      ok = false;
+    }
+  }
+  return ok ? { en: data.en as string, pl: data.pl as string } : null;
+}
+
+export function validateManifest(data: unknown): ManifestValidationResult {
+  if (!isRecord(data)) {
+    return { ok: false, errors: ['manifest: must be a JSON object'] };
+  }
+  const errors: string[] = [];
+
+  let id: string | null = null;
+  if (typeof data.id !== 'string' || !KEBAB_CASE.test(data.id)) {
+    errors.push('id: must be a non-empty kebab-case string');
+  } else {
+    id = data.id;
+  }
+
+  const title = checkLocalized(data.title, 'title', errors);
+  const therapyGoal = checkLocalized(data.therapyGoal, 'therapyGoal', errors);
+
+  let bestSignals: SignalSourceKind[] | null = null;
+  if (!Array.isArray(data.bestSignals) || data.bestSignals.length === 0) {
+    errors.push('bestSignals: must be a non-empty list of "press", "sound", "motion"');
+  } else {
+    const bad = data.bestSignals.filter((s) => !SIGNAL_KINDS.includes(s as SignalSourceKind));
+    if (bad.length > 0) {
+      errors.push('bestSignals: every entry must be one of "press", "sound", "motion"');
+    } else {
+      bestSignals = data.bestSignals as SignalSourceKind[];
+    }
+  }
+
+  let labelColors: LabelColors | null = null;
+  if (!isRecord(data.labelColors)) {
+    errors.push('labelColors: must be an object with "background", "accent" and "text"');
+  } else {
+    let ok = true;
+    for (const key of ['background', 'accent', 'text'] as const) {
+      const value = data.labelColors[key];
+      if (typeof value !== 'string' || !HEX_COLOR.test(value)) {
+        errors.push(`labelColors.${key}: must be a #rrggbb string`);
+        ok = false;
+      }
+    }
+    if (ok) {
+      labelColors = {
+        background: data.labelColors.background as string,
+        accent: data.labelColors.accent as string,
+        text: data.labelColors.text as string,
+      };
+    }
+  }
+
+  let labelArt: string | undefined;
+  if (data.labelArt !== undefined) {
+    if (!isNonEmptyString(data.labelArt)) {
+      errors.push('labelArt: when present, must be a non-empty string naming a label art key');
+    } else {
+      labelArt = data.labelArt;
+    }
+  }
+
+  if (errors.length > 0 || id === null || title === null || therapyGoal === null ||
+      bestSignals === null || labelColors === null) {
+    return { ok: false, errors };
+  }
+
+  const manifest: Manifest =
+    labelArt === undefined
+      ? { id, title, therapyGoal, bestSignals, labelColors }
+      : { id, title, therapyGoal, bestSignals, labelColors, labelArt };
+  return { ok: true, manifest };
+}

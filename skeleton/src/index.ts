@@ -1,0 +1,406 @@
+/** Public API of the skeleton template. Apps import only from here. Phaser-free. */
+export { CONSOLE_BRAND } from './console/brand';
+
+// Signal engine
+export * from './engine/index';
+
+// Adapter interface and level gate
+export type { Adapter, RawSignalCallback } from './adapters/adapter';
+export { applyHysteresis } from './adapters/level-gate';
+export type { GateSettings } from './adapters/level-gate';
+
+// Calibration
+export {
+  HYSTERESIS_FRACTION,
+  MIN_PHASE_SAMPLES,
+  MIN_SEPARATION,
+  applySensitivity,
+  computeGate,
+  computeHysteresisMargin,
+  finishCalibration,
+  summarize,
+} from './adapters/calibration';
+export type { CalibrationResult } from './adapters/calibration';
+
+// Press adapter
+export { PressAdapter, reduceDownSources } from './adapters/press-adapter';
+export type {
+  DownSourceAction,
+  DownSourceId,
+  PressAdapterOptions,
+  PressEventLike,
+  PressEventListener,
+  PressEventTarget,
+  VisibilityEventTarget,
+} from './adapters/press-adapter';
+
+// Sound adapter
+export {
+  CALIBRATION_SILENCE_MS,
+  CALIBRATION_SOUND_MS,
+  DEFAULT_GATE_SETTINGS,
+  SAMPLE_INTERVAL_MS,
+  SoundAdapter,
+  computeRms,
+} from './adapters/sound-adapter';
+export type {
+  AnalyserLike,
+  AudioContextFactory,
+  AudioContextLike,
+  CalibrationPhase,
+  CalibrationProgress,
+  CalibrationProgressCallback,
+  MediaFactory,
+  MediaSource,
+  MediaStreamLike,
+  MediaTrackLike,
+  SoundAdapterError,
+  SoundAdapterErrorKind,
+  SoundAdapterOptions,
+  SoundAudioConstraints,
+  SoundScheduler,
+} from './adapters/sound-adapter';
+
+// Motion adapter
+export {
+  MOTION_ANGLE_DEFAULT,
+  MOTION_ANGLE_MAX,
+  MOTION_ANGLE_MIN,
+  MOTION_HYSTERESIS_DEG,
+  MOTION_SMOOTHING,
+  MotionAdapter,
+  angleGate,
+  clampMotionAngle,
+  gravityAngleDeg,
+  requestMotionPermission,
+  smoothGravity,
+} from './adapters/motion-adapter';
+export type {
+  MotionAdapterOptions,
+  MotionEventLike,
+  MotionEventListener,
+  MotionEventTarget,
+  MotionPermission,
+  MotionPermissionApi,
+  Vec3,
+} from './adapters/motion-adapter';
+
+// Session
+export { pushLogEntry } from './session/event-log';
+export { createSessionTracker, updateSessionTracker } from './session/session-tracker';
+export type { SessionSummary, SessionTrackerState } from './session/session-tracker';
+
+// Manifest validator
+export { validateManifest } from './console/manifest-validator';
+export type { ManifestValidationError, ManifestValidationResult } from './console/manifest-validator';
+
+// Scanner
+export {
+  MAX_SCAN_INTERVAL_MS,
+  MIN_SCAN_INTERVAL_MS,
+  advanceScanner,
+  createScanner,
+  moveScanner,
+  pickedIndex,
+} from './console/scanner';
+export type { ScannerState } from './console/scanner';
+
+// Shell flow
+export { createShellFlow, reduceShellFlow } from './console/shell-flow';
+export type { ShellEvent, ShellScreen, ShellState } from './console/shell-flow';
+
+// Settings codec
+export {
+  SETTINGS_LINK_VERSION,
+  isSettingsLink,
+  DEFAULT_CONSOLE_SETTINGS,
+  PERCENT_MAX,
+  PERCENT_MIN,
+  REPETITION_TARGET_MAX,
+  REPETITION_TARGET_MIN,
+  SCAN_INTERVAL_MAX_MS,
+  SCAN_INTERVAL_MIN_MS,
+  clampConsoleSettings,
+  decodeConsoleSettings,
+  encodeConsoleSettings,
+  isSignalSource,
+} from './settings/console-settings';
+export type { ConsoleSettings, DecodeContext, SignalSource } from './settings/console-settings';
+
+// Settings store and resolver
+export { SETTINGS_STORAGE_KEY, readStoredSettingsText, writeStoredSettingsText } from './settings/settings-store';
+export type { StorageLike } from './settings/settings-store';
+export { resolveConsoleSettings } from './settings/settings-resolver';
+export { buildAddressWithQuery, diffSettings } from './settings/settings-sync';
+export type { SettingsChange } from './settings/settings-sync';
+export type { ResolverContext } from './settings/settings-resolver';
+
+// Summary message selector
+export { selectSummaryMessage } from './session/summary-message-selector';
+export type { SummaryMessageKey } from './session/summary-message-selector';
+
+// Panel reducer
+export { TEST_AREA_MAX_ENTRIES, acceptsGameSignals, createPanelState, reducePanel } from './console/panel-reducer';
+export type { PanelEvent, PanelScreen, PanelState, TestAreaEntry } from './console/panel-reducer';
+
+// Calibration wizard logic
+export {
+  CALIBRATION_ASK_FIRST_KEY,
+  CALIBRATION_RETRY_KEY,
+  calibrationPhaseMessageKey,
+  calibrationStatusKey,
+  computeGateForSensitivity,
+  needsCalibrationOnLoad,
+  showsRetry,
+  showsStart,
+} from './console/calibration-wizard';
+export type {
+  CalibrationFailureReason,
+  CalibrationLevels,
+  CalibrationUiPhase,
+  GateComputation,
+} from './console/calibration-wizard';
+
+// Signal gate
+export { createSignalGate, gatePanelChange, gateRaw, gateSignalEvents } from './console/signal-gate';
+export type { RawGateResult, SignalGateResult, SignalGateState } from './console/signal-gate';
+
+// I18n
+export { STRING_KEYS, pluralKeyPl, repetitionsCountKey, t } from './i18n/i18n';
+export type { Lang, PluralFormPl } from './i18n/i18n';
+
+// Beep helper
+export { FINALE_JINGLE, clampVolume, createBeepPlayer, getSharedBeepPlayer } from './console/beep';
+export type {
+  BeepOptions,
+  BeepPlayer,
+  BeepPlayerDeps,
+  PhraseNote,
+  SoundInterval,
+  SoundIntervalListener,
+} from './console/beep';
+
+// Art tokens: palette, pixel font, sprites, layout, motion (pure, Phaser-free)
+export {
+  HC_COLOURS,
+  HIGH_CONTRAST,
+  MATERIAL_RAMPS,
+  PALETTE,
+  PALETTE_TOKENS,
+  TEXT_PAIRS,
+  contrastRatio,
+  cssVariableName,
+  hexOf,
+  paletteCssVariables,
+  relativeLuminance,
+  toInt,
+} from './console/art/palette';
+export type { MaterialName, MaterialRamp, PaletteToken } from './console/art/palette';
+export {
+  CAP_HEIGHT,
+  GLYPHS,
+  GLYPH_CHARS,
+  GLYPH_H,
+  GLYPH_W,
+  hasGlyphs,
+  measureText,
+  rasterizeText,
+  wrapText,
+} from './console/art/font';
+export {
+  DEFAULT_LABEL_KEY,
+  GHOST,
+  SPRITES,
+  SPRITE_CHAR_KEYS,
+  SPRITE_PALETTE,
+  labelArtSprite,
+  spriteTextureData,
+  usesOnlyPaletteChars,
+} from './console/art/sprites';
+export type { GhostAnim, Sprite, SpriteName, TextureData } from './console/art/sprites';
+export { ART_GLYPH_H, ART_GLYPH_W, TEXT_LINE_BUDGET, computeLayout, toCssRect } from './console/art/layout';
+export type { Filtering, Layout, Orientation, Rect, RegionId, TextLineBudget, Viewport } from './console/art/layout';
+export {
+  ANIMATIONS,
+  GHOST_IDLE_ANIM,
+  LAMP_GLOW_ANIM,
+  LED_BREATHE_ANIM,
+  MAX_FLASH_HZ,
+  POINTER_BOB_ANIM,
+  PROGRESS_METER_ANIM,
+  TV_STATIC_ANIM,
+  TV_WARM_UP_ANIM,
+  frameAt,
+  withinFlashLimit,
+} from './console/art/motion';
+export type { AnimSpec } from './console/art/motion';
+
+// Shared game art: game palette, HD ghost, graveyard tiles, row geometry and reveals (pure, Phaser-free)
+export {
+  EDGE_FRAMING,
+  EN_ALPHABET,
+  FIREFLY_ANIM,
+  GAME_ANIMATIONS,
+  GAME_HIGH_CONTRAST,
+  GAME_PALETTE,
+  GAME_RAMPS,
+  GAME_RAMP_TOKENS,
+  GAME_SPRITE_CHAR_KEYS,
+  GAME_SPRITE_PALETTE,
+  GAME_TOKENS,
+  GAME_VIEW_H,
+  GAME_VIEW_W,
+  GRAVESTONE_VARIANTS,
+  GRAVEYARD,
+  GRAVEYARD_ANIMS,
+  HAPPY_LOOP_RADIUS,
+  HD_GHOST,
+  HD_GHOST_ANIMS,
+  HD_GHOST_ANIM_SPECS,
+  HD_GHOST_BODY_COLUMNS,
+  HD_GHOST_SHADOWS,
+  HD_GHOST_SIZE,
+  HOP_ARC,
+  HOP_MS,
+  HUD_FRAME,
+  HUD_TEXT_SCALE,
+  METER_CELLS,
+  MOON_HALO_SIZE,
+  MOON_PARALLAX,
+  MOON_RADIUS,
+  MOON_REST,
+  MOON_SIZE,
+  PL_ALPHABET,
+  PROGRESS_HUD,
+  REAIM_ARC,
+  REVEAL_STEP_MS,
+  REVEAL_TABLET,
+  ROW_METRICS,
+  SKY_DEPTH,
+  STAR_PUFF_ANIM,
+  STAR_TWINKLE_ANIM,
+  TIGHT_GAP,
+  TIGHT_SPACE,
+  cameraOffset,
+  crownRow,
+  crownShadow,
+  engravedReveal,
+  gameContrastRatio,
+  gameHexOf,
+  gameTextureData,
+  gameToInt,
+  ghostFlightBand,
+  gravestoneVariant,
+  hdGhostSprite,
+  hopPath,
+  maxViewOffset,
+  moonDisc,
+  moonHaloRect,
+  moonParallax,
+  moonRect,
+  moonSprite,
+  pathSprite,
+  progressCountText,
+  pumpkinSprite,
+  revealAt,
+  revealRect,
+  revealTabletWidth,
+  rowLayout,
+  tightText,
+  tightTextSprite,
+  tightTextWidth,
+} from './art/index';
+export type {
+  Disc,
+  EdgeFraming,
+  GameRampName,
+  GameRampToken,
+  GameToken,
+  HdGhostAnim,
+  ProgressHudLayout,
+  RevealStep,
+  RowLayout,
+  RowMetrics,
+  ScrollingWorld,
+  TightGlyph,
+  TightText,
+} from './art/index';
+
+// Candle Keeper art: tiles, their animations and metrics, the wick anchors (pure, Phaser-free)
+export {
+  CANDLE_FLAME_ANIMS,
+  CANDLE_KEEPER_ANIMS,
+  CANDLE_KEEPER_METRICS,
+  CANDLE_KEEPER_TILES,
+  CHIMNEY_SMOKE_ANIM,
+  GRASS_SWAY_ANIM,
+  LANTERN_SPARK_ANIM,
+  TAG_REVEAL_SCALE,
+  WICK_ANCHOR,
+  WIND_LEAF_ANIM,
+  lanternSprite,
+  lanternTagSprite,
+} from './art/index';
+export type { CandleKeeperMetrics, CandleKeeperTiles, HdGhostCandleAnim, WickPoint } from './art/index';
+
+// Candle Keeper geometry: timing, rising path, camera, float and glow ring (pure, Phaser-free)
+export {
+  CANDLE_PATH_METRICS,
+  CELEBRATION_MS,
+  FLOAT_MS,
+  HAPPY_LOOP_MS,
+  RING_CENTRE_FROM_WICK,
+  RING_DRAIN_MS,
+  RING_RADIUS,
+  RING_REST_MS,
+  RING_SEGMENTS,
+  RING_SEGMENT_OFFSETS,
+  SCROLL_MS,
+  SPARK_PUFF_MS,
+  candleCameraOffset,
+  candleFlightBand,
+  candleGhostFrame,
+  candlePathLayout,
+  floatPath,
+  ringSegmentPositions,
+  ringSegmentsLit,
+} from './art/index';
+export type { CandlePathLayout, Point } from './art/index';
+
+// Music Box art: the box, the wind-up key, the notes and the stage room (pure, Phaser-free)
+export {
+  DANCER_TURN_ANIM,
+  MUSIC_BOX_ANIMS,
+  MUSIC_BOX_METRICS,
+  MUSIC_BOX_TILES,
+  SPARKLE_TWINKLE_ANIM,
+  musicBoxSprite,
+  musicKeySprite,
+  noteSlotSprite,
+} from './art/index';
+export type { MusicBoxTiles } from './art/index';
+
+// Pumpkin Catch art: basket, shelf, trapdoor, catch-window glow (pure, Phaser-free)
+export { PUMPKIN_CATCH_METRICS, PUMPKIN_CATCH_TILES, catchZoneSprite } from './art/index';
+export type { PumpkinCatchTiles } from './art/index';
+
+// Insert transition path (pure)
+export { slidePath } from './console/transition';
+export type { SlidePoint } from './console/transition';
+
+// Console boot (loads Phaser only through a dynamic import)
+export { startConsole } from './console/boot';
+export type { ConsoleHandle, StartConsoleOptions } from './console/boot';
+
+// Cartridge contract
+export type {
+  LocalizedText,
+  SignalSourceKind,
+  LabelColors,
+  Manifest,
+  GameSettings,
+  GameLogic,
+  GameSceneCtor,
+  StepReveal,
+  ViewSettings,
+} from './cartridge';

@@ -1,0 +1,38 @@
+/**
+ * Settings store: reads and writes the stored settings text (the settings
+ * query string, nothing else) through an injected storage object.
+ *
+ * Pure TypeScript. No DOM imports. The storage object is passed in by the
+ * caller (the console boot code), so tests can pass an in-memory fake.
+ * Every storage failure is swallowed; the app continues without storage.
+ */
+
+/** The only two storage operations the store needs. */
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+/** The single key under which the stored settings text is kept. */
+export const SETTINGS_STORAGE_KEY = 'skeleton-key.settings';
+
+/** Returns the stored settings text, or null when missing, unreadable or not a string. */
+export function readStoredSettingsText(storage: StorageLike | undefined): string | null {
+  if (storage === undefined || storage === null) return null;
+  try {
+    const value = storage.getItem(SETTINGS_STORAGE_KEY);
+    return typeof value === 'string' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Writes the settings query string. Does nothing when storage is missing or throws. */
+export function writeStoredSettingsText(storage: StorageLike | undefined, text: string): void {
+  if (storage === undefined || storage === null) return;
+  try {
+    storage.setItem(SETTINGS_STORAGE_KEY, text);
+  } catch {
+    // Private browsing, quota or disabled storage: continue without storage.
+  }
+}
