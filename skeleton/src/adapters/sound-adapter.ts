@@ -58,6 +58,8 @@ export interface AnalyserLike {
 }
 
 export interface AudioContextLike {
+  /** Samples per second of the microphone audio (48000 when missing). */
+  readonly sampleRate?: number;
   createMediaStreamSource(stream: MediaStreamLike): { connect(destination: AnalyserLike): unknown };
   createAnalyser(): AnalyserLike;
   resume?(): Promise<void>;
@@ -87,6 +89,11 @@ export interface SoundAdapterOptions {
   onLevel?: (level: number, timestamp: number) => void;
   /** Gate used before the first successful calibration. */
   initialGate?: GateSettings;
+  /**
+   * Weighs every frame's level before the gate, 0..1 (the "blow" source passes
+   * `createBlowFilter()`: only blowing gets through). No filter: every frame counts.
+   */
+  frameFilter?: (frame: Float32Array<ArrayBuffer>, sampleRate: number, timestamp: number) => number;
 }
 
 /** RMS of one frame of samples, 0..1 for normalized audio. */
@@ -148,6 +155,7 @@ export class SoundAdapter implements Adapter {
   private readonly scheduler: SoundScheduler;
   private readonly onError: ((error: SoundAdapterError) => void) | undefined;
   private readonly onLevel: ((level: number, timestamp: number) => void) | undefined;
+  private readonly frameFilter: SoundAdapterOptions['frameFilter'];
 
   private gateSettings: GateSettings;
   private sensitivity = 0.5;
@@ -171,6 +179,7 @@ export class SoundAdapter implements Adapter {
     this.scheduler = options.scheduler ?? defaultScheduler;
     this.onError = options.onError;
     this.onLevel = options.onLevel;
+    this.frameFilter = options.frameFilter;
     this.gateSettings = options.initialGate ?? DEFAULT_GATE_SETTINGS;
   }
 
@@ -326,7 +335,13 @@ export class SoundAdapter implements Adapter {
       return;
     }
     this.analyser.getFloatTimeDomainData(this.frame);
-    this.handleLevel(computeRms(this.frame), this.now());
+    const timestamp = this.now();
+    let level = computeRms(this.frame);
+    if (this.frameFilter !== undefined) {
+      const weight = this.frameFilter(this.frame, this.context?.sampleRate ?? 48000, timestamp);
+      level *= Number.isFinite(weight) ? Math.min(1, Math.max(0, weight)) : 0;
+    }
+    this.handleLevel(level, timestamp);
   }
 
   /** Converts one level to a raw on/off change. */

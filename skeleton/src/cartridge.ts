@@ -6,7 +6,7 @@ export interface LocalizedText {
   readonly pl: string;
 }
 
-export type SignalSourceKind = 'press' | 'sound' | 'motion';
+export type SignalSourceKind = 'press' | 'sound' | 'motion' | 'blow';
 
 export interface LabelColors {
   readonly background: string; // #rrggbb

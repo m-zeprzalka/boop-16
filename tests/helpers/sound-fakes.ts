@@ -46,6 +46,8 @@ export class FakeMic {
   contextClosed = 0;
   /** Level the analyser reports on the next read. A function is evaluated per read. */
   level: number | (() => number) = 0;
+  /** A whole frame of samples to report instead of a flat level (for spectral filters). */
+  frame: Float32Array | null = null;
 
   readonly stream: MediaStreamLike = {
     getTracks: () => [{ stop: () => { this.tracksStopped += 1; } }],
@@ -54,6 +56,11 @@ export class FakeMic {
   readonly analyser: AnalyserLike = {
     fftSize: 0,
     getFloatTimeDomainData: (array) => {
+      if (this.frame !== null) {
+        array.fill(0);
+        array.set(this.frame.subarray(0, Math.min(array.length, this.frame.length)));
+        return;
+      }
       array.fill(typeof this.level === 'function' ? this.level() : this.level);
     },
   };

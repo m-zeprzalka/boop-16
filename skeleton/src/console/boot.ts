@@ -21,9 +21,11 @@ import { OWN_SOUND_MARGIN_MS, SignalEngine } from '../engine/signal-engine';
 import {
   clampConsoleSettings,
   encodeConsoleSettings,
+  usesMicrophone,
   type ConsoleSettings,
   type SignalSource,
 } from '../settings/console-settings';
+import { createBlowFilter } from '../adapters/blow-detector';
 import { resolveConsoleSettings, type ResolverContext } from '../settings/settings-resolver';
 import { readStoredSettingsText, writeStoredSettingsText, type StorageLike } from '../settings/settings-store';
 import { buildAddressWithQuery, diffSettings } from '../settings/settings-sync';
@@ -232,7 +234,7 @@ export async function startConsole(
       // In press mode the PressAdapter already hears this click; in sound mode it is
       // the only way a pointer reaches the pipeline, as one press.
       onBlankPress: () => {
-        if (signalMode === 'sound') controller?.directPress(performance.now());
+        if (usesMicrophone(signalMode)) controller?.directPress(performance.now());
       },
       onTransitionEnd: () => controller?.transitionEnded(),
       onFrame: (deltaMs) => controller?.frame(deltaMs, performance.now()),
@@ -273,7 +275,7 @@ export async function startConsole(
   const beeps = getSharedBeepPlayer();
   beeps.setVolume(settings.volume / 100);
   const unsubscribeSound = beeps.onSound(({ startMs, durationMs }) => {
-    if (signalMode === 'sound') ctl.mute(startMs, startMs + durationMs + OWN_SOUND_MARGIN_MS);
+    if (usesMicrophone(signalMode)) ctl.mute(startMs, startMs + durationMs + OWN_SOUND_MARGIN_MS);
   });
 
   // Signal source (15.1 - 15.4). In motion mode the press adapter stays active too: the engine
@@ -325,7 +327,7 @@ export async function startConsole(
 
   // ----- sound source ------------------------------------------------------
   function fallBackToPress(): void {
-    if (settings.signalSource !== 'sound') return;
+    if (!usesMicrophone(settings.signalSource)) return;
     if (panelView === null || !panelView.isOpen()) scene.setNotice('sound.error');
     // Shows the microphone error in the panel and sets the source to press: the same path as
     // a change from the panel, which stops the microphone, restarts the press adapter and persists.
@@ -355,6 +357,8 @@ export async function startConsole(
       onError: fallBackToPress,
       onLevel: (level) => calibrationView?.pushLevel(level),
       initialGate: currentSoundGate(),
+      // Breathing exercises: only blowing reaches the gate, never voice, humming or hissing.
+      frameFilter: signalMode === 'blow' ? createBlowFilter() : undefined,
     });
     sound = adapter;
     const starting = adapter.start(onSoundRaw);
@@ -370,7 +374,7 @@ export async function startConsole(
   function startSoundOnFirstGesture(): void {
     const onGesture = (): void => {
       removeGestureListeners();
-      if (settings.signalSource === 'sound') void ensureSoundStarted();
+      if (usesMicrophone(settings.signalSource)) void ensureSoundStarted();
     };
     window.addEventListener('pointerdown', onGesture, true);
     window.addEventListener('keydown', onGesture, true);
@@ -489,16 +493,17 @@ export async function startConsole(
     const from = signalMode;
     signalMode = mode;
     const at = performance.now();
-    if (from === 'sound') stopSound();
+    if (usesMicrophone(from)) stopSound();
     if (from === 'motion') stopMotion();
-    if (mode === 'sound') {
+    if (usesMicrophone(mode)) {
+      // Voice and blowing use different frame filters: a switch between them restarts the microphone.
       press.stop();
       pressOn = false;
       ctl.onRaw(at, false);
       void ensureSoundStarted();
     } else {
       ctl.onRaw(at, false);
-      if (from === 'sound') startPress();
+      if (usesMicrophone(from)) startPress();
       if (mode === 'motion') ensureMotionStarted();
     }
   }
@@ -522,7 +527,14 @@ export async function startConsole(
       });
     }
     if (change.volume) beeps.setVolume(next.volume / 100);
-    if (change.signalSource) switchSource(next.signalSource);
+    if (change.signalSource) {
+      // Levels measured for the voice do not fit blowing (and back): calibrate again for the new source.
+      if (usesMicrophone(next.signalSource)) {
+        soundGate = null;
+        if (panelState.calibratedLevels !== null) panelState = { ...panelState, calibratedLevels: null };
+      }
+      switchSource(next.signalSource);
+    }
     if (change.bigScreen) {
       host.setViewSettings({ bigScreen: next.bigScreen });
       syncTheatre();
@@ -597,7 +609,7 @@ export async function startConsole(
     window,
   });
 
-  if (signalMode === 'sound') {
+  if (usesMicrophone(signalMode)) {
     // No microphone without a gesture: the first click or key starts it.
     startSoundOnFirstGesture();
   } else {

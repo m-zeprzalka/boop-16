@@ -1,4 +1,4 @@
-import type { ConsoleSettings } from '../settings/console-settings';
+import { usesMicrophone, type ConsoleSettings } from '../settings/console-settings';
 import {
   PERCENT_MAX,
   PERCENT_MIN,
@@ -736,11 +736,12 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
       { value: 'press', labelKey: 'control.signalSource.press' },
       { value: 'sound', labelKey: 'control.signalSource.sound' },
       { value: 'motion', labelKey: 'control.signalSource.motion' },
+      { value: 'blow', labelKey: 'control.signalSource.blow' },
     ],
     (value) => {
       soundError = false;
       // Inside the click handler: a user gesture, which the microphone and iOS motion access need.
-      if (value === 'sound') props.onRequestSoundSource?.();
+      if (value === 'sound' || value === 'blow') props.onRequestSoundSource?.();
       if (value === 'motion') props.onRequestMotionSource?.();
       render(props.getState());
     },
@@ -756,7 +757,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   bind(
     (s) => s.settings.signalSource,
     (s) => {
-      const isSound = s.settings.signalSource === 'sound';
+      const isSound = usesMicrophone(s.settings.signalSource);
       const isMotion = s.settings.signalSource === 'motion';
       sensitivityRow.hidden = !isSound;
       calibrationSlot.hidden = !isSound;

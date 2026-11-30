@@ -11,7 +11,7 @@ export type ManifestValidationResult =
 
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-const SIGNAL_KINDS: readonly SignalSourceKind[] = ['press', 'sound', 'motion'];
+const SIGNAL_KINDS: readonly SignalSourceKind[] = ['press', 'sound', 'motion', 'blow'];
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);

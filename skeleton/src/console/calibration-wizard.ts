@@ -3,6 +3,7 @@
  * Reuses the math in adapters/calibration.ts; this file only combines it with
  * the sensitivity setting and maps wizard state to I18n message keys.
  */
+import { isSignalSource, usesMicrophone } from '../settings/console-settings';
 import { applySensitivity, computeHysteresisMargin } from '../adapters/calibration';
 
 export type CalibrationFailureReason = 'insufficient-separation' | 'insufficient-samples';
@@ -78,11 +79,11 @@ export function showsStart(phase: CalibrationUiPhase): boolean {
 
 /**
  * Whether the panel should open on the wizard at page load:
- * sound source and no levels in this page session.
+ * a microphone source (voice or blowing) and no levels in this page session.
  */
 export function needsCalibrationOnLoad(
   signalSource: string,
   levels: CalibrationLevels | null,
 ): boolean {
-  return signalSource === 'sound' && levels === null;
+  return isSignalSource(signalSource) && usesMicrophone(signalSource) && levels === null;
 }

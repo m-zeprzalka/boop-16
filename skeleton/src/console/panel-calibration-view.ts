@@ -1,3 +1,4 @@
+import { usesMicrophone } from '../settings/console-settings';
 import { type GateSettings } from '../adapters/level-gate';
 import { PressAdapter, type PressEventTarget } from '../adapters/press-adapter';
 import {
@@ -187,6 +188,14 @@ const toPercent = (level: number): number => clamp01(level / METER_MAX_LEVEL) * 
 
 interface CalibrationRun {
   cancelled: boolean;
+}
+
+/** With the blow source the wizard asks for blowing, not for "the sound the child will make". */
+function blowWording(key: string, state: PanelState): string {
+  if (state.settings.signalSource !== 'blow') return key;
+  if (key === 'calibration.phase.sound') return 'calibration.phase.blow';
+  if (key === 'calibration.failure.separation') return 'calibration.failure.blow';
+  return key;
 }
 
 export function createPanelCalibrationView(props: PanelCalibrationViewProps): PanelCalibrationViewHandle {
@@ -481,14 +490,14 @@ export function createPanelCalibrationView(props: PanelCalibrationViewProps): Pa
     const l = lang(state);
 
     // wizard
-    const isSound = state.settings.signalSource === 'sound';
+    const isSound = usesMicrophone(state.settings.signalSource);
     cal.hidden = !isSound;
     const phase = state.calibration;
     setText(calStatus, t(calibrationStatusKey(state.calibratedLevels), l));
     calAskFirst.hidden = !(state.calibratedLevels === null && phase.kind === 'idle');
     setText(calAskFirst, t(CALIBRATION_ASK_FIRST_KEY, l));
     calMessage.hidden = phase.kind === 'idle';
-    setText(calMessage, phase.kind === 'idle' ? '' : t(calibrationPhaseMessageKey(phase), l));
+    setText(calMessage, phase.kind === 'idle' ? '' : t(blowWording(calibrationPhaseMessageKey(phase), state), l));
     const running = phase.kind === 'running';
     calBar.hidden = !running;
     if (phase.kind === 'running') {

@@ -3,11 +3,20 @@ import type { StepReveal } from '../cartridge';
 import { clampFilterSettings } from '../engine';
 
 /** The signal sources a therapist can choose. */
-export type SignalSource = 'press' | 'sound' | 'motion';
+export type SignalSource = 'press' | 'sound' | 'motion' | 'blow';
 
 /** True iff `value` is one of the signal sources. */
 export function isSignalSource(value: unknown): value is SignalSource {
-  return value === 'press' || value === 'sound' || value === 'motion';
+  return value === 'press' || value === 'sound' || value === 'motion' || value === 'blow';
+}
+
+/**
+ * True for the sources that listen to the microphone: the voice ("sound") and
+ * blowing ("blow", for breathing exercises). Both share the calibration, the
+ * sensitivity and the level gate; "blow" only lets blowing through.
+ */
+export function usesMicrophone(source: SignalSource): boolean {
+  return source === 'sound' || source === 'blow';
 }
 
 /** The Step_Reveal values a settings link may carry; `none` is the default. */

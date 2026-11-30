@@ -79,7 +79,7 @@ const NUMBER_FIELDS: ReadonlySet<string> = new Set([
 ]);
 /** String fields and the values each accepts. */
 const STRING_FIELDS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
-  ['signalSource', ['press', 'sound', 'motion']],
+  ['signalSource', ['press', 'sound', 'motion', 'blow']],
   ['language', ['en', 'pl']],
   ['stepReveal', STEP_REVEAL_VALUES],
 ]);

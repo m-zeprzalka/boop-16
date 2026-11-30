@@ -29,7 +29,7 @@ function createMemoryStorage(): StorageLike & { data: Map<string, string> } {
 const RUNS = { numRuns: 200 };
 
 const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
-  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const),
+  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const, 'blow' as const),
   scanIntervalMs: fc.integer({ min: 500, max: 5000 }),
   repetitionTarget: fc.integer({ min: 1, max: 100 }),
   language: fc.constantFrom('en' as const, 'pl' as const),

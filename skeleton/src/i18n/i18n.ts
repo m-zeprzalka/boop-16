@@ -93,6 +93,7 @@ const STRINGS = {
   'control.signalSource.press': { en: 'Button press', pl: 'Naciśnięcie przycisku' },
   'control.signalSource.sound': { en: 'Sound', pl: 'Dźwięk' },
   'control.signalSource.motion': { en: 'Phone movement', pl: 'Ruch telefonu' },
+  'control.signalSource.blow': { en: 'Blowing', pl: 'Dmuchanie' },
   'control.motionAngle': { en: 'Target angle', pl: 'Kąt docelowy' },
   'control.timingWindow': { en: 'Timing window', pl: 'Okno czasowe' },
   'control.acceptanceDelay': { en: 'Acceptance delay', pl: 'Opóźnienie akceptacji' },
@@ -185,6 +186,14 @@ const STRINGS = {
   'calibration.phase.sound': {
     en: 'Now make the sound the child will make.',
     pl: 'Teraz wydaj dźwięk, który będzie wydawać dziecko.',
+  },
+  'calibration.phase.blow': {
+    en: 'Now blow into the microphone, like blowing out a candle.',
+    pl: 'Teraz dmuchnij w mikrofon, jak przy zdmuchiwaniu świeczki.',
+  },
+  'calibration.failure.blow': {
+    en: 'The blowing was too close to the room noise. Blow closer to the microphone, then try again. The previous setting is kept.',
+    pl: 'Dmuchanie było zbyt podobne do hałasu w pomieszczeniu. Dmuchnij bliżej mikrofonu i spróbuj ponownie. Poprzednie ustawienie zostało zachowane.',
   },
   'calibration.progress': { en: 'Calibration progress', pl: 'Postęp kalibracji' },
   'calibration.success': {

@@ -8,7 +8,7 @@ import {
 } from '../../skeleton/src/settings/console-settings';
 
 const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
-  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const),
+  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const, 'blow' as const),
   scanIntervalMs: fc.integer({ min: 500, max: 5000 }),
   repetitionTarget: fc.integer({ min: 1, max: 100 }),
   language: fc.constantFrom('en' as const, 'pl' as const),
@@ -130,7 +130,7 @@ const rangeArb = (min: number, max: number) =>
   fc.oneof(fc.constant(min), fc.constant(max), fc.integer({ min, max }));
 
 const fullRangeSettingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
-  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const),
+  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const, 'blow' as const),
   scanIntervalMs: rangeArb(500, 5000),
   repetitionTarget: rangeArb(1, 100),
   language: fc.constantFrom('en' as const, 'pl' as const),
