@@ -1,0 +1,95 @@
+# Skeleton Key
+
+**„Jeden sygnał otwiera każdą grę."**
+
+[English version](README.md)
+
+Skeleton Key to przyjazna konsola retro w przeglądarce z małymi halloweenowymi grami dla dzieci z trudnościami ruchowymi lub mowy. W każdą grę gra się **jednym sygnałem włącz/wyłącz**, a terapeuta wybiera, czym jest ten sygnał: naciśnięciem przycisku (dowolny klawisz, dotyk ekranu albo przełącznik wspomagający działający jak klawisz), głosem dziecka albo ruchem telefonu. Terapeuta ustawia też filtry czasowe i liczbę powtórzeń, a potem wysyła rodzicowi link, żeby dziecko mogło zagrać w to samo ćwiczenie w domu. Wspiera ćwiczenia zadane przez terapeutę.
+
+To także szablon: konsola, silnik sygnału, panel terapeuty i wspólna grafika są w `skeleton/`, a każda gra to osobna aplikacja w `apps/`. Nowy folder z poprawnym `cartridge.json` sam pojawia się na półce.
+
+## Wypróbuj
+
+**Online:** https://m-zeprzalka.github.io/kiroween-2026/
+
+Naciśnij dowolny klawisz albo zezwól na mikrofon i wydaj dźwięk.
+
+- Wybierz kartridż na półce: podświetlenie przesuwa się samo, a jeden sygnał wybiera podświetlony kartridż. Działa też kliknięcie, dotyk albo strzałki i Enter.
+- Mała klapka z prawej strony konsoli otwiera **panel terapeuty**: źródło sygnału (przycisk, dźwięk, ruch telefonu), kalibracja dźwięku, trzy filtry czasowe, liczba powtórzeń, okno czasowe, szybkość skanowania, język (EN/PL), wysoki kontrast, mniej ruchu, głośność i „Kopiuj link dla rodzica".
+- **EJECT** pokazuje podsumowanie sesji i odkłada kartridż na półkę.
+- Każda gra działa też na własnej stronie, np. `apps/music-box/`.
+- `debug.html` pokazuje na żywo poziom mikrofonu, próg i każde zdarzenie sygnału.
+
+## Gry
+
+| Kartridż | Co robi dziecko | Cel terapii | Najlepsze sygnały |
+| --- | --- | --- | --- |
+| **Ghost Hop** (Skoczek Duszek) | Każdy sygnał to skok przyjaznego duszka dalej i zapalona dynia. Nie da się przegrać. | Przyczyna i skutek | przycisk, dźwięk |
+| **Candle Keeper** (Strażnik Świecy) | Przytrzymaj sygnał: pierścień blasku wokół świecy duszka się wypełnia, a gdy jest pełny, duszek leci dalej i zapala następną latarnię. Wcześniejsze puszczenie to odpoczynek, nie porażka. | Utrzymanie sygnału | dźwięk, przycisk |
+| **Music Box** (Pozytywka) | Każde powtórzenie przekręca kluczyk nawiedzonej pozytywki o jeden ząbek i gra kolejną frazę kołysanki („Twinkle Twinkle Little Star", „Kołysanka" Brahmsa, „Aaa, kotki dwa"). | Liczenie powtórzeń | ruch, przycisk |
+| **Pumpkin Catch** (Łap Dynię) | Daj sygnał, gdy toczona dynia jest nad koszykiem, a wpadnie do środka. Szerokie, regulowane okno; chybienie oznacza tylko kolejne okrążenie, a okno rośnie po chybieniach. | Wyczucie czasu | przycisk |
+
+Każda sesja kończy się podsumowaniem: powtórzenia, czas aktywności i najdłuższe przytrzymanie.
+
+## Jak działa szablon
+
+```
+źródło sygnału -> adapter -> silnik sygnału (filtry terapeuty) -> press / release / hold -> gra
+```
+
+- **Adaptery** (`skeleton/src/adapters/`) zamieniają źródło na oś czasu włącz/wyłącz: naciśnięcie (klawisze, wskaźnik, dotyk), dźwięk (poziom mikrofonu nad skalibrowanym progiem, z histerezą) i ruch (pochylenie telefonu względem pozycji startowej, z wektora grawitacji, z histerezą).
+- **Silnik sygnału** (`skeleton/src/engine/`) to czysty TypeScript bez DOM i bez zegara: stosuje opóźnienie akceptacji, ignorowanie powtórzeń i próg przytrzymania, a wysyła tylko `press`, `release` i `hold`. Dlatego każde źródło działa w każdej grze, a gra nigdy nie wie, skąd przyszedł sygnał.
+- **Konsola** (`skeleton/src/console/`) znajduje kartridże, skanuje półkę, odtwarza animację wkładania, uruchamia grę na ekranie telewizora i pokazuje panel terapeuty oraz podsumowanie. Wszystkie ustawienia są w adresie URL.
+- **Gra** to kartridż: `cartridge.json` (id, tytuły i cel terapii po angielsku i polsku, najlepsze sygnały, kolory i grafika naklejki), `logic.ts` (czysta logika: `create`, `update(state, events, elapsedMs)`, `progress`, `isComplete`), `scene.ts` (scena Phasera, która tylko rysuje stan i nigdy nie czyta wejścia), `index.html` i `main.ts`. Aplikacje importują tylko z `skeleton/src/index.ts` i nigdy z siebie nawzajem.
+
+### Dodaj nowy kartridż
+
+1. Utwórz `apps/<id>/` z plikami `cartridge.json`, `logic.ts`, `scene.ts`, `index.html` i `main.ts` (skopiuj `index.html` i `main.ts` z innej gry i zmień id).
+2. Zaimplementuj kontrakt z `skeleton/src/cartridge.ts`. `logic.ts` ma być czysty i sterowany tylko przez `press`, `release`, `hold` i upływ czasu.
+3. Uruchom testy: zestaw niezmienników w `tests/invariants/` sam znajdzie nowy kartridż i udowodni, że da się go ukończyć jednym sygnałem przy dowolnych ustawieniach filtrów.
+
+Kartridż pojawi się na półce bez zmian w kodzie konsoli. W Kiro skill `new-cartridge` (`.kiro/skills/new-cartridge/SKILL.md`) przeprowadza te kroki ze specem design-first.
+
+## Uruchomienie i testy
+
+```
+npm install
+npm run dev          # http://localhost:5173/kiroween-2026/
+```
+
+```
+npm run typecheck    # TypeScript, tryb strict
+npm test             # wszystkie testy: jednostkowe, property-based (fast-check) i niezmienniki
+npm run test:skeleton    # testy jednostkowe i property
+npm run test:invariants  # każdy kartridż da się przejść jednym sygnałem
+npm run build        # statyczny build dla GitHub Pages w dist/
+```
+
+Mikrofon i czujnik ruchu wymagają HTTPS (albo localhost). Na iPhonie źródło „ruch" prosi o zgodę, gdy terapeuta stuknie „Włącz ruch".
+
+## Prywatność
+
+Bez kont. Nic nie jest nagrywane ani wysyłane. Wszystko działa na Twoim urządzeniu.
+
+Z mikrofonu brany jest tylko poziom głośności, który nigdy nie jest zapisywany. Ostatnie ustawienia są w pamięci lokalnej tej przeglądarki, tylko na tym urządzeniu. Aplikacja nie używa AI ani LLM podczas działania.
+
+## To nie jest wyrób medyczny
+
+To nie jest wyrób medyczny. Wspiera ćwiczenia zadane przez terapeutę.
+
+## Biblioteki
+
+| Biblioteka | Do czego | Licencja |
+| --- | --- | --- |
+| [Phaser](https://phaser.io) 3.90.0 | Rysowanie i animacja | MIT |
+| [Vite](https://vite.dev) | Serwer deweloperski i build | MIT |
+| [TypeScript](https://www.typescriptlang.org) | Język | Apache-2.0 |
+| [Vitest](https://vitest.dev) | Testy | MIT |
+| [fast-check](https://fast-check.dev) | Testy property-based | MIT |
+| @types/node | Typy Node do testów | MIT |
+
+Cała grafika jest rysowana w kodzie jako tablice pikseli, a cały dźwięk syntezowany w Web Audio: bez plików graficznych i dźwiękowych, bez cudzych postaci i muzyki. Trzy kołysanki to tradycyjne melodie z domeny publicznej we własnej aranżacji.
+
+## Licencja
+
+MIT. Zobacz `LICENSE`.

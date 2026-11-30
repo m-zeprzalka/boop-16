@@ -1,0 +1,75 @@
+# How this repo uses Kiro
+
+A map from each Kiro feature to the real files in this repo. Every path below exists.
+
+## Steering (`.kiro/steering/`)
+
+| File | Inclusion | What it holds |
+| --- | --- | --- |
+| `product.md` | always | Pitch, users, console, the four games, settings, hard rules, wording |
+| `tech.md` | always | Stack, architecture, signal sources, filters, audio, the properties proven with tests |
+| `structure.md` | always | Repo layout and module boundaries |
+| `one-signal-rules.md` | always | The one-signal rules for every feature, game and screen |
+| `design-system.md` | fileMatch: `apps/**`, `skeleton/src/console/**`, `skeleton/src/art/**`, `index.html`, `debug.html` | Palettes, pixel grid, font, the HD ghost, game art, motion and flash limits, sound |
+| `testing.md` | auto (`testing`) | Rules for unit, property-based and invariant tests |
+| `daily-log.md` | manual (`/daily-log`) | Writes the daily entry in `docs/kiro-log/` |
+| `writeup-b1.md` | manual (`/writeup-b1`) | Polish notes to simple English (B1) |
+| `preflight.md` | manual (`/preflight`) | The submission checklist, PASS or FAIL per item |
+
+## Specs (`.kiro/specs/`)
+
+| Spec | Type | Status | Files |
+| --- | --- | --- | --- |
+| `signal-engine` | Feature, requirements-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `console-shell` | Feature, requirements-first; Requirement 20 (the full insert and eject animation) added to the spec before its code | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `therapist-panel` | Feature, requirements-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `retro-redesign` | Feature, design-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `ghost-hop` | Feature, requirements-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `candle-keeper` | Feature, requirements-first | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `music-box` | Feature, design-first | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
+| `motion-adapter` | Quick spec | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+| `pumpkin-catch` | Feature, design-first (the `new-cartridge` skill's flow) | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
+
+Each spec's correctness properties are property-based tests tagged `// Feature: <spec>, Property N: <title>`.
+
+## Hooks (`.kiro/hooks/`)
+
+| Hook | File | Trigger | Action |
+| --- | --- | --- | --- |
+| `engine-tests-on-save` | `quality.json` | PostFileSave, `skeleton/src/.*\.ts$` | `npm run -s test:skeleton` |
+| `green-before-task` | `quality.json` | PreTaskExec | `npm run -s typecheck && npm run -s test:skeleton \|\| exit 2` (exit 2 blocks the task) |
+| `invariants-after-task` | `quality.json` | PostTaskExec | `npm run -s test:invariants` |
+| `property-test-for-new-adapter` | `quality.json` | PostFileCreate, `skeleton/src/adapters/.*\.ts$` | agent prompt: add an equivalence property test against the press adapter |
+| `one-signal-reminder` | `workflow.json` | UserPromptSubmit | agent prompt: the one-signal reminder |
+
+## Custom agents (`.kiro/agents/`)
+
+| Agent | File | Tools | Purpose |
+| --- | --- | --- | --- |
+| `access-reviewer` | `access-reviewer.json` | read; shell only for `npm run test*`, `npm run typecheck`, `git diff*`, `git log*` | Reviews apps against the one-signal rules and basic accessibility. Read-only. |
+| `submission-auditor` | `submission-auditor.json` | the same | Checks the repo against the submission checklist. Read-only. |
+
+Both files pass `kiro-cli agent validate --path <file>`.
+
+## Skills (`.kiro/skills/`)
+
+| Skill | File | What it does |
+| --- | --- | --- |
+| `new-cartridge` | `new-cartridge/SKILL.md` | A design-first spec from a game idea, then a new folder in `apps/` following the cartridge contract, then typecheck, tests and invariants |
+
+## MCP (`.kiro/settings/mcp.json`)
+
+| Server | Command | Use |
+| --- | --- | --- |
+| `playwright` | `npx @playwright/mcp@latest` | Opens the console and the games in a browser at phone and desktop sizes for the design and accessibility review |
+
+## Property-based and invariant tests
+
+- `tests/property/`: fast-check properties of the engine, adapters (press, sound and motion give the same events for the same on/off timeline), settings codec, scanner, shell flow, panel, art and every game's logic.
+- `tests/invariants/`: every cartridge found in `apps/*/cartridge.json` completes with one signal for any filter settings, its progress never goes down and its summary counts every accepted signal; plus the public API, art, storage and screenshot-harness boundaries.
+- Run: `npm test`, `npm run test:skeleton`, `npm run test:invariants`.
+
+## Evidence log
+
+- `docs/kiro-log/`: screenshots from the visual reviews (`redesign/`, `ghost-hop/`, `candle-keeper/`, `music-box/`, `pumpkin-catch/`, `console/`); daily entries go here with `/daily-log`.
+- `scripts/screenshots.mjs`: the screenshot harness used for the reviews (development only, not part of the build).
