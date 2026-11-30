@@ -91,9 +91,10 @@ export interface RoomPlan {
   /** The two controller ports on the console front, under the brand plate (none where they do not fit). */
   readonly ports: readonly Rect[];
   /**
-   * A string of little paper pennants hung between the language key and the day/night
-   * key (portrait, where the wall above the TV has room and no window): from x0 to x1
-   * at height y, sagging `sag` px in the middle.
+   * A string of little paper pennants where the wall above the TV has room: between the
+   * language key and the day/night key on a phone held upright (no window there), or
+   * across the wall above the TV on a tall landscape grid. From x0 to x1 at height y,
+   * sagging `sag` px in the middle.
    */
   readonly bunting: { readonly x0: number; readonly x1: number; readonly y: number; readonly sag: number } | null;
 }
@@ -430,7 +431,8 @@ export function planRoom(layout: Layout): RoomPlan {
     if (h >= 18) rug = rectOf(strip.x + Math.floor((strip.w - w) / 2), y, w, h);
   }
 
-  // Bunting between the two wall keys, where the wall above the TV is free.
+  // Bunting where the wall above the TV is free: on a phone held upright between the two
+  // wall keys; on a tall landscape grid (a 4:3 tablet) across the wall above the TV, on two nails.
   let bunting: RoomPlan['bunting'] = null;
   const { language, theme } = layout.regions;
   if (!landscape && win === null && language.w > 0 && theme.w > 0) {
@@ -440,6 +442,11 @@ export function planRoom(layout: Layout): RoomPlan {
     const room = cab.y - 16 - (y + BUNTING_FLAG_H);
     const sag = Math.min(20, room);
     if (x1 - x0 >= 80 && sag >= 6) bunting = { x0, x1, y, sag };
+  } else if (landscape) {
+    const y = 6;
+    const room = cab.y - 16 - (y + BUNTING_FLAG_H);
+    const sag = Math.min(16, room);
+    if (sag >= 8) bunting = { x0: cab.x + 6, x1: cab.x + cab.w - 6, y, sag };
   }
 
   return { floorY, window: win, moon, lamp, lampLight, rug, antenna, panel, ...planFront(layout), bunting };
@@ -481,6 +488,13 @@ function paintBunting(g: Grid, b: NonNullable<RoomPlan['bunting']>, hc: boolean)
     const y = buntingY(b, x);
     for (let k = Math.min(prev, y); k <= Math.max(prev, y); k++) g.set(x, k, hc ? I.cream : I.ink);
     prev = y;
+  }
+  // A brass nail at each end.
+  for (const x of [b.x0, b.x1]) {
+    g.set(x, b.y - 1, hc ? I.cream : I.ink);
+    g.set(x - 1, b.y, hc ? I.cream : I.ink);
+    g.set(x + 1, b.y, hc ? I.cream : I.ink);
+    g.set(x, b.y, I.gold);
   }
 }
 

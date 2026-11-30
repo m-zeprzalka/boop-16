@@ -133,19 +133,22 @@ describe.each(VIEWPORTS)('room art at $cssWidth x $cssHeight dpr $dpr', (vp) => 
     else expect(plan.lamp).not.toBeNull();
   });
 
-  it('hangs the bunting between the two wall keys on a phone held upright, clear of the TV', () => {
+  it('hangs the bunting between the two wall keys on a phone held upright, above the TV on a tall landscape grid, clear of the antennas', () => {
     const plan = planRoom(layout);
-    if (!portraitPhone) {
-      expect(plan.bunting).toBeNull();
-      return;
-    }
     const b = plan.bunting;
-    expect(b).not.toBeNull();
-    if (b === null) return;
     const { theme, language, tvCabinet } = layout.regions;
-    expect(b.x0).toBeGreaterThanOrEqual(language.x + language.w);
-    expect(b.x1).toBeLessThanOrEqual(theme.x);
+    if (portraitPhone) {
+      expect(b).not.toBeNull();
+      if (b === null) return;
+      expect(b.x0).toBeGreaterThanOrEqual(language.x + language.w);
+      expect(b.x1).toBeLessThanOrEqual(theme.x);
+    } else if (layout.orientation === 'portrait' || layout.artHeight < 400) {
+      expect(b).toBeNull();
+    }
+    if (b === null) return;
     expect(b.y + b.sag + 11).toBeLessThan(tvCabinet.y - 14);
+    expect(b.x0).toBeGreaterThanOrEqual(0);
+    expect(b.x1).toBeLessThan(layout.artWidth);
   });
 
   it('puts the moon in the right half of the window, on the side of the CRT reflection', () => {

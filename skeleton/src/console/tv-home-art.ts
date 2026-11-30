@@ -336,12 +336,26 @@ export function paintTvHome(width: number, height: number, theme: RoomTheme, hig
   paintTree(g, look, 214, backHillY(214) - 12, 7, backHillY(214) + 1);
   paintTree(g, look, 234, backHillY(234) - 9, 5, backHillY(234) + 1);
 
-  // The front hill: the purpose line's band.
+  // The front hill: the purpose line's band. A lit rim that fades into the hill in an
+  // ordered dither, tufts of grass along the top; plain under the text.
   for (let x = 0; x < W; x++) {
     const top = frontHillY(x);
-    for (let y = top; y < H; y++) g.set(x, y, y === top ? I.ink : y === top + 1 ? look.frontRim : look.front);
-    // Grass tufts along the rim.
-    if (hash(x, 3) % 9 === 0) g.set(x, top - 1, look.frontRim);
+    for (let y = top; y < H; y++) {
+      const d = y - top;
+      let v = look.front;
+      if (d === 0) v = I.ink;
+      else if (d === 1) v = look.frontRim;
+      else if (d < 6 && bayer(x, y) < (6 - d) / 6) v = look.frontRim;
+      g.set(x, y, v);
+    }
+    const h = hash(x, 3);
+    if (h % 7 === 0) {
+      g.set(x, top - 1, look.frontRim);
+      if (h % 21 === 0) {
+        g.set(x, top - 2, look.frontRim);
+        g.set(x - 1, top - 1, look.frontRim);
+      }
+    }
   }
   paintMiniPumpkin(g, 8, frontHillY(12) - 5, theme);
   paintMiniPumpkin(g, W - 18, frontHillY(W - 14) - 5, theme);
