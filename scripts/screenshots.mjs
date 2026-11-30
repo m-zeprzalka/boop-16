@@ -21,9 +21,10 @@
  *                ck-scroll,ck-celebration,ck-completion,ck-summary,ck-reveal
  *                and the MUSIC BOX scenario mb-start,mb-phrase,mb-queue,mb-finale,mb-completion
  *                and the PUMPKIN CATCH scenario pc-start,pc-in-window,pc-miss-bounce,pc-catch,pc-wait
+ *                and the POTION POT scenario pp-think,pp-lit,pp-miss,pp-hop,pp-wait,pp-finale,pp-completion
  *   --games      folders in apps/ (default: every apps/<name>/cartridge.json); the gh-* screens
  *                need ghost-hop among them, the ck-* screens candle-keeper, the mb-* music-box,
- *                the pc-* pumpkin-catch
+ *                the pc-* pumpkin-catch, the pp-* potion-pot
  *   --out        folder name under .screenshots/ (default: a timestamp)
  *   --copy-to    a folder under docs/kiro-log/ that also gets the PNGs (evidence log)
  *   --insert-ms  delay after the cartridge click for the mid-insert "insert" shot (default 180; the
@@ -96,6 +97,19 @@
  *                   pumpkin waiting on it, glowing, for the signal (the help)
  * Timings (BASE_LAP_MS, BASKET_POS, SLOW_DOWN, DROP_MS) are read from apps/pumpkin-catch/logic.ts,
  * else the design values are used.
+ *
+ * POTION POT scenario (pp-*), driven the same way on a 2-ingredient run (a fixed length, letter
+ * labels, the default speed: 2 s on each cubby). As for pc-*, a first run is played to its end and
+ * "play again" is picked with a signal, so the second run starts at a known moment:
+ *   pp-think       the first wish in the bubble, the two open cubbies, nothing lit yet
+ *   pp-lit         the light on the left cubby (not the wish)
+ *   pp-miss        a signal while it is lit: the ingredient wiggles, the wish shines (the help)
+ *   pp-hop         a signal while the wish is lit: the wish hops in its arc toward the cauldron
+ *   pp-wait        three misses on the next wish: the light waits on it, the other cubby dims
+ *   pp-finale      the last ingredient in: the rainbow, the sparkles, the ghost with its hat
+ *   pp-completion  the completion choices after the finale ended on its own
+ * Timings (THINK_MS, BASE_DWELL_MS, INTO_POT_MS, BREW_MS, FINALE_MS) are read from
+ * apps/potion-pot/logic.ts, else the design values are used.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -131,6 +145,8 @@ const CK_SCREENS = [
 const MB_SCREENS = ['mb-start', 'mb-phrase', 'mb-queue', 'mb-finale', 'mb-completion'];
 /** The PUMPKIN CATCH scenario screens (see the comment at the top). */
 const PC_SCREENS = ['pc-start', 'pc-in-window', 'pc-miss-bounce', 'pc-catch', 'pc-wait'];
+/** The POTION POT scenario screens (see the comment at the top). */
+const PP_SCREENS = ['pp-think', 'pp-lit', 'pp-miss', 'pp-hop', 'pp-wait', 'pp-finale', 'pp-completion'];
 const ALL_SCREENS = [
   'home',
   'highlight',
@@ -144,6 +160,7 @@ const ALL_SCREENS = [
   ...CK_SCREENS,
   ...MB_SCREENS,
   ...PC_SCREENS,
+  ...PP_SCREENS,
 ];
 const DEFAULT_VIEWPORTS = '1280x720,1280x630,1920x1080,390x844,844x390';
 const GAME_SCREENS = ['insert', 'playing', 'completion', 'summary'];
@@ -249,6 +266,16 @@ const PC_CATCH_SHOT_FRACTION = 0.8;
 const PC_WAIT_MISSES = 3;
 const PC_DESIGN_TIMES = { BASE_LAP_MS: 4_500, BASKET_POS: 0.62, SLOW_DOWN: 1.25, DROP_MS: 700 };
 
+// POTION POT scenario, all in virtual (Playwright clock) time.
+const PP_GAME = 'potion-pot';
+const PP_TARGET = 2;
+const PP_DESIGN_TIMES = { THINK_MS: 1_000, BASE_DWELL_MS: 2_000, INTO_POT_MS: 700, BREW_MS: 1_600, FINALE_MS: 3_200 };
+/** pp-miss and pp-hop: shot this long after the press. */
+const PP_MISS_SHOT_MS = 120;
+const PP_HOP_SHOT_MS = 330;
+/** pp-finale: shot this long into the finale (the rainbow grown, the hat on). */
+const PP_FINALE_SHOT_MS = 1_600;
+
 // ---------------------------------------------------------------------------
 // arguments and environment
 
@@ -340,6 +367,11 @@ const pcGame = games.find((g) => g.folder === PC_GAME);
 const wantPc = pcGame !== undefined && PC_SCREENS.some((s) => screens.has(s));
 if (pcGame === undefined && args.screens !== undefined && PC_SCREENS.some((s) => screens.has(s))) {
   fail(`the pc-* screens need the ${PC_GAME} game; add it to --games`);
+}
+const ppGame = games.find((g) => g.folder === PP_GAME);
+const wantPp = ppGame !== undefined && PP_SCREENS.some((s) => screens.has(s));
+if (ppGame === undefined && args.screens !== undefined && PP_SCREENS.some((s) => screens.has(s))) {
+  fail(`the pp-* screens need the ${PP_GAME} game; add it to --games`);
 }
 const ckGame = games.find((g) => g.folder === CK_GAME);
 const wantCk = ckGame !== undefined && CK_SCREENS.some((s) => screens.has(s));
@@ -446,6 +478,22 @@ async function pumpkinCatchTimes(server) {
   return times;
 }
 
+/** POTION POT timings from its logic, else the design values. */
+async function potionPotTimes(server) {
+  let mod = {};
+  try {
+    mod = await server.ssrLoadModule(`/apps/${PP_GAME}/logic.ts`);
+  } catch (error) {
+    console.warn(`screenshots: apps/${PP_GAME}/logic.ts did not load (${error.message}), using the design timings`);
+  }
+  const times = {};
+  for (const [key, fallback] of Object.entries(PP_DESIGN_TIMES)) {
+    const value = mod[key];
+    times[key] = typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+  }
+  return times;
+}
+
 // ---------------------------------------------------------------------------
 // run
 
@@ -490,6 +538,8 @@ async function main() {
       ...codec.DEFAULT_CONSOLE_SETTINGS,
       language: lang,
       repetitionTarget: REPETITION_TARGET,
+      // A fixed length, so the repetition target above (or a scenario's) is the one the game gets.
+      repetitionsAuto: false,
       highContrast: mode === 'high-contrast',
       reducedMotion: mode === 'reduced-motion',
       theme: mode === 'day' ? 'day' : 'night',
@@ -500,6 +550,7 @@ async function main() {
   const ghTimes = wantGh ? await ghostHopTimes(server) : GH_DESIGN_TIMES;
   const ckTimes = wantCk ? await candleKeeperTimes(server) : CK_DESIGN_TIMES;
   const pcTimes = wantPc ? await pumpkinCatchTimes(server) : PC_DESIGN_TIMES;
+  const ppTimes = wantPp ? await potionPotTimes(server) : PP_DESIGN_TIMES;
 
   browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
   mkdirSync(outDir, { recursive: true });
@@ -732,7 +783,7 @@ async function main() {
         }
       }
 
-      if (wantGh || wantCk || wantMb || wantPc) {
+      if (wantGh || wantCk || wantMb || wantPc || wantPp) {
         const t = ghTimes;
         /**
          * Pauses the page clock a little ahead of its current time (pauseAt needs a time in the
@@ -1030,6 +1081,104 @@ async function main() {
             await stop('pc-wait');
           });
         }
+      }
+
+      if (wantPp) {
+        const p = ppTimes;
+        const lastPpScreen = Math.max(...PP_SCREENS.map((s, i) => (screens.has(s) ? i : -1)));
+        const pauseAhead = async (page) => {
+          for (let lead = GH_FREEZE_LEAD_MS; ; lead *= 2) {
+            try {
+              await page.clock.pauseAt((await page.evaluate(() => Date.now())) + lead);
+              return;
+            } catch (error) {
+              if (lead >= GH_FREEZE_MAX_LEAD_MS || !/past/i.test(String(error?.message ?? error))) throw error;
+            }
+          }
+        };
+        const name = tag('pp-run', PP_GAME);
+        await attempt(name, async () => {
+          const runSettings = settingsFor(mode, { repetitionTarget: PP_TARGET, repetitionsAuto: false, stepReveal: 'letters' });
+          const ctx = await browser.newContext(contextOptions);
+          try {
+            const page = await openConsole(name, { ctx, url: consoleLink(runSettings), clock: true });
+            await wait(SETTLE_MS);
+            await waitInserted(page, await clickCartridge(page, ppGame));
+            await pauseAhead(page);
+            const s = runSettings;
+            const stop = async (screen) => {
+              if (screens.has(screen)) await shot(page, tag(screen, PP_GAME));
+              return PP_SCREENS.indexOf(screen) >= lastPpScreen;
+            };
+            const tapDown = async () => {
+              await blurActive(page);
+              await page.keyboard.down('Space');
+            };
+            // 1. The first run to its end (any rhythm completes it), then "play again" with a signal.
+            const playAgain = button(page, label('a11y.playAgain'));
+            for (let i = 0; (await playAgain.count()) === 0; i++) {
+              if (i >= 120) throw new Error(`no completion choice after ${i} signals`);
+              await tapDown();
+              await page.clock.runFor(s.acceptanceDelayMs + GH_TAP_MS);
+              await page.keyboard.up('Space');
+              await page.clock.runFor(s.ignoreRepeatMs + 900);
+            }
+            let t = 0;
+            const runTo = async (ms) => {
+              if (ms > t) await page.clock.runFor(ms - t);
+              t = Math.max(t, ms);
+            };
+            /** A quick signal that starts at `at` (the judged moment); its press is accepted after the delay. */
+            const signalAt = async (at) => {
+              await runTo(at);
+              await tapDown();
+              await page.clock.runFor(s.acceptanceDelayMs + GH_TAP_MS);
+              await page.keyboard.up('Space');
+              t += s.acceptanceDelayMs + GH_TAP_MS;
+            };
+            await tapDown();
+            await page.clock.runFor(s.acceptanceDelayMs);
+            t = 0; // the press that picks "play again" starts the second run
+            await page.clock.runFor(GH_TAP_MS);
+            await page.keyboard.up('Space');
+            t = GH_TAP_MS;
+            const dwell = p.BASE_DWELL_MS;
+            // The first wish: slot 0 lit from THINK_MS, the wish (slot 1) one dwell later.
+            await runTo(p.THINK_MS / 2);
+            if (await stop('pp-think')) return;
+            await runTo(p.THINK_MS + dwell * 0.3);
+            if (await stop('pp-lit')) return;
+            await signalAt(p.THINK_MS + dwell * 0.4);
+            await runTo(t + PP_MISS_SHOT_MS);
+            if (await stop('pp-miss')) return;
+            const pickAt = p.THINK_MS + dwell * 1.4;
+            await signalAt(pickAt);
+            await runTo(pickAt + s.acceptanceDelayMs + PP_HOP_SHOT_MS);
+            if (await stop('pp-hop')) return;
+            // The next wish (slot 0 of two): three misses while slot 1 is lit, then the light waits.
+            const round2 = pickAt + s.acceptanceDelayMs + p.BREW_MS;
+            const other = round2 + p.THINK_MS + dwell;
+            const gap = (dwell * 0.8) / 3;
+            for (let i = 0; i < 3; i++) {
+              await signalAt(other + 80 + i * Math.max(gap, s.ignoreRepeatMs + GH_PRESS_GAP_MS));
+              await page.clock.runFor(s.ignoreRepeatMs + GH_PRESS_GAP_MS);
+              t += s.ignoreRepeatMs + GH_PRESS_GAP_MS;
+            }
+            await runTo(t + 400);
+            if (await stop('pp-wait')) return;
+            await signalAt(t + 200);
+            await runTo(t + s.acceptanceDelayMs + p.BREW_MS + PP_FINALE_SHOT_MS);
+            if (await stop('pp-finale')) return;
+            for (let waited = 0; (await playAgain.count()) === 0; waited += GH_SETTLE_MS) {
+              if (waited >= p.FINALE_MS * 3) throw new Error(`no completion choice ${waited} ms into the finale`);
+              await page.clock.runFor(GH_SETTLE_MS);
+            }
+            await page.clock.runFor(GH_SETTLE_MS);
+            await stop('pp-completion');
+          } finally {
+            await ctx.close();
+          }
+        });
       }
 
       if (screens.has('debug')) {
