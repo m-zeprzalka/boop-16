@@ -787,6 +787,12 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
           lastTs,
         );
       }
+      if (change.signalSource) {
+        // The way to play changed during a game (the microphone failed and tapping took over):
+        // the banner says what to do now.
+        shownTutorial = undefined;
+        syncTutorial();
+      }
       if (change.scanning) {
         // Scanning on or off: every menu starts again from its first (or preselected) entry.
         homeScanner = createScanner();

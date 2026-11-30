@@ -410,6 +410,22 @@ export async function startConsole(
     syncSource();
   }
 
+  // ----- notices -------------------------------------------------------------
+  /** How long a notice (the short microphone message) stays on the screen. */
+  const NOTICE_MS = 8000;
+  let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+  function clearNotice(): void {
+    if (noticeTimer !== null) clearTimeout(noticeTimer);
+    noticeTimer = null;
+    scene.setNotice(null);
+  }
+  /** Shows a short notice, then takes it away again (it never covers the game for long). */
+  function showNotice(key: string): void {
+    clearNotice();
+    scene.setNotice(key);
+    noticeTimer = setTimeout(clearNotice, NOTICE_MS);
+  }
+
   // ----- sound source ------------------------------------------------------
   function fallBackToPress(error?: SoundAdapterError): void {
     const key = soundErrorKey(error?.reason);
@@ -420,7 +436,7 @@ export async function startConsole(
     }
     // A short, clear line on the screen; the full reason and the steps to turn the microphone
     // on wait in the settings (the gear). The game goes on with tapping.
-    if (panelView === null || !panelView.isOpen()) scene.setNotice('sound.error.short');
+    if (panelView === null || !panelView.isOpen()) showNotice('sound.error.short');
     // Shows the microphone error in the panel and sets the way to play to tapping: the same path
     // as a change from the panel, which stops the microphone, restarts the press adapter and persists.
     if (panelView !== null) panelView.reportSoundError(key, error?.name, error?.reason);
@@ -530,7 +546,7 @@ export async function startConsole(
     motionRequesting = true;
     void requestMotionPermission(motionApi()).then((permission) => {
       motionRequesting = false;
-      if (signalMode !== 'motion' && panelView?.isOpen() !== true) return;
+      if (signalMode !== 'motion' && acceptsGameSignals(panelState)) return;
       if (permission === 'granted') startMotionAdapter();
       else setMotionStatus(permission === 'denied' ? 'denied' : 'unsupported');
     });
@@ -553,7 +569,8 @@ export async function startConsole(
    */
   function syncSource(): void {
     const mode = activeSignalSource(shellScreen, settings);
-    const tools = panelView?.isOpen() === true;
+    // The panel state (not the view): it is already closed when its close is handled.
+    const tools = !acceptsGameSignals(panelState);
     if (mode !== signalMode) {
       signalMode = mode;
       pressOn = false;
@@ -655,7 +672,7 @@ export async function startConsole(
   onShellScreen = (screen) => {
     syncTheatre();
     // A microphone notice belongs to the game it happened in.
-    if (screen !== 'playing') scene.setNotice(null);
+    if (screen !== 'playing') clearNotice();
     syncSource();
     if (screen === 'playing' && signalMode === 'motion' && motion !== null && motion.hasReadings) {
       if (motionRest.gameStarted(performance.now(), motionOn)) motion.setStartPosition();
@@ -688,6 +705,7 @@ export async function startConsole(
       panelView?.render(panelState);
     },
     destroy(): void {
+      clearNotice();
       wakeLock.stop();
       stopMicWatch();
       removeTouchGuards();

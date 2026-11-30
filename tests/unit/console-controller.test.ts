@@ -779,3 +779,16 @@ describe('console controller: the tutorial banner', () => {
     expect(s.tutorials.at(-1)).toBeNull();
   });
 });
+
+describe('console controller: the banner follows a change of the way to play', () => {
+  it('switches the banner to tapping when the microphone fails and tapping takes over', async () => {
+    const s = setup({ scanning: false, target: 10 });
+    s.ctl.start('a');
+    await flush();
+    s.ctl.transitionEnded();
+    s.ctl.chooseControl('sound');
+    expect(s.tutorials.at(-1)).toMatchObject({ source: 'sound' });
+    s.ctl.updateSettings({ ...s.settings, scanning: false, signalSource: 'press' });
+    expect(s.tutorials.at(-1)).toMatchObject({ source: 'press' });
+  });
+});
