@@ -2,8 +2,8 @@
  * Pure geometry for CANDLE KEEPER: the timing constants, the rising path with
  * its lanterns, tags and the old house (`candlePathLayout`), the camera
  * (`candleCameraOffset`), the float between two Stops (`floatPath`) and the
- * Glow_Ring around the candle flame. No Phaser, no DOM: importable and
- * testable alone.
+ * Glow_Ring that floats over the ghost's head. No Phaser, no DOM: importable
+ * and testable alone.
  *
  * Coordinates are whole art px in the 320x240 TV grid. World x grows to the
  * right; the scene draws world layers at `x - viewOffset`. The path runs left
@@ -15,14 +15,16 @@
  *
  *   y  10..49   progress display (`PROGRESS_HUD`, top-left)
  *   y  18..66   moon (`moonRect`, drifting left); the branch at y 0..60
- *   y  74..174  the ghost's flight band (`candleFlightBand`): the resting
- *               ghost, its Glow_Ring and flame, the float arc and the happy loop
- *   y  83..163  the Old_House on its hill (its top below the moon's halo)
- *   y 113..204  the lanterns on their posts, standing on the ground line
+ *   y  68..174  the ghost's flight band (`candleFlightBand`): the resting
+ *               ghost with its flame and the Glow_Ring over its head, the
+ *               float arc and the happy loop (the ring is gone by then)
+ *   y  90..195  the Old_House on its hill (its top below the moon's halo)
+ *   y 120..204  the lanterns on their posts, standing on the ground line
  *   y 206..240  foreground band (`EDGE_FRAMING` bush and lantern post)
  *
  * Inside the band: the ghost rests left of its Stop's lantern, with its candle
- * (and so the Glow_Ring) on the lantern side; every Lantern_Tag hangs on its
+ * on the lantern side and its Glow_Ring floating over its head, clear of the
+ * ghost and the flame in every candle pose; every Lantern_Tag hangs on its
  * post below the resting ghosts and rings of its own and every later Stop
  * (the path only rises) and right of every earlier Stop's ghost and ring, so
  * no tag overlaps a resting ghost, a ring, a lantern's glass, another tag, the
@@ -73,13 +75,17 @@ export const HAPPY_LOOP_MS = 1200;
 export const RING_SEGMENTS = 12;
 
 /** Distance in art px from the ring centre to the centre pixel of each segment. */
-export const RING_RADIUS = 12;
+export const RING_RADIUS = 14;
 
 /**
- * The ring centre relative to the Wick_Anchor: the middle of the largest
- * flame, so the ring stays still while the flame grows.
+ * The ring centre relative to the HD ghost frame's top-left: over the middle
+ * of the ghost's head, high enough that every bead keeps at least one px of
+ * sky between itself and the ghost (its head at the top of the float, the
+ * candle and the hand nub) and the Candle_Flame at its largest, in every
+ * `carry`, `lift` and `shield` frame. The ring rides with the ghost's frame,
+ * so it stays steady while the ghost bobs and follows it on a Float.
  */
-export const RING_CENTRE_FROM_WICK: Point = Object.freeze({ x: 0, y: -6 });
+export const RING_CENTRE_IN_FRAME: Point = Object.freeze({ x: 16, y: -18 });
 
 const HALF_SEGMENT = Math.floor(CANDLE_KEEPER_METRICS.ringSegment.w / 2);
 
@@ -111,41 +117,47 @@ export function ringSegmentsLit(fill: number): number {
   return Math.min(RING_SEGMENTS, Math.max(0, Math.floor(fill * RING_SEGMENTS)));
 }
 
-/**
- * The box, relative to the HD ghost frame's top-left, that holds the whole
- * Glow_Ring and every Candle_Flame frame for every Wick_Anchor of `carry`,
- * `lift` and `shield`: the candle light's footprint in any candle pose.
- */
-function glowBoundsInFrame(): Rect {
-  let left = Infinity;
-  let top = Infinity;
-  let right = -Infinity;
-  let bottom = -Infinity;
-  const add = (x: number, y: number, w: number, h: number): void => {
-    left = Math.min(left, x);
-    top = Math.min(top, y);
-    right = Math.max(right, x + w);
-    bottom = Math.max(bottom, y + h);
-  };
+/** The smallest rect holding a list of rects. */
+function boundsOf(rects: readonly Rect[]): Rect {
+  const left = Math.min(...rects.map((r) => r.x));
+  const top = Math.min(...rects.map((r) => r.y));
+  const right = Math.max(...rects.map((r) => r.x + r.w));
+  const bottom = Math.max(...rects.map((r) => r.y + r.h));
+  return Object.freeze({ x: left, y: top, w: right - left, h: bottom - top });
+}
+
+/** The box, relative to the HD ghost frame's top-left, that holds every bead of the Glow_Ring. */
+function ringBoundsInFrame(): Rect {
   const seg = CANDLE_KEEPER_METRICS.ringSegment;
+  return boundsOf(ringSegmentPositions(RING_CENTRE_IN_FRAME).map((p) => ({ x: p.x, y: p.y, w: seg.w, h: seg.h })));
+}
+
+/**
+ * The box, relative to the HD ghost frame's top-left, that holds every
+ * Candle_Flame frame of every size on every Wick_Anchor of `carry`, `lift`
+ * and `shield`: the candle light's footprint in any candle pose.
+ */
+function flameBoundsInFrame(): Rect {
+  const rects: Rect[] = [];
   for (const wicks of Object.values(WICK_ANCHOR)) {
     for (const wick of wicks) {
-      const centre = { x: wick.x + RING_CENTRE_FROM_WICK.x, y: wick.y + RING_CENTRE_FROM_WICK.y };
-      for (const p of ringSegmentPositions(centre)) add(p.x, p.y, seg.w, seg.h);
       for (const frames of CANDLE_KEEPER_TILES.candleFlames) {
         for (const flame of frames) {
           const w = flame.rows[0]?.length ?? 0;
           const h = flame.rows.length;
           // A flame frame is drawn with its bottom-centre pixel on the wick.
-          add(wick.x - Math.floor(w / 2), wick.y - (h - 1), w, h);
+          rects.push({ x: wick.x - Math.floor(w / 2), y: wick.y - (h - 1), w, h });
         }
       }
     }
   }
-  return Object.freeze({ x: left, y: top, w: right - left, h: bottom - top });
+  return boundsOf(rects);
 }
 
-const GLOW_IN_FRAME: Rect = glowBoundsInFrame();
+/** The Glow_Ring's box in the ghost frame (it floats over the head). */
+export const RING_IN_FRAME: Rect = ringBoundsInFrame();
+/** The Candle_Flame's box in the ghost frame, in any candle pose and size. */
+const FLAME_IN_FRAME: Rect = flameBoundsInFrame();
 
 // ---------------------------------------------------------------------------
 // Path layout
@@ -163,8 +175,8 @@ export const CANDLE_PATH_METRICS = Object.freeze({
   cameraAnchorX: 96,
   /** Ground line under the Start_Stop: the row the lanterns' feet stand on (exclusive end). */
   startGroundY: 204,
-  /** The path never rises more than this above the Start_Stop's ground line. */
-  maxRise: 38,
+  /** The path never rises more than this above the Start_Stop's ground line (the ring over the ghost stays under the moon). */
+  maxRise: 30,
   /** The Stop index at which the path has risen half of `maxRise`. */
   riseHalfIndex: 8,
   /** The ghost's rest point (the bottom-centre of its 32x32 frame) above its Stop's ground line. */
@@ -203,7 +215,7 @@ export interface CandlePathLayout {
   readonly lanternTags: readonly Rect[];
   /** The resting ghost's 32x32 frame at Stop `p` at `[p]`, for `p` in `0..count`. */
   readonly ghostRest: readonly Rect[];
-  /** The Glow_Ring and flame round the resting ghost's candle at Stop `p` at `[p]`, in every candle pose. */
+  /** The Glow_Ring over the resting ghost's head at Stop `p` at `[p]` (the same in every candle pose). */
   readonly rings: readonly Rect[];
   /** The Old_House, right of the last lantern, standing on its hill. */
   readonly house: Rect;
@@ -231,12 +243,12 @@ export function candleGhostFrame(point: Point): Rect {
   return { x: Math.round(point.x) - half, y: Math.round(point.y) - HD_GHOST_SIZE, w: HD_GHOST_SIZE, h: HD_GHOST_SIZE };
 }
 
-function glowAt(frame: Rect): Rect {
+function ringAt(frame: Rect): Rect {
   return {
-    x: frame.x + GLOW_IN_FRAME.x,
-    y: frame.y + GLOW_IN_FRAME.y,
-    w: GLOW_IN_FRAME.w,
-    h: GLOW_IN_FRAME.h,
+    x: frame.x + RING_IN_FRAME.x,
+    y: frame.y + RING_IN_FRAME.y,
+    w: RING_IN_FRAME.w,
+    h: RING_IN_FRAME.h,
   };
 }
 
@@ -273,7 +285,7 @@ export function candlePathLayout(lanternCount: number): CandlePathLayout {
     groundY.push(ground);
     points.push(point);
     ghostRest.push(Object.freeze(frame));
-    rings.push(Object.freeze(glowAt(frame)));
+    rings.push(Object.freeze(ringAt(frame)));
   }
 
   const lanterns: Rect[] = [];
@@ -325,8 +337,8 @@ function stopPoint(layout: CandlePathLayout, stop: number): Point {
  * The whole-pixel View_Offset for the ghost resting at Stop `stop`. 0 when the
  * world fits the view. Otherwise the resting ghost sits at `cameraAnchorX` on
  * screen, clamped so the 320 px view never leaves the World_Bounds (it never
- * shows past the start or the house). That keeps the resting ghost, its ring
- * and the next lantern with its tag in view below the last Stop, and the
+ * shows past the start or the house). That keeps the resting ghost, the ring
+ * over its head and the next lantern with its tag in view below the last Stop, and the
  * ghost, the last lantern and the whole house in view at the last Stop.
  */
 export function candleCameraOffset(layout: CandlePathLayout, stop: number): number {
@@ -367,19 +379,21 @@ export function floatPath(floatClockMs: number, from: Point, to: Point): Point {
 
 /**
  * The screen band the ghost, its candle flame and its Glow_Ring can fill at
- * any View_Offset: resting at a Stop, floating (re-aims included, at most
- * `floatArc` over the highest Stop) or flying its Happy_Loop over the last
- * Stop (at most `2 * happyLoopRadius` up). It spans the whole view width,
- * since the ghost can be anywhere on screen while the view scrolls. It stays
- * below the moon and the branch and above the foreground framing.
+ * any View_Offset: resting at a Stop or floating (re-aims included, at most
+ * `floatArc` over the highest Stop) with the ring over its head, or flying its
+ * Happy_Loop over the last Stop (at most `2 * happyLoopRadius` up; the
+ * finale hides the ring). It spans the whole view width, since the ghost can
+ * be anywhere on screen while the view scrolls. It stays below the moon and
+ * the branch and above the foreground framing.
  */
 export function candleFlightBand(layout: CandlePathLayout): Rect {
   const m = CANDLE_PATH_METRICS;
-  const lift = Math.max(m.floatArc, 2 * m.happyLoopRadius);
   const ys = [layout.startStop.y, ...layout.stops.map((p) => p.y)];
-  const above = Math.min(0, GLOW_IN_FRAME.y);
-  const below = Math.max(HD_GHOST_SIZE, GLOW_IN_FRAME.y + GLOW_IN_FRAME.h);
-  const top = Math.min(...ys) - HD_GHOST_SIZE + above - lift;
+  const frameTop = Math.min(...ys) - HD_GHOST_SIZE;
+  const withRing = frameTop + Math.min(0, RING_IN_FRAME.y, FLAME_IN_FRAME.y) - m.floatArc;
+  const inLoop = frameTop + Math.min(0, FLAME_IN_FRAME.y) - 2 * m.happyLoopRadius;
+  const top = Math.min(withRing, inLoop);
+  const below = Math.max(HD_GHOST_SIZE, FLAME_IN_FRAME.y + FLAME_IN_FRAME.h, RING_IN_FRAME.y + RING_IN_FRAME.h);
   const bottom = Math.max(...ys) - HD_GHOST_SIZE + below;
   return { x: 0, y: top, w: GAME_VIEW_W, h: bottom - top };
 }

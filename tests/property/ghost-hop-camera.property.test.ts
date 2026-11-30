@@ -1,13 +1,13 @@
-// Feature: ghost-hop, Property 11: Camera offset keeps the view in bounds and frames the next stone
+// Feature: ghost-hop, Property 11: Camera offset keeps the view in bounds and frames the next step
 // **Validates: Requirements 2.4, 6.1, 6.2, 6.3, 6.4**
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
   GAME_VIEW_W,
-  GRAVESTONE_VARIANTS,
+  STEP_VARIANTS,
   cameraOffset,
-  gravestoneVariant,
   rowLayout,
+  stepVariant,
   type RowLayout,
 } from '../../skeleton/src/art/scene-layout';
 import type { Rect } from '../../skeleton/src/console/art/layout';
@@ -16,7 +16,7 @@ const countArb = fc.integer({ min: 1, max: 100 });
 const rowArb = countArb.chain((count) => fc.tuple(fc.constant(count), fc.integer({ min: 0, max: count })));
 
 function allRects(layout: RowLayout): Rect[] {
-  return [layout.startStone, ...layout.stones, ...layout.pumpkins, ...layout.reveals, ...layout.ghostRest];
+  return [layout.start, ...layout.steps, ...layout.reveals, ...layout.ghostRest];
 }
 
 function isWhole(r: Rect): boolean {
@@ -35,23 +35,23 @@ describe('Property 11: row layout and camera offset', () => {
         const layout = rowLayout(count);
         expect(rowLayout(count)).toEqual(layout);
         expect(layout.count).toBe(count);
-        expect(layout.stoneX).toHaveLength(count);
+        expect(layout.stepX).toHaveLength(count);
         expect(layout.ghostRest).toHaveLength(count + 1);
-        const xs = [layout.startStoneX, ...layout.stoneX, ...layout.pumpkinX, ...layout.revealX];
+        const xs = [layout.startX, ...layout.stepX];
         expect(xs.filter((x) => !Number.isInteger(x))).toEqual([]);
         expect(allRects(layout).filter((r) => !isWhole(r))).toEqual([]);
         expect(Number.isInteger(layout.worldLeft) && Number.isInteger(layout.worldRight)).toBe(true);
         // Every row element lies inside the World_Bounds.
         const outside = allRects(layout).filter((r) => r.x < layout.worldLeft || r.x + r.w > layout.worldRight);
         expect(outside).toEqual([]);
-        const variants = Array.from({ length: count }, (_, k) => gravestoneVariant(k + 1));
-        expect(variants).toEqual(Array.from({ length: count }, (_, k) => k % GRAVESTONE_VARIANTS));
+        const variants = Array.from({ length: count }, (_, k) => stepVariant(k + 1));
+        expect(variants).toEqual(Array.from({ length: count }, (_, k) => k % STEP_VARIANTS));
       }),
       { numRuns: 100 },
     );
   });
 
-  it('keeps the view inside the World_Bounds and frames the ghost and the next stone', () => {
+  it('keeps the view inside the World_Bounds and frames the ghost and the next step', () => {
     fc.assert(
       fc.property(rowArb, ([count, position]) => {
         const layout = rowLayout(count);
@@ -72,10 +72,9 @@ describe('Property 11: row layout and camera offset', () => {
         }
         expect(inView(layout.ghostRest[position]!, offset), `ghost at ${position}`).toBe(true);
         if (position < count) {
-          const next = position; // gravestone position + 1 sits at array index position
-          expect(inView(layout.stones[next]!, offset), 'next stone').toBe(true);
-          expect(inView(layout.pumpkins[next]!, offset), 'next pumpkin').toBe(true);
-          expect(inView(layout.reveals[next]!, offset), 'next reveal').toBe(true);
+          const next = position; // step position + 1 sits at array index position
+          expect(inView(layout.steps[next]!, offset), 'next step').toBe(true);
+          expect(inView(layout.reveals[next]!, offset), 'next reveal cloud').toBe(true);
         }
       }),
       { numRuns: 300 },

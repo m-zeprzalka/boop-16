@@ -5,9 +5,9 @@ import { NUM_RUNS, settingsArb, stepsArb } from '../helpers/ghost-hop-arbs';
 
 const safe = (dt: number): number => (Number.isFinite(dt) && dt > 0 ? dt : 0);
 
-/** Req 5.3 and 5.4: the wave is a function of the idle time and whether the ghost is on the last stone. */
+/** Req 5.3 and 5.4: the wave is a function of the idle time and whether the ghost is on the last step. */
 const expectedWave = (s: GhostHopState): boolean =>
-  s.position < s.gravestones && s.idleMs >= IDLE_WAIT_MS && (s.idleMs - IDLE_WAIT_MS) % IDLE_WAIT_MS < WAVE_MS;
+  s.position < s.steps && s.idleMs >= IDLE_WAIT_MS && (s.idleMs - IDLE_WAIT_MS) % IDLE_WAIT_MS < WAVE_MS;
 
 describe('Ghost Hop: idle wave', () => {
   // Feature: ghost-hop, Property 5: Idle wave follows the idle clock
@@ -28,7 +28,7 @@ describe('Ghost Hop: idle wave', () => {
             expect(next.idleMs).toBe(state.idleMs + safe(elapsedMs));
           }
           expect(next.idleWaveActive).toBe(expectedWave(next));
-          if (next.position === next.gravestones) expect(next.idleWaveActive).toBe(false);
+          if (next.position === next.steps) expect(next.idleWaveActive).toBe(false);
           state = next;
         }
       }),

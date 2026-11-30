@@ -1,17 +1,20 @@
 /**
- * Graveyard tiles and particles for GHOST HOP (and later games on the same
- * moonlit row). Pure data and functions: no DOM, no Phaser, so the module is
+ * The friendly autumn night of GHOST HOP and CANDLE KEEPER (and later games on
+ * the same moonlit row): the sky, the moon, the hills with a cosy cottage,
+ * round trees, a picket fence and a pumpkin patch, the ground and the path,
+ * the row's Step_Pumpkins and Start_Stump, the Reveal_Clouds and the small
+ * particles. Pure data and functions: no DOM, no Phaser, so the module is
  * importable and testable alone. Every sprite is `{ rows }` in the same shape
  * as the console sprite kit; a renderer turns it into a texture with
  * `gameTextureData` from `game-palette.ts`.
  *
  * Art direction ("Moonlit playroom", game scenes): one 1-px `ink` outline on
  * every prop silhouette, one light source (moonlight from the top-left),
- * material colours drawn on their 4-tone ramp, ordered (Bayer) dithering for
- * the sky, glows and light pools, and never a gradient, alpha edge, blur or
- * anti-aliasing. Gravestones are rounded with friendly carvings only (a moon,
- * a star, a pumpkin); every pumpkin smiles with no sharp teeth; nothing is
- * grim. All art is original.
+ * material colours drawn on their ramp, ordered (Bayer) dithering for the sky,
+ * glows and light pools, and never a gradient, alpha edge, blur or
+ * anti-aliasing. Every pumpkin smiles with round eyes and no sharp teeth, the
+ * trees are round and leafy, the cottage windows are lit: nothing is grim or
+ * scary. All art is original.
  *
  * Char legend (game sprite characters, see `game-palette.ts`):
  *   k ink
@@ -19,13 +22,15 @@
  *   s stoneDeep  t stoneShade  x stoneMid   y stoneLight
  *   z nightDeep  1 nightShade  2 nightMid   3 nightLight
  *   4 warmDeep   5 warmShade   6 warmMid    7 warmLight
- *   console tones reused here: c cream  g gold  o pumpkin  e ember
- *                              m mint   p periwinkle  w wood  b woodDark  h woodLight
+ *   console tones reused here: c cream  g gold  o pumpkin  e ember  q plum
+ *                              l lilac  v lavender  i indigo  m mint
+ *                              p periwinkle  w wood  b woodDark  h woodLight
  *
- * Sizes match `scene-layout.ts` ROW_METRICS: a Gravestone is 44x44, the
- * Start_Stone 36x16, every Pumpkin 14x14.
+ * Sizes match `scene-layout.ts` ROW_METRICS: a Step_Pumpkin is 44x36, the
+ * Start_Stump 36x18, the small pumpkin 14x14; a Reveal_Cloud is
+ * `REVEAL_CLOUD.height` tall and `revealCloudWidth(text)` wide.
  *
- * _Requirements: 16.9, 16.10, 16.13, 16.14, 17.1, 17.2, 17.3, 17.5, 17.6, 17.7, 20.7_
+ * _Requirements: 16.9, 16.10, 16.13, 16.14, 17.1, 17.2, 17.3, 17.5, 17.6, 17.7, 20.7, 22.1-22.6_
  */
 
 import type { AnimSpec } from '../console/art/motion';
@@ -37,9 +42,9 @@ import {
   MOON_HALO_SIZE,
   MOON_RADIUS,
   MOON_SIZE,
-  REVEAL_TABLET,
+  REVEAL_CLOUD,
   ROW_METRICS,
-  revealTabletWidth,
+  revealCloudWidth,
   tightText,
 } from './scene-layout';
 
@@ -127,6 +132,29 @@ function inkOutline(g: Grid): void {
 function toSprite(g: Grid): Sprite {
   return { rows: g.map((row) => row.join('')) };
 }
+
+/**
+ * Replace every opaque pixel that shares an edge with a transparent pixel by
+ * `ink`: a crisp single-pixel outline whose curves step diagonally.
+ */
+function inkOutline4(g: Grid): void {
+  const edges: Array<[number, number]> = [];
+  for (let y = 0; y < g.length; y++) {
+    for (let x = 0; x < (g[y]?.length ?? 0); x++) {
+      if (!isOpaque(get(g, x, y))) continue;
+      if (
+        !isOpaque(get(g, x - 1, y)) ||
+        !isOpaque(get(g, x + 1, y)) ||
+        !isOpaque(get(g, x, y - 1)) ||
+        !isOpaque(get(g, x, y + 1))
+      ) {
+        edges.push([x, y]);
+      }
+    }
+  }
+  for (const [x, y] of edges) set(g, x, y, 'k');
+}
+
 
 // ---------------------------------------------------------------------------
 // Sky bands and stars
@@ -306,7 +334,7 @@ function buildMoonHalo(): Sprite {
 const MOON_HALO = buildMoonHalo();
 
 // ---------------------------------------------------------------------------
-// Hills, chapel, trees and clouds (background)
+// Hills, the cottage, round trees, the pumpkin patch and clouds (background)
 // ---------------------------------------------------------------------------
 
 /**
@@ -391,96 +419,198 @@ function buildNearHills(): Sprite {
 
 const NEAR_HILLS = buildNearHills();
 
-/** Draw a tapering woody limb from (x0,y0) to (x1,y1): a lit up-left edge, a dark core. */
-function drawLimb(g: Grid, x0: number, y0: number, x1: number, y1: number, thick: number): void {
-  const steps = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const x = Math.round(x0 + (x1 - x0) * t);
-    const y = Math.round(y0 + (y1 - y0) * t);
-    const th = Math.max(1, Math.round(thick * (1 - 0.45 * t)));
-    for (let k = 0; k < th; k++) {
-      set(g, x + k, y, k === 0 ? 'h' : th > 1 && k === th - 1 ? 'b' : 'w');
+/** An ellipse test: is (x, y) inside the ellipse centred (cx, cy) with radii (rx, ry)? */
+function inEllipse(x: number, y: number, cx: number, cy: number, rx: number, ry: number): boolean {
+  const nx = (x - cx) / rx;
+  const ny = (y - cy) / ry;
+  return nx * nx + ny * ny <= 1;
+}
+
+/**
+ * A cosy cottage on a far hill: a steep plum roof with a little chimney,
+ * moonlit walls, two square windows and a round attic window lit warm and
+ * steady from inside, and a wooden door with a gold knob. Quiet, cool tones
+ * for distance, so only the windows glow; `ink` outline. It stands on its own
+ * little knoll drawn in the far hills' night tones (no outline, a lit crest on
+ * the moonlit side), so it never floats when the far ridge under it dips. A
+ * renderer leaves it out in high contrast (a distant landmark).
+ */
+function buildCottage(): Sprite {
+  const w = 40;
+  const h = 46;
+  const house = blank(w, h);
+  const dx = 5; // the house's left edge in the sprite
+  // The chimney behind the right roof slope.
+  for (let y = 3; y < 13; y++) for (let x = dx + 20; x <= dx + 22; x++) set(house, x, y, x === dx + 20 ? 'y' : x === dx + 22 ? 's' : 't');
+  stamp(house, dx + 19, 2, ['ttttt']);
+  // The walls under the eaves: lit on the left, shaded on the right.
+  const wallL = dx + 4;
+  const wallR = dx + 25;
+  const floor = 36;
+  for (let y = 15; y < floor; y++) {
+    for (let x = wallL; x <= wallR; x++) set(house, x, y, x <= wallL + 1 ? 'y' : x >= wallR - 1 ? 't' : 'x');
+  }
+  // The roof: a steep gable from the ridge down to eaves that overhang the walls.
+  const ridgeY = 4;
+  const eaveY = 16;
+  const cx = dx + 14.5;
+  for (let y = ridgeY; y <= eaveY; y++) {
+    const half = 1.5 + ((y - ridgeY) / (eaveY - ridgeY)) * 13;
+    for (let x = Math.ceil(cx - half); x <= Math.floor(cx + half); x++) {
+      // Shingle courses every third row; the moonlit left slope is lighter.
+      const course = (y - ridgeY) % 3 === 2;
+      set(house, x, y, course ? 'i' : x < cx ? 'l' : 'q');
     }
   }
+  // A shadow under the eaves.
+  for (let x = wallL; x <= wallR; x++) set(house, x, eaveY + 1, 't');
+  // Round attic window under the ridge, then two square windows and the door.
+  stamp(house, dx + 13, 8, ['.k.', 'k6k', '.k.']);
+  const window = ['kkkkk', 'k7k6k', 'kkkkk', 'k6k4k', 'kkkkk'];
+  stamp(house, dx + 6, 20, window);
+  stamp(house, dx + 19, 20, window);
+  stamp(house, dx + 12, 25, ['.kkk.', 'khwbk', 'khwbk', 'khgbk', 'khwbk', 'khwbk', 'khwbk', 'khwbk', 'khwbk', 'khwbk', 'khwbk']);
+  inkOutline(house);
+  // The knoll: a wide, low mound in the far hills' tones, under and around the house's foot.
+  const g = blank(w, h);
+  // Its top is a little above the house's floor, so the house stands on it, not over a gap.
+  const kx = (w - 1) / 2;
+  const kr = 24;
+  const ky = floor - 3 + kr;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!inEllipse(x, y, kx, ky, kr, kr)) continue;
+      const crest = !inEllipse(x, y - 2, kx, ky, kr, kr);
+      set(g, x, y, crest ? (x < kx ? '3' : '1') : '2');
+    }
+  }
+  house.forEach((row, y) => row.forEach((ch, x) => isOpaque(ch) && set(g, x, y, ch)));
+  return toSprite(g);
 }
 
-/** A small moss leaf clump: sunlit tips, a shaded underside. */
-const LEAF_BLOB: readonly string[] = ['.jn.', 'jnnr', '.nr.'];
-function leafBlob(g: Grid, x: number, y: number): void {
-  stamp(g, x, y, LEAF_BLOB);
+const COTTAGE = buildCottage();
+
+/** The tones of a round tree's crown, shadow to light: deep, shade, body, lit. */
+interface CrownTones {
+  readonly deep: string;
+  readonly shade: string;
+  readonly body: string;
+  readonly lit: string;
 }
+
+const GREEN_CROWN: CrownTones = { deep: 'f', shade: 'f', body: 'r', lit: 'n' };
+const AUTUMN_CROWN: CrownTones = { deep: 'b', shade: 'q', body: 'e', lit: '5' };
 
 /**
- * A chapel on a far hill (no cross): a rounded bell tower with a little arched
- * louver, a gabled nave with a warm round window steadily lit from inside, and
- * a dark arched door. Cool stone tones for distance, `ink` outline. A renderer
- * leaves it out in high contrast (a distant, atmospheric landmark).
+ * A round, friendly tree: a short wooden trunk under a big soft crown made of
+ * a few overlapping puffs, lit by the moon on the upper-left and shaded on the
+ * lower-right, with an ordered dither where two tones meet and a few leafy
+ * flecks. Variant 0 is green, variant 1 an autumn tree in warm leaves. Both
+ * stay darker than the row (the green one has no light moss tone, so it never
+ * matches the ghost's mint), so the ghost and the pumpkins stand out in front
+ * of them. `ink` outline.
  */
-function buildChapel(): Sprite {
-  const w = 32;
-  const h = 44;
+function buildRoundTree(variant: number): Sprite {
+  const w = 34;
+  const h = 58;
   const g = blank(w, h);
-  // Bell tower (left): a rounded cap over a tall shaft.
-  const twL = 3;
-  const twR = 11;
-  const twTop = 11;
-  for (let y = 4; y < twTop; y++) {
-    const inset = Math.round(((twTop - y) / (twTop - 4)) * ((twR - twL) / 2));
-    for (let x = twL + inset; x <= twR - inset; x++) set(g, x, y, y < twTop - 2 ? 's' : 't');
+  const tones = variant === 0 ? GREEN_CROWN : AUTUMN_CROWN;
+  // Trunk, a little wider at the foot, with two short boughs into the crown.
+  const tx = 16;
+  for (let y = 30; y < h; y++) {
+    const left = y >= h - 5 ? tx - 3 : tx - 2;
+    const right = y >= h - 5 ? tx + 3 : tx + 2;
+    for (let x = left; x <= right; x++) set(g, x, y, x === left ? 'h' : x === right ? 'b' : 'w');
   }
-  for (let y = twTop; y < h; y++) for (let x = twL; x <= twR; x++) set(g, x, y, x <= twL + 1 ? 'y' : x >= twR - 1 ? 's' : 't');
-  stamp(g, twL + 2, twTop + 3, ['.66.', '6776', '6776', '.44.']);
-  // Nave (right): a gabled roof over the wall.
-  const nL = 12;
-  const nR = 28;
-  const roofTop = 15;
-  const eave = 23;
-  const cx = (nL + nR) / 2;
-  for (let y = roofTop; y < eave; y++) {
-    const half = Math.round(((y - roofTop) / (eave - roofTop)) * ((nR - nL) / 2 + 2));
-    for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) set(g, x, y, y < roofTop + 2 ? 't' : 's');
+  const puffs: ReadonlyArray<readonly [number, number, number, number]> =
+    variant === 0
+      ? [
+          [16.5, 18, 13, 12.5],
+          [8.5, 25, 7.5, 7],
+          [25, 24, 8, 7.5],
+          [16.5, 9, 9.5, 8],
+        ]
+      : [
+          [16.5, 21, 14.5, 13],
+          [16.5, 10, 10.5, 9],
+          [10, 30, 6, 4.5],
+          [23, 30, 6.5, 4.5],
+        ];
+  const inside = (x: number, y: number): boolean => puffs.some(([cx, cy, rx, ry]) => inEllipse(x, y, cx, cy, rx, ry));
+  const ccx = 16.5;
+  const ccy = variant === 0 ? 18 : 20;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!inside(x, y)) continue;
+      // Moonlight from the top-left: brightest up-left of the crown's centre, a dithered step between tones.
+      const light = (-(x - ccx) * 0.55 - (y - ccy) * 0.8) / 14 + (bayer4(x, y) / 16 - 0.5) * 0.35;
+      set(g, x, y, light > 0.62 ? tones.lit : light > -0.05 ? tones.body : light > -0.62 ? tones.shade : tones.deep);
+    }
   }
-  for (let y = eave; y < h; y++) for (let x = nL; x <= nR; x++) set(g, x, y, x <= nL + 1 ? 'y' : x >= nR - 1 ? 's' : 't');
-  // Round rose window, warm and steady.
-  stamp(g, 17, eave + 3, ['.666.', '66766', '6g7g6', '66766', '.666.']);
-  // Arched door.
-  stamp(g, 19, h - 7, ['.kk.', 'k44k', 'k44k', 'k44k', 'k44k']);
+  // Leafy flecks: a regular scatter of small lit strokes over the crown's body, shaded notches under them.
+  for (let y = 4; y < 40; y += 5) {
+    for (let x = 4 + ((y / 5) % 2) * 3; x < w - 3; x += 6) {
+      if (get(g, x, y) !== tones.body || get(g, x + 1, y + 1) !== tones.body) continue;
+      set(g, x, y, tones.lit);
+      set(g, x + 1, y + 1, tones.shade);
+    }
+  }
   inkOutline(g);
   return toSprite(g);
 }
 
-const CHAPEL = buildChapel();
+const TREES: readonly Sprite[] = [buildRoundTree(0), buildRoundTree(1)];
 
 /**
- * Crooked, friendly bare trees: a leaning twin-segment trunk with a handful of
- * crooked branches, a few sparse moss-leaf clumps at the tips and a couple of
- * hanging leaves. Dark, rich tones for the near layer, `ink` outline.
+ * A small pumpkin patch for the meadow behind the row: three plain round
+ * pumpkins (no faces, so they never look like the lit steps) in moonlight,
+ * with green stems, curly vines and broad leaves. `ink` outline. A renderer
+ * leaves it out in high contrast (decoration).
  */
-function buildBareTree(variant: number): Sprite {
-  const w = 30;
-  const h = 60;
+function buildPumpkinPatch(): Sprite {
+  const w = 48;
+  const h = 16;
   const g = blank(w, h);
-  const baseX = 14 - variant;
-  drawLimb(g, baseX, h - 1, baseX - 1 + variant, 36, 4);
-  drawLimb(g, baseX - 1 + variant, 38, baseX + 2, 20, 3);
-  drawLimb(g, baseX, 30, baseX - 10, 16, 2);
-  drawLimb(g, baseX + 1, 26, baseX + 10, 12, 2);
-  drawLimb(g, baseX + 1, 22, baseX - 5, 7, 2);
-  drawLimb(g, baseX + 2, 20, baseX + 6, 5, 2);
-  leafBlob(g, baseX - 12, 12);
-  leafBlob(g, baseX + 9, 8);
-  leafBlob(g, baseX - 7, 4);
-  leafBlob(g, baseX + 4, 2);
-  set(g, baseX - 11, 20, 'n');
-  set(g, baseX - 11, 21, 'r');
-  set(g, baseX + 11, 16, 'n');
-  set(g, baseX + 11, 17, 'r');
+  // Vines along the ground first, so the pumpkins sit on them.
+  for (let x = 2; x < w - 2; x++) {
+    const y = h - 3 + Math.round(Math.sin(x / 3.2));
+    set(g, x, y, 'r');
+    set(g, x, y + 1, 'r');
+  }
+  const pumpkins: ReadonlyArray<readonly [number, number, number, number]> = [
+    [12, 10, 7, 4.8],
+    [27.5, 9, 8.5, 5.8],
+    [40, 11, 5.5, 3.8],
+  ];
+  for (const [cx, cy, rx, ry] of pumpkins) {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!inEllipse(x, y, cx, cy, rx, ry)) continue;
+        const lit = -(x - cx) / rx - (y - cy) / ry;
+        set(g, x, y, lit > 0.75 ? '5' : lit < -0.7 ? 'q' : 'e');
+      }
+    }
+    // Two rib seams, shaded on the side away from the moon.
+    for (let y = Math.ceil(cy - ry + 1); y <= Math.floor(cy + ry - 1); y++) {
+      const a = Math.round(cx - rx / 2.4);
+      const b = Math.round(cx + rx / 2.4);
+      if (get(g, a, y) !== TRANSPARENT) set(g, a, y, '5');
+      if (get(g, b, y) !== TRANSPARENT) set(g, b, y, 'q');
+    }
+    // A short stem leaning to the left.
+    const sx = Math.round(cx) - 1;
+    const sy = Math.round(cy - ry) - 1;
+    stamp(g, sx, sy, ['rn', '.r']);
+  }
+  // Broad leaves between the pumpkins.
+  stamp(g, 18, 6, ['.jj.', 'jnnr', '.rr.']);
+  stamp(g, 33, 8, ['.jj', 'jnr', '.r.']);
+  stamp(g, 2, 9, ['.j.', 'jnr', '.r.']);
   inkOutline(g);
   return toSprite(g);
 }
 
-const TREES: readonly Sprite[] = [buildBareTree(0), buildBareTree(2)];
+const PUMPKIN_PATCH = buildPumpkinPatch();
 
 /**
  * Soft night clouds: lumps of ordered (Bayer) dither in the night ramp, a
@@ -711,34 +841,39 @@ function buildLanternPost(): Sprite {
 const LANTERN_POST = buildLanternPost();
 
 // ---------------------------------------------------------------------------
-// Iron fence, ground, path, foreground grass (seamless tiles)
+// Picket fence, ground, path, foreground grass (seamless tiles)
 // ---------------------------------------------------------------------------
 
-/** A 16-wide iron fence segment: two barred posts with rounded finials, two rails; tiles sideways. */
+/**
+ * A 16-wide picket fence segment: two pointed pickets of moonlit whitewashed
+ * wood (lit on the left, shaded on the right) in front of two rails; it tiles
+ * sideways. The upper rail shows where only the top of the fence peeks over
+ * the meadow; the lower one where more of it stands in view.
+ */
 const FENCE: Sprite = {
   rows: [
-    '.kkk.....kkk....',
+    '..k.......k.....',
+    '.kyk.....kyk....',
     'kyxtk...kyxtk...',
     'kyxtk...kyxtk...',
     'kyxtkkkkkyxtkkkk',
-    'kyxtktxxkyxtktxx',
-    'kyxtkkkkkyxtkkkk',
-    'kyxtk...kyxtk...',
-    'kyxtk...kyxtk...',
-    'kyxtk...kyxtk...',
-    'kyxtk...kyxtk...',
-    'kyxtk...kyxtk...',
-    'kyxtk...kyxtk...',
-    'kyxtk...kyxtk...',
-    'kyxtkkkkkyxtkkkk',
-    'kyxtktxxkyxtktxx',
+    'kyxtkyyykyxtkyyy',
+    'kyxtkxxxkyxtkxxx',
+    'kyxtktttkyxtkttt',
     'kyxtkkkkkyxtkkkk',
     'kyxtk...kyxtk...',
     'kyxtk...kyxtk...',
     'kyxtk...kyxtk...',
     'kyxtk...kyxtk...',
+    'kyxtkkkkkyxtkkkk',
+    'kyxtkyyykyxtkyyy',
+    'kyxtkxxxkyxtkxxx',
+    'kyxtktttkyxtkttt',
+    'kyxtkkkkkyxtkkkk',
     'kyxtk...kyxtk...',
-    'ktttk...ktttk...',
+    'kyxtk...kyxtk...',
+    'kyxtk...kyxtk...',
+    'kyxtk...kyxtk...',
     'kkkkk...kkkkk...',
   ],
 };
@@ -853,362 +988,304 @@ const FIREFLY: readonly Sprite[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Stones: the low mossy Start_Stone and the gravestone variants
+// The row's start: a friendly tree stump (Start_Stump)
 // ---------------------------------------------------------------------------
 
-/** Shade a stone body cell on the stone ramp for moonlight from the top-left. */
-function stoneTone(x: number, y: number, left: number, right: number, top: number, bottom: number): string {
-  const fromLeft = x - left;
-  const fromRight = right - x;
-  const fromTop = y - top;
-  const fromBottom = bottom - y;
-  if (fromLeft <= 1 || fromTop <= 1) return 'y'; // moonlit upper-left faces
-  if (fromRight <= 1 || fromBottom <= 1) return 't'; // shaded lower-right faces
-  if (fromLeft <= 3 && fromTop <= 3) return 'x';
-  if (fromRight <= 2 && fromBottom <= 3) return 's';
-  return 'x';
-}
+/** Half width of the stump's trunk per row (rows 4..17); the bottom rows flare into roots. */
+const STUMP_PROFILE: readonly number[] = [0, 0, 0, 0, 12, 12, 12, 12, 12, 12, 12.5, 12.5, 12.5, 13, 13.5, 15, 16.5, 17.5];
+/** The cut top: an ellipse over the trunk's first rows. */
+const STUMP_TOP = Object.freeze({ cx: 17.5, cy: 5, rx: 12.5, ry: 4.2 });
+/** Bark grooves: x and the rows they run down (broken, so the bark reads as bark). */
+const STUMP_GROOVES: ReadonlyArray<readonly [number, number, number]> = [
+  [9, 10, 14],
+  [13, 9, 16],
+  [18, 10, 13],
+  [22, 9, 15],
+  [26, 10, 14],
+];
 
-/** Build a stone from a per-row half-width profile; caller adds moss/carving. */
-function buildStone(w: number, h: number, halfWidth: readonly number[]): Grid {
+/**
+ * The Start_Stump, 36x18: a short, wide tree stump the ghost starts from. Its
+ * cut top is a pale woodLight disc with one growth ring and a dark heart, its
+ * front edge in shade; the bark is wood, lit on the left, shaded on the
+ * right, with a few vertical grooves; the foot flares into roots, and a
+ * little green sprout grows from the rim. High contrast: a white stump with
+ * black grooves, ring and heart, so it stays one clear shape on the black
+ * ground. `ink` outline.
+ */
+function buildStump(highContrast: boolean): Sprite {
+  const { startW: w, startH: h } = ROW_METRICS;
   const g = blank(w, h);
-  const cx = (w - 1) / 2;
-  // Row range the stone occupies, for shading.
-  let top = h;
-  let bottom = 0;
+  const { cx, cy, rx, ry } = STUMP_TOP;
+  const line = highContrast ? 'k' : 'b';
   for (let y = 0; y < h; y++) {
-    if ((halfWidth[y] ?? 0) > 0) {
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y);
+    const hw = STUMP_PROFILE[y] ?? 0;
+    if (hw <= 0) continue;
+    const left = Math.round(cx - hw);
+    const right = Math.round(cx + hw);
+    for (let x = left; x <= right; x++) {
+      const tone = x <= left + 1 ? 'h' : x >= right - 1 ? 'b' : 'w';
+      set(g, x, y, highContrast ? 'h' : tone);
     }
   }
+  for (const [x, y0, y1] of STUMP_GROOVES) for (let y = y0; y <= y1; y++) set(g, x, y, line);
   for (let y = 0; y < h; y++) {
-    const hw = halfWidth[y] ?? 0;
-    if (hw <= 0) continue;
-    const left = Math.round(cx - hw + 0.5);
-    const right = Math.round(cx + hw - 0.5);
-    for (let x = left; x <= right; x++) set(g, x, y, stoneTone(x, y, left, right, top, bottom));
-  }
-  return g;
-}
-
-function buildStartStone(): Sprite {
-  const profile = [0, 0, 6, 10, 13, 15, 16, 16, 16, 16, 16, 16, 16, 16, 16, 17];
-  const g = buildStone(36, 16, profile);
-  // Moss crown over the top and clumps spilling down the sides.
-  for (let x = 4; x < 32; x++) {
-    if (isOpaque(get(g, x, 2))) set(g, x, 2, (x + 1) % 3 === 0 ? 'j' : 'n');
-    if (isOpaque(get(g, x, 3)) && x % 2 === 0) set(g, x, 3, 'n');
-  }
-  stamp(g, 6, 3, ['.n.', 'nrn', '.r.']);
-  stamp(g, 26, 4, ['.n.', 'nnr']);
-  inkOutline(g);
-  return toSprite(g);
-}
-
-const START_STONE = buildStartStone();
-
-/** A small flower with its own ink outline, growing in front of a gravestone's foot. */
-const FLOWER: readonly string[] = [
-  '.kkk.',
-  'kg7gk',
-  'k7o7k',
-  'kg7gk',
-  '.knk.',
-  'knnk.',
-  '.kk..',
-];
-
-/**
- * What a gravestone builder draws on the face. The row shows the full stone;
- * a reveal copies its patch from the bare face (no carving, no grain), so the
- * number or letter has the face to itself.
- */
-interface FaceDetail {
-  readonly carving: boolean;
-  readonly grain: boolean;
-}
-
-const FULL_FACE: FaceDetail = { carving: true, grain: true };
-const BARE_FACE: FaceDetail = { carving: false, grain: false };
-
-function buildGravestones(detail: FaceDetail): readonly Sprite[] {
-  return [buildDomeStone(detail), buildArchStone(detail), buildCapStone(detail)];
-}
-
-// --- Gravestones, 44x44 ------------------------------------------------------
-//
-// Three friendly silhouettes on one 44x44 footprint, bottom-aligned: a broad
-// dome with a carved moon and a flower, a tall arch with a carved star, and a
-// slab under an overhanging capstone with a carved pumpkin and lots of moss.
-// Every face is flat and wide from row 10 down to the plinth, so a reveal
-// carved into it (rows 11..34) fits: two digits on every variant, "100" on the
-// broad dome (variant 0, which `gravestoneVariant(100)` picks).
-
-const STONE_W = 44;
-const STONE_H = 44;
-/** First row of the wider plinth every stone stands on. */
-const PLINTH_TOP = 38;
-
-/** Half-width per row -> a stone grid filled with a placeholder body colour. */
-function stoneFromProfile(halfWidth: readonly number[]): Grid {
-  const g = blank(STONE_W, STONE_H);
-  for (let y = 0; y < STONE_H; y++) {
-    const hw = halfWidth[y] ?? 0;
-    if (hw <= 0) continue;
-    for (let x = STONE_W / 2 - hw; x < STONE_W / 2 + hw; x++) set(g, x, y, 'x');
-  }
-  return g;
-}
-
-/**
- * Replace every opaque pixel that shares an edge with a transparent pixel by
- * `ink`: a crisp single-pixel outline whose curves step diagonally.
- */
-function inkOutline4(g: Grid): void {
-  const edges: Array<[number, number]> = [];
-  for (let y = 0; y < g.length; y++) {
-    for (let x = 0; x < (g[y]?.length ?? 0); x++) {
-      if (!isOpaque(get(g, x, y))) continue;
-      if (
-        !isOpaque(get(g, x - 1, y)) ||
-        !isOpaque(get(g, x + 1, y)) ||
-        !isOpaque(get(g, x, y - 1)) ||
-        !isOpaque(get(g, x, y + 1))
-      ) {
-        edges.push([x, y]);
-      }
+    for (let x = 0; x < w; x++) {
+      const nx = (x - cx) / rx;
+      const ny = (y - cy) / ry;
+      const d = Math.sqrt(nx * nx + ny * ny);
+      if (d > 1) continue;
+      let ch = 'h';
+      if (d > 0.8 && ny > 0.25) ch = highContrast ? 'k' : 'w';
+      else if (d > 0.42 && d < 0.6) ch = highContrast ? 'k' : 'w';
+      else if (d < 0.16) ch = line;
+      set(g, x, y, ch);
     }
   }
-  for (const [x, y] of edges) set(g, x, y, 'k');
-}
-
-/**
- * Shade an outlined stone for moonlight from the top-left on the stone ramp:
- * lit rims along the top and the left, the body in `stoneMid`, two shaded
- * columns on the right and a shaded bottom row, the deepest tone only in the
- * lower-right corner. Only the placeholder body pixels are touched.
- */
-function shadeStone(g: Grid, capEnd: number): void {
-  const ink = (x: number, y: number): boolean => get(g, x, y) === 'k';
-  const inkRight = (x: number, y: number): number => {
-    for (let d = 1; d <= 4; d++) if (ink(x + d, y)) return d;
-    return 99;
-  };
-  const out: Array<[number, number, string]> = [];
-  for (let y = 0; y < STONE_H; y++) {
-    for (let x = 0; x < STONE_W; x++) {
-      if (get(g, x, y) !== 'x') continue;
-      const right = inkRight(x, y);
-      // The shaded right side of the slab, deepest at its outer edge.
-      let ch = right === 1 ? 's' : right <= 3 ? 't' : 'x';
-      const topLit = ink(x, y - 1) || (y < capEnd && ink(x, y - 2));
-      const leftLit = ink(x - 1, y) || ink(x - 2, y);
-      if ((topLit && right > 1) || (leftLit && right > 3)) ch = 'y';
-      // The bottom row of every face sits in a little contact shade.
-      if (ink(x, y + 1) && !topLit && !leftLit && ch === 'x') ch = 't';
-      out.push([x, y, ch]);
-    }
-  }
-  for (const [x, y, ch] of out) set(g, x, y, ch);
-}
-
-/** A few grain flecks on a stone face: `t` pits, each with a `y` glint below-right. */
-function grain(g: Grid, flecks: ReadonlyArray<readonly [number, number]>): void {
-  for (const [x, y] of flecks) {
-    if (get(g, x, y) !== 'x') continue;
-    set(g, x, y, 't');
-    if (get(g, x + 1, y + 1) === 'x') set(g, x + 1, y + 1, 'y');
-  }
-}
-
-/** Engrave a mask ('#' = groove) on the stone: a deep groove with a lit lower-right lip. */
-function engrave(g: Grid, x0: number, y0: number, mask: readonly string[]): void {
-  const groove = new Set<string>();
-  mask.forEach((line, dy) => {
-    [...line].forEach((ch, dx) => {
-      if (ch === '#') groove.add(`${x0 + dx},${y0 + dy}`);
-    });
-  });
-  for (const key of groove) {
-    const [x, y] = key.split(',').map(Number) as [number, number];
-    set(g, x, y, 's');
-  }
-  for (const key of groove) {
-    const [x, y] = key.split(',').map(Number) as [number, number];
-    const hx = x + 1;
-    const hy = y + 1;
-    const ch = get(g, hx, hy);
-    if (!groove.has(`${hx},${hy}`) && (ch === 'x' || ch === 't')) set(g, hx, hy, 'y');
-  }
-}
-
-/**
- * Paint a moss clump on the stone: `n` body, `j` sunlit tips, `r` shade.
- * Only stone pixels change; the outline and transparent pixels stay.
- */
-function mossClump(g: Grid, x0: number, y0: number, pattern: readonly string[]): void {
-  pattern.forEach((line, dy) => {
-    [...line].forEach((ch, dx) => {
-      if (ch === '.' || ch === ' ') return;
-      const under = get(g, x0 + dx, y0 + dy);
-      if (under === 'k' || !isOpaque(under)) return;
-      set(g, x0 + dx, y0 + dy, ch);
-    });
-  });
-}
-
-const MOSS_TUFT: readonly string[] = ['.jn.', 'jnnr', 'nnrr'];
-const MOSS_PATCH: readonly string[] = ['..jj...', '.jnnnj.', 'jnnrnnr', 'nnrrnrr'];
-const MOSS_TRAIL: readonly string[] = ['j.', 'nj', 'n.', 'rn', 'n.', 'nr', '.n'];
-
-/** A dome profile: an elliptic arc of `capRows` rows over a flat-sided body, on a wider plinth. */
-function domeProfile(top: number, capRows: number, hw: number, plinthHw: number): number[] {
-  const profile: number[] = [];
-  for (let y = 0; y < STONE_H; y++) {
-    if (y < top) profile.push(0);
-    else if (y >= PLINTH_TOP) profile.push(plinthHw);
-    else if (y < top + capRows) {
-      const t = (top + capRows - y) / (capRows + 0.5);
-      profile.push(Math.max(2, Math.round(hw * Math.sqrt(1 - t * t))));
-    } else profile.push(hw);
-  }
-  return profile;
-}
-
-/** Grain flecks of each gravestone variant (`grain`): a `t` pit with its `y` glint below-right. */
-const STONE_GRAIN: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
-  [
-    [8, 15],
-    [31, 13],
-    [12, 30],
-    [33, 27],
-    [27, 33],
-    [7, 24],
-  ],
-  [
-    [12, 8],
-    [28, 12],
-    [9, 21],
-    [30, 31],
-    [14, 33],
-  ],
-  [
-    [10, 15],
-    [30, 17],
-    [8, 29],
-    [26, 32],
-  ],
-];
-
-/** Variant 0: a broad dome with a carved crescent moon and a flower by its foot. */
-function buildDomeStone(detail: FaceDetail): Sprite {
-  const g = stoneFromProfile(domeProfile(3, 8, 21, 22));
+  // A little sprout on the moonlit rim.
+  stamp(g, 8, 0, highContrast ? ['.n.', 'nn.', '.nn', '..n'] : ['.j.', 'jn.', '.nr', '..r']);
   inkOutline4(g);
-  shadeStone(g, 12);
-  if (detail.carving) engrave(g, 18, 18, CARVING_MOON);
-  if (detail.grain) grain(g, STONE_GRAIN[0]!);
-  // A hairline crack on the moonlit shoulder.
-  set(g, 9, 7, 's');
-  set(g, 10, 8, 's');
-  set(g, 10, 9, 's');
-  set(g, 11, 10, 's');
-  mossClump(g, 6, 37, MOSS_PATCH);
-  mossClump(g, 24, 38, MOSS_TUFT);
-  mossClump(g, 33, 39, MOSS_TUFT);
-  // A flower in front of the left foot, below the reveal.
-  stamp(g, 2, 36, FLOWER);
   return toSprite(g);
 }
 
-/** Variant 1: the tallest, a rounded arch (no cross) with a carved star. */
-function buildArchStone(detail: FaceDetail): Sprite {
-  const arch = [4, 8, 11, 13, 14, 15, 16, 16, 17, 17];
-  const profile: number[] = [];
-  for (let y = 0; y < STONE_H; y++) {
-    if (y < arch.length) profile.push(arch[y] ?? 0);
-    else if (y >= PLINTH_TOP) profile.push(20);
-    else profile.push(18);
-  }
-  const g = stoneFromProfile(profile);
-  inkOutline4(g);
-  shadeStone(g, 10);
-  if (detail.carving) engrave(g, 17, 18, CARVING_STAR);
-  if (detail.grain) grain(g, STONE_GRAIN[1]!);
-  mossClump(g, 3, 38, MOSS_PATCH);
-  mossClump(g, 5, 31, MOSS_TRAIL);
-  mossClump(g, 28, 39, MOSS_TUFT);
-  return toSprite(g);
+const STUMP = buildStump(false);
+const STUMP_HC = buildStump(true);
+
+/** The Start_Stump to draw: the moonlit stump, or in high contrast the white stump with black rings. */
+export function stumpSprite(highContrast: boolean): Sprite {
+  return highContrast ? STUMP_HC : STUMP;
 }
-
-/** Variant 2: the lowest, a round-shouldered slab with a little ball on top, a carved pumpkin, lots of moss. */
-function buildCapStone(detail: FaceDetail): Sprite {
-  // A round knob (rows 1-5) on a short neck, then the slab's rounded shoulders.
-  const top = [0, 2, 3, 3, 3, 2, 1, 14, 17, 18];
-  const profile: number[] = [];
-  for (let y = 0; y < STONE_H; y++) {
-    if (y < top.length) profile.push(top[y] ?? 0);
-    else if (y >= PLINTH_TOP) profile.push(21);
-    else profile.push(19);
-  }
-  const g = stoneFromProfile(profile);
-  inkOutline4(g);
-  shadeStone(g, 11);
-  if (detail.carving) engrave(g, 15, 18, CARVING_PUMPKIN);
-  if (detail.grain) grain(g, STONE_GRAIN[2]!);
-  // Moss on the moonlit shoulder and down the left side, thick at the plinth.
-  mossClump(g, 7, 7, ['...jj', '.jjnn', 'jnnrn', 'nnr..']);
-  mossClump(g, 29, 8, ['.jj', 'jnn']);
-  mossClump(g, 4, 11, MOSS_TRAIL);
-  mossClump(g, 4, 19, MOSS_TRAIL);
-  mossClump(g, 2, 37, ['..jj....jjj...', '.jnnj..jnnnj.j', 'jnnrnnjnnrnnjn', 'nnrrnnnnrrnnnr', 'nrrnrrnnrrrnrr']);
-  mossClump(g, 22, 38, MOSS_PATCH);
-  mossClump(g, 33, 39, MOSS_TUFT);
-  return toSprite(g);
-}
-
-/** Friendly carvings, engraved in the middle of the face (a carved reveal takes their place). */
-const CARVING_MOON: readonly string[] = [
-  '...###.',
-  '.###...',
-  '.##....',
-  '##.....',
-  '##.....',
-  '##.....',
-  '.##....',
-  '.###...',
-  '...###.',
-];
-const CARVING_STAR: readonly string[] = [
-  '....#....',
-  '...###...',
-  '...###...',
-  '#########',
-  '.#######.',
-  '..#####..',
-  '..##.##..',
-  '.##...##.',
-  '.#.....#.',
-];
-const CARVING_PUMPKIN: readonly string[] = [
-  '......##.....',
-  '..##..#......',
-  '...####......',
-  '..####.####..',
-  '.###########.',
-  '###..###..###',
-  '#############',
-  '###.#####.###',
-  '.###.....###.',
-  '..#########..',
-];
-
-const GRAVESTONES = buildGravestones(FULL_FACE);
-/** The gravestones with a bare face (no carving, no grain): the stone a reveal is carved into. */
-const GRAVESTONE_FACES = buildGravestones(BARE_FACE);
 
 // ---------------------------------------------------------------------------
-// Pumpkins: unlit, lit and glowing (same 14x14 footprint)
+// The row's steps: big Step_Pumpkins that light up (unlit, lit and glowing)
+// ---------------------------------------------------------------------------
+
+/** How a Step_Pumpkin looks: dark and moonlit, lit from inside, or the brighter finale glow. */
+export type StepLook = 'unlit' | 'lit' | 'glow';
+
+/** One Step_Pumpkin variant: its lobes, stem, leaf and carved face, in sprite px of the 44x36 footprint. */
+interface StepShape {
+  /** Body lobes, back to front: centre x, centre y, x radius, y radius. */
+  readonly lobes: ReadonlyArray<readonly [number, number, number, number]>;
+  /** The stem (moss tones), drawn over the body before the outline, and its top-left. */
+  readonly stem: readonly string[];
+  readonly stemAt: readonly [number, number];
+  /** A leaf or a curl of vine with its own `ink` edge, drawn after the outline, and its top-left. */
+  readonly leaf: readonly string[];
+  readonly leafAt: readonly [number, number];
+  /** The carved face ('#' = cut through), and its top-left. */
+  readonly face: readonly string[];
+  readonly faceAt: readonly [number, number];
+}
+
+/**
+ * The three Step_Pumpkins, one silhouette each on the same footprint, every
+ * one smiling: a wide round pumpkin with round eyes and a big smile; a tall
+ * one with happy closed eyes and a small open smile; a squat one with oval
+ * eyes, a wide grin and a curl of vine. No teeth, no frowns.
+ */
+const STEP_SHAPES: readonly StepShape[] = [
+  {
+    lobes: [
+      [8.5, 23.5, 7.5, 10.5],
+      [34.5, 23.5, 7.5, 10.5],
+      [14.5, 22, 9, 12.5],
+      [28.5, 22, 9, 12.5],
+      [21.5, 23, 8.5, 12.5],
+    ],
+    stem: ['..nnr', '.jnnr', '.jnr.', 'jnnr.', 'jnnr.', 'jnnnr'],
+    stemAt: [18, 4],
+    leaf: ['..kkkk..', '.kjjjnk.', 'kjjnnnrk', 'kjnnrrrk', '.knrrrk.', '..kkkk..'],
+    leafAt: [24, 6],
+    face: [
+      '....##........##....',
+      '...####......####...',
+      '...####......####...',
+      '....##........##....',
+      '....................',
+      '....................',
+      '.#................#.',
+      '.##..............##.',
+      '..################..',
+      '...##############...',
+      '......########......',
+    ],
+    faceAt: [12, 17],
+  },
+  {
+    lobes: [
+      [10.5, 22.5, 6.5, 11.5],
+      [32.5, 22.5, 6.5, 11.5],
+      [15.5, 21, 8, 14],
+      [27.5, 21, 8, 14],
+      [21.5, 21.5, 7.5, 14],
+    ],
+    stem: ['...jnr', '..jnr.', '.jnr..', '.jnr..', 'jnnr..', 'jnnr..'],
+    stemAt: [18, 2],
+    leaf: ['.kkkk..', 'kjjjnk.', 'kjnnnrk', '.knnrk.', '..kkk..'],
+    leafAt: [13, 5],
+    face: [
+      '...####......####...',
+      '..##..##....##..##..',
+      '..#....#....#....#..',
+      '....................',
+      '....................',
+      '......########......',
+      '......########......',
+      '.......######.......',
+      '........####........',
+    ],
+    faceAt: [12, 16],
+  },
+  {
+    lobes: [
+      [7, 26.5, 6, 8.5],
+      [36, 26.5, 6, 8.5],
+      [13.5, 25, 8.5, 10],
+      [29.5, 25, 8.5, 10],
+      [21.5, 25, 8.5, 10.5],
+    ],
+    stem: ['.jnnr', 'jnnnr', 'jnnr.', 'jnnr.'],
+    stemAt: [19, 10],
+    leaf: ['.kkkk..', 'kjjjnk.', 'knnnrrk', '.krrkk.', '..kk...'],
+    leafAt: [23, 8],
+    face: [
+      '....##........##....',
+      '...####......####...',
+      '....##........##....',
+      '....................',
+      '..#..............#..',
+      '..##............##..',
+      '...##############...',
+      '.....##########.....',
+    ],
+    faceAt: [12, 19],
+  },
+];
+
+/** The centre column and half width of every Step_Pumpkin body, for the shading across the whole pumpkin. */
+const BODY_CX = 21.5;
+const BODY_RX = 20;
+
+/** The body tones of a look, shadow to light, its rib seams and where the light splits them. */
+interface StepTones {
+  readonly shade: string;
+  readonly body: string;
+  readonly lit: string;
+  readonly seam: string;
+  /** Light above this is the lit tone. */
+  readonly litAt: number;
+  /** Light below this is the shade tone. */
+  readonly shadeAt: number;
+}
+
+const STEP_TONES: Readonly<Record<StepLook, StepTones>> = {
+  // Dark inside: an ember body with a soft warm sheen of moonlight and plum shadows.
+  unlit: { shade: 'q', body: 'e', lit: '5', seam: 'q', litAt: 0.5, shadeAt: -0.62 },
+  // Lit from inside: a bright pumpkin body, gold where the moon catches it, ember in the shade.
+  lit: { shade: 'e', body: 'o', lit: 'g', seam: 'e', litAt: 0.62, shadeAt: -0.6 },
+  // The finale glow: more gold, less shade.
+  glow: { shade: 'e', body: 'o', lit: 'g', seam: 'e', litAt: 0.35, shadeAt: -0.85 },
+};
+
+/** High contrast: one orange body (hcWarn) with black seams, so the shape and its ribs stay clear. */
+const STEP_TONES_HC: StepTones = { shade: 'o', body: 'o', lit: 'o', seam: 'e', litAt: 0, shadeAt: 0 };
+
+/**
+ * A Step_Pumpkin of `shape` in `look`. The body is painted lobe by lobe, back
+ * to front, each lobe shaded for moonlight from the top-left with an ordered
+ * dither where two tones meet; a 1-px seam marks where a lobe goes behind its
+ * neighbour. Then the stem, the `ink` outline, the leaf with its own edge and
+ * the carved face: dark (`ink`) when unlit; lit, the light shines through it
+ * (a `warmMid` top edge over `warmLight`); in the glow, `warmLight` over
+ * `cream`. High contrast: an orange body with black seams, the face black
+ * when unlit and `gold` (hcAccent) when lit or glowing.
+ */
+function buildStepPumpkin(shape: StepShape, look: StepLook, highContrast: boolean): Sprite {
+  const { stepW: w, stepH: h } = ROW_METRICS;
+  const g = blank(w, h);
+  const owner: number[][] = Array.from({ length: h }, () => Array.from({ length: w }, () => -1));
+  shape.lobes.forEach(([cx, cy, rx, ry], i) => {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) if (inEllipse(x, y, cx, cy, rx, ry)) owner[y]![x] = i;
+    }
+  });
+  const ownerAt = (x: number, y: number): number => owner[y]?.[x] ?? -1;
+  const tones = highContrast ? STEP_TONES_HC : STEP_TONES[look];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = ownerAt(x, y);
+      if (i < 0) continue;
+      const [cx, cy, rx, ry] = shape.lobes[i]!;
+      // Each lobe is a rounded rib: lit on its left, shaded on its right; the whole body is a
+      // little darker toward the lower right, away from the moon.
+      const light =
+        -0.75 * ((x - cx) / rx) - 0.45 * ((y - cy) / ry) - 0.2 * ((x - BODY_CX) / BODY_RX) + (bayer4(x, y) / 16 - 0.5) * 0.25;
+      let ch = light > tones.litAt ? tones.lit : light > tones.shadeAt ? tones.body : tones.shade;
+      // A seam where this lobe goes behind a lobe in front of it.
+      if ([ownerAt(x - 1, y), ownerAt(x + 1, y), ownerAt(x, y - 1)].some((j) => j > i)) ch = tones.seam;
+      set(g, x, y, ch);
+    }
+  }
+  // High contrast: the stem and the leaf are one white shape.
+  const greens = (rows: readonly string[]): readonly string[] =>
+    highContrast ? rows.map((row) => row.replace(/[jr]/g, 'n')) : rows;
+  stamp(g, shape.stemAt[0], shape.stemAt[1], greens(shape.stem));
+  inkOutline4(g);
+  stamp(g, shape.leafAt[0], shape.leafAt[1], greens(shape.leaf));
+  const hole = (x: number, y: number): boolean => shape.face[y]?.[x] === '#';
+  const [fx0, fy0] = shape.faceAt;
+  // Lit from inside, each cut has a thin ember rim, so the light in it stands out from the bright shell.
+  if (look !== 'unlit' && !highContrast) {
+    shape.face.forEach((line, fy) => {
+      [...line].forEach((ch, fx) => {
+        if (ch !== '#') return;
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+          if (!hole(fx + dx, fy + dy) && get(g, fx0 + fx + dx, fy0 + fy + dy) !== 'k') set(g, fx0 + fx + dx, fy0 + fy + dy, 'e');
+        }
+      });
+    });
+  }
+  shape.face.forEach((line, fy) => {
+    [...line].forEach((ch, fx) => {
+      if (ch !== '#') return;
+      let tone: string;
+      if (look === 'unlit') tone = 'k';
+      else if (highContrast) tone = 'g';
+      else if (look === 'lit') tone = hole(fx, fy - 1) ? '7' : '6';
+      else tone = hole(fx, fy - 1) ? 'c' : '7';
+      set(g, fx0 + fx, fy0 + fy, tone);
+    });
+  });
+  return toSprite(g);
+}
+
+const STEP_LOOKS: readonly StepLook[] = ['unlit', 'lit', 'glow'];
+
+function buildSteps(highContrast: boolean): Readonly<Record<StepLook, readonly Sprite[]>> {
+  const out = {} as Record<StepLook, readonly Sprite[]>;
+  for (const look of STEP_LOOKS) out[look] = Object.freeze(STEP_SHAPES.map((shape) => buildStepPumpkin(shape, look, highContrast)));
+  return Object.freeze(out);
+}
+
+const STEPS = buildSteps(false);
+const STEPS_HC = buildSteps(true);
+
+/**
+ * The Step_Pumpkin to draw for step variant `variant` (see `stepVariant`) in
+ * `look`: dark and moonlit until the ghost lands on it, then lit from inside
+ * and lit for good, and at the finale the brighter glow. High contrast: the
+ * orange pumpkin with black seams, its face black when unlit and hcAccent
+ * when lit or glowing.
+ */
+export function stepPumpkinSprite(variant: number, look: StepLook, highContrast: boolean): Sprite {
+  const frames = (highContrast ? STEPS_HC : STEPS)[look];
+  const v = ((Math.trunc(Number.isFinite(variant) ? variant : 0) % frames.length) + frames.length) % frames.length;
+  return frames[v]!;
+}
+
+// ---------------------------------------------------------------------------
+// Small pumpkins: unlit, lit and glowing (same 14x14 footprint)
 // ---------------------------------------------------------------------------
 
 /** Build the shared pumpkin body (orange, ribbed, moonlit) without a face. */
@@ -1290,16 +1367,16 @@ export function pumpkinSprite(look: 'unlit' | 'lit' | 'glow', highContrast: bool
 }
 
 /**
- * A warm dithered light pool on the ground under a lit pumpkin: a wide, flat
- * ellipse, densest at its centre (hidden under the pumpkin) and thinning out
- * to a sparse ordered dot grid at the rim. Steady; never animated.
+ * A warm dithered light pool on the path under a lit Step_Pumpkin: a wide,
+ * flat ellipse, densest at its centre (hidden under the pumpkin) and thinning
+ * out to a sparse ordered dot grid at the rim. Steady; never animated.
  */
 function buildLightPool(): Sprite {
-  const w = 34;
-  const h = 8;
+  const w = 62;
+  const h = 10;
   const g = blank(w, h);
   const cx = (w - 1) / 2;
-  const cy = h - 3;
+  const cy = h - 4;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const nx = (x - cx) / (cx + 0.5);
@@ -1319,16 +1396,16 @@ function buildLightPool(): Sprite {
 const LIGHT_POOL = buildLightPool();
 
 /**
- * The brighter pool of a glowing pumpkin (switched on once, at the finale):
- * the same 34x8 footprint as `lightPool`, denser and warmer, with a
+ * The brighter pool of a glowing Step_Pumpkin (switched on once, at the
+ * finale): the same footprint as `lightPool`, denser and warmer, with a
  * `warmLight` core, so the whole row reads as lit up. Steady; never animated.
  */
 function buildGlowPool(): Sprite {
-  const w = 34;
-  const h = 8;
+  const w = 62;
+  const h = 10;
   const g = blank(w, h);
   const cx = (w - 1) / 2;
-  const cy = h - 3;
+  const cy = h - 4;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const nx = (x - cx) / (cx + 0.5);
@@ -1346,6 +1423,31 @@ function buildGlowPool(): Sprite {
 }
 
 const GLOW_POOL = buildGlowPool();
+
+/**
+ * The steady warm glow round a lit Step_Pumpkin: a ring of ordered-dither
+ * dots that is dense by the pumpkin and thins out into the night. Drawn
+ * behind the pumpkin, centred on its body; switched on once when the ghost
+ * lands, never pulsing. None in high contrast.
+ */
+function buildStepHalo(): Sprite {
+  const w = 58;
+  const h = 46;
+  const g = blank(w, h);
+  const cx = (w - 1) / 2;
+  const cy = (h - 1) / 2;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const d = Math.hypot((x - cx) / (w / 2), (y - cy) / (h / 2));
+      if (d < 0.7 || d > 1) continue;
+      const t = (d - 0.7) / 0.3; // 0 by the pumpkin, 1 at the edge
+      if (bayer4(x, y) / 16 < (1 - t) * 0.42) set(g, x, y, t < 0.35 ? '6' : '5');
+    }
+  }
+  return toSprite(g);
+}
+
+const STEP_HALO = buildStepHalo();
 
 // ---------------------------------------------------------------------------
 // Star-puff particle: 4 frames, a sparkle that blooms and fades.
@@ -1389,10 +1491,10 @@ const STAR_PARTICLE: readonly Sprite[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// The ghost's shadow on a stone crown (built per stone, not stored tiles)
+// The ghost's shadow on the top of a step (built per sprite, not stored tiles)
 // ---------------------------------------------------------------------------
 
-/** A crown row needs at least this many inner pixels around the centre column (so a finial is skipped). */
+/** A crown row needs at least this many inner pixels around the centre column (so a stem or a sprout is skipped). */
 const CROWN_MIN_SPAN = 7;
 
 /** True for an opaque pixel that is not part of the `ink` outline. */
@@ -1401,10 +1503,11 @@ function isInner(ch: string | undefined): boolean {
 }
 
 /**
- * The first crown row of a stone sprite: the first row whose inner (non-`ink`)
- * pixels run unbroken across at least CROWN_MIN_SPAN columns around the centre
- * column `floor(width / 2)`, where the ghost's anchor sits. A small finial on
- * top (too narrow) is skipped, so the shadow lands on the stone's top face.
+ * The first crown row of a step sprite (a Step_Pumpkin or the Start_Stump):
+ * the first row whose inner (non-`ink`) pixels run unbroken across at least
+ * CROWN_MIN_SPAN columns around the centre column `floor(width / 2)`, where
+ * the ghost's anchor sits. A narrow stem or sprout on top is skipped, so the
+ * shadow lands on the step's top face.
  */
 export function crownRow(stone: Sprite): number {
   const w = stone.rows[0]?.length ?? 0;
@@ -1423,11 +1526,11 @@ export function crownRow(stone: Sprite): number {
 
 /**
  * The HD ghost's shadow `size` (an `HD_GHOST_SHADOWS` index) cast on the crown
- * of `stone`, for a ghost centred over it: a sprite of the stone's size that
- * holds only the shadow's `ink` pixels that fall on the stone's inner pixels,
- * its top row on `crownRow`, its centre column on the stone's centre column.
- * Drawn over the stone, it follows the crown's curve and never spills into
- * the sky or onto the outline. Steady (no animation).
+ * of a step sprite `stone`, for a ghost centred over it: a sprite of the
+ * step's size that holds only the shadow's `ink` pixels that fall on the
+ * step's inner pixels, its top row on `crownRow`, its centre column on the
+ * step's centre column. Drawn over the step, it follows the crown's curve and
+ * never spills into the sky or onto the outline. Steady (no animation).
  */
 export function crownShadow(stone: Sprite, size: number): Sprite {
   const shadow = HD_GHOST_SHADOWS[Math.min(HD_GHOST_SHADOWS.length - 1, Math.max(0, Math.trunc(size)))]!;
@@ -1447,7 +1550,7 @@ export function crownShadow(stone: Sprite, size: number): Sprite {
 }
 
 // ---------------------------------------------------------------------------
-// Carved reveals and tight kiro8 text (built per text, not stored tiles)
+// The Reveal_Cloud and tight kiro8 text (built per text, not stored tiles)
 // ---------------------------------------------------------------------------
 
 /** Ink pixels of tight `text` at whole glyph scale `scale`, relative to the ink's top-left cell row 0. */
@@ -1481,125 +1584,83 @@ export function tightTextSprite(text: string, ink: string, scale: number): Sprit
   return toSprite(g);
 }
 
-/** Step of a reveal: 1 the shallow first cut, 2 the full carving. */
+/** Step of a reveal: 1 the empty cloud floating in, 2 the cloud with its number or letter. */
 export type RevealStep = 1 | 2;
 
-/** Where the reveal patch of `text` sits on its 44x44 gravestone sprite (top-left, stone px). */
-function revealPatchOrigin(width: number): { readonly left: number; readonly top: number } {
-  return { left: STONE_W / 2 - Math.floor(width / 2), top: ROW_METRICS.revealInset };
-}
-
-/**
- * The bare face of gravestone `variant` under a reveal patch: the stone with
- * no carving and no grain, except the grain flecks that cross the patch edge
- * (they are drawn whole, so the patch meets the stone around it with no seam).
- */
-function bareFacePatch(variant: number, left: number, top: number, w: number, h: number): Grid {
-  const v = ((Math.trunc(variant) % GRAVESTONE_FACES.length) + GRAVESTONE_FACES.length) % GRAVESTONE_FACES.length;
-  const stone: Grid = (GRAVESTONE_FACES[v]?.rows ?? []).map((row) => [...row]);
-  const inside = (x: number, y: number): boolean => x >= left && x < left + w && y >= top && y < top + h;
-  grain(
-    stone,
-    (STONE_GRAIN[v] ?? []).filter(([x, y]) => !(inside(x, y) && inside(x + 1, y + 1))),
-  );
-  const g = blank(w, h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) set(g, x, y, get(stone, left + x, top + y));
-  return g;
-}
-
-/** The lit pumpkin's centre, in stone px of the gravestone it stands in front of. */
-const PUMPKIN_ON_STONE = Object.freeze({
-  x: STONE_W / 2 + ROW_METRICS.pumpkinDx,
-  y: STONE_H + ROW_METRICS.pumpkinFront - Math.ceil(ROW_METRICS.pumpkinH / 2),
-});
-
-/**
- * Density (Bayer threshold, 0..16) of the lit pumpkin's warm tint at a carved
- * pixel `d` stone px from the pumpkin: a few steady pixels near it, none far up.
- */
-function warmTintLevel(d: number): number {
-  if (d < 17) return 6;
-  if (d < 21) return 4;
-  if (d < 24) return 1;
-  return 0;
-}
-
-/** Art px a carved reveal lifts the diacritic row (acute, dot) off the cap's top bar. */
+/** Art px the cloud lifts the diacritic row (acute, dot) off the cap's top bar, so the mark reads as its own. */
 export const REVEAL_MARK_LIFT = 1;
 
 /**
- * A Reveal carved into the face of gravestone `variant`: a patch of the
- * stone's own bare face, `revealTabletWidth(text)` x `REVEAL_TABLET.height`
- * art px, drawn over the stone at its reveal place so it hides the stone's
- * carving (moon, star or pumpkin) and the grain near the glyphs.
- *
- * Normal mode, step 2: each glyph stroke (kiro8 at glyph scale 2) is cut in
- * `ink`; with moonlight from the top-left, the cut's shaded upper-left lip is
- * `stoneShade` and its lit lower-right edge `stoneLight` (1 px each, never
- * over a stroke). The lit pumpkin below warms a few of those edge pixels in a
- * steady ordered dither (`warmLight` on the lit edge, `warmDeep` in the shade),
- * densest near the pumpkin. Step 1 is the first shallow cut: the glyph in
- * `stoneDeep` only, no edges and no warm pixels.
- *
- * High contrast: `cream` glyphs on a plain `ink` plate (`hcInk` on `hcBg`;
- * step 1 in `gold`, `hcAccent`) with softly rounded corners, no edges, no tint.
- *
- * The ink's cap height sits centred in the patch; diacritics and the ogonek
- * fit inside. Empty text gives an empty sprite.
+ * The puffs on top of a cloud `w` px wide: centre x, centre y and radius, in
+ * px of the cloud sprite (pixel centres at x + 0.5). Two puffs on a small
+ * cloud, three on a wide one; the biggest puff sits a little left of the
+ * middle, toward the moon.
  */
-export function engravedReveal(text: string, step: RevealStep, highContrast: boolean, variant: number): Sprite {
-  const w = revealTabletWidth(text);
-  if (w === 0) return { rows: [] };
-  const h = REVEAL_TABLET.height;
-  const { pixels, width } = tightInk(text, ROW_METRICS.revealScale);
-  const x0 = Math.floor((w - width) / 2);
-  const y0 = REVEAL_TABLET.glyphTop;
-  // The diacritic row (cell row 0) sits on the cap's top bar in kiro8; carved, it
-  // is lifted one art px so the acute or dot reads as its own mark.
-  const glyph = pixels.map(
-    ([x, y]) => [x0 + x, y0 + y - (y < ROW_METRICS.revealScale ? REVEAL_MARK_LIFT : 0)] as const,
-  );
-
-  if (highContrast) {
-    const g = blank(w, h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) set(g, x, y, 'k');
-    for (const [cx, cy] of [
-      [0, 0],
-      [w - 1, 0],
-      [0, h - 1],
-      [w - 1, h - 1],
-    ] as const) {
-      set(g, cx, cy, TRANSPARENT);
-    }
-    for (const [x, y] of glyph) set(g, x, y, step === 1 ? 'g' : 'c');
-    return toSprite(g);
+function cloudPuffs(w: number): ReadonlyArray<readonly [number, number, number]> {
+  if (w <= 32) {
+    return [
+      [w * 0.38, 8, 7.5],
+      [w * 0.7, 9.5, 6],
+    ];
   }
+  return [
+    [w * 0.26, 9, 6.5],
+    [w * 0.5, 7.5, 7.5],
+    [w * 0.76, 9.5, 6],
+  ];
+}
 
-  const { left, top } = revealPatchOrigin(w);
-  const g = bareFacePatch(variant, left, top, w, h);
-  if (step === 1) {
-    for (const [x, y] of glyph) set(g, x, y, 's');
-    return toSprite(g);
-  }
-  const strokes = new Set(glyph.map(([x, y]) => `${x},${y}`));
-  const isStroke = (x: number, y: number): boolean => strokes.has(`${x},${y}`);
-  const warm = (x: number, y: number): boolean => {
-    const d = Math.hypot(left + x - PUMPKIN_ON_STONE.x, top + y - PUMPKIN_ON_STONE.y);
-    return bayer4(x, y) < warmTintLevel(d);
+/** Is pixel (x, y) inside the cloud `w` px wide: its round-cornered body or one of its puffs? */
+function inCloud(x: number, y: number, w: number): boolean {
+  const h = REVEAL_CLOUD.height;
+  const top = REVEAL_CLOUD.bodyTop;
+  const px = x + 0.5;
+  const py = y + 0.5;
+  if (x < 0 || x >= w || y < 0 || y >= h) return false;
+  const r = 7;
+  const inBody = (): boolean => {
+    if (py < top) return false;
+    const cx = px < r ? r : px > w - r ? w - r : px;
+    const cy = py < top + r ? top + r : py > h - r ? h - r : py;
+    return (px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r;
   };
-  const edges: Array<[number, number, string]> = [];
-  for (const [x, y] of glyph) {
-    if (!isStroke(x - 1, y - 1)) edges.push([x - 1, y - 1, 'shade']);
+  return inBody() || cloudPuffs(w).some(([cx, cy, pr]) => (px - cx) * (px - cx) + (py - cy) * (py - cy) <= pr * pr);
+}
+
+/**
+ * The Reveal_Cloud for `text`: a small friendly cloud `revealCloudWidth(text)`
+ * x `REVEAL_CLOUD.height` art px, floating over its step. `cream`, lit by the
+ * moon from the top-left, with a soft `lavender` shade along its lower and
+ * right edge and a 1-px `ink` outline. Step 1 is the empty cloud as it floats
+ * in; step 2 adds the text in `ink` (kiro8 at glyph scale 2, tight, centred),
+ * at least 7:1 on cream. The whole glyph cell sits on the flat body below the
+ * puffs, so an acute, a dot or an ogonek stays on the cloud; the mark row is
+ * lifted one px off the cap. In high contrast the same sprite maps to a white
+ * cloud with black text. Empty text gives an empty sprite.
+ */
+export function revealCloud(text: string, step: RevealStep): Sprite {
+  const w = revealCloudWidth(text);
+  if (w === 0) return { rows: [] };
+  const h = REVEAL_CLOUD.height;
+  const g = blank(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!inCloud(x, y, w)) continue;
+      // The soft shade: a scalloped band along the bottom and a thin band down the right side.
+      const nearBottom = !inCloud(x, y + 2, w) || (!inCloud(x, y + 3, w) && x % 7 >= 2 && x % 7 <= 4);
+      const nearRight = y > REVEAL_CLOUD.bodyTop + 4 && !inCloud(x + 2, y, w);
+      set(g, x, y, nearBottom || nearRight ? 'v' : 'c');
+    }
   }
-  for (const [x, y] of glyph) {
-    if (!isStroke(x + 1, y + 1)) edges.push([x + 1, y + 1, 'lit']);
+  inkOutline4(g);
+  if (step === 2) {
+    const { pixels, width } = tightInk(text, ROW_METRICS.revealScale);
+    const x0 = Math.floor((w - width) / 2);
+    const y0 = REVEAL_CLOUD.glyphTop;
+    for (const [x, y] of pixels) {
+      set(g, x0 + x, y0 + y - (y < ROW_METRICS.revealScale ? REVEAL_MARK_LIFT : 0), 'k');
+    }
   }
-  // The lit edge wins where a shaded lip and a lit edge meet (applied last).
-  for (const [x, y, kind] of edges) {
-    if (kind === 'shade') set(g, x, y, 't');
-    else set(g, x, y, warm(x, y) ? '6' : 'y');
-  }
-  for (const [x, y] of glyph) set(g, x, y, 'k');
   return toSprite(g);
 }
 
@@ -1608,11 +1669,15 @@ export function engravedReveal(text: string, step: RevealStep, highContrast: boo
 // ---------------------------------------------------------------------------
 
 /**
- * Every graveyard tile and particle, drawn in the game palette. Repeating
- * tiles (`skyBands`, `ground`, `path`, `foregroundGrass`, `fence`) tile with
- * no seam; props carry a single `ink` outline.
+ * Every tile and particle of the autumn night, drawn in the game palette.
+ * Repeating tiles (`skyBands`, `ground`, `groundFill`, `path`,
+ * `foregroundGrass`, `fence`) tile with no seam; props carry a single `ink`
+ * outline. `stepUnlit`, `stepLit` and `stepGlow` hold the Step_Pumpkin
+ * variants (index = `stepVariant`); `pumpkinUnlit`, `pumpkinLit` and
+ * `pumpkinGlow` are the small pumpkin of the progress display and of other
+ * games.
  */
-export const GRAVEYARD = Object.freeze({
+export const NIGHT_WORLD = Object.freeze({
   skyBands: SKY_BANDS,
   starSmall: STAR_SMALL,
   starBig: STAR_BIG,
@@ -1622,8 +1687,9 @@ export const GRAVEYARD = Object.freeze({
   clouds: CLOUDS,
   farHills: FAR_HILLS,
   nearHills: NEAR_HILLS,
-  chapel: CHAPEL,
+  cottage: COTTAGE,
   trees: TREES,
+  pumpkinPatch: PUMPKIN_PATCH,
   branch: BRANCH,
   foregroundBush: FOREGROUND_BUSH,
   lanternPost: LANTERN_POST,
@@ -1635,15 +1701,25 @@ export const GRAVEYARD = Object.freeze({
   grassTufts: GRASS_TUFTS,
   mushrooms: MUSHROOMS,
   firefly: FIREFLY,
-  startStone: START_STONE,
-  gravestones: GRAVESTONES,
+  stump: STUMP,
+  stepUnlit: STEPS.unlit,
+  stepLit: STEPS.lit,
+  stepGlow: STEPS.glow,
   pumpkinUnlit: PUMPKIN_UNLIT,
   pumpkinLit: PUMPKIN_LIT,
   pumpkinGlow: PUMPKIN_GLOW,
   lightPool: LIGHT_POOL,
   glowPool: GLOW_POOL,
+  stepHalo: STEP_HALO,
   starParticle: STAR_PARTICLE,
 });
+
+/**
+ * The tile set's earlier name, kept as an alias so a scene that still reads
+ * the shared sky, hills, fence and ground through it keeps working. New code
+ * uses `NIGHT_WORLD`.
+ */
+export const GRAVEYARD = NIGHT_WORLD;
 
 /** Slow star twinkle: 2 frames, 1 change per second. */
 export const STAR_TWINKLE_ANIM: AnimSpec = { name: 'starTwinkle', frames: 2, fps: 1, idle: true };
@@ -1652,8 +1728,8 @@ export const FIREFLY_ANIM: AnimSpec = { name: 'firefly', frames: 2, fps: 2, idle
 /** Star puff: 4 frames played once on a landing; not an idle loop. */
 export const STAR_PUFF_ANIM: AnimSpec = { name: 'starPuff', frames: 4, fps: 3, idle: false };
 
-/** Every graveyard animation, in one list (frame 0 is the calm look). */
-export const GRAVEYARD_ANIMS: readonly AnimSpec[] = Object.freeze([
+/** Every animation of the autumn night, in one list (frame 0 is the calm look). */
+export const NIGHT_WORLD_ANIMS: readonly AnimSpec[] = Object.freeze([
   STAR_TWINKLE_ANIM,
   FIREFLY_ANIM,
   STAR_PUFF_ANIM,

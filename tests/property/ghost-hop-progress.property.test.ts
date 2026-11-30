@@ -8,10 +8,10 @@ import { NUM_RUNS, filtersArb, rawTimelineArb, runStates, settingsArb, stepsArb 
 
 const reached = (s: GhostHopState): number[] => Array.from({ length: s.position }, (_, i) => i + 1);
 
-/** progress is position / gravestones in [0, 1], and nothing that marks progress goes down. */
+/** progress is position / steps in [0, 1], and nothing that marks progress goes down. */
 function expectMonotonic(prev: GhostHopState, next: GhostHopState): void {
   const p = logic.progress(next);
-  expect(p).toBe(next.position / next.gravestones);
+  expect(p).toBe(next.position / next.steps);
   expect(p).toBeGreaterThanOrEqual(0);
   expect(p).toBeLessThanOrEqual(1);
   expect(next.position).toBeGreaterThanOrEqual(prev.position);

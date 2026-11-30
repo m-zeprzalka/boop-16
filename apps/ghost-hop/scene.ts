@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import {
   EDGE_FRAMING,
   FIREFLY_ANIM,
-  GRAVEYARD,
   HAPPY_LOOP_RADIUS,
   HD_GHOST,
   HD_GHOST_ANIM_SPECS,
@@ -11,6 +10,7 @@ import {
   HOP_ARC,
   HOP_MS,
   HUD_FRAME,
+  NIGHT_WORLD,
   PROGRESS_HUD,
   REAIM_ARC,
   REVEAL_STEP_MS,
@@ -21,12 +21,10 @@ import {
   STAR_TWINKLE_ANIM,
   cameraOffset,
   crownShadow,
-  engravedReveal,
   frameAt,
   gameTextureData,
   gameToInt,
   getSharedBeepPlayer,
-  gravestoneVariant,
   hdGhostSprite,
   hopPath,
   moonHaloRect,
@@ -36,7 +34,12 @@ import {
   progressCountText,
   pumpkinSprite,
   revealAt,
+  revealCloud,
+  revealRect,
   rowLayout,
+  stepPumpkinSprite,
+  stepVariant,
+  stumpSprite,
   tightTextSprite,
 } from '../../skeleton/src/index';
 import type {
@@ -47,54 +50,60 @@ import type {
   RevealStep,
   RowLayout,
   Sprite,
+  StepLook,
   ViewSettings,
 } from '../../skeleton/src/index';
 import { GHOST_HOP_JINGLE, HAPPY_LOOP_MS, IDLE_WAIT_MS, SCROLL_MS, STAR_PUFF_MS, boingTone, soundCues } from './logic';
 import type { GhostHopState } from './logic';
 
 /*
- * GHOST HOP, render only. The friendly ghost floats over a moonlit graveyard
- * that scrolls with the camera. Everything is drawn on the 320 x 240 TV grid in
- * whole art pixels from the shared game-art module (`GRAVEYARD`, `HD_GHOST`),
- * every texture generated once with `gameTextureData` under a normal and a
- * `:hc` key. The scene reads `getState()` and `getViewSettings()` every frame
- * and reads no input.
+ * GHOST HOP, render only. The friendly ghost hops along a row of big pumpkins
+ * through a cosy autumn night that scrolls with the camera. Everything is
+ * drawn on the 320 x 240 TV grid in whole art pixels from the shared game-art
+ * module (`NIGHT_WORLD`, `HD_GHOST`), every texture generated once with
+ * `gameTextureData` under a normal and a `:hc` key. The scene reads
+ * `getState()` and `getViewSettings()` every frame and reads no input.
  *
  * Parallax layers, far to near (each shifts by its own whole-pixel fraction
  * of the View_Offset from `cameraOffset`, so distant things drift slowly):
  *   0.0  night sky: an ordered-dither gradient of the night ramp, with stars
  *        that twinkle no faster than once a second (static, never scrolls)
- *   0.06 slow drifting clouds in ordered dither (their own very slow drift too),
- *        behind the moon's face but over its halo; none in high contrast
+ *   0.06 slow drifting night clouds in ordered dither (their own very slow
+ *        drift too), behind the moon's face but over its halo; none in high
+ *        contrast
  *   <=0.1 the big friendly moon and its steady dithered halo pool (`moonRect`);
  *        on a long row the fraction shrinks so the moon never drifts under the
  *        step count
- *   0.2  far hills (a cool, light bluish haze) with a chapel landmark on the ridge
+ *   0.2  far hills (a cool, light bluish haze) with a cosy cottage on the
+ *        ridge, its windows lit
  *   0.35 near hills: a darker, richer green with taller rolls
- *   0.5  an iron fence and crooked friendly trees
+ *   0.5  a whitewashed picket fence, round trees (green and autumn) and
+ *        little pumpkin patches in the meadow
  *   1.0  the ground and the worn path, with grass tufts, mushrooms and fireflies,
- *        and the row: the Start_Stone, one gravestone per repetition (variant by
- *        index), a pumpkin on each, its warm light pool once lit, and the
- *        reveals carved into the stone faces
+ *        and the row: the Start_Stump, then one big Step_Pumpkin per
+ *        repetition (variant by index), each lit from inside once the ghost
+ *        has landed on it, with its steady warm glow and light pool, and the
+ *        Reveal_Clouds floating over the reached steps
  *   1.2  a darker band of foreground grass
- * Screen-fixed edge framing (`EDGE_FRAMING`): a gnarled branch from the
+ * Screen-fixed edge framing (`EDGE_FRAMING`): a leafy branch from the
  * top-right corner, right of the moon (which only drifts left, away from it)
  * and above the ghost's flight, and a dark bush and a lit lantern post in the
  * bottom corners, under the row; so none covers the moon, the row, the ghost,
- * the reveals or the HUD at any offset. None in high contrast.
+ * the clouds or the HUD at any offset. None in high contrast.
  *
- * The row (task 10.2): a pumpkin lights when the hop to its gravestone lands
- * (HOP_MS after the press, at once under reduced motion) and stays lit; at the
- * end every pumpkin switches to the steady Glow once. A reveal is carved into
- * the face of a gravestone when the hop lands (`engravedReveal` for that stone's
- * variant: a patch of its bare face over its moon, star or pumpkin carving), in
- * two gentle steps (REVEAL_STEP_MS apart, at once under reduced motion), and
- * stays. The step count and the pixel meter sit
- * top-left on a small plate, clear of the moon and the row.
+ * The row (task 10.2, task 16): a Step_Pumpkin lights when the hop to it lands
+ * (HOP_MS after the press, at once under reduced motion) and stays lit: its
+ * carved face glows, a steady dithered warm glow rings it and a light pool
+ * lies on the path under it. At the end every step pumpkin switches to the
+ * brighter steady Glow once. A reveal appears on a small Reveal_Cloud over its
+ * step when the hop lands (`revealCloud`), in two gentle steps (REVEAL_STEP_MS
+ * apart, at once under reduced motion: the empty cloud, then its number or
+ * letter), and stays. The step count and the pixel meter sit top-left on a
+ * small plate, clear of the moon and the row.
  *
  * The ghost (task 10.3), the HD ghost drawn from the logic state alone, its
  * bottom-centre anchor on whole art pixels:
- * - At rest it floats over its stone (the `idle` loop, 2 changes a second).
+ * - At rest it floats over its step (the `idle` loop, 2 changes a second).
  * - A larger Position starts the Hop in the same render, with the boing: the
  *   anticipation squash at once, the take-off stretch, then the apex and fall
  *   poses along `hopPath` on an arc, and the landing squash and rebound. Pose
@@ -105,27 +114,28 @@ import type { GhostHopState } from './logic';
  *   only on its appearance, one `STAR_PUFF_ANIM` step and its end (no flash).
  * - After each 10 s without a press the ghost waves (pose changes only, 3 a
  *   second); the next press ends the wave; never during the celebration.
- * - The finale: the final landing glows every pumpkin, the ghost flies one
- *   happy loop (within HAPPY_LOOP_MS, inside the TV) and floats over the last
- *   stone; the jingle plays once; the console's completion dialog follows when
- *   the logic is ready for the summary, with the ghost still drawn under it.
- * - A soft dithered `ink` shadow lies on the crown of the stone under the
- *   ghost (`crownShadow`) and shrinks while the ghost is high; it is gone over
- *   the gaps between stones (none in high contrast).
+ * - The finale: the final landing glows every step pumpkin, the ghost flies
+ *   one happy loop (within HAPPY_LOOP_MS, inside the TV) and floats over the
+ *   last step; the jingle plays once; the console's completion dialog follows
+ *   when the logic is ready for the summary, with the ghost still drawn under it.
+ * - A soft dithered `ink` shadow lies on the top of the step under the ghost
+ *   (`crownShadow`) and shrinks while the ghost is high; it is gone over
+ *   the gaps between steps (none in high contrast).
  * Sound: the boing (`boingTone`, a pitch glide) and the jingle (`playPhrase`)
  * from `soundCues`, only through the shared beep player, which plays at the
  * console's volume and reports each sound so the microphone is ignored during
  * it plus 150 ms. No AudioContext of its own, no music.
  *
  * High contrast: the game palette's HC mapping (the sky and props collapse to
- * black with white/orange silhouettes), no halo, clouds, hills, chapel, framing,
- * light pool, firefly, shadow, foreground blades or dither glow; a plain path and
- * one white moon face; lit and glowing pumpkin faces in hcAccent; reveals and the
- * count white on black. Reduced motion: no star twinkle, no firefly drift, a
- * one-frame View_Offset jump, reveals at once; the ghost does not float, a hop
- * is a one-frame move, no star puff, a static wave pose, and the celebration
- * is one static happy pose with the glowing pumpkins; boing, lighting, glow,
- * reveals and jingle stay.
+ * black with white/orange silhouettes), no halo, night clouds, hills, cottage,
+ * trees, pumpkin patches, framing, glows, light pools, fireflies, shadow,
+ * foreground blades or dither; a plain path, one white moon face, a white
+ * stump, orange step pumpkins with black faces that turn hcAccent when lit;
+ * the Reveal_Clouds white with black text, and the count white on black.
+ * Reduced motion: no star twinkle, no firefly drift, a one-frame View_Offset
+ * jump, reveals at once; the ghost does not float, a hop is a one-frame move,
+ * no star puff, a static wave pose, and the celebration is one static happy
+ * pose with the glowing pumpkins; boing, lighting, glow, reveals and jingle stay.
  */
 
 const VIEW_W = 320;
@@ -147,14 +157,16 @@ const FRACTION = {
 } as const;
 
 // Draw order of the row (above the path at 10 and the ground details at 11), the ghost and the HUD.
-// The fireflies (parallax 0.8) fly behind the row, so they never cross a stone, a reveal or a pumpkin.
+// The fireflies (parallax 0.8) fly behind the row, so they never cross a step or a cloud.
 const DEPTH = {
   pool: 10.5,
   firefly: 10.8,
+  /** The lit step's steady glow ring, behind the step. */
+  halo: 11.2,
+  step: 11.5,
   shadow: 11.55,
-  stone: 11.5,
-  reveal: 11.6,
-  pumpkin: 11.8,
+  /** The Reveal_Clouds float behind the ghost, which may fly in front of one. */
+  cloud: 12.4,
   ghost: 13,
   puff: 13.5,
   /** The branch: over the far layers and the row's depth band (it never meets the row). */
@@ -164,20 +176,31 @@ const DEPTH = {
   hud: 20,
 } as const;
 
-/** The pumpkin's light pool: centred under the pumpkin, its bright core row at the pumpkin's foot. */
-const POOL_W = GRAVEYARD.lightPool.rows[0]?.length ?? 0;
-const POOL_CORE_ROW = GRAVEYARD.lightPool.rows.length - 3;
+/** A lit step's light pool: centred under the step, its bright core row a little above the step's foot. */
+const POOL_W = NIGHT_WORLD.lightPool.rows[0]?.length ?? 0;
+const POOL_CORE_ROW = NIGHT_WORLD.lightPool.rows.length - 4;
+/** A lit step's glow ring: centred on the step's body, a little below the footprint's middle (the stem is on top). */
+const HALO_W = NIGHT_WORLD.stepHalo.rows[0]?.length ?? 0;
+const HALO_H = NIGHT_WORLD.stepHalo.rows.length;
+const HALO_DROP = 3;
 
 // The pixel meter: caps and cells from the console sprite kit.
 const CAP_W = SPRITES.progressCapLeft.rows[0]?.length ?? 0;
 const METER_INNER_W = PROGRESS_HUD.meter.w - 2 * CAP_W;
 const METER_H = PROGRESS_HUD.meter.h;
 
-// Band periods for world-placed repeats (trees, ground details, fireflies).
+// Band periods for world-placed repeats (trees, pumpkin patches, ground details, fireflies, the cottage).
 const TREE_PERIOD = 136;
+const PATCH_PERIOD = 136;
+/** The pumpkin patches sit half way between two trees. */
+const PATCH_OFFSET = 62;
 const DETAIL_PERIOD = 58;
 const FIREFLY_PERIOD = 92;
-const CHAPEL_PERIOD = 224;
+const COTTAGE_PERIOD = 224;
+/** The mid band stands on the meadow's far edge: trees and patches sink a few rows behind the grass. */
+const TREE_Y = 122;
+const PATCH_Y = 166;
+const COTTAGE_Y = 110;
 
 // Drifting clouds: own slow horizontal drift (whole pixels), plus a little parallax.
 const CLOUD_SPAN = 400;
@@ -213,9 +236,9 @@ const WAVE_ORDER = [1, 2, 3, 2, 3, 1] as const;
 /** Reduced motion: the one static wave pose and the one static happy pose. */
 const WAVE_STILL = 2;
 const HAPPY_STILL = 1;
-/** The ghost's shadow is cast on a stone's crown while the ghost's centre is this close to the stone's centre. */
+/** The ghost's shadow is cast on a step's top while the ghost's centre is this close to the step's centre. */
 const SHADOW_REACH = 10;
-/** Height above its rest over that stone (art px) from which the shadow takes its next smaller size. */
+/** Height above its rest over that step (art px) from which the shadow takes its next smaller size. */
 const SHADOW_STEPS: readonly number[] = [6, 16];
 /** The shadow's size while the ghost flies its happy loop: one steady size. */
 const LOOP_SHADOW = 1;
@@ -250,9 +273,9 @@ const PUFF_HEM_DY = 3;
 /** The stars sink this far by the end, so each flies a small arc. */
 const PUFF_SINK = 3;
 const PUFF_STEP_MS = 1000 / STAR_PUFF_ANIM.fps;
-const PUFF_HALF = Math.floor((GRAVEYARD.starParticle[0]?.rows.length ?? 1) / 2);
+const PUFF_HALF = Math.floor((NIGHT_WORLD.starParticle[0]?.rows.length ?? 1) / 2);
 
-/** A hop being drawn: from the ghost's drawn bottom centre to the rest over the new stone (world px). */
+/** A hop being drawn: from the ghost's drawn bottom centre to the rest over the new step (world px). */
 interface HopTrack {
   readonly fromX: number;
   readonly fromY: number;
@@ -338,16 +361,16 @@ interface BandItem {
   readonly phase: number;
 }
 
-/** One gravestone of the row with its pumpkin, light pool and (once shown) reveal. */
-interface RowStone {
+/** One Step_Pumpkin of the row with its glow ring, light pool and (once shown) Reveal_Cloud. */
+interface RowStep {
   readonly index: number;
-  readonly stone: Phaser.GameObjects.Image;
   readonly pumpkin: Phaser.GameObjects.Image;
+  readonly halo: Phaser.GameObjects.Image;
   readonly pool: Phaser.GameObjects.Image;
-  reveal: Phaser.GameObjects.Image | null;
+  cloud: Phaser.GameObjects.Image | null;
 }
 
-type PumpkinLook = 'pumpkinUnlit' | 'pumpkinLit' | 'pumpkinGlow';
+const STEP_LOOKS: readonly StepLook[] = ['unlit', 'lit', 'glow'];
 
 class GhostHopScene extends Phaser.Scene {
   private readonly getState: () => GhostHopState;
@@ -377,17 +400,18 @@ class GhostHopScene extends Phaser.Scene {
   private smallStars: Phaser.GameObjects.Image[] = [];
   private twinkleStars: Phaser.GameObjects.Image[] = [];
   private clouds: Array<{ readonly obj: Phaser.GameObjects.Image; readonly worldX: number; readonly w: number }> = [];
-  private chapels: BandItem[] = [];
+  private cottages: BandItem[] = [];
   private trees: BandItem[] = [];
+  private patches: BandItem[] = [];
   private details: BandItem[] = [];
   private fireflies: BandItem[] = [];
 
   // The row.
-  private startStone?: Phaser.GameObjects.Image;
-  private row: RowStone[] = [];
-  /** Gravestones whose hop has landed (their pumpkins are lit), 0..count. */
+  private stump?: Phaser.GameObjects.Image;
+  private row: RowStep[] = [];
+  /** Steps whose hop has landed (their pumpkins are lit), 0..count. */
   private landed = 0;
-  /** Scene time each gravestone's hop landed, by index; -Infinity when it was already reached. */
+  /** Scene time each step's hop landed, by index; -Infinity when it was already reached. */
   private landedAt: number[] = [];
   private lastPosition = 0;
   private runReveal: GhostHopState['reveal'] = 'none';
@@ -446,7 +470,7 @@ class GhostHopScene extends Phaser.Scene {
     this.registerTextures();
 
     const state = this.getState();
-    this.layout = rowLayout(state.gravestones);
+    this.layout = rowLayout(state.steps);
     this.count = this.layout.count;
 
     this.sky = this.add.image(0, 0, this.tex('sky')).setOrigin(0, 0).setDepth(0);
@@ -477,21 +501,28 @@ class GhostHopScene extends Phaser.Scene {
     this.track(this.moon, 'moon');
 
     this.farHills = this.tile(0, 104, VIEW_W, 96, 'farHills', 4);
-    // A chapel landmark on the far ridge (its base hidden behind the near hills).
+    // A cosy cottage on the far ridge, its windows lit (its base hidden behind the near hills).
     for (let i = 0; i < 2; i++) {
-      const obj = this.add.image(0, 100, this.tex('chapel')).setOrigin(0, 0).setDepth(4.5);
-      this.track(obj, 'chapel');
-      this.chapels.push({ obj, worldX: 60 + i * CHAPEL_PERIOD, baseY: 100, phase: 0 });
+      const obj = this.add.image(0, COTTAGE_Y, this.tex('cottage')).setOrigin(0, 0).setDepth(4.5);
+      this.track(obj, 'cottage');
+      this.cottages.push({ obj, worldX: 60 + i * COTTAGE_PERIOD, baseY: COTTAGE_Y, phase: 0 });
     }
     this.nearHills = this.tile(0, 136, VIEW_W, 64, 'nearHills', 5);
     this.fence = this.tile(0, 166, VIEW_W, 23, 'fence', 6);
 
+    // Round trees and little pumpkin patches in the meadow, behind the row.
     const treeCount = Math.ceil(VIEW_W / TREE_PERIOD) + 2;
     for (let i = 0; i < treeCount; i++) {
       const name = i % 2 === 0 ? 'tree0' : 'tree1';
-      const obj = this.add.image(0, 122, this.tex(name)).setOrigin(0, 0).setDepth(7);
+      const obj = this.add.image(0, TREE_Y, this.tex(name)).setOrigin(0, 0).setDepth(7);
       this.track(obj, name);
-      this.trees.push({ obj, worldX: i * TREE_PERIOD, baseY: 122, phase: 0 });
+      this.trees.push({ obj, worldX: i * TREE_PERIOD, baseY: TREE_Y, phase: 0 });
+    }
+    const patchCount = Math.ceil(VIEW_W / PATCH_PERIOD) + 2;
+    for (let i = 0; i < patchCount; i++) {
+      const obj = this.add.image(0, PATCH_Y, this.tex('pumpkinPatch')).setOrigin(0, 0).setDepth(6.5);
+      this.track(obj, 'pumpkinPatch');
+      this.patches.push({ obj, worldX: PATCH_OFFSET + i * PATCH_PERIOD, baseY: PATCH_Y, phase: 0 });
     }
 
     this.groundFill = this.tile(0, 184, VIEW_W, 56, 'groundFill', 8);
@@ -539,8 +570,8 @@ class GhostHopScene extends Phaser.Scene {
     this.lantern = this.add.image(lantern.x, lantern.y, this.tex('lanternPost')).setOrigin(0, 0).setDepth(DEPTH.framing);
     this.track(this.lantern, 'lanternPost');
 
-    this.startStone = this.add.image(0, 0, this.tex('startStone')).setOrigin(0, 0).setDepth(DEPTH.stone);
-    this.track(this.startStone, 'startStone');
+    this.stump = this.add.image(0, 0, this.tex('stump')).setOrigin(0, 0).setDepth(DEPTH.step);
+    this.track(this.stump, 'stump');
     this.buildRow();
     this.buildHud();
 
@@ -561,9 +592,9 @@ class GhostHopScene extends Phaser.Scene {
       this.applyMode(vs.highContrast);
       this.lastHighContrast = vs.highContrast;
     }
-    // A new run (play again, or a new target): draw it at once from the Start_Stone.
+    // A new run (play again, or a new target): draw it at once from the Start_Stump.
     if (
-      state.gravestones !== this.count ||
+      state.steps !== this.count ||
       state.position < this.lastPosition ||
       state.reveal !== this.runReveal ||
       state.language !== this.runLanguage
@@ -619,13 +650,13 @@ class GhostHopScene extends Phaser.Scene {
   }
 
   /**
-   * Begin drawing a run: the row for its gravestone count, every pumpkin unlit
-   * and no reveal (or, for a scene created mid-run, the reached stones already
-   * lit and engraved), and the view on its target at once.
+   * Begin drawing a run: the row for its step count, every step pumpkin unlit
+   * and no cloud (or, for a scene created mid-run, the reached steps already
+   * lit with their clouds), and the view on its target at once.
    */
   private startRun(state: GhostHopState, time: number, vs: ViewSettings, fresh: boolean): void {
-    if (state.gravestones !== this.count || this.row.length === 0) {
-      this.layout = rowLayout(state.gravestones);
+    if (state.steps !== this.count || this.row.length === 0) {
+      this.layout = rowLayout(state.steps);
       this.count = this.layout.count;
       this.buildRow();
     }
@@ -636,10 +667,10 @@ class GhostHopScene extends Phaser.Scene {
     this.landed = 0;
     this.landedAt = [];
     for (const item of this.row) {
-      item.reveal?.destroy();
-      item.reveal = null;
+      item.cloud?.destroy();
+      item.cloud = null;
     }
-    // A scene that starts mid-run shows the stones already reached as reached.
+    // A scene that starts mid-run shows the steps already reached as reached.
     if (!fresh) this.advanceLanded(state, vs, Number.NEGATIVE_INFINITY);
 
     this.offset = cameraOffset(this.layout, state.position);
@@ -665,13 +696,13 @@ class GhostHopScene extends Phaser.Scene {
     return Math.min(this.count, Math.max(0, Math.floor(position)));
   }
 
-  /** The resting ghost's bottom centre over stone `p` (world px). */
+  /** The resting ghost's bottom centre over step `p` (world px). */
   private restPoint(p: number): { readonly x: number; readonly y: number } {
     const rect = this.layout.ghostRest[p] ?? this.layout.ghostRest[0]!;
     return { x: rect.x + GHOST_HALF, y: rect.y + rect.h };
   }
 
-  /** Light the gravestones whose hop has landed; the hop to `position` lands at HOP_MS. */
+  /** Light the steps whose hop has landed; the hop to `position` lands at HOP_MS. */
   private advanceLanded(state: GhostHopState, vs: ViewSettings, at: number): void {
     const p = Math.min(this.count, Math.max(0, Math.floor(state.position)));
     const arrived = vs.reducedMotion || state.hopClockMs >= HOP_MS;
@@ -722,46 +753,48 @@ class GhostHopScene extends Phaser.Scene {
     };
 
     reg('sky', sky);
-    reg('starSmall', GRAVEYARD.starSmall);
-    reg('twinkle0', GRAVEYARD.starTwinkle[0]!);
-    reg('twinkle1', GRAVEYARD.starTwinkle[1]!);
+    reg('starSmall', NIGHT_WORLD.starSmall);
+    reg('twinkle0', NIGHT_WORLD.starTwinkle[0]!);
+    reg('twinkle1', NIGHT_WORLD.starTwinkle[1]!);
     this.regModes('moon', (hc) => moonSprite(hc));
-    reg('moonHalo', GRAVEYARD.moonHalo);
-    GRAVEYARD.clouds.forEach((sprite, i) => reg(`cloud${i}`, sprite));
-    reg('farHills', GRAVEYARD.farHills);
-    reg('chapel', GRAVEYARD.chapel);
-    reg('nearHills', GRAVEYARD.nearHills);
-    reg('fence', GRAVEYARD.fence);
-    reg('tree0', GRAVEYARD.trees[0]!);
-    reg('tree1', GRAVEYARD.trees[1]!);
-    reg('branch', GRAVEYARD.branch);
-    reg('foregroundBush', GRAVEYARD.foregroundBush);
-    reg('lanternPost', GRAVEYARD.lanternPost);
-    reg('groundFill', GRAVEYARD.groundFill);
-    reg('ground', GRAVEYARD.ground);
+    reg('moonHalo', NIGHT_WORLD.moonHalo);
+    NIGHT_WORLD.clouds.forEach((sprite, i) => reg(`cloud${i}`, sprite));
+    reg('farHills', NIGHT_WORLD.farHills);
+    reg('cottage', NIGHT_WORLD.cottage);
+    reg('nearHills', NIGHT_WORLD.nearHills);
+    reg('fence', NIGHT_WORLD.fence);
+    reg('tree0', NIGHT_WORLD.trees[0]!);
+    reg('tree1', NIGHT_WORLD.trees[1]!);
+    reg('pumpkinPatch', NIGHT_WORLD.pumpkinPatch);
+    reg('branch', NIGHT_WORLD.branch);
+    reg('foregroundBush', NIGHT_WORLD.foregroundBush);
+    reg('lanternPost', NIGHT_WORLD.lanternPost);
+    reg('groundFill', NIGHT_WORLD.groundFill);
+    reg('ground', NIGHT_WORLD.ground);
     this.regModes('path', (hc) => pathSprite(hc));
-    reg('foregroundGrass', GRAVEYARD.foregroundGrass);
-    reg('tuft0', GRAVEYARD.grassTufts[0]!);
-    reg('tuft1', GRAVEYARD.grassTufts[1]!);
-    reg('mushroom0', GRAVEYARD.mushrooms[0]!);
-    reg('mushroom1', GRAVEYARD.mushrooms[1]!);
-    reg('firefly0', GRAVEYARD.firefly[0]!);
-    reg('firefly1', GRAVEYARD.firefly[1]!);
+    reg('foregroundGrass', NIGHT_WORLD.foregroundGrass);
+    reg('tuft0', NIGHT_WORLD.grassTufts[0]!);
+    reg('tuft1', NIGHT_WORLD.grassTufts[1]!);
+    reg('mushroom0', NIGHT_WORLD.mushrooms[0]!);
+    reg('mushroom1', NIGHT_WORLD.mushrooms[1]!);
+    reg('firefly0', NIGHT_WORLD.firefly[0]!);
+    reg('firefly1', NIGHT_WORLD.firefly[1]!);
     for (const anim of GHOST_ANIMS) {
       HD_GHOST[anim].forEach((sprite, i) => this.regModes(`ghost:${anim}:${i}`, (hc) => hdGhostSprite(sprite, hc)));
     }
     HD_GHOST_SHADOWS.forEach((_, size) => {
-      reg(`shadow:start:${size}`, crownShadow(GRAVEYARD.startStone, size));
-      GRAVEYARD.gravestones.forEach((stone, v) => reg(`shadow:stone${v}:${size}`, crownShadow(stone, size)));
+      reg(`shadow:start:${size}`, crownShadow(stumpSprite(false), size));
+      NIGHT_WORLD.stepUnlit.forEach((step, v) => reg(`shadow:step${v}:${size}`, crownShadow(step, size)));
     });
-    GRAVEYARD.starParticle.forEach((sprite, i) => reg(`puff${i}`, sprite));
-    reg('startStone', GRAVEYARD.startStone);
-    GRAVEYARD.gravestones.forEach((sprite, v) => reg(`stone${v}`, sprite));
-    this.regModes('pumpkinUnlit', (hc) => pumpkinSprite('unlit', hc));
+    NIGHT_WORLD.starParticle.forEach((sprite, i) => reg(`puff${i}`, sprite));
+    this.regModes('stump', (hc) => stumpSprite(hc));
+    NIGHT_WORLD.stepUnlit.forEach((_, v) => {
+      for (const look of STEP_LOOKS) this.regModes(`step${v}:${look}`, (hc) => stepPumpkinSprite(v, look, hc));
+    });
     this.regModes('pumpkinLit', (hc) => pumpkinSprite('lit', hc));
-    this.regModes('pumpkinGlow', (hc) => pumpkinSprite('glow', hc));
-    reg('lightPool', GRAVEYARD.lightPool);
-    reg('glowPool', GRAVEYARD.glowPool);
+    reg('lightPool', NIGHT_WORLD.lightPool);
+    reg('glowPool', NIGHT_WORLD.glowPool);
+    reg('stepHalo', NIGHT_WORLD.stepHalo);
     reg('meterCapLeft', SPRITES.progressCapLeft);
     reg('meterCapRight', SPRITES.progressCapRight);
     reg('meterEmpty', SPRITES.progressCellEmpty);
@@ -782,10 +815,10 @@ class GhostHopScene extends Phaser.Scene {
     }
   }
 
-  /** The texture of reveal `text` at `step`, carved into gravestone variant `variant`, generated on first use. */
-  private revealTex(text: string, step: RevealStep, variant: number): string {
-    const name = `reveal:${text}:${step}:${variant}`;
-    this.regModes(name, (hc) => engravedReveal(text, step, hc, variant));
+  /** The texture of the Reveal_Cloud for `text` at `step`, generated on first use (white with black text in HC). */
+  private cloudTex(text: string, step: RevealStep): string {
+    const name = `cloud:${text}:${step}`;
+    this.regModes(name, () => revealCloud(text, step));
     return this.tex(name);
   }
 
@@ -807,7 +840,7 @@ class GhostHopScene extends Phaser.Scene {
     for (const cloud of this.clouds) cloud.obj.setVisible(!highContrast);
     this.farHills?.setVisible(!highContrast);
     this.nearHills?.setVisible(!highContrast);
-    for (const chapel of this.chapels) chapel.obj.setVisible(!highContrast);
+    for (const item of [...this.cottages, ...this.trees, ...this.patches]) item.obj.setVisible(!highContrast);
     this.branch?.setVisible(!highContrast);
     this.bush?.setVisible(!highContrast);
     this.lantern?.setVisible(!highContrast);
@@ -818,22 +851,20 @@ class GhostHopScene extends Phaser.Scene {
 
   // ---- the row and the progress display -------------------------------------
 
-  /** One stone, pumpkin and light pool per gravestone of the current layout. */
+  /** One Step_Pumpkin, glow ring and light pool per step of the current layout. */
   private buildRow(): void {
     for (const item of this.row) {
-      item.stone.destroy();
       item.pumpkin.destroy();
+      item.halo.destroy();
       item.pool.destroy();
-      item.reveal?.destroy();
+      item.cloud?.destroy();
     }
     this.row = [];
     for (let i = 1; i <= this.layout.count; i++) {
-      const name = `stone${gravestoneVariant(i)}`;
-      const stone = this.add.image(0, 0, this.tex(name)).setOrigin(0, 0).setDepth(DEPTH.stone);
-      const pumpkin = this.add.image(0, 0, this.tex('pumpkinUnlit')).setOrigin(0, 0).setDepth(DEPTH.pumpkin);
-      const pool = this.add.image(0, 0, this.tex('lightPool')).setOrigin(0, 0).setDepth(DEPTH.pool);
-      pool.setVisible(false);
-      this.row.push({ index: i, stone, pumpkin, pool, reveal: null });
+      const pumpkin = this.add.image(0, 0, this.tex(`step${stepVariant(i)}:unlit`)).setOrigin(0, 0).setDepth(DEPTH.step);
+      const halo = this.add.image(0, 0, this.tex('stepHalo')).setOrigin(0, 0).setDepth(DEPTH.halo).setVisible(false);
+      const pool = this.add.image(0, 0, this.tex('lightPool')).setOrigin(0, 0).setDepth(DEPTH.pool).setVisible(false);
+      this.row.push({ index: i, pumpkin, halo, pool, cloud: null });
     }
   }
 
@@ -939,8 +970,9 @@ class GhostHopScene extends Phaser.Scene {
     if (this.path) this.path.tilePositionX = px(FRACTION.ground);
     if (this.foreground) this.foreground.tilePositionX = px(FRACTION.foreground);
 
-    this.placeBand(this.chapels, px(FRACTION.farHills), CHAPEL_PERIOD, 0, false, time, vs, true);
+    this.placeBand(this.cottages, px(FRACTION.farHills), COTTAGE_PERIOD, 0, false, time, vs, true);
     this.placeBand(this.trees, px(FRACTION.mid), TREE_PERIOD, 0, false, time, vs, true);
+    this.placeBand(this.patches, px(FRACTION.mid), PATCH_PERIOD, 0, false, time, vs, true);
     this.placeBand(this.details, px(FRACTION.ground), DETAIL_PERIOD, 0, false, time, vs);
     this.placeBand(this.fireflies, px(FRACTION.fireflies), FIREFLY_PERIOD, 6, true, time, vs);
 
@@ -983,33 +1015,33 @@ class GhostHopScene extends Phaser.Scene {
       this.ghost.setPosition(pose.x - GHOST_HALF - scroll, pose.y - HD_GHOST_SIZE);
     }
 
-    // The shadow lies on the crown of the stone under the ghost and shrinks while the ghost is high.
+    // The shadow lies on the top of the step under the ghost and shrinks while the ghost is high.
     const shadow = this.ghostShadow;
     if (shadow) {
-      const q = pose.anim === 'happyLoop' ? this.count : this.stoneUnder(pose.x);
+      const q = pose.anim === 'happyLoop' ? this.count : this.stepUnder(pose.x);
       shadow.setVisible(q !== null && !vs.highContrast);
       if (q !== null && !vs.highContrast) {
         let size = pose.anim === 'happyLoop' ? LOOP_SHADOW : 0;
         const height = this.restPoint(q).y - pose.y;
         while (pose.anim !== 'happyLoop' && size < SHADOW_STEPS.length && height >= SHADOW_STEPS[size]!) size++;
-        const rect = q === 0 ? this.layout.startStone : this.layout.stones[q - 1]!;
+        const rect = q === 0 ? this.layout.start : this.layout.steps[q - 1]!;
         setTex(shadow, this.tex(`shadow:${this.surfaceName(q)}:${size}`));
         shadow.setPosition(rect.x - scroll, rect.y);
       }
     }
   }
 
-  /** The stone (0 the Start_Stone) whose crown is under a ghost centred at world `x`, or null over a gap. */
-  private stoneUnder(x: number): number | null {
-    const { startStoneX } = this.layout;
-    const q = Math.min(this.count, Math.max(0, Math.round((x - startStoneX) / ROW_METRICS.spacing)));
-    const centre = q === 0 ? startStoneX : this.layout.stoneX[q - 1]!;
+  /** The step (0 the Start_Stump) whose top is under a ghost centred at world `x`, or null over a gap. */
+  private stepUnder(x: number): number | null {
+    const { startX } = this.layout;
+    const q = Math.min(this.count, Math.max(0, Math.round((x - startX) / ROW_METRICS.spacing)));
+    const centre = q === 0 ? startX : this.layout.stepX[q - 1]!;
     return Math.abs(x - centre) <= SHADOW_REACH ? q : null;
   }
 
-  /** The texture name part of the stone sprite at position `q`. */
+  /** The texture name part of the step sprite at position `q`. */
   private surfaceName(q: number): string {
-    return q === 0 ? 'start' : `stone${gravestoneVariant(q)}`;
+    return q === 0 ? 'start' : `step${stepVariant(q)}`;
   }
 
   /** Which pose the ghost shows this frame, and where. */
@@ -1066,7 +1098,7 @@ class GhostHopScene extends Phaser.Scene {
   }
 
   /**
-   * One happy loop over the last stone: up and forward, over the top and back
+   * One happy loop over the last step: up and forward, over the top and back
    * down to the rest, eased at both ends. It loops backwards when a forward
    * loop would leave the TV (a row that ends at the right edge of the view).
    */
@@ -1106,7 +1138,7 @@ class GhostHopScene extends Phaser.Scene {
         const rad = (star.angle * Math.PI) / 180;
         const x = puff.x + star.side * (PUFF_HEM_DX + Math.cos(rad) * star.dist * out);
         const y = puff.y - PUFF_HEM_DY - Math.sin(rad) * star.dist * out + PUFF_SINK * u * u;
-        const frame = Math.min(GRAVEYARD.starParticle.length - 1, star.phase + step);
+        const frame = Math.min(NIGHT_WORLD.starParticle.length - 1, star.phase + step);
         setTex(img, this.tex(`puff${frame}`));
         img.setPosition(Math.round(x) - PUFF_HALF - scroll, Math.round(y) - PUFF_HALF).setVisible(true);
       }
@@ -1114,59 +1146,56 @@ class GhostHopScene extends Phaser.Scene {
     for (; used < this.starPool.length; used++) this.starPool[used]!.setVisible(false);
   }
 
-  /** The Start_Stone, the gravestones, their pumpkins and pools, and the reveals, at the ground's offset. */
+  /**
+   * The Start_Stump, the Step_Pumpkins with their glow rings and light pools,
+   * and the Reveal_Clouds, at the ground's offset.
+   */
   private drawRow(state: GhostHopState, time: number, vs: ViewSettings, scroll: number): void {
     const hc = vs.highContrast;
-    const start = this.layout.startStone;
-    this.startStone?.setPosition(start.x - scroll, start.y);
+    const start = this.layout.start;
+    this.stump?.setPosition(start.x - scroll, start.y);
 
     // The Glow switches on once, when the final hop has landed, and stays.
     const glow = state.complete && this.landed >= this.count;
     for (const item of this.row) {
       const i = item.index;
-      const stoneRect = this.layout.stones[i - 1]!;
-      const pumpkinRect = this.layout.pumpkins[i - 1]!;
-      const x = stoneRect.x - scroll;
-      // Cull what is off screen (the pool reaches past the pumpkin).
-      const visible = x + stoneRect.w + POOL_W > 0 && x - POOL_W < VIEW_W;
-      item.stone.setVisible(visible);
+      const rect = this.layout.steps[i - 1]!;
+      const x = rect.x - scroll;
+      // Cull what is off screen (the glow ring and the pool reach past the pumpkin).
+      const reach = Math.max(POOL_W, HALO_W);
+      const visible = x + rect.w + reach > 0 && x - reach < VIEW_W;
       item.pumpkin.setVisible(visible);
       const lit = i <= this.landed;
       item.pool.setVisible(visible && lit && !hc);
-      if (item.reveal !== null) item.reveal.setVisible(visible);
+      item.halo.setVisible(visible && lit && !hc);
+      if (item.cloud !== null) item.cloud.setVisible(visible);
       if (!visible) continue;
 
-      setTex(item.stone, this.tex(`stone${gravestoneVariant(i)}`));
-      item.stone.setPosition(x, stoneRect.y);
-
-      // Lit and glowing faces are hcAccent in high contrast (see `pumpkinSprite`).
-      const look: PumpkinLook = !lit ? 'pumpkinUnlit' : glow ? 'pumpkinGlow' : 'pumpkinLit';
-      setTex(item.pumpkin, this.tex(look));
-      item.pumpkin.setPosition(pumpkinRect.x - scroll, pumpkinRect.y);
+      // Dark until the ghost lands on it, then lit from inside for good; the finale's glow is brighter.
+      const look: StepLook = !lit ? 'unlit' : glow ? 'glow' : 'lit';
+      setTex(item.pumpkin, this.tex(`step${stepVariant(i)}:${look}`));
+      item.pumpkin.setPosition(x, rect.y);
+      const cx = x + Math.floor(rect.w / 2);
       if (lit && !hc) {
         setTex(item.pool, this.tex(glow ? 'glowPool' : 'lightPool'));
-        item.pool.setPosition(
-          pumpkinRect.x - scroll + Math.floor((pumpkinRect.w - POOL_W) / 2),
-          pumpkinRect.y + pumpkinRect.h - 1 - POOL_CORE_ROW,
-        );
+        item.pool.setPosition(cx - Math.floor(POOL_W / 2), rect.y + rect.h - 1 - POOL_CORE_ROW);
+        item.halo.setPosition(cx - Math.floor(HALO_W / 2), rect.y + Math.floor((rect.h - HALO_H) / 2) + HALO_DROP);
       }
 
       const text = lit ? revealAt(state.reveal, state.language, i) : '';
-      if (text === '') {
-        item.reveal?.setVisible(false);
+      const box = revealRect(this.layout, i, text);
+      if (box === null) {
+        item.cloud?.setVisible(false);
         continue;
       }
       const landedAt = this.landedAt[i] ?? Number.NEGATIVE_INFINITY;
       const step: RevealStep = vs.reducedMotion || time - landedAt >= REVEAL_STEP_MS ? 2 : 1;
-      const key = this.revealTex(text, step, gravestoneVariant(i));
-      if (item.reveal === null) {
-        item.reveal = this.add.image(0, 0, key).setOrigin(0, 0).setDepth(DEPTH.reveal);
+      const key = this.cloudTex(text, step);
+      if (item.cloud === null) {
+        item.cloud = this.add.image(0, 0, key).setOrigin(0, 0).setDepth(DEPTH.cloud);
       }
-      setTex(item.reveal, key);
-      const w = item.reveal.width;
-      const slot = this.layout.reveals[i - 1]!;
-      const cx = this.layout.revealX[i - 1]!;
-      item.reveal.setPosition(cx - Math.floor(w / 2) - scroll, slot.y).setVisible(true);
+      setTex(item.cloud, key);
+      item.cloud.setPosition(box.x - scroll, box.y).setVisible(true);
     }
   }
 

@@ -4,7 +4,7 @@
 
 [Wersja polska](README.pl.md)
 
-Skeleton Key is a friendly retro game console in the browser, with small Halloween games for children with motor or speech difficulties. Every game is played with **one on/off signal**, and the therapist chooses what that signal is: a button press (any key, a tap, or an assistive switch that acts as a key), the child's voice, or a movement of the phone. The therapist also sets the timing filters and the number of repetitions, then sends the parent a link, so the child can play the same exercise at home. It supports exercises set by a therapist.
+Skeleton Key is a friendly retro game console in the browser, the **KIRO-16BIT**, with small Halloween games for children with motor or speech difficulties. Every game is played with **one on/off signal**, and the therapist chooses what that signal is: a button press (any key, a tap, or an assistive switch that acts as a key), the child's voice, blowing (for breathing exercises), or a movement of the phone. The therapist also sets the timing filters and the number of repetitions, then sends the parent a link, so the child can play the same exercise at home. It supports exercises set by a therapist.
 
 It is also a template: the console, the signal engine, the therapist panel and the shared art live in `skeleton/`, and every game is a separate app in `apps/`. A new folder with a valid `cartridge.json` appears on the shelf by itself.
 
@@ -14,22 +14,36 @@ It is also a template: the console, the signal engine, the therapist panel and t
 
 Press any key, or allow the microphone and make a sound.
 
-- Pick a cartridge on the shelf: the highlight moves by itself, and one signal picks the highlighted cartridge. A click, a tap or the arrow keys and Enter also work.
-- The small hatch on the right side of the console opens the **therapist panel**: signal source (button press, sound, phone movement), sound calibration, the three timing filters, repetition target, timing window, scanning speed, language (EN/PL), high contrast, reduced motion, volume, and "Copy link for parent".
+- Pick a cartridge on the shelf: the highlight moves by itself, and one signal picks the highlighted cartridge, which slides into the console. A click, a tap or the arrow keys and Enter also work.
+- The **big screen** key on the console (four corners) makes the TV fill the screen while a game is on.
+- The small hatch with the keyhole opens the **therapist panel**: signal source (button press, sound, blowing, phone movement), microphone calibration, the three timing filters, repetition target, timing window, scanning speed, language (EN/PL), high contrast, reduced motion, big screen, volume, "Copy link for parent" and the guide.
 - **EJECT** shows the session summary and puts the cartridge back on the shelf.
-- Each game also runs on its own page, for example `apps/music-box/`.
-- `debug.html` shows the live microphone level, the gate and every signal event.
+- Each game also runs on its own page, for example `apps/music-box/`. `debug.html` shows the live microphone level, the gate and every signal event.
+
+**Guide for therapists and parents** (one page, EN and PL): [`guide.html`](https://m-zeprzalka.github.io/kiroween-2026/guide.html).
+
+**Install and offline.** Skeleton Key is an installable web app. Open it once while online, then choose "Install app" (Chrome, Edge, Android) or Share, then "Add to Home Screen" (Safari on iPhone and iPad). After that first visit the console, every game and the therapist's settings links work with no network. The app caches only its own files, and nothing is sent anywhere.
+
+## What is new
+
+- **One signal, four bodies.** A key or switch, the voice, blowing and a tilt of the phone all become the same on/off timeline. One pure signal engine turns it into `press`, `release` and `hold`, so every game works with every source, and a game never knows where the signal came from.
+- **The therapist's timing, in every game.** Acceptance delay (tremor, accidental touches), ignore-repeat window (double hits) and hold threshold are applied once, in the engine, before any game sees a signal.
+- **One link instead of an account.** All settings travel in the URL. The therapist copies one link for the parent; nothing is stored on a server, because there is none.
+- **Playable with one signal, proven.** Property-based and invariant tests find every cartridge on disk and prove that it can be finished with one signal for any filter settings, that progress never goes down and that the summary counts every accepted signal.
+- **Breathing as a signal.** The blow source tells blowing (low-frequency noise with no pitch) from voice, humming and hissing, for breathing exercises such as Candle Keeper's long breath out.
+- **Made for the child who plays it.** Space from an assistive switch is always a signal, never a menu action; the screen never sleeps during a game; long touches open no menus; a big screen mode; high contrast; reduced motion; soft, quiet sounds; no losing and no flashing.
+- **A template.** A new folder in `apps/` with a `cartridge.json` is a new cartridge on the shelf. The `new-cartridge` Kiro skill writes the spec and the files.
 
 ## The games
 
 | Cartridge | What the child does | Therapy goal | Best signals |
 | --- | --- | --- | --- |
 | **Ghost Hop** | Every signal makes the friendly ghost hop to the next gravestone and light a pumpkin. You cannot lose. | Cause and effect | press, sound |
-| **Candle Keeper** | Hold the signal: the glow ring round the ghost's candle fills, and when it is full the ghost floats on and lights the next lantern. Stopping early is a rest, not a failure. | Holding a signal | sound, press |
-| **Music Box** | Every repetition turns the key of a haunted music box one notch and plays the next phrase of a lullaby (Twinkle Twinkle Little Star, Brahms' Lullaby, "Aaa, kotki dwa"). Quick repetitions are queued, never lost. | Counting repetitions | motion, press |
-| **Pumpkin Catch** | Give the signal when the rolling pumpkin passes the basket, and it drops in. Wide, adjustable window; a miss just rolls round again, and the window grows after misses. | Timing | press |
+| **Candle Keeper** | Hold the signal: the glow ring round the ghost's candle fills, and when it is full the ghost floats on and lights the next lantern. Stopping early is a rest, not a failure. | Holding a signal | sound, blow, press |
+| **Music Box** | Every repetition turns the key of a haunted music box one notch and plays the next phrase of a lullaby (Twinkle Twinkle Little Star, Brahms' Lullaby, "Aaa, kotki dwa"). Quick repetitions all count at once; at most one phrase waits, so the music stops soon after the child does. | Counting repetitions | motion, press |
+| **Pumpkin Catch** | Give the signal when the rolling pumpkin is over the trapdoor above the basket, and it drops in. The trapdoor is the window: its width follows the Timing window setting. The pumpkin lights up over the trapdoor and hops at a signal anywhere else. After a miss or two the trapdoor widens a little, and after three the pumpkin waits on it for the signal. | Timing | press |
 
-Each session ends with a summary: repetitions, active time and the longest hold.
+Each session ends with a summary: repetitions, session time and the longest hold.
 
 ## How the template works
 
@@ -37,7 +51,7 @@ Each session ends with a summary: repetitions, active time and the longest hold.
 signal source -> adapter -> signal engine (therapist filters) -> press / release / hold -> game
 ```
 
-- **Adapters** (`skeleton/src/adapters/`) turn a source into an on/off timeline: the press adapter (keys, pointer, touch), the sound adapter (microphone level over a calibrated gate, with hysteresis) and the motion adapter (the phone's tilt from a start position, from the gravity vector, with hysteresis).
+- **Adapters** (`skeleton/src/adapters/`) turn a source into an on/off timeline: the press adapter (keys, pointer, touch), the sound adapter (microphone level over a calibrated gate, with hysteresis; with the blow detector as a frame filter for the blow source) and the motion adapter (the phone's tilt from a start position, from the gravity vector, with hysteresis).
 - **The signal engine** (`skeleton/src/engine/`) is pure TypeScript with no DOM and no clock: it applies the acceptance delay, the ignore-repeat window and the hold threshold, and emits only `press`, `release` and `hold`. So every source works in every game, and a game never knows where the signal came from.
 - **The console** (`skeleton/src/console/`) finds the cartridges, scans the shelf, plays the insert animation, runs the game on the TV screen, and shows the therapist panel and the summary. All settings travel in the URL.
 - **A game** is a cartridge: `cartridge.json` (id, titles and therapy goal in EN and PL, best signals, label colours and art), `logic.ts` (pure: `create`, `update(state, events, elapsedMs)`, `progress`, `isComplete`), `scene.ts` (a Phaser scene that only draws the state and never reads input), `index.html` and `main.ts`. Apps import only from `skeleton/src/index.ts` and never from each other.

@@ -20,7 +20,7 @@ Apply to every feature, game and screen.
 - Progress never goes down.
 - Repetition count in the summary equals the number of accepted signals: accepted presses, or accepted holds in a hold game, or catches in a timing game (a press outside the window is a try).
 - Timing games use wide, adjustable windows (the therapist's Timing window), judge where the target was when the signal started, and help after misses, so every run can be completed. The window the child sees is exactly the window the game judges: help may widen it a little or make the target wait inside it, never catch from outside it.
-- Cute and friendly, never scary for small children.
+- Cute and friendly, never scary for small children. No graves, gravestones, skulls or cemeteries.
 
 ## Safety and accessibility
 - Nothing flashes more than 3 times per second (includes TV static, warm-up, highlights).

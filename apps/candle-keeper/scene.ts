@@ -10,13 +10,13 @@ import {
   GAME_VIEW_H,
   GAME_VIEW_W,
   GRASS_SWAY_ANIM,
-  GRAVEYARD,
+  NIGHT_WORLD,
   HAPPY_LOOP_MS,
   HD_GHOST,
   HD_GHOST_ANIM_SPECS,
   HUD_FRAME,
   PROGRESS_HUD,
-  RING_CENTRE_FROM_WICK,
+  RING_CENTRE_IN_FRAME,
   SCROLL_MS,
   SKY_DEPTH,
   SPARK_PUFF_MS,
@@ -43,6 +43,7 @@ import {
   revealAt,
   ringSegmentPositions,
   ringSegmentsLit,
+  stumpSprite,
   tightTextSprite,
 } from '../../skeleton/src/index';
 import type {
@@ -59,9 +60,9 @@ import type { CandleKeeperState } from './logic';
 
 /*
  * CANDLE KEEPER, render only. The friendly ghost carries its candle up a
- * windy path through the moonlit graveyard of GHOST HOP to a little old house
- * on a hill. Everything is drawn on the 320 x 240 TV grid in whole art pixels
- * from the shared game-art module (`GRAVEYARD`, `CANDLE_KEEPER_TILES`,
+ * windy path through the autumn night of GHOST HOP to a little old house on a
+ * hill. Everything is drawn on the 320 x 240 TV grid in whole art pixels from
+ * the shared game-art module (`NIGHT_WORLD`, `CANDLE_KEEPER_TILES`,
  * `HD_GHOST`), every texture generated once with `gameTextureData` under a
  * normal and a `:hc` key. The scene reads `getState()` and `getViewSettings()`
  * every frame and reads no input.
@@ -73,25 +74,25 @@ import type { CandleKeeperState } from './logic';
  *        that twinkle no faster than once a second (static, never scrolls)
  *   0.06 slow drifting clouds, behind the moon's face but over its halo
  *   <=0.1 the big friendly moon and its steady dithered halo (`moonRect`)
- *   0.2  far hills with the chapel on the ridge
+ *   0.2  far hills with the cosy cottage on the ridge, its windows lit
  *   0.35 near hills
- *   0.5  the crooked friendly trees
+ *   0.5  the round trees (green and autumn) and little pumpkin patches
  *   0.8  the wind leaves, drifting right to left in slow gusts
  *   1.0  the ground: the lawn and the cobbled path, which winds and rises
  *        gently from the Start_Stop (`candlePathLayout`) to the house's door;
- *        GHOST HOP's iron fence steps up along the lawn's far edge until the
+ *        GHOST HOP's picket fence steps up along the lawn's far edge until the
  *        lawn swells into a little hill under the house, and the climb hides
- *        the far hills and trees more and more. On it: the start slab,
+ *        the far hills and trees more and more. On it: the Start_Stump,
  *        mushrooms, grass tufts swaying in the wind, the old house with its
  *        windows still dark and a thin wisp of chimney smoke.
  *   1.2  a darker band of foreground grass
- * Screen-fixed edge framing (`EDGE_FRAMING`): the gnarled branch in the
+ * Screen-fixed edge framing (`EDGE_FRAMING`): the leafy branch in the
  * top-right corner and the dark bush in the bottom-left corner. The lit
  * lantern post of GHOST HOP's corner is left out: here a lit lantern is a
  * lantern the child has lit.
  *
  * The ground follows the path's rise, so it is drawn per run in 128-px chunks
- * composed from the graveyard's lawn and path tiles (sampled in world
+ * composed from the shared lawn and path tiles (sampled in world
  * coordinates, so the textures run on across every stair step with no seam),
  * generated the first time each chunk comes into view.
  *
@@ -101,8 +102,9 @@ import type { CandleKeeperState } from './logic';
  * second or fewer). Reduced motion: no leaves, no grass sway, no smoke
  * movement, no star twinkle, no cloud drift; layers move only with the
  * View_Offset. High contrast: the game palette's HC mapping (silhouettes on
- * black), no halo, clouds, hills, chapel, framing, smoke, leaves or dither;
- * the path keeps a white edge so its climb reads.
+ * black), no halo, clouds, hills, cottage, trees, pumpkin patches, framing,
+ * smoke, leaves or dither; the path keeps a white edge so its climb reads,
+ * and the Start_Stump is white with black rings.
  *
  * The lanterns: one on its wooden post beside every Stop 1..count
  * (`candlePathLayout`), each with its tag nailed to the post. Unlit: cold iron
@@ -137,9 +139,12 @@ import type { CandleKeeperState } from './logic';
  * render (the candle is up 167 ms later), then the `shield` loop cups the
  * flame against the wind. The Candle_Flame (`candleFlames` at `flameSize`,
  * a shape-only sway) stands on the drawn frame's `WICK_ANCHOR`; the Glow_Ring
- * around it shows `ringSegmentsLit(ringFill(state))` lit segments of 12, so
- * ring and flame grow during a hold, wait and drain during a Rest and reset
- * once per lit lantern. A larger lit count starts the Float in the same render:
+ * floats over the ghost's head (`RING_CENTRE_IN_FRAME`, clear of the ghost
+ * and the flame in every candle pose and on a Float) and shows
+ * `ringSegmentsLit(ringFill(state))` lit segments of 12 round a little flame
+ * that lights while the ring holds any light, so ring and flame grow together
+ * during a hold, wait and drain during a Rest and reset once per lit lantern.
+ * A larger lit count starts the Float in the same render:
  * along `floatPath` over FLOAT_MS (the logic's float clock), the candle held
  * up and a short ember trail behind it. When the Float ends the lantern lights,
  * with one Spark_Puff of 6 sparks that ends within SPARK_PUFF_MS; a hold in
@@ -184,19 +189,20 @@ const DEPTH = {
   sky: 0,
   stars: 1,
   farHills: 4,
-  chapel: 4.5,
+  cottage: 4.5,
   nearHills: 5,
+  patches: 6.5,
   trees: 7,
   ground: 8,
   grass: 9,
   details: 9.5,
   leaves: 10,
   smoke: 10.5,
-  /** The lit lantern's pool on the path: over the ground, the grass and the tufts, under the start slab. */
+  /** The lit lantern's pool on the path: over the ground, the grass and the tufts, under the stump. */
   lanternPool: 10.6,
   /** The lit lantern's halo: behind the lantern head and its tag. */
   lanternGlow: 10.8,
-  startStone: 11,
+  stump: 11,
   house: 11.2,
   lantern: 11.4,
   tag: 11.5,
@@ -278,9 +284,15 @@ const CAP_W = SPRITES.progressCapLeft.rows[0]?.length ?? 0;
 const METER_INNER_W = PROGRESS_HUD.meter.w - 2 * CAP_W;
 const METER_H = PROGRESS_HUD.meter.h;
 
-// Band periods for screen-wrapped repeats (trees, chapels), as in GHOST HOP.
+// Band periods for screen-wrapped repeats (trees, pumpkin patches, the cottage), as in GHOST HOP.
 const TREE_PERIOD = 136;
-const CHAPEL_PERIOD = 224;
+const PATCH_PERIOD = 136;
+/** The pumpkin patches sit half way between two trees. */
+const PATCH_OFFSET = 62;
+const COTTAGE_PERIOD = 224;
+const TREE_Y = 122;
+const PATCH_Y = 166;
+const COTTAGE_Y = 110;
 
 // Drifting clouds: own slow horizontal drift (whole pixels), plus a little parallax.
 const CLOUD_SPAN = 400;
@@ -319,10 +331,10 @@ const CHUNK_W = 128;
 /** The path's last columns before the door round off its end over this many px. */
 const PATH_TAPER = 5;
 /**
- * GHOST HOP's iron fence stands along the lawn's far edge: one post and its
- * rail every `FENCE_UNIT` px, each unit on the edge under its post, so the
- * fence steps up the slope; its lowest `FENCE_SUNK` rows stay hidden behind
- * the lawn, as in GHOST HOP (fence 166..188, lawn from 176).
+ * GHOST HOP's picket fence stands along the lawn's far edge: one picket and
+ * its rail every `FENCE_UNIT` px, each unit on the edge under its picket, so
+ * the fence steps up the slope; its lowest `FENCE_SUNK` rows stay hidden
+ * behind the lawn, as in GHOST HOP (fence 166..188, lawn from 176).
  */
 const FENCE_UNIT = 8;
 const FENCE_POST_W = 5;
@@ -338,7 +350,7 @@ interface PathSpan {
 
 /**
  * The ground of one run, per world column from x 0: the path line (the row
- * the lanterns, the start slab and the house stand on), the lawn's far edge
+ * the lanterns, the Start_Stump and the house stand on), the lawn's far edge
  * and the path band. A pure function of the layout, so of the Lantern_Count.
  */
 interface GroundProfile {
@@ -346,7 +358,7 @@ interface GroundProfile {
   readonly line: readonly number[];
   readonly lawn: readonly number[];
   readonly path: ReadonlyArray<PathSpan | null>;
-  /** The graveyard fence runs along the lawn's far edge up to (not including) this world x, ending on a post. */
+  /** The picket fence runs along the lawn's far edge up to (not including) this world x, ending on a picket. */
   readonly fenceEnd: number;
 }
 
@@ -409,7 +421,7 @@ function buildGroundProfile(layout: CandlePathLayout): GroundProfile {
     if (toEnd < PATH_TAPER) bottom = Math.min(bottom, y + 1 + toEnd);
     path.push({ top, bottom });
   }
-  // The fence stops where the house's hill begins to swell, right after a post.
+  // The fence stops where the house's hill begins to swell, right after a picket.
   const fenceUnits = Math.floor((hillX - FENCE_HILL_REACH * HOUSE_HILL_R) / FENCE_UNIT);
   const fenceEnd = fenceUnits * FENCE_UNIT + FENCE_POST_W;
   return { width, line, lawn, path, fenceEnd };
@@ -428,16 +440,16 @@ function tileAt(sprite: Sprite, x: number, y: number, originY: number): string {
 
 /**
  * One ground chunk: world columns `x0 .. x0 + CHUNK_W - 1`, rows `top .. 239`.
- * Over the lawn's far edge, GHOST HOP's fence, stepping up the slope post by
- * post. The lawn's lit edge (the first two rows of GHOST HOP's ground tile)
+ * Over the lawn's far edge, GHOST HOP's picket fence, stepping up the slope
+ * picket by picket. The lawn's lit edge (the first two rows of GHOST HOP's ground tile)
  * follows the lawn's far edge; below it the lawn fill, and the cobbled path
  * band with a moonlit top lip and a shaded lower lip. Tiles are sampled in
  * world coordinates, so neighbouring chunks and stair steps meet with no seam.
  */
 function groundChunk(profile: GroundProfile, x0: number, top: number, highContrast: boolean): Sprite {
   const cobbles = pathSprite(highContrast);
-  const edge = GRAVEYARD.ground.rows;
-  const fence = GRAVEYARD.fence.rows;
+  const edge = NIGHT_WORLD.ground.rows;
+  const fence = NIGHT_WORLD.fence.rows;
   const column = (x: number): number => Math.min(profile.width - 1, Math.max(0, x));
   const rows: string[] = [];
   for (let y = top; y < VIEW_H; y++) {
@@ -460,7 +472,7 @@ function groundChunk(profile: GroundProfile, x0: number, top: number, highContra
         else ch = tileAt(cobbles, x, y, PATH_ORIGIN_Y);
       } else if (y === lawnTop) ch = edge[0]![wrap(x, 16)]!;
       else if (y === lawnTop + 1) ch = edge[1]![wrap(x, 16)]!;
-      else ch = tileAt(GRAVEYARD.groundFill, x, y, FILL_ORIGIN_Y);
+      else ch = tileAt(NIGHT_WORLD.groundFill, x, y, FILL_ORIGIN_Y);
       row += ch;
     }
     rows.push(row);
@@ -482,8 +494,8 @@ interface Placement {
 
 const GRASS_W = CANDLE_KEEPER_TILES.grassSway[0]!.rows[0]!.length;
 const GRASS_H = CANDLE_KEEPER_TILES.grassSway[0]!.rows.length;
-const TUFT_H = GRAVEYARD.grassTufts[0]!.rows.length;
-const MUSHROOM_H = GRAVEYARD.mushrooms[0]!.rows.length;
+const TUFT_H = NIGHT_WORLD.grassTufts[0]!.rows.length;
+const MUSHROOM_H = NIGHT_WORLD.mushrooms[0]!.rows.length;
 /** The wind's wave through the grass: ms of loop offset per px, so the grass far left bends a little later. */
 const GRASS_WAVE_MS_PER_PX = 4;
 /** The near lawn's own row of grass stands this far below the path, once it fits above the foreground grass. */
@@ -644,8 +656,9 @@ class CandleKeeperScene extends Phaser.Scene {
   private bush?: Phaser.GameObjects.Image;
   private twinkleStars: Phaser.GameObjects.Image[] = [];
   private clouds: Array<{ readonly obj: Phaser.GameObjects.Image; readonly worldX: number; readonly w: number }> = [];
-  private chapels: BandItem[] = [];
+  private cottages: BandItem[] = [];
   private trees: BandItem[] = [];
+  private patches: BandItem[] = [];
   private leaves: Phaser.GameObjects.Image[] = [];
 
   // The run's world: the ground chunks and what stands on the ground.
@@ -656,12 +669,13 @@ class CandleKeeperScene extends Phaser.Scene {
   private chunkPool: Phaser.GameObjects.Image[] = [];
   private grassPool: Phaser.GameObjects.Image[] = [];
   private detailPool: Phaser.GameObjects.Image[] = [];
-  private startStone?: Phaser.GameObjects.Image;
+  private stump?: Phaser.GameObjects.Image;
   private house?: Phaser.GameObjects.Image;
   private smoke?: Phaser.GameObjects.Image;
   private ghost?: Phaser.GameObjects.Image;
   private flame?: Phaser.GameObjects.Image;
   private ringImgs: Phaser.GameObjects.Image[] = [];
+  private ringCore?: Phaser.GameObjects.Image;
   private emberImgs: Phaser.GameObjects.Image[] = [];
   private sparkImgs: Phaser.GameObjects.Image[] = [];
 
@@ -742,25 +756,31 @@ class CandleKeeperScene extends Phaser.Scene {
 
     this.farHills = this.tile(0, 104, VIEW_W, 96, 'farHills', DEPTH.farHills);
     for (let i = 0; i < 2; i++) {
-      const obj = this.add.image(0, 100, this.tex('chapel')).setOrigin(0, 0).setDepth(DEPTH.chapel);
-      this.track(obj, 'chapel');
-      this.chapels.push({ obj, worldX: 60 + i * CHAPEL_PERIOD });
+      const obj = this.add.image(0, COTTAGE_Y, this.tex('cottage')).setOrigin(0, 0).setDepth(DEPTH.cottage);
+      this.track(obj, 'cottage');
+      this.cottages.push({ obj, worldX: 60 + i * COTTAGE_PERIOD });
     }
     this.nearHills = this.tile(0, 136, VIEW_W, 64, 'nearHills', DEPTH.nearHills);
     const treeCount = Math.ceil(VIEW_W / TREE_PERIOD) + 2;
     for (let i = 0; i < treeCount; i++) {
       const name = i % 2 === 0 ? 'tree0' : 'tree1';
-      const obj = this.add.image(0, 122, this.tex(name)).setOrigin(0, 0).setDepth(DEPTH.trees);
+      const obj = this.add.image(0, TREE_Y, this.tex(name)).setOrigin(0, 0).setDepth(DEPTH.trees);
       this.track(obj, name);
       this.trees.push({ obj, worldX: i * TREE_PERIOD });
+    }
+    const patchCount = Math.ceil(VIEW_W / PATCH_PERIOD) + 2;
+    for (let i = 0; i < patchCount; i++) {
+      const obj = this.add.image(0, PATCH_Y, this.tex('pumpkinPatch')).setOrigin(0, 0).setDepth(DEPTH.patches);
+      this.track(obj, 'pumpkinPatch');
+      this.patches.push({ obj, worldX: PATCH_OFFSET + i * PATCH_PERIOD });
     }
 
     for (const leaf of LEAVES) {
       this.leaves.push(this.add.image(0, leaf.y, this.tex(`leaf${leaf.kind}:0`)).setOrigin(0, 0).setDepth(DEPTH.leaves));
     }
 
-    this.startStone = this.add.image(0, 0, this.tex('startStone')).setOrigin(0, 0).setDepth(DEPTH.startStone);
-    this.track(this.startStone, 'startStone');
+    this.stump = this.add.image(0, 0, this.tex('stump')).setOrigin(0, 0).setDepth(DEPTH.stump);
+    this.track(this.stump, 'stump');
     this.smoke = this.add.image(0, 0, this.tex('smoke0')).setOrigin(0, 0).setDepth(DEPTH.smoke);
     this.house = this.add.image(0, 0, this.tex('houseUnlit')).setOrigin(0, 0).setDepth(DEPTH.house);
     this.track(this.house, 'houseUnlit');
@@ -770,6 +790,7 @@ class CandleKeeperScene extends Phaser.Scene {
     for (let i = 0; i < RING_SEGMENT_COUNT; i++) {
       this.ringImgs.push(this.add.image(0, 0, this.tex('ringUnlit')).setOrigin(0, 0).setDepth(DEPTH.ring));
     }
+    this.ringCore = this.add.image(0, 0, this.tex('ringCoreUnlit')).setOrigin(0, 0).setDepth(DEPTH.ring);
     for (let i = 0; i < EMBER_COUNT; i++) {
       this.emberImgs.push(this.add.image(0, 0, this.tex(`ember${i}`)).setOrigin(0, 0).setDepth(DEPTH.ember).setVisible(false));
     }
@@ -930,24 +951,25 @@ class CandleKeeperScene extends Phaser.Scene {
     const reg = (name: string, sprite: Sprite): void => this.regModes(name, () => sprite);
     const sky = buildSky();
     reg('sky', sky);
-    reg('starSmall', GRAVEYARD.starSmall);
-    reg('twinkle0', GRAVEYARD.starTwinkle[0]!);
-    reg('twinkle1', GRAVEYARD.starTwinkle[1]!);
+    reg('starSmall', NIGHT_WORLD.starSmall);
+    reg('twinkle0', NIGHT_WORLD.starTwinkle[0]!);
+    reg('twinkle1', NIGHT_WORLD.starTwinkle[1]!);
     this.regModes('moon', (hc) => moonSprite(hc));
-    reg('moonHalo', GRAVEYARD.moonHalo);
-    GRAVEYARD.clouds.forEach((sprite, i) => reg(`cloud${i}`, sprite));
-    reg('farHills', GRAVEYARD.farHills);
-    reg('chapel', GRAVEYARD.chapel);
-    reg('nearHills', GRAVEYARD.nearHills);
-    reg('tree0', GRAVEYARD.trees[0]!);
-    reg('tree1', GRAVEYARD.trees[1]!);
-    reg('branch', GRAVEYARD.branch);
-    reg('foregroundBush', GRAVEYARD.foregroundBush);
-    reg('foregroundGrass', GRAVEYARD.foregroundGrass);
-    reg('tuft0', GRAVEYARD.grassTufts[0]!);
-    reg('tuft1', GRAVEYARD.grassTufts[1]!);
-    reg('mushroom0', GRAVEYARD.mushrooms[0]!);
-    reg('startStone', GRAVEYARD.startStone);
+    reg('moonHalo', NIGHT_WORLD.moonHalo);
+    NIGHT_WORLD.clouds.forEach((sprite, i) => reg(`cloud${i}`, sprite));
+    reg('farHills', NIGHT_WORLD.farHills);
+    reg('cottage', NIGHT_WORLD.cottage);
+    reg('nearHills', NIGHT_WORLD.nearHills);
+    reg('tree0', NIGHT_WORLD.trees[0]!);
+    reg('tree1', NIGHT_WORLD.trees[1]!);
+    reg('pumpkinPatch', NIGHT_WORLD.pumpkinPatch);
+    reg('branch', NIGHT_WORLD.branch);
+    reg('foregroundBush', NIGHT_WORLD.foregroundBush);
+    reg('foregroundGrass', NIGHT_WORLD.foregroundGrass);
+    reg('tuft0', NIGHT_WORLD.grassTufts[0]!);
+    reg('tuft1', NIGHT_WORLD.grassTufts[1]!);
+    reg('mushroom0', NIGHT_WORLD.mushrooms[0]!);
+    this.regModes('stump', (hc) => stumpSprite(hc));
     reg('houseUnlit', CANDLE_KEEPER_TILES.houseUnlit);
     CANDLE_KEEPER_TILES.chimneySmoke.forEach((sprite, i) => reg(`smoke${i}`, sprite));
     CANDLE_KEEPER_TILES.grassSway.forEach((sprite, i) => reg(`grass${i}`, sprite));
@@ -961,6 +983,9 @@ class CandleKeeperScene extends Phaser.Scene {
     reg('ringLit', CANDLE_KEEPER_TILES.ringSegmentLit);
     this.regOne('ringUnlit', false, () => CANDLE_KEEPER_TILES.ringSegmentUnlit);
     this.regOne('ringUnlit', true, () => CANDLE_KEEPER_TILES.ringSegmentUnlitHc);
+    reg('ringCoreLit', CANDLE_KEEPER_TILES.ringCoreLit);
+    this.regOne('ringCoreUnlit', false, () => CANDLE_KEEPER_TILES.ringCoreUnlit);
+    this.regOne('ringCoreUnlit', true, () => CANDLE_KEEPER_TILES.ringCoreUnlitHc);
     CANDLE_KEEPER_TILES.lanternSpark.forEach((sprite, i) => reg(`spark${i}`, sprite));
     CANDLE_KEEPER_TILES.embers.forEach((sprite, i) => reg(`ember${i}`, sprite));
     reg('houseLit', CANDLE_KEEPER_TILES.houseLit);
@@ -997,7 +1022,7 @@ class CandleKeeperScene extends Phaser.Scene {
     let top = VIEW_H - 1;
     for (let x = x0; x < x0 + CHUNK_W; x++) top = Math.min(top, this.profile.lawn[Math.min(this.profile.width - 1, x)]!);
     // Room for the fence over the lawn's edge.
-    top -= GRAVEYARD.fence.rows.length - FENCE_SUNK;
+    top -= NIGHT_WORLD.fence.rows.length - FENCE_SUNK;
     this.regOne(name, this.highContrast, () => groundChunk(this.profile, x0, top, this.highContrast));
     return this.tex(name);
   }
@@ -1011,7 +1036,7 @@ class CandleKeeperScene extends Phaser.Scene {
     for (const cloud of this.clouds) cloud.obj.setVisible(!highContrast);
     this.farHills?.setVisible(!highContrast);
     this.nearHills?.setVisible(!highContrast);
-    for (const chapel of this.chapels) chapel.obj.setVisible(!highContrast);
+    for (const item of [...this.cottages, ...this.trees, ...this.patches]) item.obj.setVisible(!highContrast);
     this.branch?.setVisible(!highContrast);
     this.bush?.setVisible(!highContrast);
     this.foreground?.setVisible(!highContrast);
@@ -1123,8 +1148,9 @@ class CandleKeeperScene extends Phaser.Scene {
     if (this.farHills) this.farHills.tilePositionX = px(FRACTION.farHills);
     if (this.nearHills) this.nearHills.tilePositionX = px(FRACTION.nearHills);
     if (this.foreground) this.foreground.tilePositionX = px(FRACTION.foreground);
-    placeBand(this.chapels, px(FRACTION.farHills), CHAPEL_PERIOD, !vs.highContrast);
-    placeBand(this.trees, px(FRACTION.mid), TREE_PERIOD, true);
+    placeBand(this.cottages, px(FRACTION.farHills), COTTAGE_PERIOD, !vs.highContrast);
+    placeBand(this.trees, px(FRACTION.mid), TREE_PERIOD, !vs.highContrast);
+    placeBand(this.patches, px(FRACTION.mid), PATCH_PERIOD, !vs.highContrast);
 
     const scroll = px(FRACTION.ground);
     this.drawGround(scroll);
@@ -1246,16 +1272,16 @@ class CandleKeeperScene extends Phaser.Scene {
   }
 
   /**
-   * The start slab, the old house and its chimney smoke. The windows light once
+   * The Start_Stump, the old house and its chimney smoke. The windows light once
    * when the Finale starts (or when the run is made ready before it) and stay
    * lit until the run ends.
    */
   private drawHouse(time: number, vs: ViewSettings, scroll: number, state: CandleKeeperState): void {
     if (state.finaleStarted || state.readyForSummary) this.windowsLit = true;
     const start = this.layout.startStop;
-    const slab = GRAVEYARD.startStone;
-    const slabW = slab.rows[0]!.length;
-    this.startStone?.setPosition(start.x - Math.floor(slabW / 2) - scroll, (this.layout.groundY[0] ?? 0) - slab.rows.length);
+    const stump = stumpSprite(false);
+    const stumpW = stump.rows[0]!.length;
+    this.stump?.setPosition(start.x - Math.floor(stumpW / 2) - scroll, (this.layout.groundY[0] ?? 0) - stump.rows.length);
 
     const house = this.layout.house;
     const hx = house.x - scroll;
@@ -1375,7 +1401,7 @@ class CandleKeeperScene extends Phaser.Scene {
 
   /**
    * The ghost with its candle, the Candle_Flame on the drawn frame's
-   * Wick_Anchor, the Glow_Ring round it, and the ember trail of a Float.
+   * Wick_Anchor, the Glow_Ring over its head, and the ember trail of a Float.
    */
   private drawGhost(state: CandleKeeperState, time: number, vs: ViewSettings, scroll: number): void {
     const rm = vs.reducedMotion;
@@ -1408,10 +1434,11 @@ class CandleKeeperScene extends Phaser.Scene {
       this.flame.setPosition(x + wick.x - Math.floor(fw / 2), frame.y + wick.y - (fh - 1));
     }
 
-    // The Glow_Ring: floor(fill * 12) lit segments, clockwise from the top; gone once the run is complete.
+    // The Glow_Ring over the ghost's head: floor(fill * 12) lit segments, clockwise from the top;
+    // it rides with the ghost's frame, so it stays steady while the ghost bobs; gone once the run is complete.
     const showRing = !state.finaleStarted && !state.readyForSummary;
     const litSegments = ringSegmentsLit(ringFill(state));
-    const centre = { x: x + wick.x + RING_CENTRE_FROM_WICK.x, y: frame.y + wick.y + RING_CENTRE_FROM_WICK.y };
+    const centre = { x: x + RING_CENTRE_IN_FRAME.x, y: frame.y + RING_CENTRE_IN_FRAME.y };
     ringSegmentPositions(centre).forEach((p, i) => {
       const img = this.ringImgs[i];
       if (img === undefined) return;
@@ -1420,6 +1447,16 @@ class CandleKeeperScene extends Phaser.Scene {
       setTex(img, this.tex(i < litSegments ? 'ringLit' : 'ringUnlit'));
       img.setPosition(p.x, p.y);
     });
+    // The little flame in the ring's middle: lit while the ring holds any light, so the ring reads as the candle's.
+    const core = this.ringCore;
+    if (core) {
+      core.setVisible(showRing);
+      if (showRing) {
+        const { w, h } = CANDLE_KEEPER_METRICS.ringCore;
+        setTex(core, this.tex(litSegments > 0 ? 'ringCoreLit' : 'ringCoreUnlit'));
+        core.setPosition(Math.round(centre.x) - Math.floor(w / 2), Math.round(centre.y) - Math.floor(h / 2));
+      }
+    }
 
     // The ember trail: where the wick was a moment ago, fresh to cool. None under reduced motion.
     const float = this.float;

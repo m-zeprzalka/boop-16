@@ -80,11 +80,12 @@ describe('public API', () => {
       'gameHexOf', 'gameToInt', 'gameTextureData',
       // HD ghost
       'HD_GHOST', 'HD_GHOST_ANIMS', 'HD_GHOST_ANIM_SPECS', 'HD_GHOST_SIZE',
-      // graveyard
-      'GRAVEYARD', 'GRAVEYARD_ANIMS', 'GAME_ANIMATIONS',
+      // the autumn night (and the tile set's earlier name, still read by other scenes)
+      'NIGHT_WORLD', 'NIGHT_WORLD_ANIMS', 'GRAVEYARD', 'GAME_ANIMATIONS',
+      'stepPumpkinSprite', 'stumpSprite', 'revealCloud', 'pumpkinSprite',
       // scene layout and reveals
-      'rowLayout', 'cameraOffset', 'hopPath', 'HOP_MS', 'revealAt', 'revealRect',
-      'EN_ALPHABET', 'PL_ALPHABET', 'GRAVESTONE_VARIANTS', 'gravestoneVariant', 'PROGRESS_HUD',
+      'rowLayout', 'cameraOffset', 'hopPath', 'HOP_MS', 'revealAt', 'revealRect', 'revealCloudWidth', 'REVEAL_CLOUD',
+      'EN_ALPHABET', 'PL_ALPHABET', 'STEP_VARIANTS', 'stepVariant', 'PROGRESS_HUD',
       // beep phrase
       'FINALE_JINGLE',
     ]) {
@@ -92,7 +93,7 @@ describe('public API', () => {
     }
     expect(api.GAME_ANIMATIONS).toEqual([
       ...api.HD_GHOST_ANIMS,
-      ...api.GRAVEYARD_ANIMS,
+      ...api.NIGHT_WORLD_ANIMS,
       ...api.CANDLE_KEEPER_ANIMS,
       ...api.MUSIC_BOX_ANIMS,
     ]);
@@ -126,7 +127,7 @@ describe('public API', () => {
       // HD ghost candle frames
       'WICK_ANCHOR',
       // glow-ring geometry
-      'RING_SEGMENTS', 'RING_RADIUS', 'RING_CENTRE_FROM_WICK', 'RING_SEGMENT_OFFSETS',
+      'RING_SEGMENTS', 'RING_RADIUS', 'RING_CENTRE_IN_FRAME', 'RING_IN_FRAME', 'RING_SEGMENT_OFFSETS',
       'ringSegmentPositions', 'ringSegmentsLit',
     ]) {
       expect((api as Record<string, unknown>)[name], name).toBeDefined();

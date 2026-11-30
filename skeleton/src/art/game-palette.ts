@@ -79,10 +79,10 @@ const RAMP_PALETTE: Readonly<Record<GameRampToken, string>> = {
   mossShade: '#2b5245', // grass mid-shadow
   mossMid: '#4d7f4f', // grass body
   mossLight: '#8fc27a', // grass highlight, tufts
-  stoneDeep: '#2f2f52', // gravestone shadow
-  stoneShade: '#4f5482', // gravestone mid-shadow
-  stoneMid: '#7f86b3', // gravestone body
-  stoneLight: '#b9bedb', // gravestone lit face
+  stoneDeep: '#2f2f52', // stone shadow (path, lanterns)
+  stoneShade: '#4f5482', // stone mid-shadow
+  stoneMid: '#7f86b3', // stone body, moonlit picket
+  stoneLight: '#b9bedb', // stone lit face
   nightDeep: '#151b40', // sky zenith
   nightShade: '#172d55', // sky upper band
   nightMid: '#22456f', // sky lower band

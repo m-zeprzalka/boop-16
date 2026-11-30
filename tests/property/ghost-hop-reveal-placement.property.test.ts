@@ -30,7 +30,7 @@ function shift(r: Rect, dx: number): Rect {
 }
 
 describe('Property 10: reveal placement', () => {
-  it('no reveal overlaps another reveal, a resting ghost, a pumpkin or the progress display', () => {
+  it('no Reveal_Cloud overlaps another cloud, a resting ghost, a step or the progress display', () => {
     fc.assert(
       fc.property(countArb, kindArb, languageArb, (count, kind, language) => {
         const layout = rowLayout(count);
@@ -56,9 +56,10 @@ describe('Property 10: reveal placement', () => {
           for (const [p, ghost] of layout.ghostRest.entries()) {
             if (overlaps(a, ghost)) failures.push(`reveal ${i + 1} vs ghost at ${p}`);
           }
-          for (const [k, pumpkin] of layout.pumpkins.entries()) {
-            if (overlaps(a, pumpkin)) failures.push(`reveal ${i + 1} vs pumpkin ${k + 1}`);
+          for (const [k, step] of layout.steps.entries()) {
+            if (overlaps(a, step)) failures.push(`reveal ${i + 1} vs step ${k + 1}`);
           }
+          if (overlaps(a, layout.start)) failures.push(`reveal ${i + 1} vs the stump`);
           // The progress display is screen-fixed: check it at every view offset the camera uses.
           for (const offset of offsets) {
             if (overlaps(shift(a, -offset), PROGRESS_HUD.bounds)) failures.push(`reveal ${i + 1} vs HUD at ${offset}`);
@@ -67,6 +68,25 @@ describe('Property 10: reveal placement', () => {
         expect(failures).toEqual([]);
       }),
       { numRuns: 150 },
+    );
+  });
+
+  it('floats every Reveal_Cloud over its own step, just above the ghost resting there', () => {
+    fc.assert(
+      fc.property(countArb, kindArb, languageArb, (count, kind, language) => {
+        const layout = rowLayout(count);
+        for (let i = 1; i <= count; i++) {
+          const box = revealRect(layout, i, revealAt(kind, language, i));
+          if (box === null) continue;
+          const ghost = layout.ghostRest[i]!;
+          const step = layout.steps[i - 1]!;
+          // Centred over the step (within a px), above the ghost with a small gap of sky.
+          expect(Math.abs(box.x + box.w / 2 - (step.x + step.w / 2))).toBeLessThanOrEqual(1);
+          expect(box.y + box.h).toBeLessThanOrEqual(ghost.y);
+          expect(ghost.y - (box.y + box.h)).toBeLessThanOrEqual(4);
+        }
+      }),
+      { numRuns: 100 },
     );
   });
 });

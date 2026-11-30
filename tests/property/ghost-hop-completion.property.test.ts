@@ -9,7 +9,7 @@ const ready = (s: Parameters<typeof logic.progress>[0]): boolean => logic.isRead
 describe('Ghost Hop: completion and ready', () => {
   // Feature: ghost-hop, Property 7: Completion and ready behave correctly
   // **Validates: Requirements 9.1, 9.2, 9.3, 10.7, 10.8, 10.9, 11.1, 11.2**
-  it('completes on the last stone, celebrates on game time, and becomes ready by time or by a press', () => {
+  it('completes on the last step, celebrates on game time, and becomes ready by time or by a press', () => {
     fc.assert(
       fc.property(settingsArb(fc.integer({ min: 1, max: 6 })), stepsArb(60), (settings, steps) => {
         let state = logic.create(settings);
@@ -20,15 +20,15 @@ describe('Ghost Hop: completion and ready', () => {
 
           if (!logic.isComplete(state)) {
             // The completing press: complete, progress 1, celebration clock 0. Presses after it end the celebration.
-            const reachesEnd = state.position + presses >= state.gravestones;
+            const reachesEnd = state.position + presses >= state.steps;
             expect(logic.isComplete(next)).toBe(reachesEnd);
             if (reachesEnd) {
               expect(logic.progress(next)).toBe(1);
               expect(next.celebrationMs).toBe(0);
             }
-            expect(ready(next)).toBe(state.position + presses > state.gravestones);
+            expect(ready(next)).toBe(state.position + presses > state.steps);
           } else {
-            // While complete: the ghost, the reached stones and the reveal stay as they are.
+            // While complete: the ghost, the reached steps and the reveal stay as they are.
             expect(next.position).toBe(state.position);
             expect(next.reveal).toBe(state.reveal);
             expect(next.language).toBe(state.language);

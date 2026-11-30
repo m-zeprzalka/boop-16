@@ -4,9 +4,9 @@
 
 GHOST HOP is game 1 of Skeleton Key, in `apps/ghost-hop/`. It replaces the Placeholder_Game of the console-shell spec. Therapy goal: cause and effect. Best signals: press and sound.
 
-The friendly ghost floats in a graveyard at night under a big friendly moon. A row of gravestones runs from left to right, one gravestone per repetition. Every accepted press makes the ghost hop to the next gravestone at once, with a soft boing, a little puff of stars and a small pumpkin on that gravestone that lights up. The child cannot lose. When the ghost reaches the last gravestone, all pumpkins glow, the ghost does a happy loop, a short music-box jingle plays, and then the console shows the session summary. The therapist can choose to reveal a number or a letter on each gravestone the ghost reaches.
+The friendly ghost floats through a cosy autumn night under a big friendly moon. A row of big pumpkins runs from left to right, one Step_Pumpkin per repetition. Every accepted press makes the ghost hop onto the next pumpkin at once, with a soft boing and a little puff of stars, and that pumpkin lights up with a warm, steady glow. The child cannot lose. When the ghost reaches the last pumpkin, all pumpkins glow brighter, the ghost does a happy loop, a short music-box jingle plays, and then the console shows the session summary. The therapist can choose to reveal a number or a letter on each step the ghost reaches, shown on a small friendly cloud over the step.
 
-The art is original pixel art in a detailed 16-bit to 32-bit style: a 32-colour game palette, layered parallax, soft dithered light pools and small particle effects. The ghost sprite and the graveyard tiles live in a new shared art module, `skeleton/src/art/`, because CANDLE KEEPER reuses them and apps never import each other. The console keeps its 16 colours.
+The art is original pixel art in a detailed 16-bit to 32-bit style: a 32-colour game palette, layered parallax, soft dithered light pools and small particle effects. The ghost sprite and the night-world tiles live in a new shared art module, `skeleton/src/art/`, because CANDLE KEEPER reuses them and apps never import each other. The console keeps its 16 colours.
 
 The feature also extends the cartridge contract (a "ready for summary" signal and view settings for game scenes), adds the step-reveal setting to the settings link and the therapist panel, extends the shared beep player for the boing and the jingle, redraws the Ghost Hop cartridge label, and updates `design-system.md` and `structure.md`.
 
@@ -18,17 +18,17 @@ Out of scope: the gameplay and art migration of CANDLE KEEPER and MUSIC BOX (the
 
 These decisions settle the open points of the feature description. Later documents follow them.
 
-1. **Start stone.** The ghost starts on a Start_Stone (a low mossy stone with no pumpkin) at the left end of the row. The row then has exactly `repetitionTarget` Gravestones, each with a Pumpkin. The "first one" the ghost floats on is read as this first stone of the row. This keeps both rules true: the number of Gravestones equals the target, and the game completes after exactly target presses.
+1. **Start stump.** The ghost starts on a Start_Stump (a low tree stump that is not a step) at the left end of the row. The row then has exactly `repetitionTarget` Step_Pumpkins. The "first one" the ghost floats on is read as this first step of the row. This keeps both rules true: the number of Step_Pumpkins equals the target, and the game completes after exactly target presses.
 2. **Celebration before the summary.** Game_Logic gets an optional `isReadyForSummary(state)`. The Console_Controller shows the Completion_View when this is true. A Game_Logic without the function uses `isComplete(state)` instead, so CANDLE KEEPER and MUSIC BOX keep their behaviour. Ghost Hop reports ready 3,000 ms (CELEBRATION_MS) after the final press. Elapsed game time drives this.
 3. **Press during the celebration.** A press during the Celebration ends it at once (ready for summary). It is not a repetition. The Console_Controller counts a press as a repetition only while `isComplete` is false for the state that receives it, so the summary count equals the presses that moved the ghost. The presses on the completion choices are not counted either. This refines therapist-panel Requirement 11.12. Ejecting during the Celebration shows the summary with the target marked as reached.
 4. **View settings for game scenes.** The Game_Scene constructor arguments gain `getViewSettings()`, which returns the current `highContrast` and `reducedMotion`. The scene reads it every frame, so live changes apply at once. Scenes that ignore it keep working.
-5. **Step reveal setting.** A new console setting `stepReveal` (`none`, `numbers`, `letters`; default `none`) travels in the URL as `reveal`, after `sens`, and is written only when it is not `none`. Invalid values fall back to `none`. The link version stays `v=1`, so older links open with `none`. GameSettings gets `stepReveal`. The panel always shows the control, and games that do not use reveals ignore it. The kind and the alphabet language are fixed when the Ghost_Hop_State is created, so a letter on a gravestone never changes under the child. Reveals are shown only, with no speech. **Assumption:** when the target is longer than the alphabet (26 EN letters, 32 PL letters), letters wrap to the start.
+5. **Step reveal setting.** A new console setting `stepReveal` (`none`, `numbers`, `letters`; default `none`) travels in the URL as `reveal`, after `sens`, and is written only when it is not `none`. Invalid values fall back to `none`. The link version stays `v=1`, so older links open with `none`. GameSettings gets `stepReveal`. The panel always shows the control, and games that do not use reveals ignore it. The kind and the alphabet language are fixed when the Ghost_Hop_State is created, so a letter on a step never changes under the child. Reveals are shown only, with no speech. **Assumption:** when the target is longer than the alphabet (26 EN letters, 32 PL letters), letters wrap to the start.
 6. **Feedback time.** The Ghost_Hop_Logic applies a press in the same update that receives it. The Ghost_Hop_Scene starts the Hop and the Boing on the first frame it renders after that update. This is within 100 ms of the press event at 30 frames per second or more.
 7. **Idle wave.** The ghost waves for 2,000 ms after each full 10,000 ms without a press that moved the ghost. The wave stops on the next press and is not shown during or after the Celebration. Under reduced motion the wave is one static pose.
-8. **Camera.** "Camera" means the View_Offset that the Ghost_Hop_Scene applies to its own layers inside the 320x240 TV. The Phaser_Host camera setup stays unchanged. A row that fits on screen is centred and does not scroll. Otherwise the view scrolls in whole pixels over at most 600 ms, keeps the ghost and the next Gravestone in view, and never shows past the World_Bounds. Under reduced motion the view jumps.
+8. **Camera.** "Camera" means the View_Offset that the Ghost_Hop_Scene applies to its own layers inside the 320x240 TV. The Phaser_Host camera setup stays unchanged. A row that fits on screen is centred and does not scroll. Otherwise the view scrolls in whole pixels over at most 600 ms, keeps the ghost and the next Step_Pumpkin in view, and never shows past the World_Bounds. Under reduced motion the view jumps.
 9. **Sound.** All sound goes through the shared beep player. The player gains a pitch glide (for the Boing) and a phrase function that reports one sound interval for the whole Jingle, so the microphone mute covers the Jingle plus 150 ms. The Jingle is an original music-box phrase of at most 8 notes and 2,500 ms. Ghost Hop plays no background music in any mode.
-10. **Art.** The shared art module `skeleton/src/art/` holds the 32-colour Game_Palette (the 16 console colours plus four 4-tone ramps: moss, stone, night sky, warm light), the HD_Ghost (32x32 frames) and the Graveyard_Tiles. Console art in `skeleton/src/console/art/` stays as it is, including the 16x16 GHOST for console screens. The HD_Ghost keeps the console ghost's look. It may show a small round hand nub only to wave or to carry the candle.
-11. **Flashing and poses.** Looping animations (idle float, wave, star twinkle) change at most 3 times per second. A Pose_Sequence started by a signal (hop, land, happy loop) may change pose faster, because its frames keep the same colours and do not flash. The pumpkin Glow is a steady light that switches on once.
+10. **Art.** The shared art module `skeleton/src/art/` holds the 32-colour Game_Palette (the 16 console colours plus four 4-tone ramps: moss, stone, night sky, warm light), the HD_Ghost (32x32 frames) and the Night_World_Tiles. Console art in `skeleton/src/console/art/` stays as it is, including the 16x16 GHOST for console screens. The HD_Ghost keeps the console ghost's look. It may show a small round hand nub only to wave or to carry the candle.
+11. **Flashing and poses.** Looping animations (idle float, wave, star twinkle) change at most 3 times per second. A Pose_Sequence started by a signal (hop, land, happy loop) may change pose faster, because its frames keep the same colours and do not flash. The Step_Pumpkin Glow is a steady light that switches on once.
 12. **Label.** The `ghost` cartridge spine in the console Sprite_Kit is redrawn to show the ghost above a gravestone. It stays 12x28 and uses the 16 console colours. The Ghost Hop `labelColors` use console palette hex values.
 13. **Tests.** The placeholder-logic property test drops `ghost-hop` (CANDLE KEEPER and MUSIC BOX are still placeholders). The design-system steering test follows the new fileMatch list and the Game_Palette hex values.
 
@@ -63,17 +63,17 @@ These decisions settle the open points of the feature description. Later documen
 - **Placeholder_Game**: The temporary game of the console-shell spec that this feature replaces in `apps/ghost-hop/`.
 - **Ghost_Hop_Cartridge**: The files in `apps/ghost-hop/`: `cartridge.json`, `logic.ts`, `scene.ts`, `index.html`, `main.ts`.
 - **Ghost_Hop_Logic**: The pure Game_Logic in `apps/ghost-hop/logic.ts`.
-- **Ghost_Hop_State**: The state value of the Ghost_Hop_Logic: Gravestone count, Position, Hop clock, Idle_Time, Celebration clock, ready flag, Step_Reveal kind and language.
+- **Ghost_Hop_State**: The state value of the Ghost_Hop_Logic: Step_Count, Position, Hop clock, Idle_Time, Celebration clock, ready flag, Step_Reveal kind and language.
 - **Ghost_Hop_Scene**: The render-only Game_Scene in `apps/ghost-hop/scene.ts`.
-- **Row**: The Start_Stone followed by the Gravestones, from left to right.
-- **Start_Stone**: The low mossy stone at Position 0, with no Pumpkin, where the ghost starts.
-- **Gravestone**: One of the stones at Positions 1 to the Gravestone count, each with one Pumpkin.
-- **Gravestone_Count**: The number of Gravestones, equal to `repetitionTarget` clamped to 1-100.
-- **Position**: The index of the stone the ghost is on or hopping to: 0 is the Start_Stone, 1 to Gravestone_Count are Gravestones.
-- **Reached_Gravestone**: A Gravestone whose index is at most the Position.
-- **Pumpkin**: The small pumpkin on a Gravestone, in one of three states: unlit, lit, Glow.
-- **Glow**: The brighter steady state of every Pumpkin during and after the Celebration.
-- **Hop**: The move of the ghost from one stone to the next after a press.
+- **Row**: The Start_Stump followed by the Step_Pumpkins, from left to right.
+- **Start_Stump**: The low friendly tree stump at Position 0, which is not a step, where the ghost starts.
+- **Step_Pumpkin**: One of the big pumpkins at Positions 1 to the Step_Count that the ghost hops onto, in one of three states: unlit, lit, Glow.
+- **Step_Count**: The number of Step_Pumpkins, equal to `repetitionTarget` clamped to 1-100.
+- **Position**: The index of the step the ghost is on or hopping to: 0 is the Start_Stump, 1 to Step_Count are Step_Pumpkins.
+- **Reached_Step**: A Step_Pumpkin whose index is at most the Position.
+- **Pumpkin**: A Step_Pumpkin; the small pumpkin of the progress display is the Pumpkin icon.
+- **Glow**: The brighter steady state of every Step_Pumpkin during and after the Celebration.
+- **Hop**: The move of the ghost from one step to the next after a press.
 - **Hop_Clock**: The elapsed game time since the last press that moved the ghost, kept in the Ghost_Hop_State.
 - **HOP_MS**: The Hop duration, 350 ms.
 - **Hop_Path**: The pure function that gives the ghost's drawn position for the Hop_Clock and the Hop's start and end.
@@ -82,28 +82,29 @@ These decisions settle the open points of the feature description. Later documen
 - **Idle_Time**: The elapsed game time since the last press that moved the ghost, or since the Ghost_Hop_State was created.
 - **Idle_Wave**: The gentle wave of the ghost that invites the child to press.
 - **WAVE_MS**: The length of one Idle_Wave, 2,000 ms.
-- **Celebration**: The end of a run: Pumpkins Glow, Happy_Loop and Jingle, from the final press until Ready_For_Summary.
-- **Celebration_Clock**: The elapsed game time since the press that reached the last Gravestone.
+- **Celebration**: The end of a run: Step_Pumpkins Glow, Happy_Loop and Jingle, from the final press until Ready_For_Summary.
+- **Celebration_Clock**: The elapsed game time since the press that reached the last Step_Pumpkin.
 - **CELEBRATION_MS**: The Celebration length, 3,000 ms.
 - **Happy_Loop**: The ghost's loop-the-loop flight during the Celebration.
 - **Jingle**: The short original music-box phrase played once during the Celebration.
 - **Ready_For_Summary**: The value of `isReadyForSummary(state)`: true when the Celebration has ended or was skipped by a press.
-- **Row_Layout**: The pure function that gives the whole-pixel positions of the Start_Stone, the Gravestones, the Pumpkins, the reveals and the World_Bounds for a Gravestone_Count.
-- **World_Bounds**: The horizontal span from a fixed margin left of the Start_Stone to the same margin right of the last Gravestone.
+- **Row_Layout**: The pure function that gives the whole-pixel positions of the Start_Stump, the Step_Pumpkins, the Reveal_Clouds and the World_Bounds for a Step_Count.
+- **World_Bounds**: The horizontal span from a fixed margin left of the Start_Stump to the same margin right of the last Step_Pumpkin.
 - **View_Offset**: The horizontal scroll, in whole art px, that the Ghost_Hop_Scene applies to its world layers inside the 320 px wide TV.
 - **Camera_Function**: The pure function that gives the target View_Offset for a Row_Layout and a Position.
-- **Parallax_Layer**: One background layer (sky, far hills, near hills, fence, ground) that moves by a fixed fraction of the View_Offset.
-- **Light_Pool**: A soft area of light around the moon or a lit Pumpkin, drawn with ordered dithering.
+- **Parallax_Layer**: One background layer (sky, far hills, near hills, fence and trees, ground) that moves by a fixed fraction of the View_Offset.
+- **Light_Pool**: A soft area of light around the moon or a lit Step_Pumpkin, drawn with ordered dithering.
 - **Step_Reveal**: The Console_Settings field `stepReveal`: `none`, `numbers` or `letters`.
-- **Reveal**: The text shown on a Reached_Gravestone: a number, a letter or nothing.
-- **Reveal_Sequence**: The pure function that gives the Reveal for a Step_Reveal kind, a language and a Gravestone index.
+- **Reveal**: The text shown over a Reached_Step: a number, a letter or nothing.
+- **Reveal_Cloud**: The small friendly cloud that floats over a Reached_Step, above the ghost resting there, and shows its Reveal.
+- **Reveal_Sequence**: The pure function that gives the Reveal for a Step_Reveal kind, a language and a step index.
 - **EN_Alphabet**: The 26 letters A B C D E F G H I J K L M N O P Q R S T U V W X Y Z.
 - **PL_Alphabet**: The 32 letters A Ą B C Ć D E Ę F G H I J K L Ł M N Ń O Ó P R S Ś T U W Y Z Ź Ż.
 - **Shared_Art_Module**: The pure game-art module in `skeleton/src/art/`, exported through `skeleton/src/index.ts`.
 - **Game_Palette**: The 32 colours of the Shared_Art_Module: the 16 console PALETTE tokens and 16 game tokens.
 - **HD_Ghost**: The game ghost of the Shared_Art_Module, drawn in frames of 32 by 32 art px.
-- **Graveyard_Tiles**: The sky, moon, hills, fence, ground, grass, stones, Pumpkins and star particles of the Shared_Art_Module.
-- **Prop_Sprite**: A ghost frame, the Start_Stone, a Gravestone variant, a Pumpkin or a fence piece.
+- **Night_World_Tiles**: The friendly autumn night of the Shared_Art_Module: the sky, moon, hills, cottage, trees, pumpkin patch, picket fence, ground, grass, the Start_Stump, the Step_Pumpkins, the small pumpkins, the Reveal_Cloud and the star particles. It has no graves.
+- **Prop_Sprite**: A ghost frame, the Start_Stump, a Step_Pumpkin, a small pumpkin or a fence piece.
 - **Pose_Sequence**: A one-shot set of frames started by a signal (hop, land squash, happy loop).
 - **AnimSpec**: The animation record of the design system: name, frame count, frames per second and idle flag.
 - **Sprite_Kit**: The console sprites in `skeleton/src/console/art/sprites.ts`, including the cartridge spines.
@@ -133,20 +134,20 @@ These decisions settle the open points of the feature description. Later documen
 6. THE Ghost_Hop_Logic SHALL implement the Game_Logic interface of the Cartridge_Contract.
 7. THE Ghost_Hop_Scene SHALL implement the Game_Scene constructor of the Cartridge_Contract.
 
-### Requirement 2: The graveyard and the row of gravestones
+### Requirement 2: The autumn night and the row of pumpkins
 
-**User Story:** As a child, I want a friendly graveyard with a row of stones to hop along, so that I can see where my ghost will go.
+**User Story:** As a child, I want a friendly autumn night with a row of big pumpkins to hop along, so that I can see where my ghost will go.
 
 #### Acceptance Criteria
 
-1. WHEN a Ghost_Hop_State is created, THE Ghost_Hop_Logic SHALL set the Gravestone_Count to the `repetitionTarget` of the GameSettings, rounded and clamped to the whole numbers 1 to 100.
-2. WHEN a Ghost_Hop_State is created, THE Ghost_Hop_Logic SHALL set the Position to 0 (the Start_Stone), the Hop_Clock, the Idle_Time and the Celebration_Clock to 0 ms, and Ready_For_Summary to false.
-3. THE Ghost_Hop_Scene SHALL draw on the 320x240 TV grid a night sky with stars, a big friendly moon at least 32 art px across, at least 4 Parallax_Layers, the Start_Stone at the left end of the Row, and the Gravestones from left to right with one Pumpkin on each Gravestone.
-4. THE Ghost_Hop_Scene SHALL choose the variant of each Gravestone from at least 3 Gravestone variants by the Gravestone index alone, so that the same Gravestone_Count always gives the same Row.
-5. THE Ghost_Hop_Scene SHALL draw the ghost with the HD_Ghost, floating above the stone at its Position.
+1. WHEN a Ghost_Hop_State is created, THE Ghost_Hop_Logic SHALL set the Step_Count to the `repetitionTarget` of the GameSettings, rounded and clamped to the whole numbers 1 to 100.
+2. WHEN a Ghost_Hop_State is created, THE Ghost_Hop_Logic SHALL set the Position to 0 (the Start_Stump), the Hop_Clock, the Idle_Time and the Celebration_Clock to 0 ms, and Ready_For_Summary to false.
+3. THE Ghost_Hop_Scene SHALL draw on the 320x240 TV grid a night sky with stars, a big friendly moon at least 32 art px across, at least 4 Parallax_Layers, the Start_Stump at the left end of the Row, and the Step_Pumpkins from left to right.
+4. THE Ghost_Hop_Scene SHALL choose the variant of each Step_Pumpkin from at least 3 Step_Pumpkin variants by the step index alone, so that the same Step_Count always gives the same Row.
+5. THE Ghost_Hop_Scene SHALL draw the ghost with the HD_Ghost, floating above the step at its Position.
 6. THE Ghost_Hop_Scene SHALL set its own camera background from the Game_Palette and SHALL draw every sprite at whole art-pixel positions.
 7. THE Ghost_Hop_Scene SHALL show the progress as a Pumpkin icon with the count "reached / total" in the Pixel_Font at glyph scale 2 or more, and as the pixel progress meter of the design system.
-8. WHEN the Console creates a new Ghost_Hop_State for a running Ghost_Hop_Scene (play again), THE Ghost_Hop_Scene SHALL draw the new state at once from the Start_Stone, with every Pumpkin unlit, no Reveal, no Hop, no Boing and no Jingle.
+8. WHEN the Console creates a new Ghost_Hop_State for a running Ghost_Hop_Scene (play again), THE Ghost_Hop_Scene SHALL draw the new state at once from the Start_Stump, with every Step_Pumpkin unlit, no Reveal_Cloud, no Hop, no Boing and no Jingle.
 
 ### Requirement 3: Hop on every accepted press
 
@@ -154,15 +155,15 @@ These decisions settle the open points of the feature description. Later documen
 
 #### Acceptance Criteria
 
-1. WHEN the Ghost_Hop_Logic receives a `press` Signal_Event while the Position is below the Gravestone_Count, THE Ghost_Hop_Logic SHALL increase the Position by exactly 1 and set the Hop_Clock to 0 ms in the returned state.
-2. WHEN the Ghost_Hop_Logic receives several `press` Signal_Events in one update, THE Ghost_Hop_Logic SHALL increase the Position by 1 for each `press` Signal_Event, up to the Gravestone_Count.
+1. WHEN the Ghost_Hop_Logic receives a `press` Signal_Event while the Position is below the Step_Count, THE Ghost_Hop_Logic SHALL increase the Position by exactly 1 and set the Hop_Clock to 0 ms in the returned state.
+2. WHEN the Ghost_Hop_Logic receives several `press` Signal_Events in one update, THE Ghost_Hop_Logic SHALL increase the Position by 1 for each `press` Signal_Event, up to the Step_Count.
 3. WHEN the Ghost_Hop_Scene renders a Ghost_Hop_State whose Position is larger than the Position it rendered before, THE Ghost_Hop_Scene SHALL start the Hop and the Boing in that same render, which is within 100 ms of the press event at a frame rate of 30 frames per second or more.
-4. WHILE Reduced_Motion_Mode is off, THE Ghost_Hop_Scene SHALL draw the Hop as an arc from the ghost's drawn position to the new stone over HOP_MS, with a take-off stretch, an in-air pose and a landing squash.
-5. WHEN a Hop lands, THE Ghost_Hop_Scene SHALL light the Pumpkin of the reached Gravestone.
+4. WHILE Reduced_Motion_Mode is off, THE Ghost_Hop_Scene SHALL draw the Hop as an arc from the ghost's drawn position to the new step over HOP_MS, with a take-off stretch, an in-air pose and a landing squash.
+5. WHEN a Hop lands, THE Ghost_Hop_Scene SHALL light the reached Step_Pumpkin.
 6. WHEN a Hop lands while Reduced_Motion_Mode is off, THE Ghost_Hop_Scene SHALL show a Star_Puff of 4 to 8 star particles that ends within 600 ms.
-7. WHEN a `press` Signal_Event moves the ghost during a running Hop, THE Ghost_Hop_Scene SHALL light the Pumpkin of the Gravestone that the running Hop was heading to and SHALL start the next Hop from the ghost's current drawn position.
+7. WHEN a `press` Signal_Event moves the ghost during a running Hop, THE Ghost_Hop_Scene SHALL light the Step_Pumpkin that the running Hop was heading to and SHALL start the next Hop from the ghost's current drawn position.
 8. FOR ALL sequences of press timings within one run, THE Hop_Path SHALL give a horizontal drawn ghost position that does not decrease.
-9. THE Ghost_Hop_Logic SHALL contain no fail state, no penalty and no timer that ends a run before the last Gravestone is reached.
+9. THE Ghost_Hop_Logic SHALL contain no fail state, no penalty and no timer that ends a run before the last Step_Pumpkin is reached.
 
 ### Requirement 4: Release and hold
 
@@ -181,8 +182,8 @@ These decisions settle the open points of the feature description. Later documen
 
 1. THE Ghost_Hop_Logic SHALL keep the Idle_Time in the Ghost_Hop_State and SHALL increase the Idle_Time by the elapsed time of each update.
 2. WHEN a `press` Signal_Event moves the ghost, THE Ghost_Hop_Logic SHALL set the Idle_Time to 0 ms and report the Idle_Wave as inactive in the returned state.
-3. WHILE the Position is below the Gravestone_Count, THE Ghost_Hop_Logic SHALL report the Idle_Wave as active for an Idle_Time of at least 10,000 ms with (Idle_Time − 10,000 ms) modulo 10,000 ms below WAVE_MS, and as inactive for every other Idle_Time.
-4. WHILE the Position equals the Gravestone_Count, THE Ghost_Hop_Logic SHALL report the Idle_Wave as inactive.
+3. WHILE the Position is below the Step_Count, THE Ghost_Hop_Logic SHALL report the Idle_Wave as active for an Idle_Time of at least 10,000 ms with (Idle_Time − 10,000 ms) modulo 10,000 ms below WAVE_MS, and as inactive for every other Idle_Time.
+4. WHILE the Position equals the Step_Count, THE Ghost_Hop_Logic SHALL report the Idle_Wave as inactive.
 5. WHILE the Idle_Wave is active and Reduced_Motion_Mode is off, THE Ghost_Hop_Scene SHALL play the HD_Ghost wave animation at 3 frame changes per second or fewer.
 6. WHILE the Idle_Wave is active and Reduced_Motion_Mode is on, THE Ghost_Hop_Scene SHALL hold one static wave pose.
 7. THE Ghost_Hop_Scene SHALL draw the Idle_Wave with pose changes only, with no change of colour or brightness.
@@ -190,38 +191,38 @@ These decisions settle the open points of the feature description. Later documen
 
 ### Requirement 6: Scrolling view
 
-**User Story:** As a child, I want to always see my ghost and the next gravestone, so that I know where the next hop goes.
+**User Story:** As a child, I want to always see my ghost and the next pumpkin, so that I know where the next hop goes.
 
 #### Acceptance Criteria
 
-1. THE Row_Layout SHALL return whole art-pixel positions for the Start_Stone, every Gravestone, every Pumpkin, every Reveal and the World_Bounds, as a pure function of the Gravestone_Count.
+1. THE Row_Layout SHALL return whole art-pixel positions for the Start_Stump, every Step_Pumpkin, every Reveal_Cloud and the World_Bounds, as a pure function of the Step_Count.
 2. WHERE the World_Bounds are 320 art px wide or less, THE Row_Layout SHALL centre the Row in the TV and THE Camera_Function SHALL return a View_Offset of 0 for every Position.
-3. FOR ALL Gravestone_Counts from 1 to 100 and all Positions from 0 to the Gravestone_Count, THE Camera_Function SHALL return a whole-pixel View_Offset that keeps the 320 px view inside the World_Bounds.
-4. FOR ALL Gravestone_Counts from 1 to 100 and all Positions below the Gravestone_Count, THE Camera_Function SHALL return a View_Offset that shows the ghost at rest at the Position and the next Gravestone with its Pumpkin and Reveal fully inside the 320 px view.
+3. FOR ALL Step_Counts from 1 to 100 and all Positions from 0 to the Step_Count, THE Camera_Function SHALL return a whole-pixel View_Offset that keeps the 320 px view inside the World_Bounds.
+4. FOR ALL Step_Counts from 1 to 100 and all Positions below the Step_Count, THE Camera_Function SHALL return a View_Offset that shows the ghost at rest at the Position and the next Step_Pumpkin with its Reveal_Cloud fully inside the 320 px view.
 5. WHEN the target View_Offset changes while Reduced_Motion_Mode is off, THE Ghost_Hop_Scene SHALL move the View_Offset to the new target within 600 ms, in whole pixels on every frame, with no overshoot.
 6. WHEN the target View_Offset changes while Reduced_Motion_Mode is on, THE Ghost_Hop_Scene SHALL set the View_Offset to the new target in one frame.
 7. THE Ghost_Hop_Scene SHALL move each Parallax_Layer by its own fixed fraction from 0 to 1 of the View_Offset, rounded to whole pixels, with the ground and the Row at fraction 1.
-8. THE Ghost_Hop_Scene SHALL cover the whole World_Bounds with every Parallax_Layer for every Gravestone_Count from 1 to 100, with no visible seam where a layer tile repeats.
+8. THE Ghost_Hop_Scene SHALL cover the whole World_Bounds with every Parallax_Layer for every Step_Count from 1 to 100, with no visible seam where a layer tile repeats.
 9. THE Ghost_Hop_Scene SHALL scroll by its own View_Offset and SHALL leave the camera viewport, zoom and bounds set by the Phaser_Host unchanged.
 
 ### Requirement 7: Step reveals
 
-**User Story:** As a therapist, I want a number or a letter to appear on each gravestone the ghost reaches, so that the exercise can also practise counting or the alphabet.
+**User Story:** As a therapist, I want a number or a letter to appear over each step the ghost reaches, so that the exercise can also practise counting or the alphabet.
 
 #### Acceptance Criteria
 
-1. THE Reveal_Sequence SHALL be a pure function that returns a Reveal for every Step_Reveal kind, both languages and every Gravestone index from 1 to 100.
-2. WHERE the Step_Reveal is `none`, THE Reveal_Sequence SHALL return an empty Reveal for every Gravestone index.
-3. WHERE the Step_Reveal is `numbers`, THE Reveal_Sequence SHALL return the decimal digits of the Gravestone index.
+1. THE Reveal_Sequence SHALL be a pure function that returns a Reveal for every Step_Reveal kind, both languages and every step index from 1 to 100.
+2. WHERE the Step_Reveal is `none`, THE Reveal_Sequence SHALL return an empty Reveal for every step index.
+3. WHERE the Step_Reveal is `numbers`, THE Reveal_Sequence SHALL return the decimal digits of the step index.
 4. WHERE the Step_Reveal is `letters` and the language is `en`, THE Reveal_Sequence SHALL return the letter at place ((index − 1) modulo 26) of the EN_Alphabet, counting from 0.
 5. WHERE the Step_Reveal is `letters` and the language is `pl`, THE Reveal_Sequence SHALL return the letter at place ((index − 1) modulo 32) of the PL_Alphabet, counting from 0.
 6. WHEN a Ghost_Hop_State is created, THE Ghost_Hop_Logic SHALL take the Step_Reveal kind and the language from the GameSettings and SHALL keep both for the whole run.
-7. WHEN a Hop to a Gravestone lands, THE Ghost_Hop_Scene SHALL show the Reveal of that Gravestone on or directly above the Gravestone and SHALL keep the Reveal shown until the run ends.
-8. WHILE a Gravestone is not a Reached_Gravestone, THE Ghost_Hop_Scene SHALL show no Reveal on that Gravestone.
-9. THE Ghost_Hop_Scene SHALL draw each Reveal in the Pixel_Font at glyph scale 2 or more, carved into the Gravestone face, with a contrast of at least 4.5:1 between the cut and the stone face in normal mode, and in a TEXT_PAIRS colour pair of at least 7:1 on a solid backing in High_Contrast_Mode.
-10. THE Row_Layout SHALL place every Reveal so that no Reveal overlaps another Reveal, the ghost at rest, a Pumpkin or the progress display.
+7. WHEN a Hop to a Step_Pumpkin lands, THE Ghost_Hop_Scene SHALL show the Reveal of that step on a Reveal_Cloud directly above it (above the ghost resting there) and SHALL keep the Reveal shown until the run ends.
+8. WHILE a Step_Pumpkin is not a Reached_Step, THE Ghost_Hop_Scene SHALL show no Reveal_Cloud over that Step_Pumpkin.
+9. THE Ghost_Hop_Scene SHALL draw each Reveal in the Pixel_Font at glyph scale 2 or more, in `ink` on its `cream` Reveal_Cloud (the TEXT_PAIRS colour pair, at least 7:1) in normal mode, and black on a white cloud in High_Contrast_Mode.
+10. THE Row_Layout SHALL place every Reveal_Cloud so that no Reveal_Cloud overlaps another Reveal_Cloud, the ghost at rest, a Step_Pumpkin, the Start_Stump or the progress display.
 11. THE Ghost_Hop_Scene SHALL show Reveals as text only, with no speech.
-12. FOR ALL Step_Reveal kinds, both languages and all Gravestone indices from 1 to 100, THE Reveal_Sequence SHALL return only characters that the Pixel_Font covers, and SHALL return the same Reveal for the same input.
+12. FOR ALL Step_Reveal kinds, both languages and all step indices from 1 to 100, THE Reveal_Sequence SHALL return only characters that the Pixel_Font covers, and SHALL return the same Reveal for the same input.
 
 ### Requirement 8: Step reveal setting
 
@@ -244,18 +245,18 @@ These decisions settle the open points of the feature description. Later documen
 
 ### Requirement 9: End celebration
 
-**User Story:** As a child, I want a happy ending when my ghost reaches the last gravestone, so that I feel proud of finishing.
+**User Story:** As a child, I want a happy ending when my ghost reaches the last pumpkin, so that I feel proud of finishing.
 
 #### Acceptance Criteria
 
-1. WHEN the Ghost_Hop_Logic receives the `press` Signal_Event that makes the Position equal the Gravestone_Count, THE Ghost_Hop_Logic SHALL report `isComplete` as true, report `progress` as 1 and set the Celebration_Clock to 0 ms.
+1. WHEN the Ghost_Hop_Logic receives the `press` Signal_Event that makes the Position equal the Step_Count, THE Ghost_Hop_Logic SHALL report `isComplete` as true, report `progress` as 1 and set the Celebration_Clock to 0 ms.
 2. WHILE `isComplete` is true and Ready_For_Summary is false, THE Ghost_Hop_Logic SHALL increase the Celebration_Clock by the elapsed time of each update.
 3. WHEN the Celebration_Clock reaches CELEBRATION_MS, THE Ghost_Hop_Logic SHALL report Ready_For_Summary as true.
-4. WHEN the final Hop lands, THE Ghost_Hop_Scene SHALL switch every Pumpkin to the Glow once and SHALL keep the Glow steady until the run ends.
-5. WHEN the final Hop lands while Reduced_Motion_Mode is off, THE Ghost_Hop_Scene SHALL fly the ghost along one Happy_Loop of 1,200 ms or less that stays fully inside the 320x240 TV, and SHALL then rest the ghost above the last Gravestone.
-6. WHILE the Celebration runs and Reduced_Motion_Mode is on, THE Ghost_Hop_Scene SHALL show the ghost in one static happy pose above the last Gravestone, with no loop and no particles.
+4. WHEN the final Hop lands, THE Ghost_Hop_Scene SHALL switch every Step_Pumpkin to the Glow once and SHALL keep the Glow steady until the run ends.
+5. WHEN the final Hop lands while Reduced_Motion_Mode is off, THE Ghost_Hop_Scene SHALL fly the ghost along one Happy_Loop of 1,200 ms or less that stays fully inside the 320x240 TV, and SHALL then rest the ghost above the last Step_Pumpkin.
+6. WHILE the Celebration runs and Reduced_Motion_Mode is on, THE Ghost_Hop_Scene SHALL show the ghost in one static happy pose above the last Step_Pumpkin, with no loop and no particles.
 7. WHEN the final Hop lands, THE Ghost_Hop_Scene SHALL play the Jingle once.
-8. WHILE the Completion_View is shown, THE Ghost_Hop_Scene SHALL keep drawing the resting ghost, the glowing Pumpkins and the last Gravestone under the Completion_View.
+8. WHILE the Completion_View is shown, THE Ghost_Hop_Scene SHALL keep drawing the resting ghost and the glowing Step_Pumpkins under the Completion_View.
 
 ### Requirement 10: Ready for summary in the cartridge contract
 
@@ -280,7 +281,7 @@ These decisions settle the open points of the feature description. Later documen
 #### Acceptance Criteria
 
 1. WHEN the Ghost_Hop_Logic receives a `press` Signal_Event while `isComplete` is true and Ready_For_Summary is false, THE Ghost_Hop_Logic SHALL report Ready_For_Summary as true in the returned state.
-2. WHEN the Ghost_Hop_Logic receives a `press` Signal_Event while `isComplete` is true, THE Ghost_Hop_Logic SHALL keep the Position, the Reached_Gravestones and the Step_Reveal unchanged.
+2. WHEN the Ghost_Hop_Logic receives a `press` Signal_Event while `isComplete` is true, THE Ghost_Hop_Logic SHALL keep the Position, the Reached_Steps and the Step_Reveal unchanged.
 3. THE Console_Controller SHALL count as a repetition in the Session_Tracker each `press` Signal_Event that reaches the Game_Logic while `isComplete` is false for the receiving state, and no other `press` Signal_Event.
 4. WHILE `isComplete(state)` is true, THE Console_Controller SHALL still pass the elapsed time and the `release` and `hold` Signal_Events to the Session_Tracker.
 5. WHEN a `press` Signal_Event ends the Celebration, THE Console_Controller SHALL start the Completion_Scanner with no choice performed by that `press` Signal_Event.
@@ -305,19 +306,19 @@ These decisions settle the open points of the feature description. Later documen
 #### Acceptance Criteria
 
 1. WHILE Reduced_Motion_Mode is on, THE Ghost_Hop_Scene SHALL draw the resting ghost with no idle float.
-2. WHILE Reduced_Motion_Mode is on, THE Ghost_Hop_Scene SHALL show each Hop as a move to the new stone in one frame or as a fade of 200 ms or less, with no arc.
+2. WHILE Reduced_Motion_Mode is on, THE Ghost_Hop_Scene SHALL show each Hop as a move to the new step in one frame or as a fade of 200 ms or less, with no arc.
 3. WHILE Reduced_Motion_Mode is on, THE Ghost_Hop_Scene SHALL move no Parallax_Layer, star or cloud other than with a View_Offset change, and SHALL show no Star_Puff.
-4. WHILE Reduced_Motion_Mode is on, THE Ghost_Hop_Scene SHALL keep the Boing, the Pumpkin lighting, the Glow, the Reveals and the Jingle.
+4. WHILE Reduced_Motion_Mode is on, THE Ghost_Hop_Scene SHALL keep the Boing, the Step_Pumpkin lighting, the Glow, the Reveal_Clouds and the Jingle.
 
 ### Requirement 14: High contrast
 
-**User Story:** As a therapist of a child with low vision, I want a clear high-contrast picture, so that the child sees the ghost and the stones.
+**User Story:** As a therapist of a child with low vision, I want a clear high-contrast picture, so that the child sees the ghost and the pumpkins.
 
 #### Acceptance Criteria
 
 1. WHILE High_Contrast_Mode is on, THE Ghost_Hop_Scene SHALL draw every sprite with the high-contrast mapping of the Game_Palette.
 2. WHILE High_Contrast_Mode is on, THE Ghost_Hop_Scene SHALL draw no Light_Pool, no dithered glow, no sky dither and no CRT-like effect.
-3. WHILE High_Contrast_Mode is on, THE Ghost_Hop_Scene SHALL draw the face of an unlit Pumpkin in hcBg and the face of a lit or glowing Pumpkin in hcAccent.
+3. WHILE High_Contrast_Mode is on, THE Ghost_Hop_Scene SHALL draw the face of an unlit Step_Pumpkin in hcBg and the face of a lit or glowing Step_Pumpkin in hcAccent.
 4. WHILE High_Contrast_Mode is on, THE Ghost_Hop_Scene SHALL draw the Reveals and the count in hcInk or hcAccent on hcBg.
 5. FOR ALL Prop_Sprites of the Shared_Art_Module, at least half of the opaque pixels inside the 1-px outline SHALL map to a high-contrast colour other than hcBg.
 
@@ -340,7 +341,7 @@ These decisions settle the open points of the feature description. Later documen
 
 ### Requirement 16: Shared art module
 
-**User Story:** As a developer, I want the ghost and the graveyard in one shared module, so that CANDLE KEEPER can reuse them without importing another app.
+**User Story:** As a developer, I want the ghost and the autumn night in one shared module, so that CANDLE KEEPER can reuse them without importing another app.
 
 #### Acceptance Criteria
 
@@ -352,7 +353,7 @@ These decisions settle the open points of the feature description. Later documen
 6. THE Shared_Art_Module SHALL provide the HD_Ghost in frames of 32 by 32 art px with these animations: idle float, hop (take-off and in air), land squash, wave, happy loop, and carry with a candle for CANDLE KEEPER.
 7. THE HD_Ghost SHALL keep the look of the console ghost: a round dome head, a wide body, three scalloped bumps at the hem, two big `ink` eyes, one `pumpkin` cheek mark under the left eye, the ghost ramp `dusk` to `mint` to `cream`, and no mouth with teeth.
 8. THE HD_Ghost SHALL show a small round hand nub only in the wave and carry animations.
-9. THE Shared_Art_Module SHALL provide the Graveyard_Tiles: sky layers with stars, the moon, far hills, near hills, a fence, the ground with grass, grass tufts, the Start_Stone, at least 3 Gravestone variants, a Pumpkin in the unlit, lit and Glow states, and star particles.
+9. THE Shared_Art_Module SHALL provide the Night_World_Tiles: sky layers with stars, the moon, far hills with a cottage, near hills, round trees, a pumpkin patch, a picket fence, the ground with grass, grass tufts, the Start_Stump, at least 3 Step_Pumpkin variants in the unlit, lit and Glow states, the small pumpkin in the unlit, lit and Glow states, the Reveal_Cloud and star particles.
 10. THE Shared_Art_Module SHALL list every game animation as an AnimSpec in one exported list, with 2 to 6 frames per animation and frame 0 as the calm resting look.
 11. THE Ghost_Hop timing constants (HOP_MS, the 10,000 ms idle time, WAVE_MS, CELEBRATION_MS, the scroll time, the Star_Puff time and the Happy_Loop time) SHALL be named constants in the Ghost_Hop_Logic or the Shared_Art_Module.
 12. THE console art in `skeleton/src/console/art/` SHALL keep its 16-colour PALETTE, its sprites and the 16x16 GHOST for the console screens.
@@ -368,9 +369,9 @@ These decisions settle the open points of the feature description. Later documen
 1. FOR ALL Prop_Sprites of the Shared_Art_Module, every opaque pixel next to a transparent pixel SHALL be `ink` (one 1-px outline).
 2. THE Shared_Art_Module SHALL shade every Prop_Sprite for one light source, the moonlight from the top-left.
 3. THE Shared_Art_Module SHALL draw glows, Light_Pools and the night sky with ordered (Bayer) dithering, and SHALL use no gradient, no alpha edge, no blur and no anti-aliasing.
-4. WHILE High_Contrast_Mode is off, THE Ghost_Hop_Scene SHALL draw a steady Light_Pool around the moon and around each lit or glowing Pumpkin.
-5. THE Graveyard_Tiles SHALL show rounded gravestones with friendly carvings only, such as a moon, a star or a pumpkin, and with no skull, no bones, no cross, no name and no date.
-6. THE Graveyard_Tiles SHALL give every Pumpkin a smiling face with no sharp teeth.
+4. WHILE High_Contrast_Mode is off, THE Ghost_Hop_Scene SHALL draw a steady Light_Pool around the moon and around each lit or glowing Step_Pumpkin.
+5. THE Night_World_Tiles SHALL show a friendly autumn night with no grave, gravestone, cross, skull, bones, coffin, cemetery fence, church or dead tree.
+6. THE Night_World_Tiles SHALL give every Step_Pumpkin and small pumpkin a smiling face with round or happy eyes and no sharp teeth.
 7. THE Shared_Art_Module art SHALL be original, and SHALL copy no character, sprite, tile or trademark of an existing game, including the games that inspired the art style.
 
 ### Requirement 18: Cartridge label art
@@ -404,7 +405,7 @@ These decisions settle the open points of the feature description. Later documen
 
 #### Acceptance Criteria
 
-1. THE Ghost_Hop_Scene SHALL change the brightness of any element at most 3 times per second, including the Pumpkins, the Light_Pools, the stars, the Glow and the particles.
+1. THE Ghost_Hop_Scene SHALL change the brightness of any element at most 3 times per second, including the Step_Pumpkins, the Light_Pools, the stars, the Glow and the particles.
 2. THE Ghost_Hop_Scene SHALL show the Glow as a steady light that switches on once per run.
 3. THE Ghost_Hop_Cartridge SHALL contain no losing, no penalty, no failure wording and no fail state.
 4. FOR ALL repetition targets from 1 to 100 and all Filter_Settings in the allowed ranges, THE Ghost_Hop_Logic fed by the Signal_Engine SHALL report `isComplete` after exactly `repetitionTarget` Accepted_Signals, and SHALL report Ready_For_Summary within CELEBRATION_MS after that with no further signal.
@@ -427,7 +428,20 @@ These decisions settle the open points of the feature description. Later documen
 5. THE art-boundary invariant test SHALL check `skeleton/src/art/` and `apps/ghost-hop/logic.ts` for Phaser imports and DOM use.
 6. THE public-API invariant test SHALL check that `skeleton/src/index.ts` exports the Shared_Art_Module and has no static Phaser import.
 7. THE placeholder-logic property test SHALL cover only the apps that still ship the Placeholder_Game, and every other existing test SHALL keep passing.
-8. FOR ALL Ghost_Hop_States with `isComplete` false, all lists of Signal_Events and all elapsed times, the Position after `update` SHALL equal the lower of the Gravestone_Count and the Position before plus the number of `press` Signal_Events (progress grows by exactly one gravestone per accepted press).
-9. FOR ALL sequences of Signal_Events and elapsed times, the Position, the set of Reached_Gravestones, `progress`, `isComplete` and Ready_For_Summary SHALL not decrease (progress never goes down).
-10. FOR ALL Ghost_Hop_States, `progress` SHALL equal the Position divided by the Gravestone_Count, within 0 and 1 inclusive.
+8. FOR ALL Ghost_Hop_States with `isComplete` false, all lists of Signal_Events and all elapsed times, the Position after `update` SHALL equal the lower of the Step_Count and the Position before plus the number of `press` Signal_Events (progress grows by exactly one step per accepted press).
+9. FOR ALL sequences of Signal_Events and elapsed times, the Position, the set of Reached_Steps, `progress`, `isComplete` and Ready_For_Summary SHALL not decrease (progress never goes down).
+10. FOR ALL Ghost_Hop_States, `progress` SHALL equal the Position divided by the Step_Count, within 0 and 1 inclusive.
 11. FOR ALL Timelines and all Filter_Settings in the allowed ranges, a Ghost Hop run driven through the Console_Controller with a fake clock SHALL end with a Session_Summary repetition count equal to the final Position.
+
+### Requirement 22: Pumpkin steps and reveal clouds, no graves
+
+**User Story:** As a parent of a small child, I want the ghost to hop along big friendly pumpkins in a cosy autumn night, with the numbers and letters on little clouds, so that nothing in the game makes my child think of graves.
+
+#### Acceptance Criteria
+
+1. THE Ghost_Hop_Scene SHALL show no grave, gravestone, cross, skull, coffin, cemetery fence, church or dead tree, and SHALL draw its backdrop as a friendly autumn night: the smiling moon, stars, fireflies, hills, a cottage with lit windows, round trees, a picket fence and a pumpkin patch.
+2. THE Ghost_Hop_Scene SHALL draw each step of the Row as a big Step_Pumpkin that is dark and moonlit while it is not a Reached_Step, lit from inside with a warm, steady glow and a Light_Pool from the moment the Hop to it lands, and in the brighter Glow from the final landing on; lighting up SHALL change the colours of a Step_Pumpkin only, never its shape.
+3. WHEN a Hop to a Step_Pumpkin lands and the Step_Reveal is not `none`, THE Ghost_Hop_Scene SHALL show the Reveal on a Reveal_Cloud floating over that step, above the ghost resting there, in two steps REVEAL_STEP_MS apart (the empty cloud, then its text), or at once WHILE Reduced_Motion_Mode is on.
+4. THE Reveal_Cloud SHALL fit every Reveal of every step index from 1 to 100 in both languages, the acute, the dot and the ogonek of the PL letters included, with every glyph pixel at least one cloud pixel inside the cloud's outline, and SHALL be at most 44 art px wide, so that the clouds of neighbouring steps never touch.
+5. THE Ghost_Hop_Scene SHALL draw Position 0 as the Start_Stump, a low friendly tree stump that is not a step.
+6. WHILE High_Contrast_Mode is on, THE Ghost_Hop_Scene SHALL draw the Start_Stump white with black lines, the Step_Pumpkins orange with black seams and their faces as in Requirement 14.3, and the Reveal_Clouds white with black text, and SHALL leave out the cottage, the trees, the pumpkin patch and the glow round a lit step.

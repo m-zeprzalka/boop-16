@@ -2,22 +2,22 @@ import { describe, expect, it } from 'vitest';
 import {
   EN_ALPHABET,
   GAME_VIEW_W,
-  GRAVESTONE_VARIANTS,
   HOP_MS,
   METER_CELLS,
   PL_ALPHABET,
   PROGRESS_HUD,
+  REVEAL_CLOUD,
   REVEAL_STEP_MS,
-  REVEAL_TABLET,
   ROW_METRICS,
+  STEP_VARIANTS,
   cameraOffset,
-  gravestoneVariant,
   hopPath,
   progressCountText,
   revealAt,
+  revealCloudWidth,
   revealRect,
-  revealTabletWidth,
   rowLayout,
+  stepVariant,
   tightText,
   tightTextWidth,
 } from '../../skeleton/src/art/scene-layout';
@@ -27,7 +27,7 @@ import type { StepReveal } from '../../skeleton/src/cartridge';
 // _Requirements: 6.2, 7.2, 7.3, 7.4, 7.5_
 
 describe('rowLayout and cameraOffset', () => {
-  it('centres a one-stone row with offset 0 at every position', () => {
+  it('centres a one-step row with offset 0 at every position', () => {
     const layout = rowLayout(1);
     expect(layout.scrolls).toBe(false);
     expect(layout.worldLeft + layout.worldRight).toBe(GAME_VIEW_W);
@@ -43,12 +43,12 @@ describe('rowLayout and cameraOffset', () => {
     for (let p = 0; p <= 3; p++) expect(cameraOffset(layout, p)).toBe(0);
   });
 
-  it('scrolls a 40-stone row, starting at the left edge and ending at the right edge', () => {
+  it('scrolls a 40-step row, starting at the left edge and ending at the right edge', () => {
     const layout = rowLayout(40);
     expect(layout.scrolls).toBe(true);
     expect(layout.worldLeft).toBe(0);
     expect(cameraOffset(layout, 0)).toBe(0);
-    expect(cameraOffset(layout, 20)).toBe(layout.stoneX[19]! - ROW_METRICS.cameraAnchorX);
+    expect(cameraOffset(layout, 20)).toBe(layout.stepX[19]! - ROW_METRICS.cameraAnchorX);
     expect(cameraOffset(layout, 40)).toBe(layout.worldRight - GAME_VIEW_W);
     expect(cameraOffset(layout, 20)).toBeGreaterThan(cameraOffset(layout, 10));
   });
@@ -63,9 +63,18 @@ describe('rowLayout and cameraOffset', () => {
     expect(cameraOffset(layout, 99)).toBe(cameraOffset(layout, 40));
   });
 
-  it('cycles at least 3 gravestone variants by index', () => {
-    expect(GRAVESTONE_VARIANTS).toBeGreaterThanOrEqual(3);
-    expect([1, 2, 3, 4].map(gravestoneVariant)).toEqual([0, 1, 2, 3 % GRAVESTONE_VARIANTS]);
+  it('cycles at least 3 Step_Pumpkin variants by index', () => {
+    expect(STEP_VARIANTS).toBeGreaterThanOrEqual(3);
+    expect([1, 2, 3, 4].map(stepVariant)).toEqual([0, 1, 2, 3 % STEP_VARIANTS]);
+  });
+
+  it('stands the stump and every step pumpkin on the ground line, the ghost floating over each', () => {
+    const layout = rowLayout(3);
+    const m = ROW_METRICS;
+    expect(layout.start.y + layout.start.h).toBe(m.groundY);
+    for (const step of layout.steps) expect(step.y + step.h).toBe(m.groundY);
+    expect(layout.ghostRest[0]!.y + m.ghostH + m.ghostFloat).toBe(layout.start.y);
+    for (let p = 1; p <= 3; p++) expect(layout.ghostRest[p]!.y + m.ghostH + m.ghostFloat).toBe(layout.steps[p - 1]!.y);
   });
 
   it('keeps the progress display inside the view and above the row', () => {
@@ -123,18 +132,17 @@ describe('revealAt', () => {
     }
   });
 
-  it('sizes the reveal backing from measureText at glyph scale 2 plus padding', () => {
+  it('sizes the Reveal_Cloud from the tight ink at glyph scale 2 plus its margins', () => {
     const layout = rowLayout(100);
-    const pad = ROW_METRICS.revealPad;
-    expect(revealRect(layout, 7, 'A')).toMatchObject({ w: 8 * 2 + 2 * pad, h: 10 * 2 + 2 * pad });
-    expect(revealRect(layout, 100, '100')).toMatchObject({ w: 3 * 8 * 2 + 2 * pad });
-    expect(layout.reveals[99]!.w).toBe(3 * 8 * 2 + 2 * pad);
+    expect(revealRect(layout, 7, 'A')).toMatchObject({ w: REVEAL_CLOUD.minWidth, h: REVEAL_CLOUD.height });
+    expect(revealRect(layout, 100, '100')).toMatchObject({ w: 30 + 2 * REVEAL_CLOUD.margin });
+    expect(layout.reveals[99]!.w).toBe(30 + 2 * REVEAL_CLOUD.margin);
     expect(revealRect(layout, 7, '')).toBeNull();
     expect(revealRect(layout, 101, '1')).toBeNull();
   });
 });
 
-describe('tight text, reveal tablets and the step count', () => {
+describe('tight text, Reveal_Clouds and the step count', () => {
   it('sets kiro8 glyphs by their ink, one font px apart, a space three px more', () => {
     expect(tightText('').width).toBe(0);
     expect(tightText('7').width).toBe(5);
@@ -158,13 +166,21 @@ describe('tight text, reveal tablets and the step count', () => {
     expect(tightText(progressCountText(100, 100)).width).toBeLessThanOrEqual(measureText('100 / 100'));
   });
 
-  it('sizes the tablet: one size for every letter, the ink plus margins and walls for numbers', () => {
-    expect(revealTabletWidth('')).toBe(0);
-    expect(revealTabletWidth('7')).toBe(REVEAL_TABLET.minWidth);
-    expect(revealTabletWidth('I')).toBe(REVEAL_TABLET.minWidth);
-    expect(revealTabletWidth('Ż')).toBe(REVEAL_TABLET.minWidth);
-    expect(revealTabletWidth('42')).toBe(22 + 2 * (REVEAL_TABLET.margin + REVEAL_TABLET.wall));
-    expect(revealTabletWidth('100')).toBe(30 + 2 * (REVEAL_TABLET.narrowMargin + REVEAL_TABLET.wall));
+  it('sizes the cloud: one size for every letter, the ink plus margins for numbers, never wider than 44', () => {
+    expect(revealCloudWidth('')).toBe(0);
+    expect(revealCloudWidth('7')).toBe(REVEAL_CLOUD.minWidth);
+    expect(revealCloudWidth('I')).toBe(REVEAL_CLOUD.minWidth);
+    expect(revealCloudWidth('W')).toBe(REVEAL_CLOUD.minWidth);
+    expect(revealCloudWidth('Ż')).toBe(REVEAL_CLOUD.minWidth);
+    expect(revealCloudWidth('42')).toBe(22 + 2 * REVEAL_CLOUD.margin);
+    expect(revealCloudWidth('100')).toBe(30 + 2 * REVEAL_CLOUD.margin);
+    for (const kind of ['numbers', 'letters'] as StepReveal[]) {
+      for (const language of ['en', 'pl'] as const) {
+        for (let i = 1; i <= 100; i++) expect(revealCloudWidth(revealAt(kind, language, i))).toBeLessThanOrEqual(44);
+      }
+    }
+    // Neighbouring clouds never touch.
+    expect(44).toBeLessThan(ROW_METRICS.spacing);
     expect(REVEAL_STEP_MS).toBeGreaterThanOrEqual(1000 / 3); // two steps, never more than 3 changes per second
   });
 

@@ -299,6 +299,25 @@ Every visual task ends with a screenshot review. Set `SK_CHROMIUM_PATH` (a headl
     - Screenshot review: `--games=ghost-hop --screens=gh-start,gh-reveal,gh-scroll,gh-celebration` at 1280x630 and 390x844; refresh the affected curated shots
     - _Requirements: 2.1, 20.1_
 
+- [x] 16. Friendly pumpkin row and autumn night, no graves
+  - [x] 16.1 Redraw the shared world in `skeleton/src/art/night-world.ts` (renamed from `graveyard.ts`)
+    - Replace the chapel with a cosy cottage with lit windows, the bare trees with round green and autumn trees, the iron fence with a whitewashed picket fence, and add a pumpkin patch; keep the moon, stars, night clouds, fireflies, hills, ground and path
+    - Draw the big Step_Pumpkins (`stepPumpkinSprite`, 3 smiling variants, 44x36) in three looks with one silhouette: dark and moonlit, lit from inside, the finale glow; their steady glow ring `stepHalo` and wider light pools; the Start_Stump (`stumpSprite`); the Reveal_Cloud (`revealCloud`)
+    - Keep `pumpkinSprite` unchanged (other games use it) and keep `GRAVEYARD` as an alias of `NIGHT_WORLD`
+    - _Requirements: 16.9, 17.5, 17.6, 22.1, 22.2, 22.4, 22.5, 22.6_
+  - [x] 16.2 Re-lay the row in `skeleton/src/art/scene-layout.ts` and rename the count in `apps/ghost-hop/logic.ts`
+    - Step pumpkins 44x36 standing on the path, the stump 36x18, `REVEAL_CLOUD` and `revealCloudWidth` (30 px for any letter, 44 px for "100"), each cloud 3 px over the resting ghost; `STEP_VARIANTS`, `stepVariant`; `GhostHopState.steps`, `MIN_STEPS`, `MAX_STEPS`
+    - Update the unit, property and invariant tests to the new names; add the clouds-over-their-step property and the Property 20 checks
+    - _Requirements: 6.1, 7.7, 7.10, 21.8, 22.3, 22.4_
+  - [x] 16.3 Draw the new row in `apps/ghost-hop/scene.ts`
+    - Each step pumpkin unlit until its hop lands, then lit with its glow ring and pool; the finale glow; the clouds in two steps; the ghost's shadow on the top of the step; the cottage, trees and pumpkin patches in their parallax bands, left out in high contrast
+    - Screenshot review: `--screens=gh-start,gh-hop,gh-scroll,gh-celebration,gh-reveal` at 1280x720 and 390x844, normal, high-contrast and reduced-motion, `--lang=en` and `--lang=pl`
+    - _Requirements: 2.3, 3.5, 9.4, 13.4, 14.3, 22.1, 22.2, 22.3, 22.6_
+  - [x] 16.4 Steering and harness notes
+    - `product.md`, `design-system.md`, `structure.md` and `one-signal-rules.md` describe the autumn night and say no graves; the gh-* scenario notes in `scripts/screenshots.mjs` name the pumpkins and the stump
+    - Run `npm run typecheck`, `npm test` and `npm run build`
+    - _Requirements: 19.1, 22.1_
+
 ## Notes
 
 - All test sub-tasks are required and sit right after the code they test.
@@ -337,7 +356,11 @@ Every visual task ends with a screenshot review. Set `SK_CHROMIUM_PATH` (a headl
     { "id": 22, "tasks": ["15.1"] },
     { "id": 23, "tasks": ["15.2"] },
     { "id": 24, "tasks": ["15.3"] },
-    { "id": 25, "tasks": ["15.4"] }
+    { "id": 25, "tasks": ["15.4"] },
+    { "id": 26, "tasks": ["16.1"] },
+    { "id": 27, "tasks": ["16.2"] },
+    { "id": 28, "tasks": ["16.3"] },
+    { "id": 29, "tasks": ["16.4"] }
   ]
 }
 ```

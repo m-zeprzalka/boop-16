@@ -5,12 +5,18 @@ import fc from 'fast-check';
 import {
   CANDLE_PATH_METRICS,
   FLOAT_MS,
+  RING_CENTRE_IN_FRAME,
+  RING_IN_FRAME,
   candleCameraOffset,
   candleFlightBand,
   candleGhostFrame,
   candlePathLayout,
   floatPath,
+  ringSegmentPositions,
 } from '../../skeleton/src/art/candle-layout';
+import { CANDLE_KEEPER_METRICS, CANDLE_KEEPER_TILES } from '../../skeleton/src/art/candle-keeper-tiles';
+import { HD_GHOST, HD_GHOST_SIZE, WICK_ANCHOR, type HdGhostCandleAnim } from '../../skeleton/src/art/ghost';
+import type { Sprite } from '../../skeleton/src/console/art/sprites';
 import type { CandlePathLayout, Point } from '../../skeleton/src/art/candle-layout';
 import {
   EDGE_FRAMING,
@@ -70,7 +76,7 @@ function allRects(layout: CandlePathLayout): Array<[string, Rect]> {
   ];
 }
 
-/** The candle light's box (Glow_Ring and every flame) for a ghost frame, at the same offset as at rest. */
+/** The Glow_Ring's box for a ghost frame, at the same offset as at rest (it rides with the frame). */
 function glowFor(layout: CandlePathLayout, frame: Rect): Rect {
   const rest = layout.ghostRest[0]!;
   const ring = layout.rings[0]!;
@@ -423,6 +429,82 @@ describe('Property 16: Lantern tags never overlap other elements', () => {
           if (overlaps(shift(tag, -offset), PROGRESS_HUD.bounds)) failures.push(`tag ${i + 1} vs HUD at offset ${offset}`);
         });
         expect(failures, `count ${count}`).toEqual([]);
+      }),
+      { numRuns: 100 },
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Property 23
+// ---------------------------------------------------------------------------
+
+/** Opaque pixels of a sprite drawn with its top-left at (x0, y0), as "x,y" keys. */
+function cellsOf(sprite: Sprite, x0: number, y0: number): string[] {
+  const cells: string[] = [];
+  sprite.rows.forEach((row, y) => [...row].forEach((ch, x) => ch !== '.' && ch !== ' ' && cells.push(`${x0 + x},${y0 + y}`)));
+  return cells;
+}
+
+// Feature: candle-keeper, Property 23: The Glow_Ring floats over the ghost's head, clear of the ghost and the flame
+// **Validates: Requirements 22.1, 22.2, 22.3**
+describe("Property 23: The Glow_Ring floats over the ghost's head, clear of the ghost and the flame", () => {
+  const candleAnims: readonly HdGhostCandleAnim[] = ['carry', 'lift', 'shield'];
+  /** Every ghost pixel and every flame pixel (any size, any sway frame) of every candle frame, in frame px. */
+  const occupied = new Set<string>(
+    candleAnims.flatMap((anim) =>
+      HD_GHOST[anim].flatMap((frame, i) => {
+        const wick = WICK_ANCHOR[anim][i]!;
+        const flames = CANDLE_KEEPER_TILES.candleFlames.flat().flatMap((flame) =>
+          cellsOf(flame, wick.x - Math.floor((flame.rows[0]?.length ?? 0) / 2), wick.y - (flame.rows.length - 1)),
+        );
+        return [...cellsOf(frame, 0, 0), ...flames];
+      }),
+    ),
+  );
+  const beads = ringSegmentPositions(RING_CENTRE_IN_FRAME).flatMap((p) => cellsOf(CANDLE_KEEPER_TILES.ringSegmentLit, p.x, p.y));
+
+  it('keeps a px of sky between every bead and the ghost or its flame, in every candle pose', () => {
+    const touching = beads.filter((cell) => {
+      const [x, y] = cell.split(',').map(Number) as [number, number];
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (occupied.has(`${x + dx},${y + dy}`)) return true;
+      return false;
+    });
+    expect(touching).toEqual([]);
+  });
+
+  it('holds its little flame core in the middle, clear of every bead', () => {
+    const { w, h } = CANDLE_KEEPER_METRICS.ringCore;
+    const x0 = RING_CENTRE_IN_FRAME.x - Math.floor(w / 2);
+    const y0 = RING_CENTRE_IN_FRAME.y - Math.floor(h / 2);
+    const beadCells = new Set(beads);
+    for (const core of [CANDLE_KEEPER_TILES.ringCoreLit, CANDLE_KEEPER_TILES.ringCoreUnlit, CANDLE_KEEPER_TILES.ringCoreUnlitHc]) {
+      expect([core.rows[0]!.length, core.rows.length]).toEqual([w, h]);
+      for (const cell of cellsOf(core, x0, y0)) {
+        expect(beadCells.has(cell), cell).toBe(false);
+        expect(occupied.has(cell), cell).toBe(false);
+      }
+    }
+  });
+
+  it('sits wholly above the ghost frame, centred over the ghost, at every Stop and on every drawn Float', () => {
+    expect(RING_IN_FRAME.y + RING_IN_FRAME.h).toBeLessThanOrEqual(0);
+    expect(Math.abs(RING_IN_FRAME.x + RING_IN_FRAME.w / 2 - HD_GHOST_SIZE / 2)).toBeLessThanOrEqual(1);
+    fc.assert(
+      fc.property(runArb, ({ count, holds }) => {
+        const layout = candlePathLayout(count);
+        layout.ghostRest.forEach((ghost, p) => {
+          const ring = layout.rings[p]!;
+          expect(ring.y + ring.h, `stop ${p}`).toBeLessThanOrEqual(ghost.y);
+          expect(ring.x - ghost.x).toBe(RING_IN_FRAME.x);
+        });
+        // On a Float the ring rides with the ghost's frame, so it stays over the head there too.
+        for (const segment of playRun(layout, holds)) {
+          for (const point of segment.drawn) {
+            const frame = candleGhostFrame(point);
+            expect(frame.y + RING_IN_FRAME.y + RING_IN_FRAME.h).toBeLessThanOrEqual(frame.y);
+          }
+        }
       }),
       { numRuns: 100 },
     );
