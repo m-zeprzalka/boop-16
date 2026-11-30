@@ -380,8 +380,16 @@ export {
 } from './art/index';
 export type { MusicBoxTiles } from './art/index';
 
-// Pumpkin Catch art: basket, shelf, trapdoor, catch-window glow (pure, Phaser-free)
-export { PUMPKIN_CATCH_METRICS, PUMPKIN_CATCH_TILES, catchZoneSprite } from './art/index';
+// Pumpkin Catch art: basket, shelf, trapdoor, catch-window glow, "now!" halo, miss hop (pure, Phaser-free)
+export {
+  PUMPKIN_CATCH_METRICS,
+  PUMPKIN_CATCH_TILES,
+  PUMPKIN_HOP_MS,
+  catchZoneSprite,
+  nowHaloSprite,
+  pumpkinHopLift,
+  trapdoorSprite,
+} from './art/index';
 export type { PumpkinCatchTiles } from './art/index';
 
 // Insert transition path (pure)

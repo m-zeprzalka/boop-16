@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   FINALE_TAIL_MS,
   KEY_NOTCHES,
+  MAX_QUEUED_PHRASES,
   createMusicBox,
   isDancing,
   keyNotch,
@@ -69,19 +70,52 @@ describe('music-box logic', () => {
     expect(s.clicks).toBe(0);
   });
 
-  it('queues a press during a phrase and plays it right after, never losing it', () => {
-    let s = logic.update(createMusicBox(settings(5), 0), [press()], 0);
+  it('counts every quick press at once, but only one phrase waits behind the playing one', () => {
+    expect(MAX_QUEUED_PHRASES).toBe(1);
+    let s = logic.update(createMusicBox(settings(10), 0), [press()], 0);
     s = logic.update(s, [press(), press()], 500);
+    // Both presses count in this update: two clicks, the key two notches on, three turns.
     expect(s.turns).toBe(3);
     expect(s.clicks).toBe(2);
-    expect(queuedPhrases(s)).toBe(2);
+    expect(keyNotch(s)).toBe(3);
+    expect(logic.progress(s)).toBeCloseTo(0.3, 9);
+    expect(queuedPhrases(s)).toBe(1);
     expect(s.phraseDue).toBeNull();
+    s = logic.update(s, [press()], 100);
+    expect(s.turns).toBe(4);
+    expect(s.clicks).toBe(1);
+    expect(queuedPhrases(s)).toBe(1);
+    // The playing phrase ends, the one queued phrase plays right after it, then the box is quiet.
     const { state, cues } = run(s, phraseDurationMs(TWINKLE, 0) * 3);
-    expect(cues).toEqual([
-      { k: 1, finale: false },
-      { k: 2, finale: false },
-    ]);
+    expect(cues).toEqual([{ k: 1, finale: false }]);
     expect(queuedPhrases(state)).toBe(0);
+    expect(state.playing).toBe(false);
+    expect(state.turns).toBe(4);
+    // The next repetition plays the next phrase of the tune: no phrase of the melody is skipped.
+    const next = logic.update(state, [press()], 0);
+    expect(next.phraseDue).toEqual({ k: 2, finale: false });
+  });
+
+  it('stops soon after the child stops: the playing phrase and at most one more', () => {
+    let s = createMusicBox(settings(50), 1);
+    for (let i = 0; i < 12; i++) s = logic.update(s, [press()], 150);
+    expect(s.turns).toBe(12);
+    const { state, cues } = run(s, phraseDurationMs(BRAHMS, 0) + phraseDurationMs(BRAHMS, 1) + 40);
+    expect(cues.length).toBeLessThanOrEqual(MAX_QUEUED_PHRASES);
+    expect(state.playing).toBe(false);
+    expect(queuedPhrases(state)).toBe(0);
+  });
+
+  it('the Finale waits for the queued phrase, then plays the whole melody', () => {
+    let s = logic.update(createMusicBox(settings(3), 2), [press()], 0);
+    s = logic.update(s, [press(), press()], 200);
+    expect(logic.isComplete(s)).toBe(true);
+    expect(queuedPhrases(s)).toBe(1);
+    expect(s.finaleStarted).toBe(false);
+    const { state, cues } = run(s, phraseDurationMs(KOTKI, 0) + phraseDurationMs(KOTKI, 1) + 40);
+    expect(cues[0]).toEqual({ k: 1, finale: false });
+    expect(cues[1]).toEqual({ k: 0, finale: true });
+    expect(state.finaleStarted).toBe(true);
   });
 
   it('the key cycles through its notches, one per accepted press', () => {
@@ -129,6 +163,11 @@ describe('music-box logic', () => {
     expect(s.turns).toBe(2);
     expect(s.clicks).toBe(0);
     expect(logic.isReadyForSummary!(s)).toBe(true);
+    // The box finishes the phrase it plays; the queued one does not start.
+    expect(queuedPhrases(s)).toBe(0);
+    const after = run(s, phraseDurationMs(TWINKLE, 0) * 3);
+    expect(after.cues).toEqual([]);
+    expect(after.state.playing).toBe(false);
   });
 
   it('never runs a clock backwards on bad elapsed times', () => {

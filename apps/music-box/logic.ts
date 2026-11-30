@@ -1,24 +1,27 @@
 /**
  * MUSIC BOX game logic. Pure: no Phaser, no DOM, no clock, no audio.
  *
- * An instrument, not a skill game. Every accepted `press` turns the wind-up
- * key one notch (a Key_Click) and adds one phrase to the box's Phrase_Queue;
- * the box plays the queued phrases one after another, each about two bars of
- * the run's melody, and the melody loops when the target is longer. A press
- * during a phrase is queued and never lost. `release` and `hold` do nothing.
- * There is no losing, no timer and no fail state.
+ * An instrument, not a skill game. Every accepted `press` is one repetition:
+ * it turns the wind-up key one notch (a Key_Click) at once and plays the next
+ * phrase of the run's melody (about two bars; the melody loops when the target
+ * is longer). A press while a phrase plays still counts at once, and puts the
+ * next phrase in the Phrase_Queue, which holds at most MAX_QUEUED_PHRASES (one)
+ * phrase: further presses during the same phrase count but queue no more
+ * music, so the box stops soon after the child stops ("I move, so it plays").
+ * `release` and `hold` do nothing. There is no losing, no timer and no fail
+ * state.
  *
- * When the last repetition has been turned and every queued phrase has
- * played, the Finale plays the whole melody once, phrase by phrase, while the
- * dancer turns and sparkles fall; then the run is ready for the summary. A
- * press during the celebration (from completion to ready) makes it ready at
- * once and is not a repetition; the box then finishes the phrase it is playing
- * and starts no other.
+ * When the last repetition has been turned and the playing phrase (and the
+ * one queued behind it, if any) has ended, the Finale plays the whole melody
+ * once, phrase by phrase, while the dancer turns and sparkles fall; then the
+ * run is ready for the summary. A press during the celebration (from
+ * completion to ready) makes it ready at once and is not a repetition; the box
+ * then finishes the phrase it is playing and starts no other.
  *
  * In sound mode the console mutes the signal engine while the box plays (each
  * phrase is reported to the shared beep player's `onSound`) plus 150 ms, so
  * the next press is accepted only after the phrase ends. The logic itself
- * never knows the signal source: it queues every accepted press the same way.
+ * never knows the signal source: it treats every accepted press the same way.
  *
  * Each update first adds the elapsed time to the clocks (finishing phrases and
  * starting queued ones), then applies the events in order, then starts the
@@ -28,7 +31,7 @@
  * takes the next of the three melodies in turn (the one piece of module state
  * here). `createMusicBox(settings, melodyIndex)` is the pure form tests use.
  *
- * _Requirements: music-box 1.1-1.5, 2.1-2.6, 3.1-3.5, 4.1-4.6, 5.1-5.3, 6.6, 8.1, 8.2_
+ * _Requirements: music-box 1.1-1.5, 2.1-2.8, 3.1-3.5, 4.1-4.6, 5.1-5.3, 6.6, 8.1, 8.2_
  */
 import type { GameLogic, GameSettings, PhraseNote, SignalEvent } from '../../skeleton/src/index';
 import { MELODIES, melodyAt, melodyDurationMs, phraseDurationMs } from './melodies';
@@ -40,6 +43,8 @@ export const MAX_TARGET = 100;
 export const FINALE_TAIL_MS = 600;
 /** One notch of the wind-up key: the key frames cycle through this many notches. */
 export const KEY_NOTCHES = 4;
+/** At most this many phrases wait behind the playing one: quick repetitions count but do not pile up music. */
+export const MAX_QUEUED_PHRASES = 1;
 
 export interface MusicBoxState {
   /** Repetition target, 1..100, fixed at create. */
@@ -48,8 +53,10 @@ export interface MusicBoxState {
   readonly melodyIndex: number;
   /** Accepted presses (Key_Turns), 0..target. The repetition count. */
   readonly turns: number;
-  /** Phrases begun in this run (normal play, not the Finale), 0..turns. */
+  /** Phrases begun in this run (normal play, not the Finale), 0..turns: the next one is phrase `phrasesStarted`. */
   readonly phrasesStarted: number;
+  /** Phrases waiting behind the playing one (the Phrase_Queue), 0..MAX_QUEUED_PHRASES. */
+  readonly queued: number;
   /** A phrase (normal or Finale) is playing. */
   readonly playing: boolean;
   /** Time since the playing phrase began (0 when none plays). */
@@ -92,6 +99,7 @@ export function createMusicBox(settings: GameSettings, melodyIndex: number): Mus
     melodyIndex: wrapMelody(melodyIndex),
     turns: 0,
     phrasesStarted: 0,
+    queued: 0,
     playing: false,
     phraseClockMs: 0,
     phraseIndex: 0,
@@ -104,9 +112,9 @@ export function createMusicBox(settings: GameSettings, melodyIndex: number): Mus
   };
 }
 
-/** The phrases still to play in normal play: accepted turns not yet begun. */
+/** The phrases waiting behind the playing one, 0..MAX_QUEUED_PHRASES. */
 export function queuedPhrases(state: MusicBoxState): number {
-  return Math.max(0, state.turns - state.phrasesStarted);
+  return Math.min(MAX_QUEUED_PHRASES, Math.max(0, state.queued));
 }
 
 /** True while the dancer turns: a phrase (normal or Finale) is playing. */
@@ -131,6 +139,7 @@ export const logic: GameLogic<MusicBoxState> = {
     let dt = safeElapsed(elapsedMs);
     let turns = state.turns;
     let phrasesStarted = state.phrasesStarted;
+    let queued = queuedPhrases(state);
     let playing = state.playing;
     let phraseClockMs = state.phraseClockMs;
     let phraseIndex = state.phraseIndex;
@@ -140,7 +149,7 @@ export const logic: GameLogic<MusicBoxState> = {
     let clicks = 0;
     let phraseDue: MusicBoxState['phraseDue'] = null;
 
-    // 1. Advance the clocks: finish phrases, start the queued ones (or the Finale's next).
+    // 1. Advance the clocks: finish phrases, start the queued one (or the Finale's next).
     if (finaleStarted && !readyForSummary) finaleClockMs += dt;
     while (playing && dt > 0) {
       const length = phraseDurationMs(melody, phraseIndex);
@@ -159,8 +168,9 @@ export const logic: GameLogic<MusicBoxState> = {
           playing = true;
           phraseDue = { k: phraseIndex, finale: true };
         }
-      } else if (phrasesStarted < turns && !readyForSummary) {
+      } else if (queued > 0 && !readyForSummary) {
         // Once the run is ready for the summary (a press ended the celebration), the box stops.
+        queued -= 1;
         phraseIndex = phrasesStarted;
         phrasesStarted += 1;
         playing = true;
@@ -175,6 +185,7 @@ export const logic: GameLogic<MusicBoxState> = {
     for (const event of events) {
       if (event.type !== 'press') continue;
       if (turns < state.target) {
+        // Every repetition counts at once (key notch, click, note slot); the music follows, at most one phrase behind.
         turns += 1;
         clicks += 1;
         if (!playing) {
@@ -183,15 +194,18 @@ export const logic: GameLogic<MusicBoxState> = {
           playing = true;
           phraseClockMs = 0;
           phraseDue = { k: phraseIndex, finale: false };
+        } else if (queued < MAX_QUEUED_PHRASES) {
+          queued += 1;
         }
       } else if (!readyForSummary) {
-        // A press during the celebration ends it; it is not a repetition.
+        // A press during the celebration ends it; it is not a repetition. The box finishes its phrase only.
         readyForSummary = true;
+        queued = 0;
       }
     }
 
-    // 3. The Finale waits for every queued phrase, then plays the whole melody once.
-    if (!finaleStarted && !readyForSummary && turns >= state.target && !playing && phrasesStarted >= turns) {
+    // 3. The Finale waits for the playing phrase and the queued one, then plays the whole melody once.
+    if (!finaleStarted && !readyForSummary && turns >= state.target && !playing && queued === 0) {
       finaleStarted = true;
       finaleClockMs = 0;
       phraseIndex = 0;
@@ -205,6 +219,7 @@ export const logic: GameLogic<MusicBoxState> = {
       melodyIndex: state.melodyIndex,
       turns,
       phrasesStarted,
+      queued,
       playing,
       phraseClockMs,
       phraseIndex,

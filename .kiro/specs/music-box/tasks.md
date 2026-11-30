@@ -50,3 +50,10 @@ Replace the console-shell placeholder in `apps/music-box/` with the real game: m
 
 - Tests never import Phaser. `scene.ts` is checked by typecheck, build and the screenshot review.
 - Property tests carry the tag `// Feature: music-box, Property N: <title>`.
+
+## Feedback round: the music follows the movement
+
+- [x] 9. Logic: cap the Phrase_Queue at one phrase (`MAX_QUEUED_PHRASES`, the `queued` field); every press still counts at once; the Finale waits for the playing and the waiting phrase; a press that ends the celebration drops the waiting phrase
+  - _Requirements: 2.1-2.4, 2.7, 2.8, 3.2, 3.4_
+- [x] 10. Tests: unit tests (the one-phrase queue, falling quiet, the Finale after the queued phrase), Properties 1, 2 and 6, the generic ending bound as one constant; the `mb-queue` screenshot note
+  - _Requirements: 2.7, 2.8, 9.1, 9.2, 9.3_

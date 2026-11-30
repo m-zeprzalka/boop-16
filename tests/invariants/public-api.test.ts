@@ -107,6 +107,15 @@ describe('public API', () => {
     }
   });
 
+  it('exports the Pumpkin Catch tiles, the trapdoor, the window glow, the "now!" halo and the miss hop (pumpkin-catch 4.1, 6.1)', () => {
+    for (const name of [
+      'PUMPKIN_CATCH_TILES', 'PUMPKIN_CATCH_METRICS', 'PUMPKIN_HOP_MS',
+      'trapdoorSprite', 'catchZoneSprite', 'nowHaloSprite', 'pumpkinHopLift',
+    ]) {
+      expect((api as Record<string, unknown>)[name], name).toBeDefined();
+    }
+  });
+
   it('exports the Candle Keeper tiles, wick anchors and ring geometry (candle-keeper 16.1, 16.10)', () => {
     for (const name of [
       // tiles, metrics and their animations

@@ -20,8 +20,10 @@
  *                and the CANDLE KEEPER scenario ck-start,ck-holding,ck-full,ck-float,ck-rest,
  *                ck-scroll,ck-celebration,ck-completion,ck-summary,ck-reveal
  *                and the MUSIC BOX scenario mb-start,mb-phrase,mb-queue,mb-finale,mb-completion
+ *                and the PUMPKIN CATCH scenario pc-start,pc-in-window,pc-miss-bounce,pc-catch,pc-wait
  *   --games      folders in apps/ (default: every apps/<name>/cartridge.json); the gh-* screens
- *                need ghost-hop among them, the ck-* screens candle-keeper, the mb-* music-box
+ *                need ghost-hop among them, the ck-* screens candle-keeper, the mb-* music-box,
+ *                the pc-* pumpkin-catch
  *   --out        folder name under .screenshots/ (default: a timestamp)
  *   --copy-to    a folder under docs/kiro-log/ that also gets the PNGs (evidence log)
  *   --insert-ms  delay after the cartridge click for the mid-insert "insert" shot (default 180; the
@@ -72,9 +74,26 @@
  *   mb-start        the box at rest, the key at its first notch, an unlit note row
  *   mb-phrase       600 ms into the first phrase: the dancer turning, notes floating up
  *   mb-queue        three more quick presses during that phrase: the key three notches on,
- *                   four notes lit, the queued phrases still to come
+ *                   four notes lit; only one phrase waits behind the one playing (the rest
+ *                   only count)
  *   mb-finale       the last repetition played: the Finale, sparkles falling
  *   mb-completion   the completion choices after the Finale ended on its own
+ *
+ * PUMPKIN CATCH scenario (pc-*), driven the same way, on a 3-pumpkin run at the default Timing
+ * window. Where the pumpkin is depends on time, so the scenario first plays one run to its end
+ * (any rhythm completes it: after three misses in a row the pumpkin waits on the trapdoor) and
+ * picks "play again" with a signal; the second run starts at that known moment, with the first
+ * pumpkin at the left end of the shelf, and every shot below is timed from it:
+ *   pc-start        the first pumpkin rolling in from the left, the trapdoor and its glow ahead
+ *   pc-in-window    the pumpkin over the trapdoor: the "now!" cue (it glows, the halo, the lit door)
+ *   pc-miss-bounce  a signal when the pumpkin has rolled past the trapdoor: its little hop, mid-air;
+ *                   the trapdoor one help step wider
+ *   pc-catch        a signal when it is back over the trapdoor (one lap later): the open trapdoor,
+ *                   the pumpkin dropping into the basket, the ghost waving
+ *   pc-wait         three quick misses with the next pumpkin: the trapdoor at its widest and the
+ *                   pumpkin waiting on it, glowing, for the signal (the help)
+ * Timings (BASE_LAP_MS, BASKET_POS, SLOW_DOWN, DROP_MS) are read from apps/pumpkin-catch/logic.ts,
+ * else the design values are used.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -108,6 +127,8 @@ const CK_SCREENS = [
 ];
 /** The MUSIC BOX scenario screens (see the comment at the top). */
 const MB_SCREENS = ['mb-start', 'mb-phrase', 'mb-queue', 'mb-finale', 'mb-completion'];
+/** The PUMPKIN CATCH scenario screens (see the comment at the top). */
+const PC_SCREENS = ['pc-start', 'pc-in-window', 'pc-miss-bounce', 'pc-catch', 'pc-wait'];
 const ALL_SCREENS = [
   'home',
   'highlight',
@@ -120,14 +141,20 @@ const ALL_SCREENS = [
   ...GH_SCREENS,
   ...CK_SCREENS,
   ...MB_SCREENS,
+  ...PC_SCREENS,
 ];
 const DEFAULT_VIEWPORTS = '1280x720,1280x630,1920x1080,390x844,844x390';
 const GAME_SCREENS = ['insert', 'playing', 'completion', 'summary'];
 
 /** Low repetition target so "completion" is reached with a few presses. */
 const REPETITION_TARGET = 2;
-/** Presses tried before the completion choice must show: enough for a timing game's misses too. */
-const COMPLETION_PRESSES = 4 * (REPETITION_TARGET + 1) + 2;
+/**
+ * Presses tried before the completion choice must show: enough for a timing game's tries too. After
+ * three misses in a row Pumpkin Catch's pumpkin rolls on to the trapdoor and waits there, but it has
+ * to roll there in game time, and a slow headless phone canvas (dpr 3) runs game time slower than
+ * real time (Phaser clamps a long frame to 200 ms).
+ */
+const COMPLETION_PRESSES = 12 * (REPETITION_TARGET + 1) + 2;
 const SETTLE_MS = 500;
 /** The full insert animation (INSERT_TOTAL_MS in skeleton/src/console/transition.ts is 2,600 ms). */
 const INSERT_FULL_MS = 2_600;
@@ -203,6 +230,22 @@ const MB_PHRASE_MAX_MS = 3_600;
 /** The Finale plays a whole melody (at most 8 phrases); the completion shot waits it out. */
 const MB_FINALE_SHOT_MS = 2_000;
 const MB_FINALE_MAX_MS = 30_000;
+
+// PUMPKIN CATCH scenario, all in virtual (Playwright clock) time.
+const PC_GAME = 'pumpkin-catch';
+const PC_TARGET = 3;
+/** The first run: a signal every this long until the completion choice shows. */
+const PC_SYNC_GAP_MS = 900;
+const PC_SYNC_MAX_STEPS = 60;
+/** pc-start: this long after the second run began. */
+const PC_START_SHOT_MS = 1_000;
+/** pc-miss-bounce: the signal comes when the pumpkin is this far along the shelf (past the trapdoor). */
+const PC_MISS_AT_POS = 0.82;
+/** pc-catch: shot this far into the drop (the pumpkin between the open leaves, over the basket). */
+const PC_CATCH_SHOT_FRACTION = 0.8;
+/** pc-wait: the quick misses with the next pumpkin, then the time for it to reach the trapdoor. */
+const PC_WAIT_MISSES = 3;
+const PC_DESIGN_TIMES = { BASE_LAP_MS: 4_500, BASKET_POS: 0.62, SLOW_DOWN: 1.25, DROP_MS: 700 };
 
 // ---------------------------------------------------------------------------
 // arguments and environment
@@ -290,6 +333,11 @@ const mbGame = games.find((g) => g.folder === MB_GAME);
 const wantMb = mbGame !== undefined && MB_SCREENS.some((s) => screens.has(s));
 if (mbGame === undefined && args.screens !== undefined && MB_SCREENS.some((s) => screens.has(s))) {
   fail(`the mb-* screens need the ${MB_GAME} game; add it to --games`);
+}
+const pcGame = games.find((g) => g.folder === PC_GAME);
+const wantPc = pcGame !== undefined && PC_SCREENS.some((s) => screens.has(s));
+if (pcGame === undefined && args.screens !== undefined && PC_SCREENS.some((s) => screens.has(s))) {
+  fail(`the pc-* screens need the ${PC_GAME} game; add it to --games`);
 }
 const ckGame = games.find((g) => g.folder === CK_GAME);
 const wantCk = ckGame !== undefined && CK_SCREENS.some((s) => screens.has(s));
@@ -380,6 +428,22 @@ async function ghostHopTimes(server) {
   return times;
 }
 
+/** PUMPKIN CATCH timings and the basket's place from its logic module, else the design values. */
+async function pumpkinCatchTimes(server) {
+  let mod = {};
+  try {
+    mod = await server.ssrLoadModule(`/apps/${PC_GAME}/logic.ts`);
+  } catch (error) {
+    console.warn(`screenshots: apps/${PC_GAME}/logic.ts did not load (${error.message}), using the design timings`);
+  }
+  const times = {};
+  for (const [key, fallback] of Object.entries(PC_DESIGN_TIMES)) {
+    const value = mod[key];
+    times[key] = typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+  }
+  return times;
+}
+
 // ---------------------------------------------------------------------------
 // run
 
@@ -432,6 +496,7 @@ async function main() {
   const consoleLink = (settings) => `${origin}${BASE}?${codec.encodeConsoleSettings(settings)}`;
   const ghTimes = wantGh ? await ghostHopTimes(server) : GH_DESIGN_TIMES;
   const ckTimes = wantCk ? await candleKeeperTimes(server) : CK_DESIGN_TIMES;
+  const pcTimes = wantPc ? await pumpkinCatchTimes(server) : PC_DESIGN_TIMES;
 
   browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
   mkdirSync(outDir, { recursive: true });
@@ -641,7 +706,7 @@ async function main() {
 
             const playAgain = button(page, label('a11y.playAgain'));
             let complete = (await playAgain.count()) > 0;
-            // A timing game (Pumpkin Catch) may miss: its help makes every 4th press a sure catch.
+            // A timing game (Pumpkin Catch) may miss: after three misses its pumpkin waits on the trapdoor.
             for (let i = 0; !complete && i < COMPLETION_PRESSES; i++) {
               await press(page);
               complete = await playAgain.waitFor({ state: 'attached', timeout: COMPLETION_WAIT_MS }).then(
@@ -664,7 +729,7 @@ async function main() {
         }
       }
 
-      if (wantGh || wantCk || wantMb) {
+      if (wantGh || wantCk || wantMb || wantPc) {
         const t = ghTimes;
         /**
          * Pauses the page clock a little ahead of its current time (pauseAt needs a time in the
@@ -883,8 +948,9 @@ async function main() {
             for (let i = 0; i < MB_QUEUE_PRESSES; i++) await step(page, s);
             await page.clock.runFor(GH_SETTLE_MS);
             if (await stop('mb-queue')) return;
-            // The rest of the repetitions, each after the box has played out its queue.
-            await page.clock.runFor((MB_QUEUE_PRESSES + 1) * MB_PHRASE_MAX_MS);
+            // The rest of the repetitions, each after the box has gone quiet (the playing phrase and
+            // the one queued behind it: further quick presses only count).
+            await page.clock.runFor(2 * MB_PHRASE_MAX_MS);
             for (let i = MB_QUEUE_PRESSES + 1; i < MB_TARGET; i++) {
               await step(page, s);
               await page.clock.runFor(MB_PHRASE_MAX_MS);
@@ -898,6 +964,67 @@ async function main() {
             }
             await page.clock.runFor(GH_SETTLE_MS);
             await stop('mb-completion');
+          });
+        }
+
+        if (wantPc) {
+          const p = pcTimes;
+          const lastPcScreen = Math.max(...PC_SCREENS.map((s, i) => (screens.has(s) ? i : -1)));
+          await clockRun(tag('pc-run', PC_GAME), pcGame, { repetitionTarget: PC_TARGET }, async (page, s) => {
+            /** Shoots `screen` if asked; true when no later pumpkin-catch screen is asked for. */
+            const stop = async (screen) => {
+              if (screens.has(screen)) await shot(page, tag(screen, PC_GAME));
+              return PC_SCREENS.indexOf(screen) >= lastPcScreen;
+            };
+            // 1. The first run to its end, then "play again" with a signal (the first choice is
+            //    highlighted when the choice shows): the second run starts with that press.
+            const playAgain = button(page, label('a11y.playAgain'));
+            for (let i = 0; (await playAgain.count()) === 0; i++) {
+              if (i >= PC_SYNC_MAX_STEPS) throw new Error(`no completion choice after ${i} signals`);
+              await step(page, s);
+              await page.clock.runFor(PC_SYNC_GAP_MS);
+            }
+            /** Virtual ms since the second run began. */
+            let t = 0;
+            const runTo = async (ms) => {
+              if (ms > t) await page.clock.runFor(ms - t);
+              t = Math.max(t, ms);
+            };
+            /** One quick signal whose press is accepted at `at` (the acceptance delay before it). */
+            const pressAt = async (at) => {
+              await runTo(at - s.acceptanceDelayMs);
+              await keyDown(page);
+              await page.clock.runFor(s.acceptanceDelayMs + GH_TAP_MS);
+              await page.keyboard.up('Space');
+              await page.clock.runFor(s.ignoreRepeatMs + GH_PRESS_GAP_MS);
+              t += s.acceptanceDelayMs + GH_TAP_MS + s.ignoreRepeatMs + GH_PRESS_GAP_MS;
+            };
+            await keyDown(page);
+            await page.clock.runFor(s.acceptanceDelayMs);
+            t = 0; // the press that picks "play again" starts the second run
+            await page.clock.runFor(GH_TAP_MS);
+            await page.keyboard.up('Space');
+            await page.clock.runFor(s.ignoreRepeatMs + GH_PRESS_GAP_MS);
+            t = GH_TAP_MS + s.ignoreRepeatMs + GH_PRESS_GAP_MS;
+
+            const lap = p.BASE_LAP_MS;
+            const doorAt = p.BASKET_POS * lap;
+            await runTo(PC_START_SHOT_MS);
+            if (await stop('pc-start')) return;
+            await runTo(doorAt);
+            if (await stop('pc-in-window')) return;
+            const missAt = PC_MISS_AT_POS * lap;
+            await pressAt(missAt);
+            if (await stop('pc-miss-bounce')) return;
+            // Off the right end the pumpkin comes round one step slower; catch it over the trapdoor.
+            const catchAt = lap + p.BASKET_POS * lap * p.SLOW_DOWN;
+            await pressAt(catchAt);
+            await runTo(catchAt + PC_CATCH_SHOT_FRACTION * p.DROP_MS);
+            if (await stop('pc-catch')) return;
+            // The next pumpkin: quick misses near the left end, then it rolls on to the trapdoor and waits.
+            for (let i = 0; i < PC_WAIT_MISSES; i++) await pressAt(t);
+            await runTo(catchAt + doorAt + p.DROP_MS);
+            await stop('pc-wait');
           });
         }
       }

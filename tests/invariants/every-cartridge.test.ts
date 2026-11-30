@@ -16,7 +16,8 @@ import { validateManifest } from '../../skeleton/src/console/manifest-validator'
  * stays on, how long it rests), feeds the on/off timeline through the
  * SignalEngine into the game logic and proves:
  *
- * - the game always completes, and then reaches its summary on its own;
+ * - the game always completes, within a bounded play time per repetition, and then reaches its
+ *   summary on its own within a bounded time;
  * - progress never decreases;
  * - the repetition count the summary shows (the logic's `repetitions`, or the
  *   accepted presses received before completion, as the console counts them)
@@ -65,11 +66,22 @@ const playerArb = fc.record({
 });
 
 /**
- * After the last repetition a game may play its ending on its own; it must be ready for the summary
- * within this time. MUSIC BOX plays every queued phrase (at most 3.5 s each, one per repetition)
- * and then its whole melody, so the bound grows with the target.
+ * Play time allowed per repetition. In most games one signal is one repetition (at most about 12.4 s
+ * for the slowest player below). A timing game may need a few tries per repetition, and its target
+ * must come round to where it can be caught: PUMPKIN CATCH needs at most three misses, one slowest
+ * 12-s lap for the pumpkin to reach the trapdoor and wait there, and one more signal.
  */
-const endingBoundMs = (target: number): number => 30_000 + target * 3_500;
+const PLAY_BOUND_MS_PER_REP = 65_000;
+
+/**
+ * After the last repetition a game may play its ending on its own; it must be ready for the summary
+ * within this time, whatever the target. MUSIC BOX finishes the phrase it plays and at most one
+ * queued phrase (3.5 s each), then plays its whole melody (at most about 21 s).
+ */
+const ENDING_BOUND_MS = 30_000;
+
+/** A timing game plays several signals per repetition at frame steps, so its run takes longer than the default 5 s. */
+const PROPERTY_TIMEOUT_MS = 30_000;
 
 describe('every cartridge on the shelf is playable with one signal', () => {
   it('finds every valid cartridge in apps/ (at least three games)', () => {
@@ -113,8 +125,7 @@ describe('every cartridge on the shelf is playable with one signal', () => {
             };
 
             // A timing game may need a few tries per repetition (a miss has no penalty).
-            let guard = 0;
-            while (!logic.isComplete(game) && guard++ < 5 * target + 3) {
+            while (!logic.isComplete(game) && now < target * PLAY_BOUND_MS_PER_REP) {
               step(engine.setRaw(true, now), 0);
               runFor(filters.acceptanceDelayMs + filters.holdThresholdMs + player.extraOnMs);
               step(engine.setRaw(false, now), 0);
@@ -125,7 +136,7 @@ describe('every cartridge on the shelf is playable with one signal', () => {
 
             // The ending plays out on its own (no press needed) and the summary may show.
             const ready = (): boolean => (logic.isReadyForSummary ? logic.isReadyForSummary(game) : logic.isComplete(game));
-            for (let t = 0; t < endingBoundMs(target) && !ready(); t += 100) {
+            for (let t = 0; t < ENDING_BOUND_MS && !ready(); t += 100) {
               now += 100;
               step(engine.advanceTo(now), 100);
             }
@@ -140,7 +151,7 @@ describe('every cartridge on the shelf is playable with one signal', () => {
           }),
           { numRuns: 60 },
         );
-      });
+      }, PROPERTY_TIMEOUT_MS);
     });
   }
 });

@@ -70,8 +70,16 @@ export {
 } from './music-box-tiles';
 export type { MusicBoxTiles } from './music-box-tiles';
 
-// Pumpkin Catch tiles (pumpkin-catch-tiles.ts): basket, shelf, trapdoor, catch-window glow
-export { PUMPKIN_CATCH_METRICS, PUMPKIN_CATCH_TILES, catchZoneSprite } from './pumpkin-catch-tiles';
+// Pumpkin Catch tiles (pumpkin-catch-tiles.ts): basket, shelf, trapdoor, catch-window glow, "now!" halo, miss hop
+export {
+  PUMPKIN_CATCH_METRICS,
+  PUMPKIN_CATCH_TILES,
+  PUMPKIN_HOP_MS,
+  catchZoneSprite,
+  nowHaloSprite,
+  pumpkinHopLift,
+  trapdoorSprite,
+} from './pumpkin-catch-tiles';
 export type { PumpkinCatchTiles } from './pumpkin-catch-tiles';
 
 // Candle Keeper geometry (candle-layout.ts): timing, path, camera, float and ring

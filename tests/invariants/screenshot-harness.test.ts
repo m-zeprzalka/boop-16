@@ -165,6 +165,14 @@ describe('screenshot harness', () => {
     for (const screen of mbScreens) expect(script, screen).toContain(screen);
   });
 
+  it('lists the PUMPKIN CATCH scenario screens, selectable like the rest, for pumpkin-catch only (pumpkin-catch 7.1)', () => {
+    const pcScreens = ['pc-start', 'pc-in-window', 'pc-miss-bounce', 'pc-catch', 'pc-wait'];
+    expect(arrayLiteral('PC_SCREENS')).toEqual(pcScreens);
+    expect(script).toMatch(/const ALL_SCREENS = \[[^\]]*\.\.\.PC_SCREENS[,\]]/);
+    expect(script).toMatch(/const PC_GAME = 'pumpkin-catch'/);
+    for (const screen of pcScreens) expect(script, screen).toContain(screen);
+  });
+
   it('drives the scenario with the Playwright clock, installed before the page loads', () => {
     expect(script).toMatch(/\.clock\.install\(\)[\s\S]{0,200}?\.goto\(/);
     expect(script).toMatch(/\.clock\.pauseAt\(/);
