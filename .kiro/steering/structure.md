@@ -8,6 +8,8 @@ Required by the Skeleton Crew category: a template plus at least two apps in sep
 
 ```
 skeleton/                  the template: everything that is not a game
+  pwa/                     build time only (Node, never shipped): the Vite plugin for install and offline,
+                           PNG encoder, icons drawn from the HD ghost, manifest, service worker generator
   src/engine/              signal engine (pure)
   src/adapters/            press, sound and motion adapters (thin wrappers)
   src/settings/            therapist settings and URL encoding
@@ -17,6 +19,7 @@ skeleton/                  the template: everything that is not a game
                            Candle Keeper tiles and path, Music Box tiles, Pumpkin Catch tiles
   src/i18n/                EN and PL strings
   src/cartridge.ts         the cartridge contract every game implements
+  src/offline.ts           registerServiceWorker(): every page's entry script calls it (production builds only)
   src/index.ts             the public API of the template
 apps/ghost-hop/            game 1: cartridge.json, logic.ts, scene.ts, index.html, main.ts
 apps/candle-keeper/        game 2: same files
@@ -33,6 +36,8 @@ docs/kiro-log/             our daily evidence log
 - Each app also runs on its own: its `index.html` opens the console with that cartridge already inserted.
 - A new folder in `apps/` with a valid `cartridge.json` makes a new cartridge appear on the shelf, with no change to the console code.
 - Each game folder holds: `cartridge.json`, `logic.ts` (pure), `scene.ts` (Phaser, render only), `index.html`, `main.ts`.
+- Every page's entry script (`main.ts`, each `apps/<id>/main.ts`, `debug.ts`) calls `registerServiceWorker()` from the public API.
+- Build-time code lives in `skeleton/pwa/` and `vite.*.ts`; browser code never imports it, and it never goes into `skeleton/src/index.ts`.
 - `logic.ts`, everything in `skeleton/src/engine/`, `skeleton/src/art/` and `skeleton/src/console/art/`, and the settings, session and i18n modules must not import Phaser or the DOM.
 - Game art shared by apps lives in `skeleton/src/art/`; apps reach it only through `skeleton/src/index.ts`. Console art stays in `skeleton/src/console/art/`.
 - Phaser code lives only in `scene.ts` files and `skeleton/src/console/`.
