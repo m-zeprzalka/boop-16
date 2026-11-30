@@ -60,7 +60,7 @@ Replace the console-shell placeholder in `apps/music-box/` with the real game: m
 
 ## Feedback round: day and night
 
-- [x] 11. Tiles: the stage window (`stageWindowSprite(theme)`, `MUSIC_BOX_METRICS.window`) and the day tiles (`MUSIC_BOX_DAY_TILES`: wallpaper, sunlit pool, window), exported through the public API; unit tests in `tests/unit/day-look.test.ts`
+- [x] 11. Tiles: the stage window (`stageWindowSprite(theme)`, `MUSIC_BOX_METRICS.window`) and the day tiles (`MUSIC_BOX_DAY_TILES`: wallpaper, sunlit pool, window, sparkles with an ink rim), exported through the public API; unit tests in `tests/unit/day-look.test.ts`
   - _Requirements: 10.1, 10.2_
 - [x] 12. Scene: the window behind the box; the look (night, day or high contrast) read every frame, textures per look generated on first use; no wallpaper, window or pool in high contrast
   - _Requirements: 10.1-10.4_

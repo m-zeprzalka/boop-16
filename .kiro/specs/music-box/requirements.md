@@ -123,6 +123,6 @@ MUSIC BOX is game 3 of Skeleton Key in `apps/music-box/`. Therapy goal: counting
 ### Requirement 10: Day and night on the stage
 
 1. THE stage SHALL have a window behind the box, its foot hidden by the lid: at night it SHALL show the night sky, a few stars and a sleepy moon; WHILE the console's `theme` is `day` it SHALL show a blue sky with a little sun and a white cloud.
-2. WHILE the console's `theme` is `day`, THE scene SHALL draw the room in daylight: soft lavender wallpaper with cream diamonds and a sunlit pool behind the box (`MUSIC_BOX_DAY_TILES`); the box, the key, the dancer, the curtains, the candle, the notes and the progress display SHALL look as at night.
+2. WHILE the console's `theme` is `day`, THE scene SHALL draw the room in daylight: soft lavender wallpaper with cream diamonds, a sunlit pool behind the box and the Finale's sparkles with an ink rim, so they stay clear on the light wall (`MUSIC_BOX_DAY_TILES`); the box, the key, the dancer, the curtains, the candle, the notes and the progress display SHALL look as at night.
 3. WHILE High_Contrast_Mode is on, THE scene SHALL draw its high-contrast art whatever the time of day, with no wallpaper, window or light pool.
 4. THE scene SHALL read the `theme` every frame; WHEN it changes while the box plays, THE scene SHALL change its look only, never the logic state, a phrase, a floating note or the key.
