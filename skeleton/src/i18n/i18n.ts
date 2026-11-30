@@ -281,6 +281,48 @@ const STRINGS = {
     en: 'The microphone is busy. Close other apps that use it (a call, a recorder), then try again. Switched to button press.',
     pl: 'Mikrofon jest zajęty. Zamknij inne aplikacje, które go używają (rozmowa, dyktafon), i spróbuj ponownie. Przełączono na naciśnięcie przycisku.',
   },
+  'mic.help.title': { en: 'How to turn the microphone on', pl: 'Jak włączyć mikrofon' },
+  'mic.retry': { en: 'Try the microphone again', pl: 'Spróbuj ponownie z mikrofonem' },
+  'mic.help.inApp': {
+    en: 'This page is open inside another app (for example Messenger or Facebook), which cannot use the microphone. Tap the menu (the three dots) and choose Open in browser, or copy the link into Chrome (Android) or Safari (iPhone).',
+    pl: 'Ta strona jest otwarta w innej aplikacji (np. Messenger albo Facebook), która nie ma dostępu do mikrofonu. Stuknij menu (trzy kropki) i wybierz Otwórz w przeglądarce albo wklej link do Chrome (Android) lub Safari (iPhone).',
+  },
+  'mic.help.android.site': {
+    en: 'In Chrome, tap the icon on the left of the address, then Permissions (or Site settings), then Microphone, and choose Allow.',
+    pl: 'W Chrome stuknij ikonę po lewej stronie adresu, potem Uprawnienia (lub Ustawienia witryny), potem Mikrofon, i wybierz Zezwalaj.',
+  },
+  'mic.help.android.app': {
+    en: 'Still off? On the phone open Settings, then Apps, then Chrome, then Permissions, then Microphone, and choose Allow while using the app.',
+    pl: 'Nadal nie działa? W telefonie otwórz Ustawienia, potem Aplikacje, potem Chrome, potem Uprawnienia, potem Mikrofon, i wybierz Zezwalaj podczas używania aplikacji.',
+  },
+  'mic.help.ios.site': {
+    en: 'In Safari, tap aA on the left of the address, then Website Settings, then Microphone, and choose Allow (or Ask).',
+    pl: 'W Safari stuknij aA po lewej stronie adresu, potem Ustawienia witryny, potem Mikrofon, i wybierz Zezwalaj (lub Pytaj).',
+  },
+  'mic.help.ios.settings': {
+    en: 'Still off? On the iPhone open Settings, then Safari (in Apps), then Microphone, and choose Ask or Allow. Then reload this page.',
+    pl: 'Nadal nie działa? W iPhonie otwórz Ustawienia, potem Safari (w Aplikacjach), potem Mikrofon, i wybierz Pytaj lub Zezwalaj. Potem odśwież tę stronę.',
+  },
+  'mic.help.desktop': {
+    en: 'Click the icon on the left of the address, set Microphone to Allow, then reload the page.',
+    pl: 'Kliknij ikonę po lewej stronie adresu, ustaw Mikrofon na Zezwalaj i odśwież stronę.',
+  },
+  'mic.help.browser': {
+    en: 'Open the page in Chrome, Safari, Edge or Firefox, at its https:// address.',
+    pl: 'Otwórz stronę w Chrome, Safari, Edge lub Firefox, pod adresem zaczynającym się od https://.',
+  },
+  'mic.help.busy': {
+    en: 'End the call or close the recorder or any other app that uses the microphone, then try again.',
+    pl: 'Zakończ rozmowę albo zamknij dyktafon lub inną aplikację, która używa mikrofonu, i spróbuj ponownie.',
+  },
+  'mic.help.noDevice': {
+    en: 'Connect a microphone or a headset with a microphone, then try again.',
+    pl: 'Podłącz mikrofon lub słuchawki z mikrofonem i spróbuj ponownie.',
+  },
+  'mic.help.reload': {
+    en: 'Reload the page and try again. If it still does not work, open the page in Chrome (Android) or Safari (iPhone).',
+    pl: 'Odśwież stronę i spróbuj ponownie. Jeśli dalej nie działa, otwórz stronę w Chrome (Android) lub Safari (iPhone).',
+  },
   'sound.error.noDevice': {
     en: 'No microphone was found. Switched to button press.',
     pl: 'Nie znaleziono mikrofonu. Przełączono na naciśnięcie przycisku.',

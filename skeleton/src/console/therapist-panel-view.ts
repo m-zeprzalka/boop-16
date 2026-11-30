@@ -1,4 +1,6 @@
 import { usesMicrophone, type ConsoleSettings } from '../settings/console-settings';
+import type { SoundAdapterErrorReason } from '../adapters/sound-adapter';
+import { isInAppBrowser, micHelpKeys, micPlatform } from './mic-help';
 import {
   PERCENT_MAX,
   PERCENT_MIN,
@@ -61,7 +63,11 @@ export interface TherapistPanelView {
   render(state: PanelState): void;
   /** Shows the localized microphone error and sets the source back to press. */
   /** Shows a microphone error (an I18n key, default `sound.error`, and the browser's error name) and switches to press. */
-  reportSoundError(key?: string, detail?: string): void;
+  reportSoundError(key?: string, detail?: string, reason?: SoundAdapterErrorReason): void;
+  /** True while a microphone error (and its help) is shown. */
+  hasMicrophoneError(): boolean;
+  /** Clears the error and chooses the last microphone source again (sound or blow). */
+  retryMicrophone(): void;
   isOpen(): boolean;
   readonly root: HTMLElement;
   readonly slots: TherapistPanelSlots;
@@ -291,6 +297,11 @@ const CSS = `
   z-index:1;outline:2px solid var(--sk-gold);outline-offset:2px}
 .sk-panel .sk-error{margin:0;padding:10px 14px;background:var(--sk-ink);color:var(--sk-cream);font-weight:700;
   box-shadow:inset 0 0 0 2px var(--sk-pumpkin)}
+.sk-panel .sk-mic-help:not([hidden]){display:flex;flex-direction:column;gap:8px;padding:10px 14px;background:var(--sk-ink);
+  color:var(--sk-cream);box-shadow:inset 0 0 0 2px var(--sk-pumpkin)}
+.sk-panel .sk-mic-help-title{margin:0;font-weight:700}
+.sk-panel .sk-mic-help ol{margin:0;padding-left:22px;line-height:1.45;display:flex;flex-direction:column;gap:6px}
+.sk-panel .sk-mic-help button{align-self:flex-start}
 
 .sk-panel.sk-contrast{${paletteCssVariables(true)}
   --sk-edge:#fff;background:#000}
@@ -453,6 +464,9 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   let soundError = false;
   let soundErrorText = 'sound.error';
   let soundErrorDetail: string | undefined;
+  let soundErrorReason: SoundAdapterErrorReason | undefined;
+  /** The microphone source the therapist chose last, for "Try again". */
+  let lastMicSource: 'sound' | 'blow' = 'sound';
   let lastScreen: PanelState['screen'] | undefined;
 
   const lang = (s: PanelState): Lang => s.settings.language;
@@ -554,6 +568,46 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     },
   );
   sheet.appendChild(status);
+
+  // How to turn the microphone on: the steps for this phone and browser, and "Try again".
+  // A page can ask for the microphone but never force the browser's prompt once access is
+  // blocked, so the person gets the way to turn it on themselves.
+  const micHelp = el('div', 'sk-mic-help');
+  micHelp.hidden = true;
+  const micHelpTitle = el('p', 'sk-mic-help-title');
+  const micSteps = el('ol');
+  const micRetry = el('button');
+  micRetry.type = 'button';
+  micHelp.append(micHelpTitle, micSteps, micRetry);
+  sheet.appendChild(micHelp);
+  const agent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  const touchPoints = typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints;
+  const platform = micPlatform(agent, touchPoints > 1);
+  const inApp = isInAppBrowser(agent);
+  bind(
+    (s) => `${soundError}|${soundErrorReason ?? ''}|${lang(s)}`,
+    (s) => {
+      micHelp.hidden = !soundError;
+      if (!soundError) return;
+      micHelpTitle.textContent = t('mic.help.title', lang(s));
+      micSteps.replaceChildren(
+        ...micHelpKeys(soundErrorReason, platform, inApp).map((key) => {
+          const item = el('li');
+          item.textContent = t(key, lang(s));
+          return item;
+        }),
+      );
+      micRetry.textContent = t('mic.retry', lang(s));
+    },
+  );
+  const retryMicrophone = (): void => {
+    soundError = false;
+    // Inside the click: a user gesture, which the browser's microphone prompt may need.
+    send({ type: 'settingChanged', field: 'signalSource', value: lastMicSource });
+    props.onRequestSoundSource?.();
+    render(props.getState());
+  };
+  micRetry.addEventListener('click', retryMicrophone);
 
   const section = (groupKey: string): HTMLElement => {
     const sec = el('section');
@@ -747,7 +801,10 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     (value) => {
       soundError = false;
       // Inside the click handler: a user gesture, which the microphone and iOS motion access need.
-      if (value === 'sound' || value === 'blow') props.onRequestSoundSource?.();
+      if (value === 'sound' || value === 'blow') {
+        lastMicSource = value;
+        props.onRequestSoundSource?.();
+      }
       if (value === 'motion') props.onRequestMotionSource?.();
       render(props.getState());
     },
@@ -893,10 +950,13 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     open,
     close,
     render,
-    reportSoundError(key?: string, detail?: string): void {
+    hasMicrophoneError: () => soundError,
+    retryMicrophone,
+    reportSoundError(key?: string, detail?: string, reason?: SoundAdapterErrorReason): void {
       soundError = true;
       soundErrorText = key ?? 'sound.error';
       soundErrorDetail = detail;
+      soundErrorReason = reason;
       send({ type: 'settingChanged', field: 'signalSource', value: 'press' });
     },
     isOpen: () => opened,

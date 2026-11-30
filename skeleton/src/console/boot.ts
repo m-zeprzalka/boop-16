@@ -98,6 +98,36 @@ function installTouchGuards(): () => void {
   };
 }
 
+/**
+ * Calls `onGranted` when the site's microphone permission turns to "granted"
+ * (the person allowed it in the browser's settings), where the browser can
+ * tell (the Permissions API; Firefox cannot, so nothing happens there).
+ */
+function watchMicrophonePermission(onGranted: () => void): () => void {
+  const permissions = (navigator as Navigator & { permissions?: Permissions }).permissions;
+  let status: PermissionStatus | null = null;
+  let stopped = false;
+  const onChange = (): void => {
+    if (status?.state === 'granted') onGranted();
+  };
+  try {
+    void permissions?.query({ name: 'microphone' as PermissionName }).then(
+      (result) => {
+        if (stopped) return;
+        status = result;
+        result.addEventListener('change', onChange);
+      },
+      () => undefined,
+    );
+  } catch {
+    // No microphone permission query here.
+  }
+  return () => {
+    stopped = true;
+    status?.removeEventListener('change', onChange);
+  };
+}
+
 /** Browser fullscreen for the big screen button, where the browser has it (not on iPhone). */
 function requestPageFullscreen(): void {
   const root = document.documentElement as HTMLElement & { requestFullscreen?: () => Promise<void> };
@@ -333,7 +363,7 @@ export async function startConsole(
     if (panelView === null || !panelView.isOpen()) scene.setNotice(key);
     // Shows the microphone error in the panel and sets the source to press: the same path as
     // a change from the panel, which stops the microphone, restarts the press adapter and persists.
-    if (panelView !== null) panelView.reportSoundError(key, error?.name);
+    if (panelView !== null) panelView.reportSoundError(key, error?.name, error?.reason);
     else applySettings({ ...settings, signalSource: 'press' });
   }
 
@@ -604,6 +634,11 @@ export async function startConsole(
 
   const removeTouchGuards = installTouchGuards();
 
+  // When the microphone gets allowed in the browser's settings, go back to the microphone source.
+  const stopMicWatch = watchMicrophonePermission(() => {
+    if (panelView?.hasMicrophoneError() === true) panelView.retryMicrophone();
+  });
+
   // The screen never sleeps while the console is open (a phone on the child's arm is never touched).
   const wakeLock = keepScreenAwake({
     wakeLock: (navigator as Navigator & { wakeLock?: WakeLockEnv['wakeLock'] }).wakeLock,
@@ -632,6 +667,7 @@ export async function startConsole(
     },
     destroy(): void {
       wakeLock.stop();
+      stopMicWatch();
       removeTouchGuards();
       removeGestureListeners();
       press.stop();
