@@ -207,8 +207,8 @@ const INSERT_SKIP_BEFORE_MS = 1_800;
 const INSERT_DONE_FRAMES = 40;
 const AFTER_PRESS_MS = 700;
 const COMPLETION_WAIT_MS = 1500;
-/** After the insert the view zooms into the TV (TV_ZOOM_MS 750) before the ways-to-play buttons show. */
-const ZOOM_SETTLE_MS = 1_000;
+/** The ways-to-play buttons show once the zoom into the TV ends; the focus ring then settles. */
+const CHOOSE_SETTLE_MS = 300;
 const PANEL_OPEN_MS = 500;
 const MAX_PANEL_STEPS = 20;
 const READY_TIMEOUT_MS = 30000;
@@ -739,12 +739,29 @@ async function main() {
       };
 
       /**
-       * "How do you want to play?": waits for its buttons (they show once the zoom into the TV
-       * ends) and clicks Tap; the game starts with that click.
+       * Waits for "How do you want to play?" (its buttons show once the zoom into the TV ends).
+       * While the insert still runs (a slow dpr-3 phone canvas plays it in frame time) a short
+       * Space skips it, as any signal does; with nothing focused it chooses nothing on the screen.
        */
-      const chooseTap = async (page) => {
+      const waitChoose = async (page) => {
         const tap = button(page, label('a11y.choose.press'));
-        await tap.waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
+        const end = Date.now() + 2 * READY_TIMEOUT_MS;
+        while (!(await tap.isVisible())) {
+          if (Date.now() > end) throw new Error('no "How do you want to play?" buttons');
+          if ((await tap.count()) === 0) {
+            await blurActive(page);
+            await page.keyboard.down('Space');
+            await wait(60);
+            await page.keyboard.up('Space');
+          }
+          await wait(500);
+        }
+        return tap;
+      };
+
+      /** "How do you want to play?": clicks Tap once it shows; the game starts with that click. */
+      const chooseTap = async (page) => {
+        const tap = await waitChoose(page);
         await tap.click();
       };
 
@@ -839,7 +856,8 @@ async function main() {
             if (!['choose', 'tutorial', 'playing', 'completion', 'summary'].some((s) => screens.has(s))) return void (await page.close());
 
             await waitInserted(page, clickedAt);
-            await wait(ZOOM_SETTLE_MS);
+            await waitChoose(page);
+            await wait(CHOOSE_SETTLE_MS);
             if (screens.has('choose')) await shot(page, tag('choose', game.folder));
             await chooseTap(page);
             await wait(AFTER_PRESS_MS);
