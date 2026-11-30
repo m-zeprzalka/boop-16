@@ -1,0 +1,27 @@
+{
+  "name": "skeleton-key",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One signal opens every game. Therapy games for children, controlled by one on/off signal.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "test:skeleton": "vitest run --passWithNoTests tests/unit tests/property",
+    "test:invariants": "vitest run --passWithNoTests tests/invariants"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "fast-check": "4.11.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.2"
+  }
+}
