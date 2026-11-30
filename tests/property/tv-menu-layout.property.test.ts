@@ -98,15 +98,16 @@ describe('"How do you want to play?"', () => {
 
 describe('the tutorial banner', () => {
   // **Validates: Requirements 33.4**
-  it('sits over the bottom of the TV, at most half of it, with text >= 20 CSS px', () => {
+  it('sits over the bottom of the TV (or its top, when the game asks), at most half of it, with text >= 20 CSS px', () => {
     fc.assert(
-      fc.property(supportedViewportArb, fc.integer({ min: 0, max: 400 }), (vp, contentH) => {
+      fc.property(supportedViewportArb, fc.integer({ min: 0, max: 400 }), fc.constantFrom<'top' | 'bottom' | undefined>('top', 'bottom', undefined), (vp, contentH, at) => {
         const layout = computeLayout(vp, { theatre: true });
         const tv = layout.regions.tvScreen;
-        const r = bannerRect(tv, contentH);
+        const r = bannerRect(tv, contentH, at);
         expect(inside(tv, r)).toBe(true);
         expect(r.h).toBeLessThanOrEqual(tv.h / 2);
-        expect(r.y + r.h).toBeGreaterThan(tv.y + tv.h - 10);
+        if (at === 'top') expect(r.y).toBeLessThan(tv.y + 10);
+        else expect(r.y + r.h).toBeGreaterThan(tv.y + tv.h - 10);
         expect(bannerFontArt(layout.cssPerArt) * layout.cssPerArt).toBeGreaterThanOrEqual(BANNER_TEXT_MIN_CSS);
       }),
       { numRuns: 200 },

@@ -139,11 +139,13 @@ export const BANNER_PAD = 4;
 export const BANNER_MARGIN = 4;
 
 /**
- * The tutorial banner over the bottom of the TV for content `contentH` art px tall
- * (the taller of the icon and the text): full width less a margin, at most half the
- * TV tall, its bottom `BANNER_MARGIN` above the TV's bottom edge.
+ * The tutorial banner for content `contentH` art px tall (the taller of the icon and the
+ * text): full width less a margin, at most half the TV tall, over the bottom of the TV (its
+ * bottom `BANNER_MARGIN` above the TV's bottom edge) or, for a game whose action is near the
+ * bottom (`at` top), over the top.
  */
-export function bannerRect(tv: Rect, contentH: number): Rect {
+export function bannerRect(tv: Rect, contentH: number, at: 'top' | 'bottom' = 'bottom'): Rect {
   const h = Math.max(1, Math.min(Math.floor(tv.h / 2), Math.ceil(finite(contentH, 0)) + 2 * BANNER_PAD));
-  return { x: tv.x + BANNER_MARGIN, y: tv.y + tv.h - BANNER_MARGIN - h, w: Math.max(1, tv.w - 2 * BANNER_MARGIN), h };
+  const y = at === 'top' ? tv.y + BANNER_MARGIN : tv.y + tv.h - BANNER_MARGIN - h;
+  return { x: tv.x + BANNER_MARGIN, y, w: Math.max(1, tv.w - 2 * BANNER_MARGIN), h };
 }

@@ -1424,7 +1424,7 @@ export class ConsoleScene extends Phaser.Scene {
       originY: 0,
       wrap,
     });
-    const r = bannerRect(tv, Math.max(plate.h, Math.ceil(label.height)));
+    const r = bannerRect(tv, Math.max(plate.h, Math.ceil(label.height)), entry?.manifest.tutorialAt ?? 'bottom');
     if (hc) {
       g.fillStyle(0xffffff, 1);
       g.fillRect(r.x, r.y, r.w, r.h);
@@ -1984,7 +1984,12 @@ export class ConsoleScene extends Phaser.Scene {
       originY: 0,
     });
     const h = Math.max(area.h, Math.ceil(label.height) + 4);
-    const y = Math.max(0, Math.min(area.y, this.lay.artHeight - 1 - h));
+    // A tutorial banner at the top of the TV keeps its place: the notice goes to the bottom then.
+    const tv = this.lay.regions.tvScreen;
+    const bannerOnTop =
+      this.isTvHole() && this.tutorial !== null && this.entryById(this.tutorial.cartridgeId)?.manifest.tutorialAt === 'top';
+    const wantedY = bannerOnTop && this.lay.theatre ? tv.y + tv.h - 4 - h : area.y;
+    const y = Math.max(0, Math.min(wantedY, this.lay.artHeight - 1 - h));
     g.fillStyle(this.colour('pumpkin'), 1);
     g.fillRect(area.x, y, area.w, h);
     g.fillStyle(this.colour('ink'), 1);

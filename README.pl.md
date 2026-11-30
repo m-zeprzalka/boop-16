@@ -16,7 +16,7 @@ Nic nie rusza samo. Każdy krok to kliknięcie albo stuknięcie:
 
 1. **Wybierz grę** na ekranie telewizora (albo kliknij kartridż na półce). Kartridż wsuwa się do konsoli, a obraz przybliża się do telewizora.
 2. **Jak chcesz grać?** Stuknij **Klikanie** (stukaj w ekran lub naciśnij dowolny klawisz) albo **Głos** (wydaj dźwięk; przeglądarka zapyta o mikrofon dopiero teraz).
-3. **Zrób to, co mówi pasek** na dole ekranu, np. „Stuknij, a duszek skoczy!".
+3. **Zrób to, co mówi pasek** na ekranie, np. „Stuknij, a duszek skoczy!".
 4. **Zakończ** (pomarańczowy klawisz; domek na pasku dużego ekranu) kończy grę i pokazuje podsumowanie z przyciskami **Zagraj jeszcze raz** i **Wróć do gier**.
 
 - Na ścianie: przełącznik **słońce/księżyc** (wygląd dzienny lub nocny konsoli i wszystkich gier) oraz mały klawisz **EN/PL**.

@@ -49,7 +49,7 @@ Scope notes:
 - **Games_Menu**: The TV's Home picture since Requirement 30: "Choose a game" and one big labelled cartridge per Shelf entry.
 - **Way_To_Play**: How the child gives the signal in a game: tapping (a tap, a key or a switch), the voice, or phone movement. Chosen on the TV at the start of every game (Requirement 31); stored as `signalSource`.
 - **Choosing**: The Shell_Flow state between Inserting and Playing that shows "How do you want to play?".
-- **Tutorial_Banner**: The sign over the bottom of the TV that tells the child what to do in this game (Requirement 33).
+- **Tutorial_Banner**: The sign over the bottom of the TV (or its top, for a game whose action is near the bottom) that tells the child what to do in this game (Requirement 33).
 
 ## Requirements
 
@@ -530,7 +530,7 @@ Scope notes:
 1. THE Manifest SHALL have `howTo`: one short, friendly sentence for tapping (`press`) and one for the voice (`voice`), each in EN and PL, each at most 80 characters, checked by the Manifest_Validator; every shipped game SHALL have one.
 2. ON the first run of a game on this device, THE Console SHALL show the tutorial banner for the first 3 repetitions; the game id SHALL then be remembered in this browser (key `skeleton-key.tutorials-seen`, written by the Settings_Store module only).
 3. ON every later run, THE Console SHALL show the banner as a short reminder until the first repetition or for about 4 s, whichever comes first; once hidden it SHALL stay hidden for that run.
-4. THE banner SHALL lie over the bottom of the TV, at most half of it, with the sentence for the way of playing (a general sentence for phone movement or a game without `howTo`) in a bold body font at least 20 CSS px tall and a calm animated icon: a tapping finger, a sound wave or a tilting phone.
+4. THE banner SHALL lie over the bottom of the TV, at most half of it (over the top instead WHEN the Manifest's optional `tutorialAt` is `top`, for a game whose action is near the bottom: Ghost Hop, Ghost Glide, Potion Pot), with the sentence for the way of playing (a general sentence for phone movement or a game without `howTo`) in a bold body font at least 20 CSS px tall and a calm animated icon: a tapping finger, a sound wave or a tilting phone.
 5. THE banner SHALL have a high-contrast version (black, white border, white text) and SHALL rest on its first icon frame under Reduced_Motion_Mode; its icon SHALL change at most 3 times per second and keep its colours.
 
 ### Requirement 34: Blowing withdrawn; phone movement only in Advanced

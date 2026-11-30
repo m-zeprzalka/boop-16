@@ -48,6 +48,15 @@ describe('Manifest_Validator', () => {
     expect(validateManifest(without).ok).toBe(true);
   });
 
+  it('keeps tutorialAt top or bottom and rejects anything else', () => {
+    const json = JSON.parse(readFileSync(join(appsDir, 'ghost-glide', 'cartridge.json'), 'utf8'));
+    const ok = validateManifest(json);
+    expect(ok.ok && ok.manifest.tutorialAt).toBe('top');
+    const bad = validateManifest({ ...json, tutorialAt: 'middle' });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.errors).toContain('tutorialAt: when present, must be "top" or "bottom"');
+  });
+
   it('no longer accepts blowing as a best signal (withdrawn)', () => {
     const json = JSON.parse(readFileSync(join(appsDir, 'ghost-hop', 'cartridge.json'), 'utf8'));
     expect(validateManifest({ ...json, bestSignals: ['press', 'blow'] }).ok).toBe(false);

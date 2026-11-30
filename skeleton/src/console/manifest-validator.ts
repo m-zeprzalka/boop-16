@@ -125,6 +125,12 @@ export function validateManifest(data: unknown): ManifestValidationResult {
     }
   }
 
+  let tutorialAt: 'top' | 'bottom' | undefined;
+  if (data.tutorialAt !== undefined) {
+    if (data.tutorialAt === 'top' || data.tutorialAt === 'bottom') tutorialAt = data.tutorialAt;
+    else errors.push('tutorialAt: when present, must be "top" or "bottom"');
+  }
+
   if (errors.length > 0 || id === null || title === null || therapyGoal === null ||
       bestSignals === null || labelColors === null) {
     return { ok: false, errors };
@@ -139,6 +145,7 @@ export function validateManifest(data: unknown): ManifestValidationResult {
     ...(labelArt === undefined ? {} : { labelArt }),
     ...(defaultRepetitions === undefined ? {} : { defaultRepetitions }),
     ...(howTo === undefined ? {} : { howTo }),
+    ...(tutorialAt === undefined ? {} : { tutorialAt }),
   };
   return { ok: true, manifest };
 }

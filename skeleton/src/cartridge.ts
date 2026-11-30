@@ -39,6 +39,11 @@ export interface Manifest {
   readonly defaultRepetitions?: number | 'alphabet';
   /** The tutorial sentence for each way of playing (see `HowTo`). Missing: a general sentence. */
   readonly howTo?: HowTo;
+  /**
+   * Where the tutorial banner sits on the TV: over the bottom (the default) or over the top,
+   * for a game whose action happens near the bottom of the picture.
+   */
+  readonly tutorialAt?: 'top' | 'bottom';
 }
 
 /** What a game may reveal on each reached step: nothing, the step number, or a letter. */

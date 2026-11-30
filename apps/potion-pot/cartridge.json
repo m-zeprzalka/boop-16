@@ -5,6 +5,7 @@
   "bestSignals": ["press", "sound", "motion"],
   "labelColors": { "background": "#1c3438", "accent": "#a3f2d4", "text": "#fff3cf" },
   "labelArt": "potion",
+  "tutorialAt": "top",
   "howTo": {
     "press": { "en": "Tap when the light shines on what the ghost wants!", "pl": "Stuknij, gdy światełko jest na tym, czego chce duszek!" },
     "voice": { "en": "Say its name when the light shines on what the ghost wants!", "pl": "Powiedz nazwę, gdy światełko jest na tym, czego chce duszek!" }

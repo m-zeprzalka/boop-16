@@ -16,7 +16,7 @@ Nothing starts on its own. Every step is a click or a tap:
 
 1. **Choose a game** on the TV (or click a cartridge on the shelf). The cartridge slides into the console and the view zooms into the TV.
 2. **How do you want to play?** Tap **Tap** (tap the screen or press any key) or **Voice** (make a sound; the browser asks for the microphone now, and only now).
-3. **Follow the banner** at the bottom of the TV. It tells you what to do, for example "Tap to make the ghost hop!".
+3. **Follow the banner** on the TV. It tells you what to do, for example "Tap to make the ghost hop!".
 4. **End** (the orange key; a little house on the big-screen strip) stops the game and shows the summary, with **Play again** and **Back to the games**.
 
 - On the wall: a **sun/moon switch** for the day or night look of the console and every game, and a small **EN/PL** key.

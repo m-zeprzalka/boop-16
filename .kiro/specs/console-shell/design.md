@@ -527,7 +527,7 @@ inserting / choosing --eject (End)--> home
 
 ### On screen (`console-scene.ts` and the pure art)
 
-- `art/tv-menu-layout.ts` (pure): `planTvMenu(tv, count, cssPerArt)` gives the logo band, the title band and one cell per game (`menuGrid`: one row up to 3, then 2x2, 3x2, 4x2, 3x3, 4x3; cells at most 150 x 120, centred; a short last row centred) and the name size (`nameFontArt`, aiming at 18 CSS px, at least 16); `planControlChoice(tv, count, cssPerArt)` gives the title band (two lines of kiro8) and the buttons side by side; `bannerFontArt(cssPerArt)` (at least 20 CSS px) and `bannerRect(tv, contentH)` (over the bottom of the TV, at most half of it).
+- `art/tv-menu-layout.ts` (pure): `planTvMenu(tv, count, cssPerArt)` gives the logo band, the title band and one cell per game (`menuGrid`: one row up to 3, then 2x2, 3x2, 4x2, 3x3, 4x3; cells at most 150 x 120, centred; a short last row centred) and the name size (`nameFontArt`, aiming at 18 CSS px, at least 16); `planControlChoice(tv, count, cssPerArt)` gives the title band (two lines of kiro8) and the buttons side by side; `bannerFontArt(cssPerArt)` (at least 20 CSS px) and `bannerRect(tv, contentH, at)` (over the bottom of the TV, at most half of it; over the top when the manifest's `tutorialAt` is `top`, so the banner never hides a game's action: the ghost on its stump and the pumpkins, the resting glider, the ingredient cupboard).
 - The games menu: the painted sky of `tv-home-art.ts`, the logo at glyph scale 1, the title, and per game a dark plate (indigoDeep, a lit bevel; plum inside a gold frame when highlighted) with the cartridge and the name; the tallest name sets one cartridge size for all (twice the shelf size where every cell has room). Each cell is a DOM button `game:<id>` with `onFocus` (the highlight follows the keyboard). The flying ghost of the start screen is gone.
 - How do you want to play?: big buttons drawn like the TV's pixel buttons, each with its icon on a dark plate, its kiro8 name and a body-font hint; the marked one has the gold face. The DOM buttons `ctl:<source>` take Space with scanning off (`spaceActivates`: the keyup after a keydown on the same button), and the preselected one gets focus once the zoom has ended (`wantFocus`, retried in `setControlsHidden(false)`).
 - `art/control-icons.ts` (pure): `TAP_ICON` (2 frames), `VOICE_ICON` (3) and `TILT_ICON` (2) with `TAP_HINT_ANIM` (2 frames at 1.5/s), `VOICE_HINT_ANIM` (3 at 2/s) and `TILT_HINT_ANIM` (2 at 1/s), all idle loops in `ANIMATIONS`; frames share their colours.
@@ -571,7 +571,7 @@ The panel's top level holds language, day or night, volume, high contrast and "R
 
 ### Property 29: The ways-to-play buttons and the banner
 
-*For any* supported window and two or three ways, the buttons lie inside the TV under the title, apart, and at least 80 CSS px on both sides, with hints of at least 16 CSS px; the banner lies over the bottom of the TV, at most half of it, with text of at least 20 CSS px.
+*For any* supported window and two or three ways, the buttons lie inside the TV under the title, apart, and at least 80 CSS px on both sides, with hints of at least 16 CSS px; the banner lies over the bottom of the TV (or its top, when the game asks), at most half of it, with text of at least 20 CSS px.
 
 **Validates: Requirements 31.2, 33.4** (tests/property/tv-menu-layout.property.test.ts)
 
