@@ -23,7 +23,7 @@ import {
   TAG_REVEAL_SCALE,
   WIND_LEAF_ANIM,
   lanternTagWidth,
-  tagRevealScale,
+  tagRevealStyle,
 } from '../../skeleton/src/art/candle-keeper-tiles';
 import { RING_RADIUS, RING_SEGMENTS, RING_SEGMENT_OFFSETS, ringSegmentPositions } from '../../skeleton/src/art/candle-layout';
 import { revealAt, tightTextWidth } from '../../skeleton/src/art/scene-layout';
@@ -31,7 +31,7 @@ import { GAME_HIGH_CONTRAST, GAME_SPRITE_PALETTE } from '../../skeleton/src/art/
 import { GAME_ANIMATIONS } from '../../skeleton/src/art/index';
 import { BUTTERFLY_ANIM, DAY_WORLD } from '../../skeleton/src/art/day-world';
 import { HC_COLOURS } from '../../skeleton/src/console/art/palette';
-import { CAP_HEIGHT, GLYPH_H } from '../../skeleton/src/console/art/font';
+import { CAP_HEIGHT, measureText } from '../../skeleton/src/console/art/font';
 import { withinFlashLimit, type AnimSpec } from '../../skeleton/src/console/art/motion';
 import { DANCER_TURN_ANIM, MUSIC_BOX_TILES, SPARKLE_TWINKLE_ANIM } from '../../skeleton/src/art/music-box-tiles';
 import type { Sprite } from '../../skeleton/src/console/art/sprites';
@@ -533,9 +533,9 @@ describe('Property 22: The Candle Keeper tiles and new ghost frames are well-for
     expect(width(tag)).toBe(w);
     expect(tag.rows).toHaveLength(h);
     expect(face.x >= 0 && face.y >= 0 && face.x + face.w <= w && face.y + face.h <= h).toBe(true);
-    // A full glyph cell but its padding row (diacritics and ogonek included), at scale 4.
+    // Tall enough for the tallest reveal ink at scale 4 (a capital with its acute: rows 0-9 of the cell).
     expect(TAG_REVEAL_SCALE).toBe(4);
-    expect(face.h).toBeGreaterThanOrEqual(4 * (GLYPH_H - 1));
+    expect(face.h).toBeGreaterThanOrEqual(4 * 10);
     expect(face.h).toBeGreaterThanOrEqual(4 * CAP_HEIGHT);
     for (let y = face.y; y < face.y + face.h; y++) {
       for (let x = face.x; x < face.x + face.w; x++) {
@@ -552,9 +552,11 @@ describe('Property 22: The Candle Keeper tiles and new ghost frames are well-for
           const reveal = revealAt(kind, language, index);
           const tagW = lanternTagWidth(reveal);
           expect(tagW, reveal).toBeLessThanOrEqual(maxW);
-          // Every letter and every number below 100 at scale 4; "100" one scale smaller.
-          expect(tagRevealScale(reveal), reveal).toBe(reveal === '100' ? 3 : 4);
-          expect(tightTextWidth(reveal, tagRevealScale(reveal)), reveal).toBeLessThanOrEqual(tagW - 2 * face.x - 4);
+          // Every letter and digit bold at scale 4; a longer number bold at 4 or 3; "100" regular at 3.
+          const style = tagRevealStyle(reveal);
+          if ([...reveal].length === 1) expect(style, reveal).toEqual({ scale: 4, cut: 'bold' });
+          else expect(style.scale, reveal).toBeGreaterThanOrEqual(3);
+          expect(measureText(reveal, style.cut) * style.scale, reveal).toBeLessThanOrEqual(tagW - 2 * face.x - 4);
         },
       ),
       { numRuns: RUNS, examples: [['numbers', 'en', 100], ['numbers', 'pl', 100], ['numbers', 'en', 88]] },

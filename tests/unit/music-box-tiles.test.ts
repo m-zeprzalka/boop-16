@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { measureText } from '../../skeleton/src/console/art/font';
 import {
   MUSIC_BOX_ANIMS,
   MUSIC_BOX_METRICS,
@@ -173,7 +174,8 @@ describe('music-box tiles (music-box 7)', () => {
         const plaque = songPlaqueSprite(title);
         const w = plaque.rows[0]!.length;
         expect(plaque.rows.length).toBe(MUSIC_BOX_METRICS.plaque.h + MUSIC_BOX_METRICS.plaque.shadow);
-        expect(w, title).toBe(tightTextWidth(title, MUSIC_BOX_METRICS.plaque.textScale) + 18 + MUSIC_BOX_METRICS.plaque.shadow);
+        // The regular cut, so the longest name fits on one line.
+        expect(w, title).toBe(measureText(title, 'regular') * MUSIC_BOX_METRICS.plaque.textScale + 18 + MUSIC_BOX_METRICS.plaque.shadow);
         expect(w, title).toBeLessThanOrEqual(GAME_VIEW_W - 16);
         for (const row of plaque.rows) expect(row.length).toBe(w);
       }

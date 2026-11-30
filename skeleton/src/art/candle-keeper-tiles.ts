@@ -45,7 +45,8 @@ import type { AnimSpec } from '../console/art/motion';
 import type { Rect } from '../console/art/layout';
 import type { Sprite } from '../console/art/sprites';
 import type { GameTheme } from './game-palette';
-import { revealInk, tightTextSprite } from './night-world';
+import { inkRows, revealInk } from './night-world';
+import { measureText, type FontCut } from '../console/art/font';
 
 const TRANSPARENT = '.';
 
@@ -163,7 +164,7 @@ const LANTERN_POST_TOP = 24;
 const LANTERN_POST_X = 8;
 
 /** The narrowest tag (no reveal, or one letter or digit) and the widest (a two-digit number, or "100"). */
-const TAG_MIN_W = 36;
+const TAG_MIN_W = 40;
 const TAG_MAX_W = 58;
 const TAG_H = 46;
 /** The outline, the rim and the bare face kept on each side of a reveal. */
@@ -449,18 +450,24 @@ export function lanternSprite(lit: boolean, highContrast: boolean, theme: GameTh
   return highContrast ? LANTERN_LIT_HC : LANTERN_LIT;
 }
 
-/** Glyph scale of a reveal on a tag: big and clear, a capital 20 x 24 art px (GHOST HOP's clouds use the same). */
+/** Font scale of a reveal on a tag (bold): big and clear, a capital 28 art px tall (GHOST HOP's clouds use the same). */
 export const TAG_REVEAL_SCALE = 4;
-/** Row of the glyph cell's top on the tag: the cap height (cell rows 1-6) sits centred on the face. */
-const TAG_GLYPH_TOP = 6;
 
 /**
- * Glyph scale of reveal `text` on a tag: `TAG_REVEAL_SCALE`, or one scale
- * smaller for a number too wide for the widest tag at that scale ("100").
+ * How reveal `text` is set on a tag: bold at `TAG_REVEAL_SCALE` (4) where its ink and
+ * `TAG_SIDE` on each side fit the widest tag, else bold at 3, else ("100") the
+ * regular cut at 3: the same rule as GHOST HOP's clouds.
  */
+export function tagRevealStyle(text: string): { readonly scale: number; readonly cut: FontCut } {
+  for (const [scale, cut] of [[TAG_REVEAL_SCALE, 'bold'], [3, 'bold'], [3, 'regular'], [2, 'bold']] as const) {
+    if (measureText(text, cut) * scale + 2 * TAG_SIDE <= TAG_MAX_W) return { scale, cut };
+  }
+  return { scale: 1, cut: 'bold' };
+}
+
+/** Font scale of reveal `text` on a tag (`tagRevealStyle`). */
 export function tagRevealScale(text: string): number {
-  const ink = tightTextSprite(text, 'k', TAG_REVEAL_SCALE).rows[0]?.length ?? 0;
-  return ink + 2 * TAG_SIDE <= TAG_MAX_W ? TAG_REVEAL_SCALE : TAG_REVEAL_SCALE - 1;
+  return tagRevealStyle(text).scale;
 }
 
 /**
@@ -471,18 +478,18 @@ export function tagRevealScale(text: string): number {
  */
 export function lanternTagWidth(text: string): number {
   if (text === '') return TAG_MIN_W;
-  const scale = tagRevealScale(text);
-  const ink = tightTextSprite(text, 'k', scale).rows[0]?.length ?? 0;
-  return Math.max(TAG_MIN_W, Math.min(TAG_MAX_W, ink + 2 * TAG_SIDE));
+  const { scale, cut } = tagRevealStyle(text);
+  return Math.max(TAG_MIN_W, Math.min(TAG_MAX_W, measureText(text, cut) * scale + 2 * TAG_SIDE));
 }
 
-/** Ink pixels of `text` at its tag scale (`revealInk`: marks lifted, the acute slanted), centred on a tag `w` px wide. */
+/** Ink pixels of `text` at its tag scale (bold), centred on its ink on a tag `w` px wide (marks and ogonek included). */
 function tagRevealInk(text: string, w: number): ReadonlyArray<readonly [number, number]> {
-  const scale = tagRevealScale(text);
-  const { pixels, width } = revealInk(text, scale);
+  const { scale, cut } = tagRevealStyle(text);
+  const { pixels, width } = revealInk(text, scale, cut);
+  const rows = inkRows(text, scale, cut);
+  if (rows === null) return [];
   const x0 = Math.floor((w - width) / 2);
-  // A smaller scale (a long number) keeps the cap centred on the same line as the big letters.
-  const y0 = TAG_GLYPH_TOP + (TAG_REVEAL_SCALE - scale) * 4;
+  const y0 = Math.floor((TAG_H - (rows.bottom - rows.top)) / 2) - rows.top;
   return pixels.map(([x, y]) => [x0 + x, y0 + y] as const);
 }
 
@@ -491,7 +498,7 @@ function tagRevealInk(text: string, w: number): ReadonlyArray<readonly [number, 
  * x 46: a big signboard nailed to the lamp post under the lantern head. An
  * unlit lantern's tag is bare: the moonlit plank (`lanternTag` for a one-glyph
  * or empty reveal). A lit lantern's tag shows its Reveal `text`, big and clear
- * (kiro8 at `tagRevealScale(text)`, tight: a capital 20 x 24 art px); `text`
+ * (bold at `tagRevealScale(text)`: a capital 28 art px tall); `text`
  * only sets the width while the lantern is unlit.
  *
  * Normal mode, lit: the plank warmed by the lantern above it (`warmShade`

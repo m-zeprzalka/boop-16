@@ -1,8 +1,9 @@
 /**
  * The Letter_Card: the big letter a child says for a repetition when the
  * signal is the voice (`GameSettings.promptLetters`, speech practice). One
- * letter of the console language's alphabet in `kiro8` at glyph scale 4 (24
- * art px of cap height, the biggest text in any game), `ink` on a paper card,
+ * letter of the console language's alphabet in the bold cut of Olinek Pixel at
+ * font scale 4 (28 art px of cap height, 8-px stems, the biggest text in any
+ * game), `ink` on a paper card,
  * so it reads at a glance for children with poor vision, by day, at night and
  * in high contrast.
  *
@@ -22,9 +23,8 @@
  * _Requirements: music-box 12.1-12.4, pumpkin-catch 10.1-10.4_
  */
 
-import { GLYPH_H } from '../console/art/font';
 import type { Sprite } from '../console/art/sprites';
-import { tightTextSprite } from './night-world';
+import { inkRows, revealInk } from './night-world';
 
 const T = '.';
 type Grid = string[][];
@@ -54,7 +54,7 @@ function bayer(x: number, y: number): number {
   return (BAYER4[((y % 4) + 4) % 4]?.[((x % 4) + 4) % 4] ?? 0) / 16;
 }
 
-/** Glyph scale of the letter: 24 art px of cap height. */
+/** Font scale of the letter (bold): 28 art px of cap height, 8-px stems. */
 const SCALE = 4;
 /** The card's body (outline included). */
 const BODY_W = 44;
@@ -65,10 +65,6 @@ const SHADOW = 2;
 const GLOW = 4;
 /** The rounded corners' radius. */
 const CORNER = 4;
-/** Row of the body where the glyph cell's row 0 goes; the cap height (cell rows 1-6) starts one scale lower. */
-const GLYPH_TOP = 9;
-/** Art px the diacritic row (acute, dot) is lifted off the cap, so the mark reads as its own. */
-const MARK_LIFT = 2;
 
 /** Sizes of the Letter_Card, in art px. */
 export const LETTER_CARD = Object.freeze({
@@ -83,8 +79,6 @@ export const LETTER_CARD = Object.freeze({
   /** The whole sprite: the margin on every side, the body and its drop shadow. */
   w: GLOW + BODY_W + SHADOW + GLOW,
   h: GLOW + BODY_H + SHADOW + GLOW,
-  /** Body rows from the body's top to the glyph cell's top (the cap starts `scale` lower). */
-  glyphTop: GLYPH_TOP,
 });
 
 /** Is body pixel (x, y) inside the card's rounded rectangle? */
@@ -108,10 +102,8 @@ function depthInBody(x: number, y: number): number {
 /**
  * The Letter_Card for `letter` (one character of the EN or PL alphabet, or a
  * digit), `LETTER_CARD.w` x `LETTER_CARD.h`, in the `rest` or `lit` look. The
- * letter is centred on its ink across the body; the glyph cell's top is
- * `glyphTop` rows into the body, so a capital's acute or dot (lifted
- * MARK_LIFT px off the cap) and its ogonek all stay on the paper. An empty or
- * unknown letter gives the bare card.
+ * letter is centred on its ink across and down the body, so a capital's acute
+ * or dot and its ogonek all stay on the paper. An empty letter gives the bare card.
  */
 export function letterCardSprite(letter: string, look: 'rest' | 'lit', highContrast = false): Sprite {
   const g = blank(LETTER_CARD.w, LETTER_CARD.h);
@@ -175,21 +167,14 @@ export function letterCardSprite(letter: string, look: 'rest' | 'lit', highContr
       set(g, ox + px + 1, oy + py + 1, highContrast ? 'g' : 'o');
     }
   }
-  // The letter, in ink, centred on its ink.
+  // The letter, in ink, centred on its ink both ways (its acute, dot or ogonek included).
   const text = [...letter].slice(0, 1).join('');
-  if (text !== '') {
-    const glyph = tightTextSprite(text, 'k', SCALE);
-    const width = glyph.rows[0]?.length ?? 0;
-    if (width > 1 || glyph.rows.some((row) => row.includes('k'))) {
-      const x0 = ox + Math.floor((BODY_W - width) / 2);
-      const y0 = oy + GLYPH_TOP;
-      glyph.rows.forEach((row, y) => {
-        if (y >= GLYPH_H * SCALE) return;
-        [...row].forEach((ch, x) => {
-          if (ch === 'k') set(g, x0 + x, y0 + y - (y < SCALE ? MARK_LIFT : 0), 'k');
-        });
-      });
-    }
+  const rows = text === '' ? null : inkRows(text, SCALE);
+  if (rows !== null) {
+    const { pixels, width } = revealInk(text, SCALE);
+    const x0 = ox + Math.floor((BODY_W - width) / 2);
+    const y0 = oy + Math.floor((BODY_H - (rows.bottom - rows.top)) / 2) - rows.top;
+    for (const [x, y] of pixels) set(g, x0 + x, y0 + y, 'k');
   }
   return toSprite(g);
 }

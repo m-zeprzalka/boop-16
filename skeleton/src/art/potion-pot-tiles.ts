@@ -952,7 +952,7 @@ export function cubbyDimSprite(): Sprite {
 
 /**
  * A cream label card for a drawer: `text` (a letter or a number) in `ink`,
- * kiro8 at glyph scale 2, set by its ink and centred, on a card 22 px tall
+ * bold at font scale 2, centred on its ink, on a card 22 px tall
  * with a `lavender` shade on its lower and right edge and one `ink` outline.
  * Ink on cream is at least 7:1; in high contrast black on white.
  */
@@ -982,17 +982,14 @@ export function labelCardSprite(text: string): Sprite {
     }
   }
   if (right >= 0) {
-    // The cap height (6 font rows) sits in the middle; a mark above it stays on the card.
-    const capTop = Math.round((h - 12) / 2) + 1;
+    // Centred on its ink both ways, so a mark above a capital and an ogonek stay on the card.
     const ox = Math.floor((w - inkW) / 2) - left;
-    const oy = capTop - 2;
+    const oy = Math.floor((h - (bottom - top + 1)) / 2) - top;
     glyphs.rows.forEach((row, y) =>
       [...row].forEach((ch, x) => {
         if (opaque(ch)) set(g, ox + x, oy + y, 'k');
       }),
     );
-    void top;
-    void bottom;
   }
   return toSprite(g);
 }

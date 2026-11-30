@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { LETTER_CARD, letterCardSprite } from '../../skeleton/src/art/letter-card';
 import { GAME_SPRITE_PALETTE, gameContrastRatio } from '../../skeleton/src/art/game-palette';
 import { EN_ALPHABET, PL_ALPHABET } from '../../skeleton/src/art/scene-layout';
-import { GLYPH_H } from '../../skeleton/src/console/art/font';
 import type { Sprite } from '../../skeleton/src/console/art/sprites';
 
 const opaque = (ch: string | undefined): boolean => ch !== undefined && ch !== '.' && ch !== ' ';
@@ -47,26 +46,28 @@ describe('the Letter_Card (music-box 12, pumpkin-catch 10)', () => {
     expect(LETTER_CARD.w).toBe(LETTER_CARD.margin * 2 + LETTER_CARD.bodyW + LETTER_CARD.shadow);
   });
 
-  it('shows every EN and PL letter big: glyph scale 4, its ink on the paper, marks and ogonek included', () => {
+  it('shows every EN and PL letter big: bold at font scale 4, its ink on the paper, marks and ogonek included', () => {
     expect(LETTER_CARD.scale).toBeGreaterThanOrEqual(4);
+    const bodyTop = LETTER_CARD.margin;
     for (const letter of LETTERS) {
       for (const [look, hc] of LOOKS) {
         const s = letterCardSprite(letter, look, hc);
         const ink = letterInk(s);
         expect(ink.length, letter).toBeGreaterThan(40);
-        // The cap height alone is 6 font rows at the card's scale: 24 art px.
+        // The cap height alone is 7 font rows at the card's scale: 28 art px.
         const ys = ink.map(([, y]) => y);
-        expect(Math.max(...ys) - Math.min(...ys) + 1, letter).toBeGreaterThanOrEqual(6 * LETTER_CARD.scale);
-        // Every ink pixel of the letter lies inside the glyph cell's rows (a mark lifted at most 2 px).
-        const top = LETTER_CARD.margin + LETTER_CARD.glyphTop;
+        expect(Math.max(...ys) - Math.min(...ys) + 1, letter).toBeGreaterThanOrEqual(7 * LETTER_CARD.scale);
+        // Every ink pixel lies on the paper, inside the frame (3 px of outline and frame).
         for (const y of ys) {
-          expect(y, letter).toBeGreaterThanOrEqual(top - 2);
-          expect(y, letter).toBeLessThan(top + GLYPH_H * LETTER_CARD.scale);
+          expect(y, letter).toBeGreaterThanOrEqual(bodyTop + 3);
+          expect(y, letter).toBeLessThan(bodyTop + LETTER_CARD.bodyH - 3);
         }
-        // Centred on its ink across the body, within a pixel.
+        // Centred on its ink across and down the body, within a pixel.
         const xs = ink.map(([x]) => x);
         const middle = LETTER_CARD.margin + LETTER_CARD.bodyW / 2;
         expect(Math.abs((Math.min(...xs) + Math.max(...xs) + 1) / 2 - middle), letter).toBeLessThanOrEqual(1);
+        const centre = LETTER_CARD.margin + LETTER_CARD.bodyH / 2;
+        expect(Math.abs((Math.min(...ys) + Math.max(...ys) + 1) / 2 - centre), letter).toBeLessThanOrEqual(1);
       }
     }
   });
