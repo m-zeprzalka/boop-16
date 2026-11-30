@@ -233,6 +233,26 @@ Every visual task ends with a screenshot review. Set `SK_CHROMIUM_PATH` (a headl
     - Screenshot review: `--modes=normal,day,high-contrast --screens=ck-holding,ck-celebration` at 1280x720 and 390x844
     - _Requirements: 24.1, 24.3, 24.4_
 
+- [x] 15. Owner feedback: big letters, short sounds, the moon on top
+  - [x] 15.1 Big lantern tags in `skeleton/src/art/candle-keeper-tiles.ts`, `skeleton/src/art/night-world.ts` and `skeleton/src/art/candle-layout.ts`
+    - `TAG_REVEAL_SCALE` 4, `tagRevealScale`, `lanternTagWidth`, 46 px tags as wide as their reveal, the bare tag in dithered moonlit wood; `revealInk` (lifted marks, slanted acute) shared with GHOST HOP's clouds
+    - The 17 x 76 lamp post; path spacing 92, `lanternDx` 46, `tagDy` 26; `layout.lanternTags` reserves the widest tag per index; `lanternTagRect`; both exported through the public API
+    - Update `tests/unit/candle-keeper-tiles.test.ts` and the tag face check in `tests/property/art-game-sprites.property.test.ts`; Properties 13, 14 and 16 keep passing on the new path
+    - _Requirements: 26.1, 26.2, 26.3, 26.4, 8.4, 8.5_
+  - [x] 15.2 Light the lantern at the hold and draw the big tags in `apps/candle-keeper/scene.ts`
+    - The lantern lights with its Spark_Puff in the render of the hold, then the ghost floats to it; tags from `lanternTagRect`, bare until lit, none when the run reveals nothing; ground details re-placed for the wider spacing
+    - _Requirements: 25.2, 26.1, 26.2, 26.5_
+  - [x] 15.3 A short sound is enough
+    - `LANTERN_CHIME_MS` 160 in `apps/candle-keeper/logic.ts`; Property 24 in `tests/property/candle-keeper-short-sound.property.test.ts` (default filters, 300-400 ms signals, the sound-mode mute, signals during the Float)
+    - _Requirements: 25.1, 25.3, 25.4, 13.6_
+  - [x] 15.4 The sun and the moon on top
+    - `SKY_DEPTH` clouds 2, halo 2.3, moon 3 in `skeleton/src/art/scene-layout.ts`; the scene draws the clouds behind the halo
+    - _Requirements: 27.1_
+  - [x] 15.5 The alphabet length and the screenshot harness
+    - `scripts/screenshots.mjs` writes a scenario's own length into the link (`repetitionsAuto` off), so the default 26 / 32 lanterns apply elsewhere
+    - Screenshot review: `--modes=normal,day,high-contrast --screens=ck-holding,ck-float,ck-celebration,ck-reveal` at 1280x720, 1024x768 and 390x844, `--lang=en` and `--lang=pl`
+    - _Requirements: 28.1, 28.2_
+
 ## Notes
 
 - All test sub-tasks are required and sit right after the code they test.
@@ -269,7 +289,10 @@ Every visual task ends with a screenshot review. Set `SK_CHROMIUM_PATH` (a headl
     { "id": 18, "tasks": ["13.1"] },
     { "id": 19, "tasks": ["13.2"] },
     { "id": 20, "tasks": ["14.1"] },
-    { "id": 21, "tasks": ["14.2"] }
+    { "id": 21, "tasks": ["14.2"] },
+    { "id": 22, "tasks": ["15.1"] },
+    { "id": 23, "tasks": ["15.2", "15.3", "15.4"] },
+    { "id": 24, "tasks": ["15.5"] }
   ]
 }
 ```

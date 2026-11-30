@@ -20,7 +20,10 @@ import {
   CHIMNEY_SMOKE_ANIM,
   GRASS_SWAY_ANIM,
   LANTERN_SPARK_ANIM,
+  TAG_REVEAL_SCALE,
   WIND_LEAF_ANIM,
+  lanternTagWidth,
+  tagRevealScale,
 } from '../../skeleton/src/art/candle-keeper-tiles';
 import { RING_RADIUS, RING_SEGMENTS, RING_SEGMENT_OFFSETS, ringSegmentPositions } from '../../skeleton/src/art/candle-layout';
 import { revealAt, tightTextWidth } from '../../skeleton/src/art/scene-layout';
@@ -524,17 +527,18 @@ describe('Property 22: The Candle Keeper tiles and new ghost frames are well-for
     );
   });
 
-  it('the lantern tag keeps a plain face wide and tall enough for every reveal up to "100" in tight text at glyph scale 2', () => {
+  it('the lantern tag keeps a plain face wide and tall enough for every reveal up to "100", big and clear at glyph scale 4', () => {
     const tag = CANDLE_KEEPER_TILES.lanternTag;
-    const { text, w, h } = CANDLE_KEEPER_METRICS.tag;
+    const { face, w, h, maxW } = CANDLE_KEEPER_METRICS.tag;
     expect(width(tag)).toBe(w);
     expect(tag.rows).toHaveLength(h);
-    expect(text.x >= 0 && text.y >= 0 && text.x + text.w <= w && text.y + text.h <= h).toBe(true);
-    // A full glyph cell but its padding row (diacritics and ogonek included), at scale 2.
-    expect(text.h).toBeGreaterThanOrEqual(2 * (GLYPH_H - 1));
-    expect(text.h).toBeGreaterThanOrEqual(2 * CAP_HEIGHT);
-    for (let y = text.y; y < text.y + text.h; y++) {
-      for (let x = text.x; x < text.x + text.w; x++) {
+    expect(face.x >= 0 && face.y >= 0 && face.x + face.w <= w && face.y + face.h <= h).toBe(true);
+    // A full glyph cell but its padding row (diacritics and ogonek included), at scale 4.
+    expect(TAG_REVEAL_SCALE).toBe(4);
+    expect(face.h).toBeGreaterThanOrEqual(4 * (GLYPH_H - 1));
+    expect(face.h).toBeGreaterThanOrEqual(4 * CAP_HEIGHT);
+    for (let y = face.y; y < face.y + face.h; y++) {
+      for (let x = face.x; x < face.x + face.w; x++) {
         const ch = tag.rows[y]?.[x];
         expect(!isTransparent(ch) && ch !== INK, `tag face at (${x}, ${y})`).toBe(true);
       }
@@ -546,10 +550,14 @@ describe('Property 22: The Candle Keeper tiles and new ghost frames are well-for
         fc.integer({ min: 1, max: 100 }),
         (kind, language, index) => {
           const reveal = revealAt(kind, language, index);
-          expect(tightTextWidth(reveal, 2), reveal).toBeLessThanOrEqual(text.w);
+          const tagW = lanternTagWidth(reveal);
+          expect(tagW, reveal).toBeLessThanOrEqual(maxW);
+          // Every letter and every number below 100 at scale 4; "100" one scale smaller.
+          expect(tagRevealScale(reveal), reveal).toBe(reveal === '100' ? 3 : 4);
+          expect(tightTextWidth(reveal, tagRevealScale(reveal)), reveal).toBeLessThanOrEqual(tagW - 2 * face.x - 4);
         },
       ),
-      { numRuns: RUNS, examples: [['numbers', 'en', 100], ['numbers', 'pl', 100]] },
+      { numRuns: RUNS, examples: [['numbers', 'en', 100], ['numbers', 'pl', 100], ['numbers', 'en', 88]] },
     );
   });
 

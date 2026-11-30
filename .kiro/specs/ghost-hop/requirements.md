@@ -31,6 +31,8 @@ These decisions settle the open points of the feature description. Later documen
 11. **Flashing and poses.** Looping animations (idle float, wave, star twinkle) change at most 3 times per second. A Pose_Sequence started by a signal (hop, land, happy loop) may change pose faster, because its frames keep the same colours and do not flash. The Step_Pumpkin Glow is a steady light that switches on once.
 12. **Label.** The `ghost` cartridge spine in the console Sprite_Kit is redrawn to show the ghost above a gravestone. It stays 12x28 and uses the 16 console colours. The Ghost Hop `labelColors` use console palette hex values.
 13. **Tests.** The placeholder-logic property test drops `ghost-hop` (CANDLE KEEPER and MUSIC BOX are still placeholders). The design-system steering test follows the new fileMatch list and the Game_Palette hex values.
+14. **Owner feedback: big letters, at once.** Some children have poor sight. The Reveal_Clouds and their text become much bigger: kiro8 at glyph scale 4 (a capital 20 x 24 art px; "100" at scale 3), on a 50 px tall cloud 42 to 60 px wide that billows with round lumps, 4 px of sky between two clouds a row spacing apart. A bigger plate was chosen over a camera zoom: a zoom would crop the moon, the HUD and the next steps out of the 320 x 240 view, scale the pixel art unevenly and break the scrolling view of Requirement 6.9. The text appears with its cloud, the moment the hop lands: the two steps of REVEAL_STEP_MS are gone (Requirement 22.3 is replaced by Requirement 25). The level length defaults to the alphabet of the console language when the run shows letters (26 EN, 32 PL), set by the console.
+15. **The sun and the moon on top.** In the sky the night clouds drift behind the moon's halo (the sun's rays by day), and the moon's (the sun's) face is drawn over both, so nothing in the sky ever covers them.
 
 ## Glossary
 
@@ -457,3 +459,40 @@ These decisions settle the open points of the feature description. Later documen
 3. WHILE the console's `theme` is `day`, THE Ghost_Hop_Scene SHALL draw the row in a sunny autumn day: a blue sky with a soft ordered dither and no stars, a warm sun with a gentle, wide-awake face and steady rays where the moon and its halo are, white clouds, hazy far hills, the cottage with sky in its windows, sunlit trees and butterflies where the fireflies are; a Step_Pumpkin SHALL be pale and sun-washed until it is a Reached_Step, then lit as at night (a bright body, its face aglow, its steady glow ring and Light_Pool), so lighting up still reads in full sun.
 4. THE Ghost_Hop_Scene SHALL read the `theme` from `getViewSettings()` every frame; WHEN it changes while a run goes on, THE scene SHALL change its look in the next frame without restarting the run or changing the Game_Logic state, the Position, the reveals, the view or the sound; THE Game_Logic SHALL never read the theme.
 5. THE butterflies SHALL beat their wings no faster than the fireflies pulse (2 frames, 2 changes a second, `BUTTERFLY_ANIM` in `GAME_ANIMATIONS`), resting on frame 0 with their wings raised; the sun and its rays SHALL never move or pulse.
+
+### Requirement 24: Big, clear reveals
+
+**User Story:** As a child with poor sight, I want the letter or number over each step to be big and clear, so that I can read it from where I sit.
+
+#### Acceptance Criteria
+
+1. THE Ghost_Hop_Scene SHALL draw every Reveal in the Pixel_Font at glyph scale 4 (a capital 20 x 24 art px), and a Reveal too wide for the widest cloud at that scale ("100") at glyph scale 3, in `ink` on its `cream` Reveal_Cloud (at least 7:1) at night and by day, and black on a white cloud in High_Contrast_Mode.
+2. THE Reveal_Cloud SHALL be 50 art px tall and as wide as its Reveal needs: 42 px for every letter or digit, the ink plus 7 px on each side for a longer number, never wider than 60 px, so that two clouds one row spacing (64 px) apart keep at least 4 px of sky between them; its outline SHALL billow with round lumps on top and at the sides.
+3. THE Row_Layout SHALL keep every Reveal_Cloud inside the 320 x 240 view with its step, above the resting ghost and clear of the progress display, the moon and its halo at every View_Offset the camera shows (the cloud band is y 79..129).
+4. THE kiro8 acute of Ć, Ń, Ó, Ś and Ź SHALL be drawn at glyph scale 4 as a slanted stroke rising to the right, lifted 2 art px off the capital, so that the letter reads as Polish; the dot of Ż SHALL be lifted the same way and the ogonek of Ą and Ę SHALL stay on the cloud with at least one cloud pixel round it.
+
+### Requirement 25: The reveal appears with its cloud
+
+**User Story:** As a child, I want the letter to be there as soon as my ghost lands, so that I can say it at once.
+
+#### Acceptance Criteria
+
+1. WHEN a Hop to a Step_Pumpkin lands and the Step_Reveal is not `none`, THE Ghost_Hop_Scene SHALL show the Reveal_Cloud with its Reveal in that render, and SHALL keep both shown until the run ends (this replaces the two steps of Requirement 22.3).
+2. WHILE Reduced_Motion_Mode is off, THE Ghost_Hop_Scene MAY let a new Reveal_Cloud settle up into its place from 3 art px lower within 200 ms, in whole pixels, with its Reveal readable all the way; WHILE Reduced_Motion_Mode is on, THE cloud SHALL appear in its place.
+
+### Requirement 26: The sun and the moon on top of the sky
+
+**User Story:** As a child, I want the friendly moon (or the sun) to stay in front of the sky, so that a cloud never hides its face, its glow or its rays.
+
+#### Acceptance Criteria
+
+1. THE Ghost_Hop_Scene SHALL draw the night clouds (the white clouds by day) behind the moon's halo (the sun's rays) and the halo behind the moon's (the sun's) face (`SKY_DEPTH`: clouds, then halo, then face), so that no cloud, star or framing piece ever covers the moon, the sun, the halo or the rays.
+
+### Requirement 27: The whole alphabet by default
+
+**User Story:** As a therapist, I want the letter run to cover the whole alphabet unless I set a length, so that a child meets every letter.
+
+#### Acceptance Criteria
+
+1. WHEN the console gives the Ghost_Hop_Logic a repetition target of 26 (the EN alphabet) or 32 (the PL alphabet), THE Row_Layout SHALL lay out that many Step_Pumpkins and THE Ghost_Hop_Scene SHALL scroll the row as in Requirement 6, with every Reveal_Cloud placed as in Requirement 24.3.
+2. THE screenshot harness SHALL put a scenario's own length into the settings link (`reps`), so that the default alphabet length applies only to the scenarios that set none.

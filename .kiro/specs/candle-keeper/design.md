@@ -451,6 +451,12 @@ For every bead of the Glow_Ring at `RING_CENTRE_IN_FRAME` and every `carry`, `li
 
 **Validates: Requirements 22.1, 22.2, 22.3**
 
+### Property 24: A short sound lights a lantern at the default settings
+
+*For all* sequences of 300 to 400 ms on-periods at the console's default filters (0 ms acceptance delay, 0 ms ignore-repeat, 300 ms Hold_Threshold), each starting after the previous Lantern_Chime's mute window (chime plus 150 ms) by any gap, during the Float or later, with or without the sound-mode mute and for all frame timings, the real Signal_Engine and the Candle_Keeper_Logic light exactly one Lantern per on-period, the Glow_Ring is full when it lights, and no press stays open after the release. `tests/property/candle-keeper-short-sound.property.test.ts`.
+
+**Validates: Requirements 25.1, 25.2, 25.3**
+
 ---
 
 ## Error Handling
@@ -537,3 +543,9 @@ No new dependency. Phaser stays pinned at 3.90.0; Vite, TypeScript, Vitest and f
 - Original pixel art and synthesized sound only; a friendly Halloween autumn night with no graves and a warm, un-scary house; no third-party trademarks, characters or music; no NES look.
 - Audio is only read as a level, never recorded or sent; the app plays no sound while a press is open, and the mic is ignored during the app's own sound +150 ms with no background music in sound mode; all UI text flows through I18n in EN and PL; no accounts, no network for user data, no AI/LLM at runtime, no data leaves the device.
 - Every public interface the console flow depends on keeps its shape; the engine, adapters, shell flow, scanner, session tracker, settings modules, beep player and Phaser host are untouched; the shared night-world tiles and every non-`carry` HD-ghost frame are unchanged, so the Ghost Hop scene and its tests keep working; only the Candle Keeper placeholder tests move.
+
+## Owner feedback: big letters and short sounds (Requirements 25-28)
+
+- **Big tags.** `TAG_REVEAL_SCALE` is 4. `lanternTagWidth(text)` sizes a tag (36 px for no reveal or one glyph, the ink plus 12 for a longer number, at most 58 px; "100" drops to scale 3 through `tagRevealScale`); the tag is 46 px tall. `revealInk(text, scale)` in `night-world.ts` sets the ink for both games: the mark row lifted 2 px at scale 4 and the kiro8 acute drawn as a slanted stroke. The lantern becomes a 17 x 76 lamp post; the path spacing grows from 72 to 92 and `lanternDx` from 35 to 46, so a 58 px tag fits between the ring of its own Stop (right edge at Stop + 17) and the next ghost (left edge at Stop + 76) beside the resting ghost. `layout.lanternTags` reserves the widest tag per index (a table worked out once); `lanternTagRect(layout, index, text)` centres the drawn tag on the post inside it. Unlit tags are the bare plank in a dithered moonlit wood (half its inner pixels stay visible in high contrast), as wide as the tag they become.
+- **Short sounds.** Nothing in the logic changed: the hold event is the only thing that lights a Lantern, and the ring is only a view of the Hold_Clock. The scene now lights the Lantern in the render of the hold (with its Spark_Puff) and floats the ghost there afterwards, so the visible reward no longer waits FLOAT_MS after the threshold; a child who stops at the threshold sees the lantern already lit. The Lantern_Chime is 160 ms (two notes, 70 + 90 ms).
+- **Sky order.** `SKY_DEPTH` is clouds 2, halo 2.3, moon 3 (shared with GHOST HOP).

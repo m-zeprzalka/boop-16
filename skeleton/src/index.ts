@@ -273,7 +273,6 @@ export {
   PROGRESS_HUD,
   REAIM_ARC,
   REVEAL_CLOUD,
-  REVEAL_STEP_MS,
   ROW_METRICS,
   SKY_DEPTH,
   STAR_PUFF_ANIM,
@@ -338,7 +337,6 @@ export type {
   GameToken,
   HdGhostAnim,
   ProgressHudLayout,
-  RevealStep,
   RowLayout,
   RowMetrics,
   ScrollingWorld,
@@ -361,6 +359,7 @@ export {
   WIND_LEAF_ANIM,
   lanternSprite,
   lanternTagSprite,
+  lanternTagWidth,
 } from './art/index';
 export type { CandleKeeperMetrics, CandleKeeperTiles, HdGhostCandleAnim, WickPoint } from './art/index';
 
@@ -384,6 +383,7 @@ export {
   candleGhostFrame,
   candlePathLayout,
   floatPath,
+  lanternTagRect,
   ringSegmentPositions,
   ringSegmentsLit,
 } from './art/index';

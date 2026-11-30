@@ -524,6 +524,12 @@ Each property is implemented by a single fast-check test (≥100 runs), tagged `
 
 **Validates: Requirements 23.1, 23.2**
 
+### Property 22: Reveals are big and clear and keep their clouds apart
+
+*For all* reveals of step indices `1..100` in both kinds and languages, `revealScaleOf(text)` is 4 (3 for "100"), `revealCloudWidth(text)` is at most `REVEAL_CLOUD.maxWidth` (60), and `maxWidth + 4` is at most the row spacing, so neighbouring clouds keep 4 px of sky; a letter's ink on its cloud is `tightTextWidth(letter, 4)` wide and 24 px tall (its capital), and an acute or a dot is lifted `REVEAL_MARK_LIFT` (2) px off the cap. `tests/unit/scene-layout.test.ts`, `tests/unit/night-world-tiles.test.ts`.
+
+**Validates: Requirements 24.1, 24.2, 24.4**
+
 ---
 
 ## Error Handling
@@ -612,3 +618,9 @@ No new dependency. Phaser stays pinned at 3.90.0; Vite, TypeScript, Vitest and f
 - Original pixel art and synthesized sound only; a friendly Halloween autumn night; no graves, skulls, bones or crosses; no NES look, no Nintendo names or logos, no third-party trademarks, characters or music.
 - All UI text flows through I18n in EN and PL; audio goes through one limiter and the mic is ignored during the app's own sound +150 ms with no background music; no accounts, no network for user data, no AI/LLM at runtime, no data leaves the device.
 - Every public interface the console flow depends on keeps its shape; the engine, adapters, shell flow, scanner, session tracker, settings store/resolver and all existing tests are untouched (the placeholder property test only drops ghost-hop).
+
+## Owner feedback: big letters, at once, the moon on top (Requirements 24-27)
+
+- **Plates, not a zoom.** A camera zoom of 2 would show 160 x 120 art px: the ghost and the next step fit, but the moon, the HUD and most of the row leave the view, and any zoom below 2 scales the pixel art unevenly. Bigger plates keep the composition: `ROW_METRICS.revealScale` is 4, `revealScaleOf(text)` drops "100" to 3, `REVEAL_CLOUD` is 50 px tall (`bodyTop` 10, `glyphTop` 12, `margin` 7, `minWidth` 42, `maxWidth` 60), so the cloud band is y 79..129, 4 px under the moon's halo at its rest. `revealCloud(text, withText = true)` draws the cloud and its text in one sprite; `revealInk(text, scale)` lifts the mark row 2 px at scale 4 and draws the kiro8 acute as a slanted stroke (shared with CANDLE KEEPER's tags). The cloud's silhouette is a round-cornered body inset 2 px with round lumps: three or four puffs on top and one on each side.
+- **At once.** `REVEAL_STEP_MS` and `RevealStep` are gone from the public API. The scene shows the cloud with its text in the render the hop lands, and lets it settle up 3 px over 200 ms (a move, never a brightness change; none under reduced motion).
+- **Sky order.** `SKY_DEPTH` is clouds 2, halo 2.3, moon 3; the framing test checks clouds < halo < moon.

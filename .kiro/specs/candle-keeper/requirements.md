@@ -29,6 +29,8 @@ These decisions settle the open points of the feature description. Later documen
 9. **Step reveals.** When `stepReveal` is `numbers` or `letters`, the Reveal of Lantern k (`revealAt`, kind and language fixed at create) appears on the Lantern_Tag of Lantern k when that Lantern is lit, and stays until the run ends.
 10. **A direct press is a tap.** In sound mode a click outside every button reaches the game as a Direct_Press with no release. In Candle Keeper that would leave a press open for the rest of the run, which would block every sound cue and keep the candle lifted. The Console_Controller therefore queues a release with the same timestamp after each Direct_Press. Ghost Hop and the Scanners ignore the release, and the Session_Tracker records a 0 ms hold, which changes neither the longest hold nor the active time.
 11. **Tests.** Three existing tests use `apps/candle-keeper/logic.ts` as a placeholder logic: `tests/property/console-flow.property.test.ts`, `tests/unit/console-controller.test.ts` and `tests/property/placeholder-logic.property.test.ts`. They switch to the Music Box placeholder logic or a test-local placeholder, and the placeholder-logic property test drops `candle-keeper`.
+12. **Owner feedback: big letters and short sounds.** Some children have poor sight, and the default sound was still too long for a child. The reveals become big and clear: kiro8 at glyph scale 4 (a capital 20 x 24 art px), on bigger tags nailed to taller lamp posts, which stand half way between two Stops on a wider path (spacing 92). A tag is as wide as its reveal needs. The required hold is only the therapist's Hold_Threshold (default now 300 ms): the Lantern lights in the render of the hold event, so the child sees at once that the sound was long enough, and the ghost floats over to it afterwards. The Lantern_Chime gets shorter (160 ms), so in sound mode the microphone is ignored for 310 ms after the release instead of 400 ms (Decision 2). The level length defaults to the alphabet of the console language when the run shows letters (26 EN, 32 PL), set by the console.
+13. **The sun and the moon on top.** In the sky the clouds drift behind the moon's halo (the sun's rays by day), and the moon's (the sun's) face is drawn over both, so nothing in the sky ever covers them.
 
 ## Glossary
 
@@ -487,3 +489,43 @@ These decisions settle the open points of the feature description. Later documen
 2. WHILE the console's `theme` is `day`, an unlit lantern's glass and the house's dark windows SHALL show the sky, and a lit lantern, its halo and pool, the Candle_Flame, the Glow_Ring and the Finale's lit windows SHALL glow as at night, so a lit lantern still reads as lit in the sun.
 3. WHILE High_Contrast_Mode is on, THE Candle_Keeper_Scene SHALL draw its high-contrast art whatever the time of day.
 4. THE Candle_Keeper_Scene SHALL read the `theme` every frame; WHEN it changes during a hold, a Float or a Rest, THE scene SHALL change its look only, never the logic state, the ring, the lit count, the view or a sound.
+
+### Requirement 25: A short sound lights a lantern
+
+**User Story:** As a child making short sounds, I want a short sound to be enough to light a lantern, and to see at once that it was, so that the game does not ask me for a longer sound than my therapist set.
+
+#### Acceptance Criteria
+
+1. THE Candle_Keeper_Logic SHALL light the next Lantern on the hold event alone, so that the on-time a Lantern needs is the acceptance delay plus the Hold_Threshold of the Filter_Settings and nothing more: the Glow_Ring fills over exactly the Hold_Threshold, a Rest's wait (RING_REST_MS) and drain (RING_DRAIN_MS) only show the ring and never delay a hold, and a press during a Float or a Rest opens a new press that lights a Lantern after the same Hold_Threshold.
+2. WHEN a hold event lights a Lantern, THE Candle_Keeper_Scene SHALL draw that Lantern lit, with its Spark_Puff, in the same render, and SHALL then float the ghost to the Lantern's Stop over FLOAT_MS; WHILE Reduced_Motion_Mode is on, THE Candle_Keeper_Scene SHALL move the ghost to the Stop in the same render, with no spark.
+3. FOR ALL sequences of 300 to 400 ms signals at the console's default filters (acceptance delay 0 ms, ignore-repeat 0 ms, Hold_Threshold 300 ms), each starting any time after the previous Lantern_Chime's mute window ends (also while the previous Float still runs), and all frame timings, every signal SHALL light exactly one Lantern, with the Glow_Ring full at that moment.
+4. THE Lantern_Chime SHALL last at most 160 ms, so that in sound mode the microphone is ignored for at most 310 ms after a release.
+
+### Requirement 26: Big, clear reveals on the lantern tags
+
+**User Story:** As a child with poor sight, I want the letter or number on each lantern to be big and clear, so that I can read it from where I sit.
+
+#### Acceptance Criteria
+
+1. THE Candle_Keeper_Scene SHALL draw every Reveal on its Lantern_Tag in the Pixel_Font at glyph scale 4 (a capital 20 x 24 art px), and a Reveal too wide for the widest tag at that scale ("100") at glyph scale 3, in `ink` branded into the warm plank of a lit Lantern (at least 4.5:1) in normal mode and by day, and white on a black plate in a white frame in High_Contrast_Mode (21:1).
+2. THE Lantern_Tag SHALL be 46 art px tall and as wide as its Reveal needs: 36 px for no Reveal and for every letter or digit, the ink plus 6 px on each side for a longer number, never wider than 58 px; an unlit Lantern's tag SHALL be the bare plank, as wide as the tag it becomes, in a quieter moonlit wood than a lit tag, so that lighting changes the colours and the text only.
+3. THE Path_Layout SHALL stand each lamp post (17 x 76 art px, its head above its tag) half way between its Stop and the next (Stop spacing 92 px, the post 46 px right of its Stop) and SHALL reserve for every Lantern_Tag the widest tag any Step_Reveal kind and language gives it, so that Requirement 8.5 holds for every tag the scene draws.
+4. THE kiro8 acute of Ć, Ń, Ó, Ś and Ź SHALL be drawn at glyph scale 4 as a slanted stroke rising to the right, lifted 2 art px off the capital, so that the letter reads as Polish; the dot of Ż SHALL be lifted the same way and the ogonek of Ą and Ę SHALL stay on the tag.
+5. WHERE the run's Step_Reveal is `none`, THE Candle_Keeper_Scene SHALL draw the lamp posts with no tags.
+
+### Requirement 27: The sun and the moon on top of the sky
+
+**User Story:** As a child, I want the friendly moon (or the sun) to stay in front of the sky, so that a cloud never hides its face, its glow or its rays.
+
+#### Acceptance Criteria
+
+1. THE Candle_Keeper_Scene SHALL draw the drifting clouds behind the moon's halo (the sun's rays by day) and the halo behind the moon's (the sun's) face (`SKY_DEPTH`: clouds, then halo, then face), so that no cloud, star, leaf or framing piece ever covers the moon, the sun, the halo or the rays.
+
+### Requirement 28: The whole alphabet by default
+
+**User Story:** As a therapist, I want the letter run to cover the whole alphabet unless I set a length, so that a child meets every letter.
+
+#### Acceptance Criteria
+
+1. WHEN the console gives the Candle_Keeper_Logic a repetition target of 26 (the EN alphabet) or 32 (the PL alphabet), THE Path_Layout SHALL lay out that many Lanterns with every element in view as in Requirement 7, and THE Candle_Keeper_Scene SHALL scroll the path to every Stop within SCROLL_MS, the house in view at the last Stop.
+2. THE screenshot harness SHALL put a scenario's own length into the settings link (`reps`), so that the default alphabet length applies only to the scenarios that set none.

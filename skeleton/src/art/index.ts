@@ -68,6 +68,7 @@ export {
   houseSprite,
   lanternSprite,
   lanternTagSprite,
+  lanternTagWidth,
 } from './candle-keeper-tiles';
 export type { CandleKeeperMetrics, CandleKeeperTiles } from './candle-keeper-tiles';
 
@@ -159,6 +160,7 @@ export {
   candleGhostFrame,
   candlePathLayout,
   floatPath,
+  lanternTagRect,
   ringSegmentPositions,
   ringSegmentsLit,
 } from './candle-layout';
@@ -183,7 +185,7 @@ export {
   tightTextSprite,
   treeSprite,
 } from './night-world';
-export type { RevealStep, StepLook } from './night-world';
+export type { StepLook } from './night-world';
 
 export {
   EDGE_FRAMING,
@@ -205,7 +207,6 @@ export {
   PROGRESS_HUD,
   REAIM_ARC,
   REVEAL_CLOUD,
-  REVEAL_STEP_MS,
   ROW_METRICS,
   SKY_DEPTH,
   STEP_VARIANTS,

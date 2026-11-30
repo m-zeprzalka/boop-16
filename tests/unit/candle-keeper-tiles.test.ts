@@ -5,6 +5,8 @@ import {
   TAG_REVEAL_SCALE,
   lanternSprite,
   lanternTagSprite,
+  lanternTagWidth,
+  tagRevealScale,
 } from '../../skeleton/src/art/candle-keeper-tiles';
 import { GAME_SPRITE_PALETTE, gameContrastRatio, gameHexOf } from '../../skeleton/src/art/game-palette';
 import { EN_ALPHABET, PL_ALPHABET, revealAt, tightTextWidth } from '../../skeleton/src/art/scene-layout';
@@ -62,48 +64,66 @@ describe('Candle Keeper lanterns and tags per mode (candle-keeper 8.2, 8.3, 8.4,
     }
   });
 
-  it('an unlit tag never shows a reveal, in either mode', () => {
+  it('an unlit tag never shows a reveal, in either mode: the bare plank as wide as the tag it becomes', () => {
     for (const hc of [false, true]) {
       expect(lanternTagSprite('7', false, hc)).toEqual(lanternTagSprite('', false, hc));
+      expect(lanternTagSprite('42', false, hc)).toEqual(lanternTagSprite('99', false, hc));
+      expect(lanternTagSprite('42', false, hc).rows[0]!.length).toBe(lanternTagWidth('42'));
     }
     expect(lanternTagSprite('7', false, false)).toBe(CANDLE_KEEPER_TILES.lanternTag);
-  });
-
-  it('a lit tag with a reveal differs from the bare lit tag, and every tag keeps the tag size', () => {
-    for (const hc of [false, true]) {
-      const bare = lanternTagSprite('', true, hc);
-      for (const text of SAMPLE_REVEALS) {
-        const s = lanternTagSprite(text, true, hc);
-        expect(s.rows, `${text} hc=${hc}`).not.toEqual(bare.rows);
-        expect(s.rows.length).toBe(TAG.h);
-        for (const row of s.rows) expect(row.length).toBe(TAG.w);
+    // Lighting changes the colours and the text, never the size.
+    for (const text of SAMPLE_REVEALS) {
+      for (const hc of [false, true]) {
+        const unlit = lanternTagSprite(text, false, hc);
+        const lit = lanternTagSprite(text, true, hc);
+        expect([unlit.rows[0]!.length, unlit.rows.length], text).toEqual([lit.rows[0]!.length, lit.rows.length]);
       }
     }
   });
 
-  it('every reveal of every kind and language fits the tag face at glyph scale 2', () => {
-    expect(TAG_REVEAL_SCALE).toBeGreaterThanOrEqual(2);
+  it('a lit tag with a reveal differs from the bare lit tag, and every tag is TAG.h tall and as wide as its reveal needs', () => {
+    for (const hc of [false, true]) {
+      for (const text of SAMPLE_REVEALS) {
+        const bare = lanternTagSprite(text, false, hc);
+        const s = lanternTagSprite(text, true, hc);
+        expect(s.rows, `${text} hc=${hc}`).not.toEqual(bare.rows);
+        expect(s.rows.length).toBe(TAG.h);
+        for (const row of s.rows) expect(row.length).toBe(lanternTagWidth(text));
+      }
+    }
+    expect(lanternTagWidth('')).toBe(TAG.w);
+    for (const text of ['1', '7', 'A', 'W', 'Ą', 'Ż']) expect(lanternTagWidth(text), text).toBe(TAG.w);
+  });
+
+  it('every reveal of every kind and language fits the tag face big and clear: glyph scale 4, "100" at 3', () => {
+    expect(TAG_REVEAL_SCALE).toBe(4);
     const texts = new Set<string>(SAMPLE_REVEALS);
     for (let k = 1; k <= 100; k++) texts.add(revealAt('numbers', 'en', k));
     for (const ch of [...EN_ALPHABET, ...PL_ALPHABET]) texts.add(ch);
     for (const text of texts) {
-      expect(tightTextWidth(text, TAG_REVEAL_SCALE), text).toBeLessThanOrEqual(TAG.text.w);
+      const w = lanternTagWidth(text);
+      expect(w, text).toBeLessThanOrEqual(TAG.maxW);
+      expect(tagRevealScale(text), text).toBe(text === '100' ? 3 : 4);
+      expect(tightTextWidth(text, tagRevealScale(text)), text).toBeLessThanOrEqual(w - 2 * TAG.face.x - 4);
     }
   });
 
-  it('normal mode: the branded strokes are ink on the warm plank, at least 4.5:1, inside the text face', () => {
-    const bare = lanternTagSprite('', true, false);
+  it('normal mode: the branded strokes are ink on the warm plank, at least 4.5:1, inside the face', () => {
     for (const text of SAMPLE_REVEALS) {
+      const bare = lanternTagSprite(text, false, false);
       const s = lanternTagSprite(text, true, false);
+      const w = lanternTagWidth(text);
       const added = pixels(s).filter(({ x, y, ch }) => ch === 'k' && bare.rows[y]![x] !== 'k');
       expect(added.length, text).toBeGreaterThan(0);
       for (const { x, y } of added) {
-        expect(x >= TAG.text.x && x < TAG.text.x + TAG.text.w, `${text} x ${x}`).toBe(true);
-        expect(y >= TAG.text.y && y < TAG.text.y + TAG.text.h, `${text} y ${y}`).toBe(true);
+        // One px of face (a lip or bare plank) round every stroke, inside the rim.
+        expect(x >= TAG.face.x + 1 && x < w - TAG.face.x - 1, `${text} x ${x}`).toBe(true);
+        expect(y >= TAG.face.y + 1 && y < TAG.face.y + TAG.face.h - 1, `${text} y ${y}`).toBe(true);
       }
     }
     // The face the strokes are cut into.
     expect(gameContrastRatio('ink', 'warmShade', false)).toBeGreaterThanOrEqual(4.5);
+    const bare = lanternTagSprite('', true, false);
     const face = bare.rows[Math.floor(TAG.h / 2)]![Math.floor(TAG.w / 2) - 4]!;
     expect(GAME_SPRITE_PALETTE[face as keyof typeof GAME_SPRITE_PALETTE]).toBe('warmShade');
   });

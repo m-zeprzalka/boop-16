@@ -7,7 +7,7 @@
  * sits in its own horizontal band, so the bands never overlap:
  *
  *   y  10..49   progress display (screen-fixed, never scrolls, top-left)
- *   y 101..129  Reveal_Clouds, each floating over its step (above the resting ghost)
+ *   y  79..129  Reveal_Clouds, each floating over its step (above the resting ghost)
  *   y 132..164  resting ghost above a Step_Pumpkin (150..182 above the Start_Stump)
  *   y 168..204  Step_Pumpkin footprint, standing on the path
  *
@@ -19,8 +19,8 @@
  *
  * The footprints below are maxima: every Step_Pumpkin variant, the Start_Stump
  * and the ghost frames fit inside them, bottom-aligned. A Reveal_Cloud is as
- * wide as its text needs ("100" at glyph scale 2 included) and never wider
- * than 44 px, so neighbouring clouds 64 px apart never touch.
+ * wide as its big text needs (glyph scale 4, "100" at 3) and never wider
+ * than 60 px, so neighbouring clouds 64 px apart never touch.
  *
  * _Requirements: 2.1, 2.4, 3.4, 3.8, 6.1-6.4, 7.1-7.5, 7.10, 7.12, 16.11, 20.1, 21.3, 22.1-22.6_
  */
@@ -56,7 +56,7 @@ export interface RowMetrics {
   readonly startH: number;
   /** The small pumpkin icon of the progress display. */
   readonly iconSize: number;
-  /** Glyph scale of reveal text (Req 7.9: 2 or more). */
+  /** Glyph scale of reveal text: big and clear for poor sight (Req 7.9: 2 or more; Req 24: 4). */
   readonly revealScale: number;
   /** Sky kept clear between a Reveal_Cloud's bottom and the top of the ghost resting under it. */
   readonly cloudGap: number;
@@ -75,7 +75,7 @@ export const ROW_METRICS: RowMetrics = Object.freeze({
   startW: 36,
   startH: 18,
   iconSize: 14,
-  revealScale: 2,
+  revealScale: 4,
   cloudGap: 3,
 });
 
@@ -188,40 +188,47 @@ export function tightTextWidth(text: string, scale: number): number {
 // ---------------------------------------------------------------------------
 
 /**
- * The small friendly cloud a reveal appears on (`revealCloud` in
- * `night-world.ts`): a cream cloud with a few round puffs on top, outlined in
- * `ink`, floating over its step above the resting ghost. Its text (kiro8 at
- * glyph scale 2, tight) sits on the flat body below the puffs: the whole glyph
- * cell from `glyphTop`, so an acute or a dot above a capital and an ogonek
- * below it both stay on the cloud. Every single letter gets the same cloud;
- * numbers get a cloud as wide as their ink plus `margin` on each side.
+ * The friendly cloud a reveal appears on (`revealCloud` in `night-world.ts`):
+ * a cream cloud with round puffs on top, outlined in `ink`, floating over its
+ * step above the resting ghost. Its text is big and clear for a child with
+ * poor sight: kiro8 at glyph scale 4 (`revealScaleOf`: a capital 20 x 24 art
+ * px), tight, on the flat body below the puffs. The whole glyph cell sits on
+ * the body from `glyphTop`, so an acute or a dot above a capital and an
+ * ogonek below it both stay on the cloud. Every single letter or digit gets
+ * the same cloud; longer numbers get a cloud as wide as their ink plus
+ * `margin` on each side, never wider than `maxWidth`.
  */
 export const REVEAL_CLOUD = Object.freeze({
   /** Height of every cloud: the puffs on top, then the body with the glyph cell. */
-  height: 28,
+  height: 50,
   /** First row of the cloud's flat body (the puffs rise above it). */
-  bodyTop: 6,
-  /** Row of the glyph cell's row 0; the cap height (cell rows 1-6) follows 2 px lower. */
-  glyphTop: 8,
+  bodyTop: 10,
+  /** Row of the glyph cell's row 0; the cap height (cell rows 1-6) follows one glyph px lower. */
+  glyphTop: 12,
   /** Space from the ink to the cloud's left and right edge, outline included. */
   margin: 7,
   /** Smallest cloud (one letter or one digit). */
-  minWidth: 30,
+  minWidth: 42,
+  /** Widest cloud: neighbouring clouds, one row spacing apart, keep 4 px of sky between them. */
+  maxWidth: 60,
 });
 
-/** Width of the Reveal_Cloud for `text`; 0 for an empty text. Never more than 44 ("100"). */
+/**
+ * Glyph scale of reveal `text` on its cloud: `ROW_METRICS.revealScale` (4),
+ * or one scale smaller for a number too wide for the widest cloud at that
+ * scale ("100", the last step of the longest row).
+ */
+export function revealScaleOf(text: string): number {
+  const scale = ROW_METRICS.revealScale;
+  return tightTextWidth(text, scale) + 2 * REVEAL_CLOUD.margin <= REVEAL_CLOUD.maxWidth ? scale : scale - 1;
+}
+
+/** Width of the Reveal_Cloud for `text`; 0 for an empty text. Never more than `REVEAL_CLOUD.maxWidth`. */
 export function revealCloudWidth(text: string): number {
-  const ink = tightTextWidth(text, ROW_METRICS.revealScale);
+  const ink = tightTextWidth(text, revealScaleOf(text));
   if (ink === 0) return 0;
   return Math.max(REVEAL_CLOUD.minWidth, ink + 2 * REVEAL_CLOUD.margin);
 }
-
-/**
- * The two steps of a reveal after the hop lands: step 1 at once (the empty
- * cloud floats in), step 2 this much later (the number or letter appears on
- * it). One brightness change per step and the steps 400 ms apart: never a flash.
- */
-export const REVEAL_STEP_MS = 400;
 
 /** The widest Reveal_Cloud any kind or language can show on step `index`. */
 function widestRevealWidth(index: number): number {
@@ -474,8 +481,8 @@ export function ghostFlightBand(layout: RowLayout): Rect {
 // at rest, the moon's rightmost place, and the moon only ever drifts left, away
 // from it; the branch also stays above the ghost's flight. The bush and the
 // lantern stand in the foreground band just under the step pumpkins' feet,
-// below every row element. The night clouds are drawn behind the moon's face
-// (over its halo), so none ever covers the disc.
+// below every row element. The night clouds drift behind the moon, its halo
+// and the sun's rays (`SKY_DEPTH`), so none ever covers them.
 
 /** The moon sprite's square; `night-world.ts` draws the disc centred in it. */
 export const MOON_SIZE = 48;
@@ -496,8 +503,12 @@ const MOON_HALO_MIN_X = PROGRESS_HUD.bounds.x + PROGRESS_HUD.bounds.w + MOON_HUD
 /** Sky kept clear between the moon's rect at rest and the branch. */
 const BRANCH_GAP = 8;
 
-/** Draw order of the sky: the halo, the clouds over it, the moon's face over both. */
-export const SKY_DEPTH = Object.freeze({ halo: 2, clouds: 2.3, moon: 3 });
+/**
+ * Draw order of the sky: the clouds, then the moon's halo (or the sun's rays)
+ * over them, then the moon's (or the sun's) face on top. Nothing in the sky
+ * ever covers the moon or the sun, its glow or its rays.
+ */
+export const SKY_DEPTH = Object.freeze({ clouds: 2, halo: 2.3, moon: 3 });
 
 /**
  * The part of a world layout the moon helpers read: a Ghost Hop `RowLayout`
