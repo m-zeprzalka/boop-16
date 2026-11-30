@@ -1,0 +1,8 @@
+{
+  "id": "pumpkin-catch",
+  "title": { "en": "Pumpkin Catch", "pl": "Łap Dynię" },
+  "therapyGoal": { "en": "Timing", "pl": "Wyczucie czasu" },
+  "bestSignals": ["press"],
+  "labelColors": { "background": "#3f2319", "accent": "#ff8f2e", "text": "#fff3cf" },
+  "labelArt": "pumpkin"
+}

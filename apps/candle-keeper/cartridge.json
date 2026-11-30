@@ -1,0 +1,8 @@
+{
+  "id": "candle-keeper",
+  "title": { "en": "Candle Keeper", "pl": "Strażnik Świecy" },
+  "therapyGoal": { "en": "Holding a signal", "pl": "Podtrzymanie sygnału" },
+  "bestSignals": ["sound", "press"],
+  "labelColors": { "background": "#261b52", "accent": "#ffd54f", "text": "#fff3cf" },
+  "labelArt": "candle"
+}

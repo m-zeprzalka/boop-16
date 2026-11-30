@@ -1,0 +1,8 @@
+{
+  "id": "music-box",
+  "title": { "en": "Music Box", "pl": "Pozytywka" },
+  "therapyGoal": { "en": "Counting repetitions", "pl": "Liczenie powtórzeń" },
+  "bestSignals": ["motion", "press"],
+  "labelColors": { "background": "#5a2a4a", "accent": "#7bdff2", "text": "#fff4e0" },
+  "labelArt": "musicbox"
+}

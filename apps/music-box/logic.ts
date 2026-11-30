@@ -1,0 +1,259 @@
+/**
+ * MUSIC BOX game logic. Pure: no Phaser, no DOM, no clock, no audio.
+ *
+ * An instrument, not a skill game. Every accepted `press` turns the wind-up
+ * key one notch (a Key_Click) and adds one phrase to the box's Phrase_Queue;
+ * the box plays the queued phrases one after another, each about two bars of
+ * the run's melody, and the melody loops when the target is longer. A press
+ * during a phrase is queued and never lost. `release` and `hold` do nothing.
+ * There is no losing, no timer and no fail state.
+ *
+ * When the last repetition has been turned and every queued phrase has
+ * played, the Finale plays the whole melody once, phrase by phrase, while the
+ * dancer turns and sparkles fall; then the run is ready for the summary. A
+ * press during the celebration (from completion to ready) makes it ready at
+ * once and is not a repetition; the box then finishes the phrase it is playing
+ * and starts no other.
+ *
+ * In sound mode the console mutes the signal engine while the box plays (each
+ * phrase is reported to the shared beep player's `onSound`) plus 150 ms, so
+ * the next press is accepted only after the phrase ends. The logic itself
+ * never knows the signal source: it queues every accepted press the same way.
+ *
+ * Each update first adds the elapsed time to the clocks (finishing phrases and
+ * starting queued ones), then applies the events in order, then starts the
+ * Finale. Sound cues (`clicks`, `phraseDue`) are set for that single update.
+ *
+ * The melody changes each time the cartridge is inserted: `logic.create`
+ * takes the next of the three melodies in turn (the one piece of module state
+ * here). `createMusicBox(settings, melodyIndex)` is the pure form tests use.
+ *
+ * _Requirements: music-box 1.1-1.5, 2.1-2.6, 3.1-3.5, 4.1-4.6, 5.1-5.3, 6.6, 8.1, 8.2_
+ */
+import type { GameLogic, GameSettings, PhraseNote, SignalEvent } from '../../skeleton/src/index';
+import { MELODIES, melodyAt, melodyDurationMs, phraseDurationMs } from './melodies';
+
+/** Repetition target range. */
+export const MIN_TARGET = 1;
+export const MAX_TARGET = 100;
+/** After the Finale's last phrase the box rings out this long before the summary. */
+export const FINALE_TAIL_MS = 600;
+/** One notch of the wind-up key: the key frames cycle through this many notches. */
+export const KEY_NOTCHES = 4;
+
+export interface MusicBoxState {
+  /** Repetition target, 1..100, fixed at create. */
+  readonly target: number;
+  /** Index into MELODIES, fixed at create. */
+  readonly melodyIndex: number;
+  /** Accepted presses (Key_Turns), 0..target. The repetition count. */
+  readonly turns: number;
+  /** Phrases begun in this run (normal play, not the Finale), 0..turns. */
+  readonly phrasesStarted: number;
+  /** A phrase (normal or Finale) is playing. */
+  readonly playing: boolean;
+  /** Time since the playing phrase began (0 when none plays). */
+  readonly phraseClockMs: number;
+  /** The run phrase index of the playing phrase (normal play), or the melody phrase index in the Finale. */
+  readonly phraseIndex: number;
+  readonly finaleStarted: boolean;
+  /** Time since the Finale began (stops once ready). */
+  readonly finaleClockMs: number;
+  readonly readyForSummary: boolean;
+  /** Presses accepted in this update (set for that single update): one Key_Click each. */
+  readonly clicks: number;
+  /** The phrase that starts in this update (set for that single update), or null. */
+  readonly phraseDue: { readonly k: number; readonly finale: boolean } | null;
+  readonly language: 'en' | 'pl';
+}
+
+let melodyTurn = 0;
+
+function clampTarget(value: number): number {
+  if (!Number.isFinite(value)) return MIN_TARGET;
+  return Math.min(MAX_TARGET, Math.max(MIN_TARGET, Math.round(value)));
+}
+
+/** Non-finite or non-positive elapsed time counts as 0, so clocks never run backwards. */
+function safeElapsed(elapsedMs: number): number {
+  return Number.isFinite(elapsedMs) && elapsedMs > 0 ? elapsedMs : 0;
+}
+
+function wrapMelody(index: number): number {
+  const n = MELODIES.length;
+  const i = Number.isFinite(index) ? Math.trunc(index) : 0;
+  return ((i % n) + n) % n;
+}
+
+/** A fresh run with the given melody (pure). */
+export function createMusicBox(settings: GameSettings, melodyIndex: number): MusicBoxState {
+  return {
+    target: clampTarget(settings.repetitionTarget),
+    melodyIndex: wrapMelody(melodyIndex),
+    turns: 0,
+    phrasesStarted: 0,
+    playing: false,
+    phraseClockMs: 0,
+    phraseIndex: 0,
+    finaleStarted: false,
+    finaleClockMs: 0,
+    readyForSummary: false,
+    clicks: 0,
+    phraseDue: null,
+    language: settings.language === 'pl' ? 'pl' : 'en',
+  };
+}
+
+/** The phrases still to play in normal play: accepted turns not yet begun. */
+export function queuedPhrases(state: MusicBoxState): number {
+  return Math.max(0, state.turns - state.phrasesStarted);
+}
+
+/** True while the dancer turns: a phrase (normal or Finale) is playing. */
+export function isDancing(state: MusicBoxState): boolean {
+  return state.playing;
+}
+
+/** The wind-up key's notch, 0..KEY_NOTCHES - 1: one notch per accepted press. */
+export function keyNotch(state: MusicBoxState): number {
+  return state.turns % KEY_NOTCHES;
+}
+
+export const logic: GameLogic<MusicBoxState> = {
+  create(settings: GameSettings): MusicBoxState {
+    const index = melodyTurn;
+    melodyTurn = (melodyTurn + 1) % MELODIES.length;
+    return createMusicBox(settings, index);
+  },
+
+  update(state: MusicBoxState, events: readonly SignalEvent[], elapsedMs: number): MusicBoxState {
+    const melody = melodyAt(state.melodyIndex);
+    let dt = safeElapsed(elapsedMs);
+    let turns = state.turns;
+    let phrasesStarted = state.phrasesStarted;
+    let playing = state.playing;
+    let phraseClockMs = state.phraseClockMs;
+    let phraseIndex = state.phraseIndex;
+    let finaleStarted = state.finaleStarted;
+    let finaleClockMs = state.finaleClockMs;
+    let readyForSummary = state.readyForSummary;
+    let clicks = 0;
+    let phraseDue: MusicBoxState['phraseDue'] = null;
+
+    // 1. Advance the clocks: finish phrases, start the queued ones (or the Finale's next).
+    if (finaleStarted && !readyForSummary) finaleClockMs += dt;
+    while (playing && dt > 0) {
+      const length = phraseDurationMs(melody, phraseIndex);
+      const left = length - phraseClockMs;
+      if (dt < left) {
+        phraseClockMs += dt;
+        dt = 0;
+        break;
+      }
+      dt -= left;
+      playing = false;
+      phraseClockMs = 0;
+      if (finaleStarted) {
+        if (phraseIndex + 1 < melody.phrases.length && !readyForSummary) {
+          phraseIndex += 1;
+          playing = true;
+          phraseDue = { k: phraseIndex, finale: true };
+        }
+      } else if (phrasesStarted < turns && !readyForSummary) {
+        // Once the run is ready for the summary (a press ended the celebration), the box stops.
+        phraseIndex = phrasesStarted;
+        phrasesStarted += 1;
+        playing = true;
+        phraseDue = { k: phraseIndex, finale: false };
+      }
+    }
+    if (finaleStarted && !readyForSummary && finaleClockMs >= melodyDurationMs(melody) + FINALE_TAIL_MS) {
+      readyForSummary = true;
+    }
+
+    // 2. Apply the events in order (they happen at the end of the elapsed time).
+    for (const event of events) {
+      if (event.type !== 'press') continue;
+      if (turns < state.target) {
+        turns += 1;
+        clicks += 1;
+        if (!playing) {
+          phraseIndex = phrasesStarted;
+          phrasesStarted += 1;
+          playing = true;
+          phraseClockMs = 0;
+          phraseDue = { k: phraseIndex, finale: false };
+        }
+      } else if (!readyForSummary) {
+        // A press during the celebration ends it; it is not a repetition.
+        readyForSummary = true;
+      }
+    }
+
+    // 3. The Finale waits for every queued phrase, then plays the whole melody once.
+    if (!finaleStarted && !readyForSummary && turns >= state.target && !playing && phrasesStarted >= turns) {
+      finaleStarted = true;
+      finaleClockMs = 0;
+      phraseIndex = 0;
+      playing = true;
+      phraseClockMs = 0;
+      phraseDue = { k: 0, finale: true };
+    }
+
+    return {
+      target: state.target,
+      melodyIndex: state.melodyIndex,
+      turns,
+      phrasesStarted,
+      playing,
+      phraseClockMs,
+      phraseIndex,
+      finaleStarted,
+      finaleClockMs,
+      readyForSummary,
+      clicks,
+      phraseDue,
+      language: state.language,
+    };
+  },
+
+  progress(state: MusicBoxState): number {
+    if (!(state.target > 0)) return 0;
+    return Math.min(1, Math.max(0, state.turns / state.target));
+  },
+
+  isComplete(state: MusicBoxState): boolean {
+    return state.turns >= state.target;
+  },
+
+  isReadyForSummary(state: MusicBoxState): boolean {
+    return state.readyForSummary;
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Sound
+// ---------------------------------------------------------------------------
+
+export interface SoundCues {
+  /** Play one Key_Click (several presses in one update share one click). */
+  readonly click: boolean;
+  /** The phrase to start: its notes for `playPhrase`, or null. */
+  readonly phrase: readonly PhraseNote[] | null;
+}
+
+const NO_CUES: SoundCues = Object.freeze({ click: false, phrase: null });
+
+/**
+ * The sounds to play for one update, from the state before it and the state it
+ * returned: a Key_Click for accepted presses, and the notes of a phrase that
+ * starts. Nothing when no update happened between them.
+ */
+export function soundCues(prev: MusicBoxState, next: MusicBoxState, notesOf: (k: number) => readonly PhraseNote[]): SoundCues {
+  if (prev === next) return NO_CUES;
+  if (next.clicks === 0 && next.phraseDue === null) return NO_CUES;
+  return { click: next.clicks > 0, phrase: next.phraseDue === null ? null : notesOf(next.phraseDue.k) };
+}
+
+/** The Key_Click: one short soft triangle tick with a small downward glide, 70 ms. */
+export const KEY_CLICK = Object.freeze({ frequency: 1400, endFrequency: 1050, durationMs: 70, type: 'triangle' as const });
