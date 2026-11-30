@@ -36,12 +36,12 @@ const localizedField: fc.Arbitrary<Field> = fc
     valid: typeof v.en === 'string' && v.en !== '' && typeof v.pl === 'string' && v.pl !== '',
   }));
 
-const kinds = fc.constantFrom('press', 'sound', 'motion');
+const kinds = fc.constantFrom('press', 'sound', 'motion', 'blow');
 const signalsField: fc.Arbitrary<Field> = fc.oneof(
   fc.array(kinds, { minLength: 1, maxLength: 4 }).map((value) => ({ value, valid: true })),
   fc.constant({ value: [], valid: false }),
   fc
-    .tuple(fc.array(kinds, { maxLength: 3 }), fc.constantFrom('blow', 'PRESS', '', 5, null))
+    .tuple(fc.array(kinds, { maxLength: 3 }), fc.constantFrom('breath', 'PRESS', '', 5, null))
     .map(([a, bad]) => ({ value: [...a, bad], valid: false })),
   fc.constant({ value: 'press', valid: false }),
 );
