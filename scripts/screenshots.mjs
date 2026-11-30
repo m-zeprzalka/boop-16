@@ -14,7 +14,7 @@
  * Run:  node scripts/screenshots.mjs [--viewports=1280x630,390x844] [--modes=normal] [--screens=home]
  *   --viewports  WxH or WxH@dpr, comma separated (default 1280x720,1280x630,1920x1080,390x844,844x390;
  *                phones, the shorter side under 600, default to dpr 3 with touch)
- *   --modes      normal,high-contrast,reduced-motion
+ *   --modes      normal,high-contrast,reduced-motion,day (day: the sunny day theme, theme=day)
  *   --screens    home,highlight,insert,playing,completion,summary,panel,debug, the GHOST HOP
  *                scenario gh-start,gh-hop,gh-wave,gh-scroll,gh-celebration,gh-completion,gh-reveal
  *                and the CANDLE KEEPER scenario ck-start,ck-holding,ck-full,ck-float,ck-rest,
@@ -111,7 +111,7 @@ const BASE = '/kiroween-2026/';
 const SHOTS_DIR = resolve(ROOT, '.screenshots');
 const LOG_DIR = resolve(ROOT, 'docs', 'kiro-log');
 
-const ALL_MODES = ['normal', 'high-contrast', 'reduced-motion'];
+const ALL_MODES = ['normal', 'high-contrast', 'reduced-motion', 'day'];
 /** The GHOST HOP scenario screens (see the comment at the top). */
 const GH_SCREENS = ['gh-start', 'gh-hop', 'gh-wave', 'gh-scroll', 'gh-celebration', 'gh-completion', 'gh-reveal'];
 /** The CANDLE KEEPER scenario screens (see the comment at the top). */
@@ -492,6 +492,7 @@ async function main() {
       repetitionTarget: REPETITION_TARGET,
       highContrast: mode === 'high-contrast',
       reducedMotion: mode === 'reduced-motion',
+      theme: mode === 'day' ? 'day' : 'night',
       ...overrides,
     });
   /** The console page with the settings in its link, exactly as a therapist would share it. */
