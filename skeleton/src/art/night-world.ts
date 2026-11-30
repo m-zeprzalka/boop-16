@@ -36,6 +36,7 @@
 import type { AnimSpec } from '../console/art/motion';
 import { GLYPHS, GLYPH_H } from '../console/art/font';
 import type { Sprite } from '../console/art/sprites';
+import type { GameTheme } from './game-palette';
 import { HD_GHOST_SHADOWS } from './ghost';
 import {
   EDGE_FRAMING,
@@ -490,6 +491,33 @@ function buildCottage(): Sprite {
 
 const COTTAGE = buildCottage();
 
+/**
+ * The cottage by day: the same house, its window panes showing the blue sky
+ * with a `cream` glint instead of the warm lamplight, on a knoll in the far
+ * ridge's sunlit green (solid, as the ridge is below its hazy crest).
+ */
+function dayCottage(): Sprite {
+  const sky: Readonly<Record<string, string>> = { '7': 'c', '6': '3', '4': '2' };
+  return toSprite(
+    COTTAGE.rows.map((row, y) =>
+      [...row].map((ch, x) => {
+        if (sky[ch] !== undefined) return sky[ch]!;
+        if (ch === '3') return 'j';
+        if (ch === '1') return 'n';
+        if (ch === '2') return 'n';
+        return ch;
+      }),
+    ),
+  );
+}
+
+const COTTAGE_DAY = dayCottage();
+
+/** The far cottage at night (lit windows) or by day (sky in its windows). */
+export function cottageSprite(theme: GameTheme): Sprite {
+  return theme === 'day' ? COTTAGE_DAY : COTTAGE;
+}
+
 /** The tones of a round tree's crown, shadow to light: deep, shade, body, lit. */
 interface CrownTones {
   readonly deep: string;
@@ -500,6 +528,9 @@ interface CrownTones {
 
 const GREEN_CROWN: CrownTones = { deep: 'f', shade: 'f', body: 'r', lit: 'n' };
 const AUTUMN_CROWN: CrownTones = { deep: 'b', shade: 'q', body: 'e', lit: '5' };
+/** By day the green crown takes its sunlit greens from the day palette; the autumn crown glows warmer in the sun. */
+const GREEN_CROWN_DAY: CrownTones = { deep: 'f', shade: 'r', body: 'r', lit: 'n' };
+const AUTUMN_CROWN_DAY: CrownTones = { deep: 'q', shade: 'e', body: '5', lit: '6' };
 
 /**
  * A round, friendly tree: a short wooden trunk under a big soft crown made of
@@ -510,11 +541,12 @@ const AUTUMN_CROWN: CrownTones = { deep: 'b', shade: 'q', body: 'e', lit: '5' };
  * matches the ghost's mint), so the ghost and the pumpkins stand out in front
  * of them. `ink` outline.
  */
-function buildRoundTree(variant: number): Sprite {
+function buildRoundTree(variant: number, theme: GameTheme = 'night'): Sprite {
   const w = 34;
   const h = 58;
   const g = blank(w, h);
-  const tones = variant === 0 ? GREEN_CROWN : AUTUMN_CROWN;
+  const tones =
+    theme === 'day' ? (variant === 0 ? GREEN_CROWN_DAY : AUTUMN_CROWN_DAY) : variant === 0 ? GREEN_CROWN : AUTUMN_CROWN;
   // Trunk, a little wider at the foot, with two short boughs into the crown.
   const tx = 16;
   for (let y = 30; y < h; y++) {
@@ -560,6 +592,13 @@ function buildRoundTree(variant: number): Sprite {
 }
 
 const TREES: readonly Sprite[] = [buildRoundTree(0), buildRoundTree(1)];
+const TREES_DAY: readonly Sprite[] = [buildRoundTree(0, 'day'), buildRoundTree(1, 'day')];
+
+/** Round tree `variant` (0 green, 1 autumn) at night or in the sun. */
+export function treeSprite(variant: number, theme: GameTheme): Sprite {
+  const trees = theme === 'day' ? TREES_DAY : TREES;
+  return trees[((Math.trunc(variant) % 2) + 2) % 2]!;
+}
 
 /**
  * A small pumpkin patch for the meadow behind the row: three plain round
@@ -1188,6 +1227,18 @@ const STEP_TONES: Readonly<Record<StepLook, StepTones>> = {
   glow: { shade: 'e', body: 'o', lit: 'g', seam: 'e', litAt: 0.35, shadeAt: -0.85 },
 };
 
+/**
+ * By day: before it is lit a Step_Pumpkin is a pale, sun-washed pumpkin (a
+ * warm tan body, a warmMid sheen, ember shade) with a dark carved face; lit,
+ * it turns the bright pumpkin orange of the night with its face glowing, so
+ * lighting up still reads at a glance in full sun.
+ */
+const STEP_TONES_DAY: Readonly<Record<StepLook, StepTones>> = {
+  unlit: { shade: 'e', body: '5', lit: '6', seam: 'e', litAt: 0.45, shadeAt: -0.55 },
+  lit: STEP_TONES.lit,
+  glow: STEP_TONES.glow,
+};
+
 /** High contrast: one orange body (hcWarn) with black seams, so the shape and its ribs stay clear. */
 const STEP_TONES_HC: StepTones = { shade: 'o', body: 'o', lit: 'o', seam: 'e', litAt: 0, shadeAt: 0 };
 
@@ -1201,7 +1252,7 @@ const STEP_TONES_HC: StepTones = { shade: 'o', body: 'o', lit: 'o', seam: 'e', l
  * `cream`. High contrast: an orange body with black seams, the face black
  * when unlit and `gold` (hcAccent) when lit or glowing.
  */
-function buildStepPumpkin(shape: StepShape, look: StepLook, highContrast: boolean): Sprite {
+function buildStepPumpkin(shape: StepShape, look: StepLook, highContrast: boolean, theme: GameTheme = 'night'): Sprite {
   const { stepW: w, stepH: h } = ROW_METRICS;
   const g = blank(w, h);
   const owner: number[][] = Array.from({ length: h }, () => Array.from({ length: w }, () => -1));
@@ -1211,7 +1262,7 @@ function buildStepPumpkin(shape: StepShape, look: StepLook, highContrast: boolea
     }
   });
   const ownerAt = (x: number, y: number): number => owner[y]?.[x] ?? -1;
-  const tones = highContrast ? STEP_TONES_HC : STEP_TONES[look];
+  const tones = highContrast ? STEP_TONES_HC : (theme === 'day' ? STEP_TONES_DAY : STEP_TONES)[look];
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = ownerAt(x, y);
@@ -1262,24 +1313,28 @@ function buildStepPumpkin(shape: StepShape, look: StepLook, highContrast: boolea
 
 const STEP_LOOKS: readonly StepLook[] = ['unlit', 'lit', 'glow'];
 
-function buildSteps(highContrast: boolean): Readonly<Record<StepLook, readonly Sprite[]>> {
+function buildSteps(highContrast: boolean, theme: GameTheme = 'night'): Readonly<Record<StepLook, readonly Sprite[]>> {
   const out = {} as Record<StepLook, readonly Sprite[]>;
-  for (const look of STEP_LOOKS) out[look] = Object.freeze(STEP_SHAPES.map((shape) => buildStepPumpkin(shape, look, highContrast)));
+  for (const look of STEP_LOOKS) {
+    out[look] = Object.freeze(STEP_SHAPES.map((shape) => buildStepPumpkin(shape, look, highContrast, theme)));
+  }
   return Object.freeze(out);
 }
 
 const STEPS = buildSteps(false);
 const STEPS_HC = buildSteps(true);
+const STEPS_DAY = buildSteps(false, 'day');
 
 /**
  * The Step_Pumpkin to draw for step variant `variant` (see `stepVariant`) in
  * `look`: dark and moonlit until the ghost lands on it, then lit from inside
  * and lit for good, and at the finale the brighter glow. High contrast: the
  * orange pumpkin with black seams, its face black when unlit and hcAccent
- * when lit or glowing.
+ * when lit or glowing (high contrast wins over the theme). By day the unlit
+ * pumpkin is a pale, sun-washed one, so the lit one stands out.
  */
-export function stepPumpkinSprite(variant: number, look: StepLook, highContrast: boolean): Sprite {
-  const frames = (highContrast ? STEPS_HC : STEPS)[look];
+export function stepPumpkinSprite(variant: number, look: StepLook, highContrast: boolean, theme: GameTheme = 'night'): Sprite {
+  const frames = (highContrast ? STEPS_HC : theme === 'day' ? STEPS_DAY : STEPS)[look];
   const v = ((Math.trunc(Number.isFinite(variant) ? variant : 0) % frames.length) + frames.length) % frames.length;
   return frames[v]!;
 }

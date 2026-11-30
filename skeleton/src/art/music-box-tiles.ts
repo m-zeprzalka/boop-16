@@ -37,6 +37,7 @@
 import type { AnimSpec } from '../console/art/motion';
 import type { Sprite } from '../console/art/sprites';
 import { CANDLE_KEEPER_TILES } from './candle-keeper-tiles';
+import type { GameTheme } from './game-palette';
 import { HD_GHOST } from './ghost';
 
 const T = '.';
@@ -680,6 +681,164 @@ function buildLightPool(): Sprite {
   return toSprite(g);
 }
 
+// ---------------------------------------------------------------------------
+// By day: light wallpaper, a sunlit pool, and the stage window (night and day)
+// ---------------------------------------------------------------------------
+
+/**
+ * The wallpaper by day: soft `lavender` with a small `cream` diamond in a
+ * `lilac` ring every 16 px and a light `lilac` ordered dither, so the room is bright and calm
+ * and the plum curtains and the wood stand out against it.
+ */
+function buildWallDay(): Sprite {
+  const g = blank(16, 16);
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const d = Math.abs(x - 7.5) + Math.abs(y - 7.5);
+      let ch = bayer(x, y) < 0.12 ? 'l' : 'v';
+      if (d <= 2) ch = d <= 1 ? 'c' : 'l';
+      set(g, x, y, ch);
+    }
+  }
+  return toSprite(g);
+}
+
+/**
+ * The sunlit pool on the wall behind the box by day: the lamp pool's shape in
+ * `cream` dots, densest in the middle. Steady.
+ */
+function buildLightPoolDay(): Sprite {
+  const w = 168;
+  const h = 96;
+  const g = blank(w, h);
+  const cx = w / 2;
+  const cy = h / 2;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const d = ((x + 0.5 - cx) / cx) ** 2 + ((y + 0.5 - cy) / cy) ** 2;
+      if (d >= 1) continue;
+      const density = (1 - d) * 0.6;
+      if (bayer(x, y) < density) set(g, x, y, 'c');
+    }
+  }
+  return toSprite(g);
+}
+
+const WINDOW_W = 84;
+const WINDOW_H = 62;
+/** The window's frame width (ink line included) and its top corners' radius. */
+const WINDOW_FRAME = 4;
+const WINDOW_R = 12;
+/** The muntins: a 2-px cross through the middle of the panes. */
+const WINDOW_BAR_X = Math.floor(WINDOW_W / 2) - 1;
+const WINDOW_BAR_Y = 30;
+
+function inWindow(x: number, y: number, inset: number): boolean {
+  if (x < inset || x >= WINDOW_W - inset || y < inset || y >= WINDOW_H) return false;
+  const r = WINDOW_R - inset;
+  if (y < inset + r) {
+    if (x < inset + r) return inEllipse(x, y, inset + r, inset + r, r, r);
+    if (x >= WINDOW_W - inset - r) return inEllipse(x, y, WINDOW_W - inset - r, inset + r, r, r);
+  }
+  return true;
+}
+
+/**
+ * The stage window behind the box, `WINDOW_W` x `WINDOW_H`: a wooden frame
+ * with rounded top corners, lit on the upper-left, and a cross of muntins over
+ * four panes. Its foot runs on behind the box's lid. At night the panes show
+ * the night sky (a dithered fade), a few stars and a round, sleepy moon; by
+ * day a blue sky, a little sun with rays and a white cloud.
+ */
+function buildStageWindow(theme: GameTheme): Sprite {
+  const g = blank(WINDOW_W, WINDOW_H);
+  const day = theme === 'day';
+  const sky = day ? (['1', '2', '3'] as const) : (['z', '1', '2'] as const);
+  for (let y = 0; y < WINDOW_H; y++) {
+    for (let x = 0; x < WINDOW_W; x++) {
+      if (!inWindow(x, y, 0)) continue;
+      if (!inWindow(x, y, WINDOW_FRAME)) {
+        // The frame: ink edge, a lit rim up and left, wood, a shaded rim down and right.
+        const outer = !inWindow(x, y, 1);
+        const inner = inWindow(x, y, WINDOW_FRAME - 1);
+        const left = x < WINDOW_W / 2;
+        set(g, x, y, outer || inner ? 'k' : !inWindow(x, y, 2) ? (left || y < 8 ? 'h' : 'b') : 'w');
+        continue;
+      }
+      const bar = (x >= WINDOW_BAR_X && x <= WINDOW_BAR_X + 1) || (y >= WINDOW_BAR_Y && y <= WINDOW_BAR_Y + 1);
+      if (bar) {
+        set(g, x, y, x === WINDOW_BAR_X || y === WINDOW_BAR_Y ? 'h' : 'b');
+        continue;
+      }
+      const t = (y - WINDOW_FRAME) / (WINDOW_H - WINDOW_FRAME);
+      const pos = t * (sky.length - 1);
+      const lo = Math.min(sky.length - 1, Math.floor(pos));
+      set(g, x, y, bayer(x, y) < pos - lo ? sky[Math.min(sky.length - 1, lo + 1)]! : sky[lo]!);
+    }
+  }
+  const pane = (x: number, y: number): boolean => {
+    const ch = get(g, x, y);
+    return sky.includes(ch as never);
+  };
+  const paint = (x0: number, y0: number, rows: readonly string[]): void => {
+    rows.forEach((line, dy) =>
+      [...line].forEach((ch, dx) => {
+        if (isOpaque(ch) && pane(x0 + dx, y0 + dy)) set(g, x0 + dx, y0 + dy, ch);
+      }),
+    );
+  };
+  if (day) {
+    // A little sun in the upper-left pane, with short rays; a white cloud in the upper-right pane.
+    paint(11, 7, [
+      '....k.k....',
+      '.k..kgk..k.',
+      '..kkk6kkk..',
+      '..k7ccg6k..',
+      'kkk7cggg6kkk',
+      'g6kcggg66kg6',
+      'kkkggg666kkk',
+      '..k6g666k..',
+      '..kkk6kkk..',
+      '.k..kgk..k.',
+      '....k.k....',
+    ]);
+    paint(48, 12, [
+      '.....cccc.......',
+      '..cccyyyyc..cc..',
+      '.cyyyyyyyyccyyc.',
+      'cyyyyyyyyyyyyyyc',
+      '3xxyyyyyyyyyyxx3',
+      '.33xxxxxxxxxx33.',
+    ]);
+  } else {
+    // A round sleepy moon in the upper-right pane and a few stars.
+    paint(55, 8, [
+      '...kkkkk...',
+      '..kc77777k.',
+      '.kc7777777k',
+      'kc77k777k7gk',
+      'k777777777gk',
+      'k7777kkk7ggk',
+      'k6777777gggk',
+      '.k77777ggg5k',
+      '..kgggggg5k.',
+      '...kkkkkk...',
+    ]);
+    for (const [x, y] of [[12, 10], [27, 16], [16, 24], [33, 8], [62, 40], [50, 22], [72, 34], [10, 44], [28, 50]] as const) {
+      if (pane(x, y)) set(g, x, y, (x + y) % 3 === 0 ? 'c' : 'p');
+    }
+  }
+  return toSprite(g);
+}
+
+/** The stage window at night or by day. */
+export function stageWindowSprite(theme: GameTheme): Sprite {
+  return theme === 'day' ? STAGE_WINDOW_DAY : STAGE_WINDOW;
+}
+
+const STAGE_WINDOW = buildStageWindow('night');
+const STAGE_WINDOW_DAY = buildStageWindow('day');
+
 /** The skirting board along the floor. */
 function buildSkirting(): Sprite {
   const g = blank(VIEW_W, 14);
@@ -744,6 +903,19 @@ export const MUSIC_BOX_TILES = Object.freeze({
   candle: buildCandle(),
   lightPool: buildLightPool(),
   skirting: buildSkirting(),
+  window: STAGE_WINDOW,
+});
+
+/**
+ * The stage room's day pieces, drawn with the day palette: `wall` (tileable
+ * 16 x 16, lavender with cream diamonds), `lightPool` (a sunlit pool in the
+ * lamp pool's rect) and `window` (the stage window with a blue sky, a little
+ * sun and a cloud). Every other tile is the night one in the day palette.
+ */
+export const MUSIC_BOX_DAY_TILES = Object.freeze({
+  wall: buildWallDay(),
+  lightPool: buildLightPoolDay(),
+  window: STAGE_WINDOW_DAY,
 });
 
 export type MusicBoxTiles = typeof MUSIC_BOX_TILES;
@@ -766,6 +938,7 @@ export const MUSIC_BOX_METRICS = Object.freeze({
   valance: Object.freeze({ w: VIEW_W, h: VALANCE_H }),
   shelf: Object.freeze({ w: SHELF_W, h: SHELF_H }),
   candle: Object.freeze({ w: CANDLE_W, h: CANDLE_H, wick: CANDLE_WICK }),
+  window: Object.freeze({ w: WINDOW_W, h: WINDOW_H }),
 });
 
 /** The dancer's turn while the box plays: 4 poses, 3 changes per second (position and pose only). */

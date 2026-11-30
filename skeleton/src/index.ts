@@ -312,6 +312,24 @@ export {
   tightTextSprite,
   tightTextWidth,
 } from './art/index';
+
+// The day look of the game art: the day palette, the look of a scene, the day world (pure, Phaser-free)
+export {
+  BUTTERFLY_ANIM,
+  DAY_WORLD,
+  DAY_WORLD_ANIMS,
+  GAME_DAY_PALETTE,
+  GAME_LOOKS,
+  cottageSprite,
+  gameLook,
+  houseSprite,
+  lookHexOf,
+  lookKeySuffix,
+  lookTextureData,
+  lookToInt,
+  treeSprite,
+} from './art/index';
+export type { DayWorld, GameLook, GameTheme } from './art/index';
 export type {
   Disc,
   EdgeFraming,
@@ -375,12 +393,14 @@ export type { CandlePathLayout, Point } from './art/index';
 export {
   DANCER_TURN_ANIM,
   MUSIC_BOX_ANIMS,
+  MUSIC_BOX_DAY_TILES,
   MUSIC_BOX_METRICS,
   MUSIC_BOX_TILES,
   SPARKLE_TWINKLE_ANIM,
   musicBoxSprite,
   musicKeySprite,
   noteSlotSprite,
+  stageWindowSprite,
 } from './art/index';
 export type { MusicBoxTiles } from './art/index';
 
