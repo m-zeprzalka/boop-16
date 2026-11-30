@@ -21,9 +21,10 @@
  *                ck-scroll,ck-celebration,ck-completion,ck-summary,ck-reveal
  *                and the MUSIC BOX scenario mb-start,mb-phrase,mb-queue,mb-finale,mb-completion
  *                and the PUMPKIN CATCH scenario pc-start,pc-in-window,pc-miss-bounce,pc-catch,pc-wait
+ *                and the GHOST GLIDE scenario gg-start,gg-wait,gg-catch,gg-rising,gg-celebration
  *   --games      folders in apps/ (default: every apps/<name>/cartridge.json); the gh-* screens
  *                need ghost-hop among them, the ck-* screens candle-keeper, the mb-* music-box,
- *                the pc-* pumpkin-catch
+ *                the pc-* pumpkin-catch, the gg-* ghost-glide
  *   --out        folder name under .screenshots/ (default: a timestamp)
  *   --copy-to    a folder under docs/kiro-log/ that also gets the PNGs (evidence log)
  *   --insert-ms  delay after the cartridge click for the mid-insert "insert" shot (default 180; the
@@ -96,6 +97,17 @@
  *                   pumpkin waiting on it, glowing, for the signal (the help)
  * Timings (BASE_LAP_MS, BASKET_POS, SLOW_DOWN, DROP_MS) are read from apps/pumpkin-catch/logic.ts,
  * else the design values are used.
+ *
+ * GHOST GLIDE scenario (gg-*), driven the same way, on a 4-lantern run. It leans on the game's help:
+ * a lantern that passes the ghost turns back and waits over it, so every shot is timed from a
+ * known moment (a lantern waiting, or the press that caught one), whenever the clock was paused:
+ *   gg-start        the ghost resting on the lawn, the first lantern (A) floating in from the right
+ *   gg-wait         no signal: lantern A passed, turned back and waits over the resting ghost, lit
+ *   gg-catch        a hold: the ghost rose into lantern A's glow; the puff of stars, the lantern
+ *                   flying, small now, to the trail behind the ghost
+ *   gg-rising       a hold while lantern B floats in: the ghost rising, B's glow lit over its column
+ *   gg-celebration  the last lantern caught and the signal off: the ghost landed and waving, the
+ *                   gathered lanterns floating up into the sky
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -131,6 +143,8 @@ const CK_SCREENS = [
 const MB_SCREENS = ['mb-start', 'mb-phrase', 'mb-queue', 'mb-finale', 'mb-completion'];
 /** The PUMPKIN CATCH scenario screens (see the comment at the top). */
 const PC_SCREENS = ['pc-start', 'pc-in-window', 'pc-miss-bounce', 'pc-catch', 'pc-wait'];
+/** The GHOST GLIDE scenario screens (see the comment at the top). */
+const GG_SCREENS = ['gg-start', 'gg-wait', 'gg-catch', 'gg-rising', 'gg-celebration'];
 const ALL_SCREENS = [
   'home',
   'highlight',
@@ -144,6 +158,7 @@ const ALL_SCREENS = [
   ...CK_SCREENS,
   ...MB_SCREENS,
   ...PC_SCREENS,
+  ...GG_SCREENS,
 ];
 const DEFAULT_VIEWPORTS = '1280x720,1280x630,1920x1080,390x844,844x390';
 const GAME_SCREENS = ['insert', 'playing', 'completion', 'summary'];
@@ -249,6 +264,31 @@ const PC_CATCH_SHOT_FRACTION = 0.8;
 const PC_WAIT_MISSES = 3;
 const PC_DESIGN_TIMES = { BASE_LAP_MS: 4_500, BASKET_POS: 0.62, SLOW_DOWN: 1.25, DROP_MS: 700 };
 
+// GHOST GLIDE scenario, all in virtual (Playwright clock) time.
+const GG_GAME = 'ghost-glide';
+const GG_TARGET = 4;
+/** gg-start: this long after the clock was paused. */
+const GG_START_SHOT_MS = 2_500;
+/** Long enough with no signal for any lantern to float past the ghost, turn back and settle over it. */
+const GG_SETTLE_WAIT_MS = 12_000;
+/** A hold that lifts the resting ghost into the waiting lantern's glow (it catches within about 0.5 s). */
+const GG_CATCH_HOLD_MS = 1_000;
+/** gg-catch: this long into that hold (the puff and the lantern flying to the trail). */
+const GG_CATCH_SHOT_MS = 650;
+/** After a hold, time for the ghost to glide down and land (the next lantern then floats in). */
+const GG_LAND_MS = 3_500;
+/**
+ * gg-rising: the hold starts this long after the hold that caught lantern A ended (B floats in once
+ * the ghost has landed, about 1.3 s after it), and the shot comes this far into it. The logic then
+ * catches B as the ghost glides down through its glow, so two more lanterns are left (C and D).
+ */
+const GG_RISE_AFTER_CATCH_MS = 4_600;
+const GG_RISE_SHOT_MS = 1_100;
+const GG_RISE_HOLD_MS = 2_000;
+const GG_LEFT_AFTER_RISE = 2;
+/** gg-celebration: this long after the last hold ends (the finale is 3,000 ms). */
+const GG_CELEBRATION_SHOT_MS = 2_600;
+
 // ---------------------------------------------------------------------------
 // arguments and environment
 
@@ -340,6 +380,11 @@ const pcGame = games.find((g) => g.folder === PC_GAME);
 const wantPc = pcGame !== undefined && PC_SCREENS.some((s) => screens.has(s));
 if (pcGame === undefined && args.screens !== undefined && PC_SCREENS.some((s) => screens.has(s))) {
   fail(`the pc-* screens need the ${PC_GAME} game; add it to --games`);
+}
+const ggGame = games.find((g) => g.folder === GG_GAME);
+const wantGg = ggGame !== undefined && GG_SCREENS.some((s) => screens.has(s));
+if (ggGame === undefined && args.screens !== undefined && GG_SCREENS.some((s) => screens.has(s))) {
+  fail(`the gg-* screens need the ${GG_GAME} game; add it to --games`);
 }
 const ckGame = games.find((g) => g.folder === CK_GAME);
 const wantCk = ckGame !== undefined && CK_SCREENS.some((s) => screens.has(s));
@@ -732,7 +777,7 @@ async function main() {
         }
       }
 
-      if (wantGh || wantCk || wantMb || wantPc) {
+      if (wantGh || wantCk || wantMb || wantPc || wantGg) {
         const t = ghTimes;
         /**
          * Pauses the page clock a little ahead of its current time (pauseAt needs a time in the
@@ -1028,6 +1073,42 @@ async function main() {
             for (let i = 0; i < PC_WAIT_MISSES; i++) await pressAt(t);
             await runTo(catchAt + doorAt + p.DROP_MS);
             await stop('pc-wait');
+          });
+        }
+
+        if (wantGg) {
+          const lastGgScreen = Math.max(...GG_SCREENS.map((s, i) => (screens.has(s) ? i : -1)));
+          await clockRun(tag('gg-run', GG_GAME), ggGame, { repetitionsAuto: false, repetitionTarget: GG_TARGET }, async (page, s) => {
+            /** Shoots `screen` if asked; true when no later ghost-glide screen is asked for. */
+            const stop = async (screen) => {
+              if (screens.has(screen)) await shot(page, tag(screen, GG_GAME));
+              return GG_SCREENS.indexOf(screen) >= lastGgScreen;
+            };
+            /** Holds the signal `ms` past its acceptance, shooting `screen` `shotAt` ms into it; true to stop. */
+            const hold = async (ms, screen, shotAt) => {
+              await keyDown(page);
+              await page.clock.runFor(s.acceptanceDelayMs + (screen === null ? ms : shotAt));
+              const done = screen === null ? false : await stop(screen);
+              if (!done && screen !== null) await page.clock.runFor(ms - shotAt);
+              await page.keyboard.up('Space');
+              return done;
+            };
+            await page.clock.runFor(GG_START_SHOT_MS);
+            if (await stop('gg-start')) return;
+            // No signal: lantern A floats past, turns back and waits over the resting ghost.
+            await page.clock.runFor(GG_SETTLE_WAIT_MS - GG_START_SHOT_MS);
+            if (await stop('gg-wait')) return;
+            if (await hold(GG_CATCH_HOLD_MS, 'gg-catch', GG_CATCH_SHOT_MS)) return;
+            // Lantern B floats in once the ghost has landed; a hold lifts the ghost towards it.
+            await page.clock.runFor(GG_RISE_AFTER_CATCH_MS + s.ignoreRepeatMs);
+            if (await hold(GG_RISE_HOLD_MS, 'gg-rising', GG_RISE_SHOT_MS)) return;
+            // The rest of the run: each lantern caught once it waits over the resting ghost.
+            for (let i = 0; i < GG_LEFT_AFTER_RISE; i++) {
+              await page.clock.runFor(GG_LAND_MS + GG_SETTLE_WAIT_MS + s.ignoreRepeatMs);
+              await hold(GG_CATCH_HOLD_MS, null, 0);
+            }
+            await page.clock.runFor(GG_CELEBRATION_SHOT_MS);
+            await stop('gg-celebration');
           });
         }
       }
