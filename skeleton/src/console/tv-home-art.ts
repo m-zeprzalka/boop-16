@@ -241,7 +241,7 @@ function paintMiniPumpkin(g: Grid, x0: number, y0: number, theme: RoomTheme): vo
 }
 
 /** The big friendly moon (night) or sun (day) of the start screen, with a soft dithered halo. */
-function paintSky(g: Grid, look: Look, theme: RoomTheme, body: Point, r: number): void {
+function paintSky(g: Grid, theme: RoomTheme, body: Point, r: number): void {
   // Halo: a ring of ordered dither just outside the disc.
   const halo = theme === 'night' ? I.dusk : D.daySkyLight;
   for (let y = body.y - r - 10; y <= body.y + r + 10; y++) {
@@ -280,7 +280,6 @@ function paintSky(g: Grid, look: Look, theme: RoomTheme, body: Point, r: number)
   for (let x = body.x - 4; x <= body.x + 3; x++) g.set(x, body.y + 4 + (x === body.x - 4 || x === body.x + 3 ? -1 : 0), I.ink);
   g.set(body.x - 8, body.y + 1, I.pumpkin);
   g.set(body.x + 7, body.y + 1, I.pumpkin);
-  void look;
 }
 
 /**
@@ -319,7 +318,7 @@ export function paintTvHome(width: number, height: number, theme: RoomTheme, hig
     paintCloud(g, 168, 128, 38, clip);
     paintCloud(g, 300, 150, 34, clip);
   }
-  paintSky(g, look, theme, { x: W - 46, y: 96 }, 15);
+  paintSky(g, theme, { x: W - 46, y: 96 }, 15);
 
   // Back hills with a lit rim and a darker lower part.
   for (let x = 0; x < W; x++) {

@@ -16,7 +16,10 @@
  *   - onEject()                 EJECT button, or the "EJECT" completion choice
  *   - onSummaryDismiss()        "back to shelf" button on the Summary
  *   - onPlayAgain()             "play again" completion choice
- *   - onHatchToggle()           the hatch button
+ *   - onHatchToggle()           the options key (a gear: the therapist panel)
+ *   - onBigScreenToggle()       the big screen key
+ *   - onThemeToggle()           the day/night key on the wall
+ *   - onLanguageToggle()        the EN / PL key on the wall
  *   - onBlankPress()            click / tap outside every button: send to the
  *                               signal pipeline as a press
  *   - onTransitionEnd()         insert transition finished (send `transitionEnd`)
@@ -42,15 +45,19 @@
  *   - skipTransition()          finish the transition now (press while Inserting)
  *   - getTvViewport()           the 320x240 TV rect in art px, see TvViewport
  *   - setArtLayout(layout)      the layout the Phaser host sized the canvas with
+ *   - setDim(level)             the room's dim round the TV during the zoom into the big screen
+ *   - setControlsHidden(hidden) hides the DOM buttons while the canvas moves
  *
  * ## One art grid
  * Everything is drawn in art px from `computeLayout` (the host's layout, or one
  * computed from the canvas size until the host sets it), recomputed on resize.
  * The camera zoom is the layout's integer prescale, so every art px is exactly
  * `prescale` canvas px and every position is a whole art px. The static room
- * (wall, window and moon, lamp, floor, rug, TV cabinet with antennas, knobs and
- * speaker) is painted by the pure `room-art` module into one texture; the TV
- * picture, brand plate and notice are drawn on top. No gradients, no blur.
+ * (wall, curtained window with the moon or the sun, lamp, bunting, floor, rug, TV
+ * cabinet with antennas, knobs and speaker) is painted by the pure `room-art` module
+ * into one texture in the night or day look; the TV picture (the animated start screen
+ * from `tv-home-art`), the console, the shelf, the caption plaque, the wall keys and
+ * the notice are drawn on top. No gradients, no blur.
  *
  * Layering: this scene must render ABOVE the game scene. Its camera is
  * transparent and the room texture leaves the TV screen transparent, so while
@@ -2102,7 +2109,6 @@ export class ConsoleScene extends Phaser.Scene {
     const g = this.gfx(layer);
     const { eject, hatch, bigScreen, slot } = this.lay.regions;
     const deck = Math.min(this.deckH, r.h - 2);
-    const keyTop = eject.y - 2;
     const keyBottom = eject.y + eject.h + 2;
     const base = r.y + r.h - keyBottom;
 
@@ -2189,7 +2195,6 @@ export class ConsoleScene extends Phaser.Scene {
         });
       }
     }
-    void keyTop;
 
     // Rubber feet under the corners where the floor shows below the console.
     if (!hc && r.y + r.h + 2 <= this.lay.artHeight) {
