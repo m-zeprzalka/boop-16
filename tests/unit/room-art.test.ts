@@ -194,16 +194,23 @@ describe.each(VIEWPORTS)('room art at $cssWidth x $cssHeight dpr $dpr', (vp) => 
     }
   });
 
-  it('fits the brand plate on the console strip, beside or under the slot, clear of every key', () => {
+  it('fits the brand plate on the console strip, in the key row or on the deck beside the slot, clear of every key', () => {
     const plate = planRoom(layout).brandPlate;
     expect(plate).not.toBeNull();
     if (plate === null) return;
-    const { slot, hatch, eject, bigScreen, consoleBody } = layout.regions;
+    const { slot, hatch, eject, bigScreen, consoleBody, led } = layout.regions;
     const apart = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean =>
       a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
-    for (const key of [slot, hatch, eject, bigScreen]) expect(apart(plate.rect, key)).toBe(true);
-    expect(plate.rect.x).toBeGreaterThanOrEqual(eject.x + eject.w);
-    expect(plate.rect.x + plate.rect.w).toBeLessThanOrEqual(bigScreen.x);
+    for (const key of [slot, hatch, eject, bigScreen, led]) expect(apart(plate.rect, key)).toBe(true);
+    if (plate.rect.y >= eject.y) {
+      // In the key row: between End (and the LED) and the big screen key.
+      expect(plate.rect.x).toBeGreaterThanOrEqual(eject.x + eject.w);
+      expect(plate.rect.x + plate.rect.w).toBeLessThanOrEqual(bigScreen.x);
+    } else {
+      // On the deck: right of the slot, above the keys.
+      expect(plate.rect.x).toBeGreaterThanOrEqual(slot.x + slot.w);
+      expect(plate.rect.y + plate.rect.h).toBeLessThanOrEqual(eject.y);
+    }
     expect(inside(consoleBody, plate.rect)).toBe(true);
     expect(plate.scale).toBeGreaterThanOrEqual(1);
     expect(plate.scale).toBeLessThanOrEqual(layout.glyphScale);

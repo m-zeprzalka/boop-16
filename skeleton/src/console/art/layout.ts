@@ -102,8 +102,8 @@ export const CAPTION_PAD_Y = 6;
 /** Caption plate: art px between the title and the therapy goal. */
 export const CAPTION_GAP = 4;
 
-/** Cells in the longest EJECT key caption (EN "Eject", PL "Wysuń"); the key is wide enough for it at the glyph scale. */
-export const EJECT_LABEL_CELLS = 5;
+/** Cells in the longest End key caption (EN "End", PL "Zakończ"); the key is wide enough for it at the glyph scale where the row has room. */
+export const EJECT_LABEL_CELLS = 7;
 /** EJECT key: art px of key beside the caption on the left and on the right. */
 export const EJECT_LABEL_PAD_X = 4;
 /** EJECT key: art px of key above and below the caption together (outline, lit lip and the shadow lip). */
@@ -920,8 +920,8 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
     hatch = rect(m + cabW - pad - side, y + pad, side, side);
     bigScreen = rect(hatch.x - THEATRE_GAP - side, y + pad, side, side);
   }
-  // A notice (e.g. a microphone error) shows over the bottom of the TV picture.
-  const notice = rect(tvScreen.x + 4, tvScreen.y + tvScreen.h - 18, tvScreen.w - 8, 14);
+  // A notice (e.g. a microphone error) shows over the top of the TV picture (the tutorial banner has the bottom).
+  const notice = rect(tvScreen.x + 4, tvScreen.y + 4, tvScreen.w - 8, 14);
   const art = rect(0, 0, artWidth, artHeight);
 
   const regions: Record<RegionId, Rect> = {

@@ -53,6 +53,15 @@ export const PROGRESS_METER_ANIM: AnimSpec = {
   idle: true,
 };
 
+/** The tutorial banner's tapping finger: rest, then down with little tap marks. Calm: 1.5 changes a second. */
+export const TAP_HINT_ANIM: AnimSpec = { name: 'tapHint', frames: 2, fps: 1.5, idle: true };
+
+/** The tutorial banner's voice: one, two, three sound waves. Two changes a second. */
+export const VOICE_HINT_ANIM: AnimSpec = { name: 'voiceHint', frames: 3, fps: 2, idle: true };
+
+/** The tutorial banner's phone: upright, then tilted. One change a second. */
+export const TILT_HINT_ANIM: AnimSpec = { name: 'tiltHint', frames: 2, fps: 1, idle: true };
+
 export const ANIMATIONS: readonly AnimSpec[] = [
   GHOST_IDLE_ANIM,
   POINTER_BOB_ANIM,
@@ -61,6 +70,9 @@ export const ANIMATIONS: readonly AnimSpec[] = [
   TV_WARM_UP_ANIM,
   TV_STATIC_ANIM,
   PROGRESS_METER_ANIM,
+  TAP_HINT_ANIM,
+  VOICE_HINT_ANIM,
+  TILT_HINT_ANIM,
 ];
 
 /** Whole frame count, at least 1; a non-finite count counts as 1. */
