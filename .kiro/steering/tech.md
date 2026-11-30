@@ -7,7 +7,13 @@ inclusion: always
 ## Stack
 - Vite, TypeScript (strict), Phaser 3.90.0 (pinned exact version, no `^` or `~`), Vitest, fast-check.
 - Hosting: GitHub Pages (static, HTTPS). Vite base path `"/kiroween-2026/"` (the repo name).
-- Works offline after first load (nice to have).
+- Multi-page build: `index.html` (the console), `debug.html` and every `apps/<id>/index.html`, found by `vite.pages.ts`.
+- Installable web app that works offline after the first load (spec `pwa-offline`). The Vite plugin in `skeleton/pwa/` (build time, Node, no dependency) does four things:
+  - adds the install head tags to every page,
+  - writes `manifest.webmanifest` and the icons (drawn in code, PNG made with `node:zlib`, no image file in the repo) at the base root,
+  - writes `sw.js`, which precaches every built file in a cache versioned by a hash of the build,
+  - serves the manifest and icons from memory in dev.
+- Every page calls `registerServiceWorker()` from the public API. It registers the worker in production builds only (`import.meta.env.PROD`), so dev and tests never run one. The worker answers from the cache first. A page request ignores the query string, so a settings link opens offline. A new deploy takes over at once (`skipWaiting`, `clients.claim`).
 
 ## Architecture
 ```
