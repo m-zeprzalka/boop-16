@@ -4,6 +4,23 @@
  * the sensitivity setting and maps wizard state to I18n message keys.
  */
 import { isSignalSource, usesMicrophone } from '../settings/console-settings';
+import type { SoundAdapterErrorReason } from '../adapters/sound-adapter';
+
+/** The I18n key of the message for a microphone that could not start, by reason. */
+export function soundErrorKey(reason: SoundAdapterErrorReason | undefined): string {
+  switch (reason) {
+    case 'denied':
+      return 'sound.error.denied';
+    case 'no-api':
+      return 'sound.error.browser';
+    case 'busy':
+      return 'sound.error.busy';
+    case 'no-device':
+      return 'sound.error.noDevice';
+    default:
+      return 'sound.error';
+  }
+}
 import { applySensitivity, computeHysteresisMargin } from '../adapters/calibration';
 
 export type CalibrationFailureReason = 'insufficient-separation' | 'insufficient-samples';

@@ -41,7 +41,11 @@ export class FakeClock implements SoundScheduler {
 }
 
 export class FakeMic {
-  constraints: { audio: SoundAudioConstraints } | null = null;
+  constraints: { audio: SoundAudioConstraints | true } | null = null;
+  /** Every getUserMedia request, in order. */
+  readonly requests: Array<{ audio: SoundAudioConstraints | true }> = [];
+  /** Failures for the first requests only (then the microphone opens), e.g. a phone that refuses the processing constraints. */
+  failFirst: Array<{ name: string }> = [];
   tracksStopped = 0;
   contextClosed = 0;
   /** Level the analyser reports on the next read. A function is evaluated per read. */
@@ -87,6 +91,9 @@ export class FakeMic {
           : {
               getUserMedia: (constraints) => {
                 this.constraints = constraints;
+                this.requests.push(constraints);
+                const early = this.failFirst.shift();
+                if (early !== undefined) return Promise.reject(early);
                 return failure === undefined
                   ? Promise.resolve(this.stream)
                   : Promise.reject(failure);

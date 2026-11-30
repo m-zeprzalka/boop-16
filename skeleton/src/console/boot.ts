@@ -16,7 +16,7 @@ import { MotionAdapter, requestMotionPermission, type MotionPermissionApi } from
 import { PressAdapter } from '../adapters/press-adapter';
 import type { PressEventListener, PressEventLike, PressEventTarget } from '../adapters/press-adapter';
 import type { GateSettings } from '../adapters/level-gate';
-import { SoundAdapter } from '../adapters/sound-adapter';
+import { SoundAdapter, type SoundAdapterError } from '../adapters/sound-adapter';
 import { OWN_SOUND_MARGIN_MS, SignalEngine } from '../engine/signal-engine';
 import {
   clampConsoleSettings,
@@ -32,7 +32,7 @@ import { buildAddressWithQuery, diffSettings } from '../settings/settings-sync';
 import { getSharedBeepPlayer } from './beep';
 import { loadCartridgeModules, type ModuleLoaders } from './cartridge-loader';
 import { createConsoleController, type ConsoleController, type ControllerView } from './console-controller';
-import { needsCalibrationOnLoad, computeGateForSensitivity } from './calibration-wizard';
+import { needsCalibrationOnLoad, computeGateForSensitivity, soundErrorKey } from './calibration-wizard';
 import { buildShelf } from './discovery';
 import { createMotionRest } from './motion-rest';
 import { isOwnControl } from './own-control';
@@ -326,12 +326,14 @@ export async function startConsole(
   }
 
   // ----- sound source ------------------------------------------------------
-  function fallBackToPress(): void {
+  function fallBackToPress(error?: SoundAdapterError): void {
     if (!usesMicrophone(settings.signalSource)) return;
-    if (panelView === null || !panelView.isOpen()) scene.setNotice('sound.error');
+    // The message says why (blocked, an in-app browser, busy, no microphone) and what to do.
+    const key = soundErrorKey(error?.reason);
+    if (panelView === null || !panelView.isOpen()) scene.setNotice(key);
     // Shows the microphone error in the panel and sets the source to press: the same path as
     // a change from the panel, which stops the microphone, restarts the press adapter and persists.
-    if (panelView !== null) panelView.reportSoundError();
+    if (panelView !== null) panelView.reportSoundError(key, error?.name);
     else applySettings({ ...settings, signalSource: 'press' });
   }
 

@@ -60,7 +60,8 @@ export interface TherapistPanelView {
   /** Redraws changed nodes and syncs visibility with `state.screen`. */
   render(state: PanelState): void;
   /** Shows the localized microphone error and sets the source back to press. */
-  reportSoundError(): void;
+  /** Shows a microphone error (an I18n key, default `sound.error`, and the browser's error name) and switches to press. */
+  reportSoundError(key?: string, detail?: string): void;
   isOpen(): boolean;
   readonly root: HTMLElement;
   readonly slots: TherapistPanelSlots;
@@ -450,6 +451,8 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   let opened = false;
   let destroyed = false;
   let soundError = false;
+  let soundErrorText = 'sound.error';
+  let soundErrorDetail: string | undefined;
   let lastScreen: PanelState['screen'] | undefined;
 
   const lang = (s: PanelState): Lang => s.settings.language;
@@ -542,10 +545,12 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   status.setAttribute('role', 'alert');
   status.hidden = true;
   bind(
-    (s) => `${soundError}|${lang(s)}`,
+    (s) => `${soundError}|${soundErrorText}|${soundErrorDetail ?? ''}|${lang(s)}`,
     (s) => {
       status.hidden = !soundError;
-      status.textContent = soundError ? t('sound.error', lang(s)) : '';
+      status.textContent = soundError
+        ? `${t(soundErrorText, lang(s))}${soundErrorDetail === undefined ? '' : ` (${soundErrorDetail})`}`
+        : '';
     },
   );
   sheet.appendChild(status);
@@ -888,8 +893,10 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     open,
     close,
     render,
-    reportSoundError(): void {
+    reportSoundError(key?: string, detail?: string): void {
       soundError = true;
+      soundErrorText = key ?? 'sound.error';
+      soundErrorDetail = detail;
       send({ type: 'settingChanged', field: 'signalSource', value: 'press' });
     },
     isOpen: () => opened,

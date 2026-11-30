@@ -4,6 +4,7 @@ import {
   CALIBRATION_SOUND_MS,
   SAMPLE_INTERVAL_MS,
   SoundAdapter,
+  classifyMicrophoneError,
   type CalibrationProgress,
 } from '../../skeleton/src/adapters/sound-adapter';
 import { FakeClock, FakeMic, startSoundAdapter } from '../helpers/sound-fakes';
@@ -128,5 +129,94 @@ describe('SoundAdapter', () => {
     await started;
     expect(mic.tracksStopped).toBe(1);
     expect(clock.active).toBe(false);
+  });
+});
+
+describe('SoundAdapter microphone errors', () => {
+  it('sorts browser errors by what the therapist can do', () => {
+    expect(classifyMicrophoneError({ name: 'NotAllowedError' })).toEqual({ kind: 'permission-denied', reason: 'denied', name: 'NotAllowedError' });
+    expect(classifyMicrophoneError({ name: 'NotReadableError' }).reason).toBe('busy');
+    expect(classifyMicrophoneError({ name: 'NotFoundError' }).reason).toBe('no-device');
+    expect(classifyMicrophoneError({ name: 'OverconstrainedError' }).reason).toBe('no-device');
+    expect(classifyMicrophoneError(new TypeError('x')).reason).toBe('other');
+    expect(classifyMicrophoneError(null)).toEqual({ kind: 'unavailable', reason: 'other' });
+  });
+
+  it('reports no-api when the browser has no microphone API (an in-app browser, or no HTTPS)', async () => {
+    const clock = new FakeClock();
+    const mic = new FakeMic();
+    const errors: Array<{ kind: string; reason?: string }> = [];
+    const adapter = new SoundAdapter(mic.options(clock, { onError: (e) => errors.push(e) }, 'no-media'));
+    await adapter.start(() => undefined);
+    expect(errors).toEqual([{ kind: 'unavailable', reason: 'no-api' }]);
+  });
+
+  it('asks once more for the plain microphone when the processing constraints are refused', async () => {
+    const clock = new FakeClock();
+    const mic = new FakeMic();
+    mic.failFirst = [{ name: 'OverconstrainedError' }];
+    const errors: unknown[] = [];
+    const adapter = new SoundAdapter(mic.options(clock, { onError: (e) => errors.push(e) }));
+    await adapter.start(() => undefined);
+    expect(mic.requests).toEqual([
+      { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } },
+      { audio: true },
+    ]);
+    expect(errors).toEqual([]);
+    expect(clock.active).toBe(true);
+  });
+
+  it('never asks twice after access was denied', async () => {
+    const clock = new FakeClock();
+    const mic = new FakeMic();
+    const errors: Array<{ reason?: string; name?: string }> = [];
+    const adapter = new SoundAdapter(mic.options(clock, { onError: (e) => errors.push(e) }, { name: 'NotAllowedError' }));
+    await adapter.start(() => undefined);
+    expect(mic.requests).toHaveLength(1);
+    expect(errors).toEqual([{ kind: 'permission-denied', reason: 'denied', name: 'NotAllowedError' }]);
+  });
+
+  it('builds the audio graph again at the track sample rate when the first try fails', async () => {
+    const clock = new FakeClock();
+    const mic = new FakeMic();
+    const asked: Array<number | undefined> = [];
+    (mic.stream as { getTracks: () => unknown[] }).getTracks = () => [{ stop: () => undefined, getSettings: () => ({ sampleRate: 44100 }) }];
+    const errors: unknown[] = [];
+    const adapter = new SoundAdapter(
+      mic.options(clock, {
+        onError: (e) => errors.push(e),
+        audioContextFactory: (options) => {
+          asked.push(options?.sampleRate);
+          if (options?.sampleRate === undefined) {
+            return { ...mic.context, createMediaStreamSource: () => { throw new Error('NotSupportedError'); } };
+          }
+          return mic.context;
+        },
+      }),
+    );
+    await adapter.start(() => undefined);
+    expect(asked).toEqual([undefined, 44100]);
+    expect(errors).toEqual([]);
+  });
+});
+
+describe('microphone error messages', () => {
+  it('gives every reason its own message key, with a plain fallback', async () => {
+    const { soundErrorKey } = await import('../../skeleton/src/console/calibration-wizard');
+    const { t } = await import('../../skeleton/src/i18n/i18n');
+    const keys = (['denied', 'no-api', 'busy', 'no-device', 'audio', 'other', undefined] as const).map(soundErrorKey);
+    expect(keys).toEqual([
+      'sound.error.denied',
+      'sound.error.browser',
+      'sound.error.busy',
+      'sound.error.noDevice',
+      'sound.error',
+      'sound.error',
+      'sound.error',
+    ]);
+    for (const key of keys) {
+      expect(t(key, 'en')).not.toBe(key);
+      expect(t(key, 'pl')).not.toBe(key);
+    }
   });
 });

@@ -269,6 +269,22 @@ const STRINGS = {
     en: 'The microphone is not available. Switched to button press.',
     pl: 'Mikrofon jest niedostępny. Przełączono na naciśnięcie przycisku.',
   },
+  'sound.error.denied': {
+    en: 'The microphone is blocked for this page. Allow it in the browser (the icon next to the address, or the browser in the phone settings), then choose the source again. Switched to button press.',
+    pl: 'Mikrofon jest zablokowany dla tej strony. Zezwól na niego w przeglądarce (ikona obok adresu albo przeglądarka w ustawieniach telefonu) i wybierz źródło ponownie. Przełączono na naciśnięcie przycisku.',
+  },
+  'sound.error.browser': {
+    en: 'This browser cannot use the microphone. If the link opened inside an app (Messenger, Facebook, Gmail), open it in Chrome or Safari. Switched to button press.',
+    pl: 'Ta przeglądarka nie ma dostępu do mikrofonu. Jeśli link otworzył się w aplikacji (Messenger, Facebook, Gmail), otwórz go w Chrome lub Safari. Przełączono na naciśnięcie przycisku.',
+  },
+  'sound.error.busy': {
+    en: 'The microphone is busy. Close other apps that use it (a call, a recorder), then try again. Switched to button press.',
+    pl: 'Mikrofon jest zajęty. Zamknij inne aplikacje, które go używają (rozmowa, dyktafon), i spróbuj ponownie. Przełączono na naciśnięcie przycisku.',
+  },
+  'sound.error.noDevice': {
+    en: 'No microphone was found. Switched to button press.',
+    pl: 'Nie znaleziono mikrofonu. Przełączono na naciśnięcie przycisku.',
+  },
 
   // Accessible labels
   'a11y.eject': { en: 'Eject the cartridge', pl: 'Wysuń kartridż' },

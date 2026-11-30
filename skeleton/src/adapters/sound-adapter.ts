@@ -19,8 +19,36 @@ export const DEFAULT_GATE_SETTINGS: GateSettings = { gate: 0.2, hysteresisMargin
 
 export type SoundAdapterErrorKind = 'permission-denied' | 'unavailable';
 
+/**
+ * Why the microphone could not start, so the therapist gets a message that says
+ * what to do: `no-api` (the browser has no microphone API: an in-app browser,
+ * or a page not served over HTTPS), `denied` (access blocked), `busy` (another
+ * app holds the microphone), `no-device` (no microphone), `audio` (the audio
+ * graph could not be built), `other`.
+ */
+export type SoundAdapterErrorReason = 'no-api' | 'denied' | 'busy' | 'no-device' | 'audio' | 'other';
+
 export interface SoundAdapterError {
   readonly kind: SoundAdapterErrorKind;
+  readonly reason?: SoundAdapterErrorReason;
+  /** The browser's error name (e.g. NotAllowedError), for the therapist's report. */
+  readonly name?: string;
+}
+
+/** Sorts a getUserMedia error by what the user can do about it. */
+export function classifyMicrophoneError(error: unknown): SoundAdapterError {
+  const raw = (error as { name?: unknown } | null)?.name;
+  const name = typeof raw === 'string' && raw !== '' ? raw : undefined;
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+    return { kind: 'permission-denied', reason: 'denied', name };
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'AbortError') {
+    return { kind: 'unavailable', reason: 'busy', name };
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
+    return { kind: 'unavailable', reason: 'no-device', name };
+  }
+  return { kind: 'unavailable', reason: 'other', ...(name === undefined ? {} : { name }) };
 }
 
 export type CalibrationPhase = 'silence' | 'sound';
@@ -42,6 +70,8 @@ export interface SoundAudioConstraints {
 
 export interface MediaTrackLike {
   stop(): void;
+  /** The track's settings; the sample rate helps build a matching audio graph. */
+  getSettings?(): { sampleRate?: number };
 }
 
 export interface MediaStreamLike {
@@ -49,7 +79,7 @@ export interface MediaStreamLike {
 }
 
 export interface MediaSource {
-  getUserMedia(constraints: { audio: SoundAudioConstraints }): Promise<MediaStreamLike>;
+  getUserMedia(constraints: { audio: SoundAudioConstraints | true }): Promise<MediaStreamLike>;
 }
 
 export interface AnalyserLike {
@@ -67,7 +97,7 @@ export interface AudioContextLike {
 }
 
 export type MediaFactory = () => MediaSource | undefined;
-export type AudioContextFactory = () => AudioContextLike | undefined;
+export type AudioContextFactory = (options?: { sampleRate?: number }) => AudioContextLike | undefined;
 
 export interface SoundScheduler {
   setInterval(callback: () => void, ms: number): unknown;
@@ -121,13 +151,14 @@ function defaultMediaFactory(): MediaSource | undefined {
   return nav?.mediaDevices;
 }
 
-function defaultAudioContextFactory(): AudioContextLike | undefined {
+function defaultAudioContextFactory(options?: { sampleRate?: number }): AudioContextLike | undefined {
   const g = globalThis as unknown as {
-    AudioContext?: new () => AudioContextLike;
-    webkitAudioContext?: new () => AudioContextLike;
+    AudioContext?: new (options?: { sampleRate?: number }) => AudioContextLike;
+    webkitAudioContext?: new (options?: { sampleRate?: number }) => AudioContextLike;
   };
   const Ctor = g.AudioContext ?? g.webkitAudioContext;
-  return Ctor === undefined ? undefined : new Ctor();
+  if (Ctor === undefined) return undefined;
+  return options?.sampleRate === undefined ? new Ctor() : new Ctor(options);
 }
 
 function defaultNow(): number {
@@ -206,19 +237,29 @@ export class SoundAdapter implements Adapter {
     this.onChange = onChange;
 
     const media = this.mediaFactory();
-    if (media === undefined) {
-      this.fail('unavailable', onChange);
+    if (media === undefined || typeof media.getUserMedia !== 'function') {
+      this.fail({ kind: 'unavailable', reason: 'no-api' }, onChange);
       return;
     }
 
     let stream: MediaStreamLike;
     try {
       stream = await media.getUserMedia({ audio: AUDIO_CONSTRAINTS });
-    } catch (error) {
-      if (generation === this.generation) {
-        this.fail(isPermissionError(error) ? 'permission-denied' : 'unavailable', onChange);
+    } catch (first) {
+      if (generation !== this.generation) return;
+      const firstError = classifyMicrophoneError(first);
+      if (firstError.reason === 'denied') {
+        this.fail(firstError, onChange);
+        return;
       }
-      return;
+      // Some phones refuse a microphone without echo cancellation, noise suppression or
+      // auto gain: ask once more for the plain microphone.
+      try {
+        stream = await media.getUserMedia({ audio: true });
+      } catch (second) {
+        if (generation === this.generation) this.fail(classifyMicrophoneError(second), onChange);
+        return;
+      }
     }
 
     if (generation !== this.generation) {
@@ -226,30 +267,37 @@ export class SoundAdapter implements Adapter {
       return;
     }
 
+    // The audio graph. Some browsers (Firefox with a headset) refuse a microphone whose
+    // sample rate differs from the context's: then try once more at the track's rate.
+    const trackRate = stream.getTracks()[0]?.getSettings?.().sampleRate;
+    const attempts: Array<{ sampleRate?: number } | undefined> =
+      trackRate !== undefined && Number.isFinite(trackRate) && trackRate > 0 ? [undefined, { sampleRate: trackRate }] : [undefined];
+    let built = false;
     let context: AudioContextLike | undefined;
-    try {
-      context = this.audioContextFactory();
-      if (context === undefined) {
-        stopTracks(stream);
-        this.fail('unavailable', onChange);
-        return;
+    for (const options of attempts) {
+      try {
+        context = this.audioContextFactory(options);
+        if (context === undefined) break;
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 1024;
+        context.createMediaStreamSource(stream).connect(analyser);
+        this.stream = stream;
+        this.context = context;
+        this.analyser = analyser;
+        this.frame = new Float32Array(new ArrayBuffer(analyser.fftSize * 4));
+        built = true;
+        break;
+      } catch {
+        if (context !== undefined) void context.close().catch(() => undefined);
+        context = undefined;
       }
-      const analyser = context.createAnalyser();
-      analyser.fftSize = 1024;
-      context.createMediaStreamSource(stream).connect(analyser);
-      this.stream = stream;
-      this.context = context;
-      this.analyser = analyser;
-      this.frame = new Float32Array(new ArrayBuffer(analyser.fftSize * 4));
-    } catch {
+    }
+    if (!built || context === undefined) {
       stopTracks(stream);
-      if (context !== undefined) {
-        void context.close().catch(() => undefined);
-      }
       this.stream = null;
       this.context = null;
       this.analyser = null;
-      this.fail('unavailable', onChange);
+      this.fail({ kind: 'unavailable', reason: 'audio' }, onChange);
       return;
     }
 
@@ -324,10 +372,10 @@ export class SoundAdapter implements Adapter {
     this.gateSettings = { gate, hysteresisMargin: computeHysteresisMargin(silence, gate) };
   }
 
-  private fail(kind: SoundAdapterErrorKind, onChange: RawSignalCallback): void {
+  private fail(error: SoundAdapterError, onChange: RawSignalCallback): void {
     this.on = false;
     onChange(this.now(), false);
-    this.onError?.({ kind });
+    this.onError?.(error);
   }
 
   private readFrame(): void {
@@ -395,9 +443,4 @@ function stopTracks(stream: MediaStreamLike): void {
   for (const track of stream.getTracks()) {
     track.stop();
   }
-}
-
-function isPermissionError(error: unknown): boolean {
-  const name = (error as { name?: unknown } | null)?.name;
-  return name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError';
 }
