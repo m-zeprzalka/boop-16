@@ -445,3 +445,15 @@ These decisions settle the open points of the feature description. Later documen
 4. THE Reveal_Cloud SHALL fit every Reveal of every step index from 1 to 100 in both languages, the acute, the dot and the ogonek of the PL letters included, with every glyph pixel at least one cloud pixel inside the cloud's outline, and SHALL be at most 44 art px wide, so that the clouds of neighbouring steps never touch.
 5. THE Ghost_Hop_Scene SHALL draw Position 0 as the Start_Stump, a low friendly tree stump that is not a step.
 6. WHILE High_Contrast_Mode is on, THE Ghost_Hop_Scene SHALL draw the Start_Stump white with black lines, the Step_Pumpkins orange with black seams and their faces as in Requirement 14.3, and the Reveal_Clouds white with black text, and SHALL leave out the cottage, the trees, the pumpkin patch and the glow round a lit step.
+
+### Requirement 23: A sunny day look
+
+**User Story:** As a parent or a therapist, I want the games to follow the day or night look chosen on the console, so that a child who is afraid of the dark, or who plays in the morning, gets a bright and friendly day, and a child who loves Halloween keeps the night.
+
+#### Acceptance Criteria
+
+1. THE shared game art SHALL have a Day_Palette (`GAME_DAY_PALETTE`): a day colour for each of the 32 game tokens, the 16 console tokens unchanged (the ghost, the pumpkins, the wood, the flames and every text pair look the same) and the 16 ramp tokens sunlit (a blue sky with a pale haze, sunlit greens, whitewashed stone, the same warm light); every game text pair SHALL stay at least 7:1 by day and every prop's `ink` outline at least 4.5:1 on the day sky, hills, path and wall.
+2. WHILE High_Contrast_Mode is on, THE Ghost_Hop_Scene SHALL draw its high-contrast art whatever the time of day: high contrast wins over the day.
+3. WHILE the console's `theme` is `day`, THE Ghost_Hop_Scene SHALL draw the row in a sunny autumn day: a blue sky with a soft ordered dither and no stars, a warm sun with a gentle, wide-awake face and steady rays where the moon and its halo are, white clouds, hazy far hills, the cottage with sky in its windows, sunlit trees and butterflies where the fireflies are; a Step_Pumpkin SHALL be pale and sun-washed until it is a Reached_Step, then lit as at night (a bright body, its face aglow, its steady glow ring and Light_Pool), so lighting up still reads in full sun.
+4. THE Ghost_Hop_Scene SHALL read the `theme` from `getViewSettings()` every frame; WHEN it changes while a run goes on, THE scene SHALL change its look in the next frame without restarting the run or changing the Game_Logic state, the Position, the reveals, the view or the sound; THE Game_Logic SHALL never read the theme.
+5. THE butterflies SHALL beat their wings no faster than the fireflies pulse (2 frames, 2 changes a second, `BUTTERFLY_ANIM` in `GAME_ANIMATIONS`), resting on frame 0 with their wings raised; the sun and its rays SHALL never move or pulse.

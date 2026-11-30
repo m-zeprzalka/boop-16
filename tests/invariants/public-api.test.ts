@@ -22,7 +22,7 @@ export type GameArtTypes = [
   RowMetrics, StepReveal, ViewSettings,
 ];
 
-// Compile-time check that the day look's types are public, and that a view's theme is a game theme (ghost-hop 25.1).
+// Compile-time check that the day look's types are public, and that a view's theme is a game theme (ghost-hop 23.1).
 export type DayLookTypes = [GameLook, GameTheme, DayWorld];
 export const themeOfView = (view: ViewSettings): GameTheme | undefined => view.theme;
 
@@ -104,7 +104,7 @@ describe('public API', () => {
     ]);
   });
 
-  it('exports the day look: the day palette, the look of a scene and the day tiles (ghost-hop 25.1)', () => {
+  it('exports the day look: the day palette, the look of a scene and the day tiles (ghost-hop 23.1)', () => {
     for (const name of [
       'GAME_DAY_PALETTE', 'GAME_LOOKS', 'gameLook', 'lookHexOf', 'lookToInt', 'lookTextureData', 'lookKeySuffix',
       'DAY_WORLD', 'DAY_WORLD_ANIMS', 'BUTTERFLY_ANIM', 'cottageSprite', 'treeSprite', 'houseSprite',

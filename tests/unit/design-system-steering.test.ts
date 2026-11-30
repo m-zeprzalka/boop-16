@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HIGH_CONTRAST, PALETTE } from '../../skeleton/src/console/art/palette';
 import { GLYPH_H, GLYPH_W } from '../../skeleton/src/console/art/font';
-import { GAME_HIGH_CONTRAST, GAME_PALETTE } from '../../skeleton/src/art/game-palette';
+import { GAME_DAY_PALETTE, GAME_HIGH_CONTRAST, GAME_PALETTE } from '../../skeleton/src/art/game-palette';
 
 /** The design-system steering file documents the real art tokens (Requirements 13, 19.7). */
 
@@ -55,6 +55,17 @@ describe('design-system steering file', () => {
     for (const [token, hex] of [...Object.entries(GAME_PALETTE), ...Object.entries(GAME_HIGH_CONTRAST)]) {
       expect(lower, `${token} ${hex}`).toContain(hex.toLowerCase());
     }
+  });
+
+  it('lists every GAME_DAY_PALETTE hex and the day look (ghost-hop 23.1)', () => {
+    const lower = TEXT.toLowerCase();
+    for (const [token, hex] of Object.entries(GAME_DAY_PALETTE)) {
+      expect(lower, `${token} ${hex}`).toContain(hex.toLowerCase());
+    }
+    const art = section(TEXT, 'Game art');
+    expect(art).toContain('GAME_DAY_PALETTE');
+    expect(art).toContain('DAY_WORLD');
+    expect(art).toMatch(/High contrast wins over the day/);
   });
 
   it('states the real kiro8 cell size', () => {

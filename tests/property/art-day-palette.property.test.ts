@@ -1,5 +1,5 @@
-// Feature: ghost-hop, Property 24: The day look is a parallel palette and high contrast wins
-// **Validates: ghost-hop Requirement 25.1, 25.2**
+// Feature: ghost-hop, Property 21: The day look is a parallel palette and high contrast wins
+// **Validates: Requirements 23.1, 23.2**
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import {
@@ -26,7 +26,7 @@ const spriteArb = fc.array(fc.array(charArb, { minLength: 1, maxLength: 8 }).map
   maxLength: 6,
 });
 
-describe('Property 24: the day look is a parallel palette and high contrast wins', () => {
+describe('Property 21: the day look is a parallel palette and high contrast wins', () => {
   it('maps every token to its high-contrast colour whenever high contrast is on, whatever the theme', () => {
     fc.assert(
       fc.property(tokenArb, themeArb, (token, theme) => {
