@@ -5,16 +5,21 @@ import { FACE_CPU_STORAGE_KEY, readFaceCpu, writeFaceCpu } from '../../skeleton/
 import type { FaceCategory } from '../../skeleton/src/adapters/face-gate';
 
 const OPEN: readonly FaceCategory[] = [{ categoryName: 'jawOpen', score: 0.9 }];
+const CLOSED: readonly FaceCategory[] = [{ categoryName: 'jawOpen', score: 0.02 }];
 
 class Scripted implements ClosableDetector {
   throws = false;
   calls = 0;
   closed = 0;
-  constructor(readonly label: string) {}
+  /** `calmCalls`: the first calls read a closed mouth (a calm face first), then an open one. */
+  constructor(
+    readonly label: string,
+    private readonly calmCalls = 0,
+  ) {}
   detect(): readonly FaceCategory[] | null | undefined {
     this.calls += 1;
     if (this.throws) throw Object.assign(new Error(`${this.label} lost`), { name: 'GpuError' });
-    return OPEN;
+    return this.calls <= this.calmCalls ? CLOSED : OPEN;
   }
   close(): void {
     this.closed += 1;
@@ -93,7 +98,8 @@ describe('withCpuFallback', () => {
 
   it('with the face adapter: a GPU that fails on the frames keeps the camera on and the face playing', async () => {
     const gpu = new Scripted('gpu');
-    const cpu = new Scripted('cpu');
+    // A calm face first (FACE_REST_MS), then the mouth opens.
+    const cpu = new Scripted('cpu', 25);
     const errors: unknown[] = [];
     const changes: Array<[number, boolean]> = [];
     let stopped = 0;

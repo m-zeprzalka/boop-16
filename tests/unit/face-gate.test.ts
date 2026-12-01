@@ -5,6 +5,7 @@ import {
   FACE_METER_ON_SHARE,
   FACE_SENSITIVITY_DEFAULT,
   FACE_SETTLE_MS,
+  FACE_REST_MS,
   FACE_MAX_GAP_MS,
   FACE_MIN_FRAMES,
   clampFaceSensitivity,
@@ -21,10 +22,11 @@ import {
 
 const MOUTH = faceGateParams('mouth', FACE_SENSITIVITY_DEFAULT);
 
-/** A calm face in view before time 0, long enough to settle (FACE_SETTLE_MS). */
+/** A calm face in view before time 0, long enough to settle and to be calm first (FACE_SETTLE_MS, FACE_REST_MS). */
+const CALM_MS = Math.max(FACE_SETTLE_MS, FACE_REST_MS) + 100;
 const CALM: ReadonlyArray<readonly [number, number | null]> = Array.from(
-  { length: Math.ceil(FACE_SETTLE_MS / 50) + 1 },
-  (_, i) => [-FACE_SETTLE_MS - 50 + i * 50, 0] as const,
+  { length: Math.ceil(CALM_MS / 50) + 1 },
+  (_, i) => [-Math.ceil(CALM_MS / 50) * 50 - 50 + i * 50, 0] as const,
 );
 
 /** Runs frames (time, score or null) through the gate; returns every state. */
@@ -123,11 +125,12 @@ describe('face gate: frames', () => {
     for (let t = 0; t <= 1000; t += 40) held.push([t, 0.8]);
     const relaxed: Array<[number, number | null]> = [];
     for (let t = 1160; t <= 1600; t += 40) relaxed.push([t, 0]);
-    const states = run([...held, [1040, 0.05], [1080, 0.8], [1120, 0.8], ...relaxed]);
-    expect(states[held.length - 1]!.on).toBe(true);
+    const states = run([...CALM, ...held, [1040, 0.05], [1080, 0.8], [1120, 0.8], ...relaxed]);
+    const k = CALM.length + held.length;
+    expect(states[k - 1]!.on).toBe(true);
     // One frame low (40 ms < release 100 ms) changes nothing.
-    expect(states[held.length]!.on).toBe(true);
-    expect(states[held.length + 2]!.on).toBe(true);
+    expect(states[k]!.on).toBe(true);
+    expect(states[k + 2]!.on).toBe(true);
     expect(states[states.length - 1]!.on).toBe(false);
   });
 
@@ -138,7 +141,7 @@ describe('face gate: frames', () => {
     const frames: Array<[number, number]> = [];
     for (let t = 0; t <= 600; t += 30) frames.push([t, 0.9]);
     for (let t = 630; t <= 2000; t += 30) frames.push([t, between]);
-    const states = run(frames);
+    const states = run([...CALM, ...frames]);
     expect(states[states.length - 1]!.on).toBe(true);
   });
 
@@ -156,8 +159,8 @@ describe('face gate: frames', () => {
     const frames: Array<[number, number | null]> = [];
     for (let t = 0; t <= 600; t += 30) frames.push([t, 0.9]);
     frames.push([630, null], [660, null], [690, null], [720, null], [750, null]);
-    const states = run(frames);
-    const lost = frames.findIndex(([, s]) => s === null);
+    const states = run([...CALM, ...frames]);
+    const lost = CALM.length + frames.findIndex(([, s]) => s === null);
     expect(states[lost - 1]!.on).toBe(true);
     expect(states[lost]!.on).toBe(true);
     expect(states[lost]!.face).toBe(false);
@@ -187,13 +190,14 @@ describe('face gate: the meter', () => {
 });
 
 describe('face gate: settling (the first readings jump)', () => {
-  it('a gesture from the very first frames with a face counts only once the face has settled', () => {
+  it('a face just found counts a gesture only after it has settled and been calm', () => {
     const frames: Array<[number, number]> = [];
-    for (let t = 0; t <= 1000; t += 50) frames.push([t, 0.9]);
+    for (let t = 0; t <= FACE_REST_MS; t += 50) frames.push([t, 0.02]);
+    for (let t = FACE_REST_MS + 50; t <= FACE_REST_MS + 1000; t += 50) frames.push([t, 0.9]);
     const states = run(frames);
     const firstOn = states.findIndex((s) => s.on);
     expect(firstOn).toBeGreaterThan(0);
-    expect(states[firstOn]!.lastTimestamp).toBeGreaterThanOrEqual(FACE_SETTLE_MS);
+    expect(states[firstOn]!.lastTimestamp).toBeGreaterThanOrEqual(Math.max(FACE_SETTLE_MS, FACE_REST_MS));
   });
 
   it('a jump in the first readings (a face just found) never counts', () => {
@@ -222,3 +226,45 @@ describe('face gate: settling (the first readings jump)', () => {
   });
 });
 
+
+describe('face gate: calm first (a phone camera setting its light)', () => {
+  it('wild readings from the first frame never count; the first gesture after a calm moment does', () => {
+    // The camera adjusting: the mouth reads wide open, shut, open... for 2.5 s, from the first frame.
+    const frames: Array<[number, number]> = [];
+    for (let t = 0; t < 2500; t += 40) frames.push([t, (t / 40) % 9 < 6 ? 0.95 : 0.05]);
+    // Then calm for FACE_REST_MS, then a real gesture.
+    for (let t = 2500; t < 2500 + FACE_REST_MS + 100; t += 40) frames.push([t, 0.03]);
+    const calmEnd = frames[frames.length - 1]![0];
+    for (let t = calmEnd + 40; t <= calmEnd + 800; t += 40) frames.push([t, 0.9]);
+    const states = run(frames);
+    const firstOn = states.findIndex((s) => s.on);
+    expect(firstOn).toBeGreaterThan(0);
+    expect(states[firstOn]!.lastTimestamp).toBeGreaterThan(calmEnd);
+    expect(states.filter((s, i) => s.on && (i === 0 || !states[i - 1]!.on))).toHaveLength(1);
+  });
+
+  it('a camera that reads "open" until it settles never makes a move, however long it takes', () => {
+    const frames: Array<[number, number]> = [];
+    for (let t = 0; t <= 6000; t += 40) frames.push([t, 0.8]);
+    expect(run(frames).some((s) => s.on)).toBe(false);
+    expect(run(frames).every((s) => !s.armed)).toBe(true);
+  });
+
+  it('a mouth that rests a little open (between the off and the on line) still starts', () => {
+    const rest = (MOUTH.on + MOUTH.off) / 2;
+    const frames: Array<[number, number]> = [];
+    for (let t = 0; t <= FACE_REST_MS + 200; t += 40) frames.push([t, rest]);
+    const calmEnd = frames[frames.length - 1]![0];
+    for (let t = calmEnd + 40; t <= calmEnd + 600; t += 40) frames.push([t, 0.9]);
+    expect(run(frames).some((s) => s.on)).toBe(true);
+  });
+
+  it('a face that comes back after a while must be calm again; a short miss keeps it armed', () => {
+    const away = FACE_MAX_GAP_MS + 100;
+    const back = run([...CALM, [away, 0.9], [away + 50, 0.9], [away + 100, 0.9], [away + 150, 0.9], [away + 200, 0.9], [away + 250, 0.9]]);
+    expect(back.some((s) => s.on)).toBe(false);
+    expect(back[back.length - 1]!.armed).toBe(false);
+    const short = run([...CALM, [0, null], [100, 0.9], [150, 0.9], [200, 0.9], [250, 0.9], [300, 0.9]]);
+    expect(short.some((s) => s.on)).toBe(true);
+  });
+});

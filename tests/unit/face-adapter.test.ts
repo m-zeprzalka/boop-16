@@ -6,7 +6,7 @@ import {
   type FaceCamera,
   type FaceDetector,
 } from '../../skeleton/src/adapters/face-adapter';
-import { FACE_SETTLE_MS } from '../../skeleton/src/adapters/face-gate';
+import { FACE_REST_MS, FACE_SETTLE_MS } from '../../skeleton/src/adapters/face-gate';
 import { createFaceRig, FakeCamera, FakeScheduler } from '../helpers/face-fakes';
 
 // Feature: face-adapter, Requirements 1 and 2: the adapter around the camera and the face model.
@@ -14,7 +14,7 @@ import { createFaceRig, FakeCamera, FakeScheduler } from '../helpers/face-fakes'
 const named = (name: string): Error => Object.assign(new Error(name), { name });
 /** A calm face in view long enough to settle (FACE_SETTLE_MS), before a gesture. */
 const settle = (rig: ReturnType<typeof createFaceRig>): void => {
-  for (let t = 0; t <= FACE_SETTLE_MS; t += 50) rig.frame(50, 0);
+  for (let t = 0; t <= Math.max(FACE_SETTLE_MS, FACE_REST_MS) + 100; t += 50) rig.frame(50, 0);
 };
 
 describe('face adapter', () => {
@@ -35,12 +35,14 @@ describe('face adapter', () => {
   it('turns the signal on after the hold time and off after the release, on the clock of the frames', async () => {
     const rig = createFaceRig();
     await rig.start();
+    settle(rig);
+    const calm = rig.clock;
     for (let i = 0; i < 6; i++) rig.frame(50, 0.05);
     for (let i = 0; i < 12; i++) rig.frame(50, 0.9);
     for (let i = 0; i < 12; i++) rig.frame(50, 0.0);
     expect(rig.changes.map(([, on]) => on)).toEqual([true, false]);
     const [on, off] = rig.changes;
-    expect(on![0]).toBeGreaterThanOrEqual(300 + 150);
+    expect(on![0]).toBeGreaterThanOrEqual(calm + 300 + 150);
     expect(off![0]).toBeGreaterThan(on![0]);
   });
 

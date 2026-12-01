@@ -114,6 +114,8 @@ export interface FaceReading {
   readonly on: boolean;
   /** The thresholds in force. */
   readonly params: FaceGateParams;
+  /** The reading was calm long enough since the face was found: gestures count ("Get ready…" until then). */
+  readonly armed: boolean;
 }
 
 export interface FaceAdapterOptions {
@@ -331,6 +333,6 @@ export class FaceAdapter implements Adapter {
     this.state = next;
     if (next.on !== before.on) this.callback?.(next.lastTimestamp, next.on);
     this.setStatus(next.face ? 'found' : 'searching');
-    this.options.onReading?.({ timestamp: next.lastTimestamp, face: next.face, level: next.level, on: next.on, params });
+    this.options.onReading?.({ timestamp: next.lastTimestamp, face: next.face, level: next.level, on: next.on, params, armed: next.armed });
   }
 }

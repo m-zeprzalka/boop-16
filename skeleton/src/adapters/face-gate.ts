@@ -111,6 +111,16 @@ export const FACE_MAX_GAP_MS = 500;
 /** Frames over the on line before the signal turns on (with the hold time): two far-apart frames are not a hold. */
 export const FACE_MIN_FRAMES = 3;
 
+/**
+ * Calm first: after a face is found (at the start of a game, when it comes back, after frames
+ * stopped coming), the reading must stay under the on line this long before a gesture can
+ * count. A phone camera that is still setting its light and focus makes the readings jump,
+ * and on a real phone that made the first move by itself; the jumps never count now, however
+ * long the camera takes. A child whose mouth rests a little open still starts: only the on
+ * line matters, not the off line.
+ */
+export const FACE_REST_MS = 800;
+
 /** The numbers the gate judges a frame with. */
 export interface FaceGateParams {
   /** At or over this smoothed score the gesture is held. */
@@ -126,6 +136,8 @@ export interface FaceGateParams {
   readonly maxGapMs: number;
   /** FACE_MIN_FRAMES: frames over the on line needed for the hold. */
   readonly minFrames: number;
+  /** FACE_REST_MS: the reading calm (under the on line) this long before the first gesture counts. */
+  readonly restMs: number;
 }
 
 /** The gate's numbers for a gesture at a face sensitivity (0..100, clamped). */
@@ -142,6 +154,7 @@ export function faceGateParams(gesture: FaceGesture, sensitivity: number): FaceG
     settleMs: FACE_SETTLE_MS,
     maxGapMs: FACE_MAX_GAP_MS,
     minFrames: FACE_MIN_FRAMES,
+    restMs: FACE_REST_MS,
   };
 }
 
@@ -188,6 +201,10 @@ export interface FaceGateState {
   readonly faceSince: number | null;
   /** The last frame with a face, else null. */
   readonly lastFaceAt: number | null;
+  /** Before `armed`: since when the reading has been calm (under the on line), else null. */
+  readonly calmSince: number | null;
+  /** The reading was calm for `restMs` since the face was found: gestures count. */
+  readonly armed: boolean;
   /** While on: since when the level has been under the off threshold, else null. */
   readonly belowSince: number | null;
   /** The last frame's time (never goes backwards). */
@@ -204,13 +221,16 @@ export const FACE_GATE_IDLE: FaceGateState = Object.freeze({
   belowSince: null,
   faceSince: null,
   lastFaceAt: null,
+  calmSince: null,
+  armed: false,
   lastTimestamp: Number.NEGATIVE_INFINITY,
 });
 
 /**
  * The gate after one more frame. Pure. A frame with no face (or no usable score) clears
  * the smoothing and never turns the signal on; a signal that was on goes off once the face
- * has been missing for `releaseMs`. The signal turns on only when the face has settled
+ * has been missing for `releaseMs`. Nothing builds up until the reading has been calm for
+ * `restMs` after the face was found (`armed`). The signal turns on only when the face has settled
  * (`settleMs` seen steadily) and the level has stayed over the on line for `holdMs` and at
  * least `minFrames` frames. A frame time that is not a number or goes backwards counts as
  * the last frame's time.
@@ -226,7 +246,7 @@ export function stepFaceGate(state: FaceGateState, frame: FaceFrame, params: Fac
       : 0;
   const score = frame.score;
   // How long the face has been seen steadily is kept through a short miss.
-  const seen = { faceSince: state.faceSince, lastFaceAt: state.lastFaceAt };
+  const seen = { faceSince: state.faceSince, lastFaceAt: state.lastFaceAt, calmSince: state.calmSince, armed: state.armed };
   if (score === null || !Number.isFinite(score)) {
     // No face: nothing builds up. A signal that was on goes off once the face has been
     // missing for the release time (a frame the model misses mid-hold does not break it).
@@ -244,7 +264,6 @@ export function stepFaceGate(state: FaceGateState, frame: FaceFrame, params: Fac
   // and nothing seen before the gap carries over.
   const fresh = state.lastFaceAt === null || !(at - state.lastFaceAt <= params.maxGapMs);
   const faceSince = fresh ? at : (state.faceSince ?? at);
-  const face = { faceSince, lastFaceAt: at };
   let level: number;
   if (fresh || !state.face || !Number.isFinite(state.level)) {
     level = clamped;
@@ -253,8 +272,21 @@ export function stepFaceGate(state: FaceGateState, frame: FaceFrame, params: Fac
     const alpha = params.smoothingMs > 0 ? 1 - Math.exp(-dt / params.smoothingMs) : 1;
     level = state.level + (clamped - state.level) * alpha;
   }
+  // Calm first: until the reading has stayed under the on line for restMs, nothing builds up.
+  const wasArmed = !fresh && state.armed;
+  let calmSince = fresh ? null : state.calmSince;
+  let armed = wasArmed;
+  if (!armed) {
+    if (level < params.on) {
+      calmSince ??= at;
+      armed = at - calmSince >= params.restMs;
+    } else {
+      calmSince = null;
+    }
+  }
+  const face = { faceSince, lastFaceAt: at, calmSince, armed };
   if (!state.on) {
-    if (level >= params.on) {
+    if (level >= params.on && wasArmed) {
       const continuing = !fresh && state.aboveSince !== null;
       const since = continuing ? (state.aboveSince as number) : at;
       const frames = continuing ? state.aboveFrames + 1 : 1;
