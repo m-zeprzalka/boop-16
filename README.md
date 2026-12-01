@@ -16,7 +16,7 @@ Nothing starts on its own. Every step is a click or a tap:
 
 1. **Choose a game** on the TV (or click a cartridge on the shelf). The cartridge slides into the console and the view zooms into the TV.
 2. **How do you want to play?** Tap **Tap** (tap the screen or press any key) or **Voice** (make a sound; the browser asks for the microphone now, and only now).
-3. **Read the instructions beside the TV** (above it on a phone or a tablet held upright and on a 4:3 tablet; on the plaque under the shelf when the big screen is off). They tell you what to do, for example "Tap to make the ghost hop!", and never cover the game. The first time, a calm animated icon shows the way for the first few repetitions; then the same sentence stays, quieter.
+3. **Read the instructions beside the TV** (above it on a phone or a tablet held upright and on a 4:3 tablet; on the plaque by the shelf when the big screen is off). They tell you what to do, for example "Tap to make the ghost hop!", and never cover the game. The first time, a calm animated icon shows the way for the first few repetitions; then the same sentence stays, quieter.
 4. **End** (the orange key; a little house on the big-screen strip) stops the game and shows the summary, with **Play again** and **Back to the games**.
 
 - On the wall: a **sun/moon switch** for the day or night look of the console and every game, and a small **EN/PL** key. The console starts in English; Polish comes only from that key, the settings or a link with `lang=pl` (the browser's language is not used).

@@ -16,7 +16,7 @@ Nic nie rusza samo. Każdy krok to kliknięcie albo stuknięcie:
 
 1. **Wybierz grę** na ekranie telewizora (albo kliknij kartridż na półce). Kartridż wsuwa się do konsoli, a obraz przybliża się do telewizora.
 2. **Jak chcesz grać?** Stuknij **Klikanie** (stukaj w ekran lub naciśnij dowolny klawisz) albo **Głos** (wydaj dźwięk; przeglądarka zapyta o mikrofon dopiero teraz).
-3. **Przeczytaj instrukcję obok telewizora** (nad nim na telefonie lub tablecie trzymanym pionowo i na tablecie 4:3; na tabliczce pod półką, gdy duży ekran jest wyłączony). Mówi, co robić, np. „Stuknij, a duszek skoczy!", i nigdy nie zasłania gry. Za pierwszym razem spokojna animowana ikonka pokazuje, jak grać, przez kilka pierwszych powtórzeń; potem to samo zdanie zostaje, ciszej.
+3. **Przeczytaj instrukcję obok telewizora** (nad nim na telefonie lub tablecie trzymanym pionowo i na tablecie 4:3; na tabliczce przy półce, gdy duży ekran jest wyłączony). Mówi, co robić, np. „Stuknij, a duszek skoczy!", i nigdy nie zasłania gry. Za pierwszym razem spokojna animowana ikonka pokazuje, jak grać, przez kilka pierwszych powtórzeń; potem to samo zdanie zostaje, ciszej.
 4. **Zakończ** (pomarańczowy klawisz; domek na pasku dużego ekranu) kończy grę i pokazuje podsumowanie z przyciskami **Zagraj jeszcze raz** i **Wróć do gier**.
 
 - Na ścianie: przełącznik **słońce/księżyc** (wygląd dzienny lub nocny konsoli i wszystkich gier) oraz mały klawisz **EN/PL**. Konsola startuje po angielsku; polski włącza tylko ten klawisz, ustawienia albo link z `lang=pl` (język przeglądarki nie ma znaczenia).
