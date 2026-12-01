@@ -107,7 +107,7 @@ describe('public API', () => {
       ...api.DAY_WORLD_ANIMS,
       ...api.CANDLE_KEEPER_ANIMS,
       ...api.MUSIC_BOX_ANIMS,
-      ...api.POTION_POT_ANIMS,
+      ...api.MAGIC_POT_ANIMS,
     ]);
   });
 
@@ -139,9 +139,9 @@ describe('public API', () => {
     }
   });
 
-  it('exports the Potion Pot tiles: ingredients, cauldron, potion, bubble, cupboard, hat and rainbow (potion-pot 6.1)', () => {
+  it('exports the Magic Pot tiles: ingredients, cauldron, potion, bubble, cupboard, hat and rainbow (magic-pot 6.1)', () => {
     for (const name of [
-      'POTION_INGREDIENTS', 'POTION_POT_METRICS', 'POTION_POT_TILES', 'POTION_POT_ANIMS', 'POTION_WIGGLE_MS',
+      'MAGIC_POT_INGREDIENTS', 'MAGIC_POT_METRICS', 'MAGIC_POT_TILES', 'MAGIC_POT_ANIMS', 'MAGIC_POT_WIGGLE_MS',
       'ingredientSprite', 'bigIngredientSprite', 'cauldronSprite', 'potionSprite', 'thoughtBubbleSprite',
       'cupboardSprite', 'cubbyLightSprite', 'cubbyDoorSprite', 'labelCardSprite', 'witchHatSprite', 'rainbowSprite',
       'openCubbies', 'cubbyX', 'wiggleOffset',

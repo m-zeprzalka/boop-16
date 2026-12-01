@@ -1,8 +1,10 @@
-# Requirements Document: POTION POT (game 5)
+# Requirements Document: MAGIC POT (game 5)
 
 ## Introduction
 
 A choosing game for one-switch scanning. The friendly ghost wishes for an ingredient (a big picture in a thought bubble); a warm light moves from cubby to cubby of the ingredient cupboard; the child gives the signal when the wanted ingredient is lit and it hops into the cauldron. It trains the skill behind single-switch communication (AAC) and the console's own scanning menu. No penalty for a wrong choice, help after misses, and every run can be completed with one signal. Best signals: press, sound, motion.
+
+Feedback round (the name): the game was first called Potion Pot. The owner renamed it Magic Pot (PL "Magiczny Kociołek"), because the word "potion" has a bad association. Requirement 9 now names the new id, folder, label picture and screenshot scenario.
 
 ## Glossary
 
@@ -78,11 +80,12 @@ A choosing game for one-switch scanning. The friendly ghost wishes for an ingred
 
 ### Requirement 9: Cartridge
 
-1. `apps/potion-pot/` SHALL hold `cartridge.json`, `logic.ts`, `scene.ts`, `index.html` and `main.ts`, and SHALL import only from `skeleton/src/index.ts`.
-2. THE cartridge SHALL appear on the shelf with no change to the console's discovery, shelf or flow code, with its own 22 x 16 label picture (`labelArt` `potion`: the cauldron with a bubbling potion).
-3. THE title and the goal SHALL exist in EN and PL ("Potion Pot" / "Magiczny Kociołek", "Choosing (scanning)" / "Wybieranie (skanowanie)").
+1. `apps/magic-pot/` SHALL hold `cartridge.json`, `logic.ts`, `scene.ts`, `index.html` and `main.ts`, and SHALL import only from `skeleton/src/index.ts`.
+2. THE cartridge SHALL appear on the shelf with no change to the console's discovery, shelf or flow code, with its own 22 x 16 label picture (`labelArt` `magicpot`: the cauldron with a bubbling brew).
+3. THE title and the goal SHALL exist in EN and PL ("Magic Pot" / "Magiczny Kociołek", "Choosing (scanning)" / "Wybieranie (skanowanie)").
+4. EVERY place that names the game SHALL say Magic Pot: the title, the page title, the guide, the READMEs, the steering, the cartridge id and folder (`magic-pot`), this spec's folder, the label picture key (`magicpot`) and the screenshot scenario (`mp-*`). Names inside the code and the art that describe the brew in the cauldron (`potionSprite`, `PotionColour`, `POTION_BUBBLE_ANIM`, `POTION_SPLASH_ANIM`, the state's `potion` colour) MAY keep the word.
 
 ### Requirement 10: Tests and review
 
-1. THE correctness properties of design.md SHALL be property tests with fast-check that never import Phaser; THE generic invariant tests SHALL cover POTION POT like every cartridge.
-2. THE screenshot harness SHALL have a `pp-*` scenario driven by the settings link and signals only.
+1. THE correctness properties of design.md SHALL be property tests with fast-check that never import Phaser; THE generic invariant tests SHALL cover MAGIC POT like every cartridge.
+2. THE screenshot harness SHALL have an `mp-*` scenario driven by the settings link and signals only.

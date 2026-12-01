@@ -10,15 +10,15 @@ import {
   HD_GHOST_ANIM_SPECS,
   HUD_FRAME,
   INGREDIENT_SIZE,
+  MAGIC_POT_INGREDIENTS,
+  MAGIC_POT_METRICS,
+  MAGIC_POT_SPARKLE,
+  MAGIC_POT_SPARKLE_ANIM,
+  MAGIC_POT_TILES,
+  MAGIC_POT_WIGGLE_MS,
   NIGHT_WORLD,
   POTION_BUBBLE_ANIM,
-  POTION_INGREDIENTS,
-  POTION_POT_METRICS,
-  POTION_POT_TILES,
-  POTION_SPARKLE,
-  POTION_SPARKLE_ANIM,
   POTION_SPLASH_ANIM,
-  POTION_WIGGLE_MS,
   PROGRESS_HUD,
   SPRITES,
   STAR_TWINKLE_ANIM,
@@ -40,9 +40,9 @@ import {
   lookKeySuffix,
   lookTextureData,
   lookToInt,
+  magicPotIconSprite,
   moonSprite,
   openCubbies,
-  potionIconSprite,
   potionSprite,
   progressCountText,
   pumpkinSprite,
@@ -60,15 +60,15 @@ import type {
   GameSceneCtor,
   GameToken,
   HdGhostAnim,
+  MagicPotIngredient,
   PotionColour,
-  PotionIngredient,
   Sprite,
   ViewSettings,
 } from '../../skeleton/src/index';
 import {
   FINALE_MS,
   INTO_POT_MS,
-  POTION_JINGLE,
+  MAGIC_POT_JINGLE,
   helpLevel,
   pickBoing,
   soundCues,
@@ -77,10 +77,10 @@ import {
   wishOf,
   wishWord,
 } from './logic';
-import type { PotionPotState } from './logic';
+import type { MagicPotState } from './logic';
 
 /*
- * POTION POT, render only. A corner of the moonlit garden: the night sky with
+ * MAGIC POT, render only. A corner of the moonlit garden: the night sky with
  * stars, slow clouds and the big friendly moon above them, the hills, a round
  * tree and the cottage at the left; on the lawn at the right the friendly
  * cauldron with its bubbling potion, our ghost floating beside it, and over
@@ -95,7 +95,7 @@ import type { PotionPotState } from './logic';
  *   arc and sinks into the potion (INTO_POT_MS), a splash jumps up, the potion
  *   takes its colour, the ghost waves; a soft boing and a splash chime. The
  *   next wish's bubble comes with the next wish.
- * - A miss: the judged ingredient wiggles side to side (POTION_WIGGLE_MS) and
+ * - A miss: the judged ingredient wiggles side to side (MAGIC_POT_WIGGLE_MS) and
  *   stays; no sound.
  * - The help: after one miss the wanted ingredient shines (a soft glow, two
  *   sparkles) and stands 2 px taller; after three the other open cubbies dim
@@ -124,7 +124,7 @@ import type { PotionPotState } from './logic';
 
 const VIEW_W = GAME_VIEW_W;
 const VIEW_H = GAME_VIEW_H;
-const KEY = 'potion-pot';
+const KEY = 'magic-pot';
 
 const DEPTH = {
   sky: 0,
@@ -160,7 +160,7 @@ const DEPTH = {
 
 // ---- layout (whole screen px) --------------------------------------------------
 
-const M = POTION_POT_METRICS;
+const M = MAGIC_POT_METRICS;
 const SKY_H = 160;
 const GROUND_Y = 150;
 const CUP_X = Math.round((VIEW_W - M.cupboard.w) / 2);
@@ -269,7 +269,7 @@ function itemPos(slot: number, count: number): { readonly x: number; readonly y:
 }
 
 interface Hop {
-  readonly kind: PotionIngredient;
+  readonly kind: MagicPotIngredient;
   readonly fromX: number;
   readonly fromY: number;
   readonly start: number;
@@ -277,8 +277,8 @@ interface Hop {
 
 type Skinned = Phaser.GameObjects.Components.Texture & Phaser.GameObjects.GameObject;
 
-class PotionPotScene extends Phaser.Scene {
-  private readonly getState: () => PotionPotState;
+class MagicPotScene extends Phaser.Scene {
+  private readonly getState: () => MagicPotState;
   private readonly getViewSettings: () => ViewSettings;
   private readonly skinned: Array<{ obj: Skinned; base: string }> = [];
 
@@ -321,15 +321,15 @@ class PotionPotScene extends Phaser.Scene {
   private waveSince = Number.NEGATIVE_INFINITY;
   private popSince = Number.NEGATIVE_INFINITY;
   private finaleSince = Number.NEGATIVE_INFINITY;
-  private prevState: PotionPotState | null = null;
+  private prevState: MagicPotState | null = null;
   private target = 0;
   private look: GameLook = 'night';
   private readonly builders = new Map<string, (look: GameLook) => Sprite>();
   private readonly heads = new Map<string, { readonly top: number; readonly cx: number }>();
   private ready = false;
 
-  constructor(args: { getState: () => PotionPotState; soundVolume: number; getViewSettings: () => ViewSettings }) {
-    super('potion-pot-scene');
+  constructor(args: { getState: () => MagicPotState; soundVolume: number; getViewSettings: () => ViewSettings }) {
+    super('magic-pot-scene');
     this.getState = args.getState;
     this.getViewSettings = args.getViewSettings;
   }
@@ -451,7 +451,7 @@ class PotionPotScene extends Phaser.Scene {
     this.draw(state, time, vs);
   }
 
-  private startRun(state: PotionPotState): void {
+  private startRun(state: MagicPotState): void {
     this.target = state.target;
     this.hop = null;
     this.splashSince = Number.NEGATIVE_INFINITY;
@@ -469,7 +469,7 @@ class PotionPotScene extends Phaser.Scene {
     const player = getSharedBeepPlayer();
     if (cues.boing !== null) player.beep(pickBoing(cues.boing));
     if (cues.splash !== null) player.playPhrase(splashChime(cues.splash));
-    if (cues.jingle) player.playPhrase(POTION_JINGLE);
+    if (cues.jingle) player.playPhrase(MAGIC_POT_JINGLE);
   }
 
   // ---- textures ----------------------------------------------------------------------
@@ -528,13 +528,13 @@ class PotionPotScene extends Phaser.Scene {
     this.regModes('cupboard', (hc) => cupboardSprite(hc));
     this.regModes('light', (hc) => cubbyLightSprite(hc));
     this.regModes('door', (hc) => cubbyDoorSprite(hc));
-    reg('dim', POTION_POT_TILES.dim);
+    reg('dim', MAGIC_POT_TILES.dim);
     this.regModes('shine', (hc) => shineSprite(hc));
-    for (const kind of POTION_INGREDIENTS) {
+    for (const kind of MAGIC_POT_INGREDIENTS) {
       this.regModes(`item:${kind}`, (hc) => ingredientSprite(kind, hc));
       this.regModes(`big:${kind}`, (hc) => bigIngredientSprite(kind, hc));
     }
-    POTION_SPARKLE.forEach((sprite, i) => reg(`sparkle${i}`, sprite));
+    MAGIC_POT_SPARKLE.forEach((sprite, i) => reg(`sparkle${i}`, sprite));
     const anims: readonly HdGhostAnim[] = ['idle', 'wave', 'happyLoop'];
     for (const anim of anims) {
       HD_GHOST[anim].forEach((sprite, i) => {
@@ -542,7 +542,7 @@ class PotionPotScene extends Phaser.Scene {
         this.heads.set(`ghost:${anim}:${i}`, headOf(sprite));
       });
     }
-    this.regModes('icon', (hc) => potionIconSprite(hc));
+    this.regModes('icon', (hc) => magicPotIconSprite(hc));
     reg('meterCapLeft', SPRITES.progressCapLeft);
     reg('meterCapRight', SPRITES.progressCapRight);
     reg('meterEmpty', SPRITES.progressCellEmpty);
@@ -668,7 +668,7 @@ class PotionPotScene extends Phaser.Scene {
 
   // ---- per-frame draw ----------------------------------------------------------------
 
-  private draw(state: PotionPotState, time: number, vs: ViewSettings): void {
+  private draw(state: MagicPotState, time: number, vs: ViewSettings): void {
     const rm = vs.reducedMotion;
     const brewed = Math.min(this.target, Math.max(0, Math.floor(state.brewed)));
     this.drawSky(time, vs);
@@ -708,7 +708,7 @@ class PotionPotScene extends Phaser.Scene {
   }
 
   /** The potion takes each ingredient's colour as it lands, and the rainbow in the finale; its bubbles move twice a second. */
-  private drawPot(state: PotionPotState, time: number, rm: boolean): void {
+  private drawPot(state: MagicPotState, time: number, rm: boolean): void {
     const colour: PotionColour = state.phase === 'finale' ? 'rainbow' : state.potion;
     const frame = frameAt(POTION_BUBBLE_ANIM, time, rm);
     if (this.potion) setTex(this.potion, this.potionTex(colour, frame));
@@ -721,7 +721,7 @@ class PotionPotScene extends Phaser.Scene {
   }
 
   /** The ghost floats beside the pot, waves after a pick, and in the finale loops happily and gets its hat. */
-  private drawGhost(state: PotionPotState, time: number, rm: boolean): void {
+  private drawGhost(state: MagicPotState, time: number, rm: boolean): void {
     const ghost = this.ghost;
     if (ghost === undefined) return;
     const finale = state.phase === 'finale' || state.readyForSummary;
@@ -753,7 +753,7 @@ class PotionPotScene extends Phaser.Scene {
    * word. It goes as the wish is picked (the ingredient's hop then has the sky
    * to itself) and comes back with the next wish; none in the finale.
    */
-  private drawBubble(state: PotionPotState): void {
+  private drawBubble(state: MagicPotState): void {
     const show = state.phase === 'think' || state.phase === 'scan';
     const kind = wishOf(state);
     const tag = tagFor(state, state.wanted);
@@ -792,7 +792,7 @@ class PotionPotScene extends Phaser.Scene {
   }
 
   /** The open cubbies with their ingredients, the light, the doors, the help and the cards. */
-  private drawCupboard(state: PotionPotState, time: number, rm: boolean): void {
+  private drawCupboard(state: MagicPotState, time: number, rm: boolean): void {
     const n = state.shelf.length;
     const open = openCubbies(n);
     const finale = state.phase === 'finale' || state.readyForSummary;
@@ -807,7 +807,7 @@ class PotionPotScene extends Phaser.Scene {
     }
     const popU = rm ? 1 : Math.min(1, Math.max(0, (time - this.popSince) / POP_MS));
     const popDy = -Math.round(POP_PX * (1 - popU) * (1 - popU));
-    const wiggling = time - this.wiggleSince < POTION_WIGGLE_MS;
+    const wiggling = time - this.wiggleSince < MAGIC_POT_WIGGLE_MS;
     for (let s = 0; s < this.items.length; s++) {
       const item = this.items[s]!;
       const card = this.cards[s]!;
@@ -872,7 +872,7 @@ class PotionPotScene extends Phaser.Scene {
   }
 
   /** The finale: the rainbow grows from the pot, the sparkles drift down, the puff as the hat comes. */
-  private drawFinale(state: PotionPotState, time: number, rm: boolean): void {
+  private drawFinale(state: MagicPotState, time: number, rm: boolean): void {
     const finale = state.phase === 'finale' || state.readyForSummary;
     const since = Number.isFinite(this.finaleSince) ? time - this.finaleSince : FINALE_MS;
     const rainbow = this.rainbow;
@@ -889,7 +889,7 @@ class PotionPotScene extends Phaser.Scene {
       img.setVisible(finale);
       if (!finale) return;
       const y = rm ? y0 + 40 : ((Math.round(y0 + since * speed) + 20) % 170) - 10;
-      setTex(img, this.tex(`sparkle${frameAt(POTION_SPARKLE_ANIM, time + phase, rm)}`)).setPosition(x, y);
+      setTex(img, this.tex(`sparkle${frameAt(MAGIC_POT_SPARKLE_ANIM, time + phase, rm)}`)).setPosition(x, y);
     });
     const puffU = (since - HAT_AT_MS) / PUFF_MS;
     const puffing = finale && !rm && puffU >= 0 && puffU < 1;
@@ -908,5 +908,5 @@ function setTex<O extends Phaser.GameObjects.Image | Phaser.GameObjects.TileSpri
   return obj;
 }
 
-export const GameScene: GameSceneCtor<PotionPotState> = PotionPotScene;
+export const GameScene: GameSceneCtor<MagicPotState> = MagicPotScene;
 export default GameScene;

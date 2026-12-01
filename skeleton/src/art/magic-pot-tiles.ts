@@ -1,5 +1,5 @@
 /**
- * Potion Pot tiles: the six ingredients the ghost wishes for, the friendly
+ * Magic Pot tiles: the six ingredients the ghost wishes for, the friendly
  * cauldron with its potion and bubbles, the thought bubble, the ingredient
  * cupboard (its cubbies, the warm light of the lit cubby, the little doors of
  * the shut ones, the dimming of the waiting help and the label cards), the
@@ -23,7 +23,7 @@
  *              w wood  b woodDark  h woodLight  r mossShade  n mossMid
  *              j mossLight  4 warmDeep  5 warmShade  6 warmMid  7 warmLight
  *
- * _Requirements: potion-pot 2.4, 4.1, 5.4, 6.1-6.6_
+ * _Requirements: magic-pot 2.4, 4.1, 5.4, 6.1-6.6_
  */
 
 import type { AnimSpec } from '../console/art/motion';
@@ -132,8 +132,8 @@ function tone(ramp: Ramp, lit: number, glintAt = 0.93, lightAt = 0.6, midAt = 0.
 // ---------------------------------------------------------------------------
 
 /** The six ingredients, in the order of the shared art (the game picks its own wish order). */
-export const POTION_INGREDIENTS = Object.freeze(['pumpkin', 'apple', 'star', 'candy', 'mushroom', 'acorn'] as const);
-export type PotionIngredient = (typeof POTION_INGREDIENTS)[number];
+export const MAGIC_POT_INGREDIENTS = Object.freeze(['pumpkin', 'apple', 'star', 'candy', 'mushroom', 'acorn'] as const);
+export type MagicPotIngredient = (typeof MAGIC_POT_INGREDIENTS)[number];
 
 /** Every ingredient is drawn on a square of this size and stands on its bottom row. */
 export const INGREDIENT_SIZE = 32;
@@ -383,7 +383,7 @@ function buildAcorn(): Sprite {
   return toSprite(g);
 }
 
-const INGREDIENT_ART: Readonly<Record<PotionIngredient, Sprite>> = Object.freeze({
+const INGREDIENT_ART: Readonly<Record<MagicPotIngredient, Sprite>> = Object.freeze({
   pumpkin: buildPumpkin(),
   apple: buildApple(),
   star: buildStar(),
@@ -396,7 +396,7 @@ const INGREDIENT_ART: Readonly<Record<PotionIngredient, Sprite>> = Object.freeze
  * The high-contrast swaps per ingredient: a clear silhouette in white, yellow
  * or orange (`cream`, `gold`, `pumpkin` there) with black detail (`ink`).
  */
-const INGREDIENT_HC_SWAPS: Readonly<Record<PotionIngredient, Readonly<Record<string, string>>>> = Object.freeze({
+const INGREDIENT_HC_SWAPS: Readonly<Record<MagicPotIngredient, Readonly<Record<string, string>>>> = Object.freeze({
   pumpkin: { e: 'k', o: 'o', '6': 'o', '7': 'o', h: 'c', w: 'c', b: 'c', j: 'g', n: 'g', r: 'k' },
   apple: { r: 'c', n: 'c', j: 'c', c: 'c', h: 'g', w: 'g', b: 'g' },
   star: { '6': 'g', g: 'g', '7': 'g' },
@@ -405,9 +405,9 @@ const INGREDIENT_HC_SWAPS: Readonly<Record<PotionIngredient, Readonly<Record<str
   acorn: { w: 'o', h: 'o', '5': 'o', c: 'o', b: 'k' },
 });
 
-const INGREDIENT_HC: Readonly<Record<PotionIngredient, Sprite>> = Object.freeze(
+const INGREDIENT_HC: Readonly<Record<MagicPotIngredient, Sprite>> = Object.freeze(
   Object.fromEntries(
-    POTION_INGREDIENTS.map((kind) => {
+    MAGIC_POT_INGREDIENTS.map((kind) => {
       let sprite = swap(INGREDIENT_ART[kind], INGREDIENT_HC_SWAPS[kind]);
       if (kind === 'mushroom') {
         // The stem white below the yellow cap; the cap's spots stay white.
@@ -423,16 +423,16 @@ const INGREDIENT_HC: Readonly<Record<PotionIngredient, Sprite>> = Object.freeze(
       }
       return [kind, sprite];
     }),
-  ) as Record<PotionIngredient, Sprite>,
+  ) as Record<MagicPotIngredient, Sprite>,
 );
 
 /** An ingredient's picture, 32 x 32, standing on its bottom row; high contrast gives its silhouette version. */
-export function ingredientSprite(kind: PotionIngredient, highContrast: boolean): Sprite {
+export function ingredientSprite(kind: MagicPotIngredient, highContrast: boolean): Sprite {
   return highContrast ? INGREDIENT_HC[kind] : INGREDIENT_ART[kind];
 }
 
 /** An ingredient's picture twice as big (each art px a 2 x 2 block), for the thought bubble. */
-export function bigIngredientSprite(kind: PotionIngredient, highContrast: boolean): Sprite {
+export function bigIngredientSprite(kind: MagicPotIngredient, highContrast: boolean): Sprite {
   const src = ingredientSprite(kind, highContrast);
   const rows: string[] = [];
   for (const row of src.rows) {
@@ -550,13 +550,13 @@ const CAULDRON_HC = (() => {
   return toSprite(out);
 })();
 
-/** The cauldron, 68 x 56; the potion (`potionSprite`) is drawn over its mouth at `POTION_POT_METRICS.potion`. */
+/** The cauldron, 68 x 56; the potion (`potionSprite`) is drawn over its mouth at `MAGIC_POT_METRICS.potion`. */
 export function cauldronSprite(highContrast: boolean): Sprite {
   return highContrast ? CAULDRON_HC : CAULDRON;
 }
 
 /** What colour the potion has: the last ingredient in it, plain water at the start, the rainbow at the end. */
-export type PotionColour = PotionIngredient | 'water' | 'rainbow';
+export type PotionColour = MagicPotIngredient | 'water' | 'rainbow';
 
 /** The potion's tones per colour: shadow, mid, light. */
 const POTION_TONES: Readonly<Record<Exclude<PotionColour, 'rainbow'>, readonly [string, string, string]>> = Object.freeze({
@@ -861,7 +861,7 @@ const CUPBOARD_HC = (() => {
   return toSprite(out);
 })();
 
-/** The ingredient cupboard, 248 x 84 (`POTION_POT_METRICS.cupboard`). */
+/** The ingredient cupboard, 248 x 84 (`MAGIC_POT_METRICS.cupboard`). */
 export function cupboardSprite(highContrast: boolean): Sprite {
   return highContrast ? CUPBOARD_HC : CUPBOARD;
 }
@@ -1031,7 +1031,7 @@ export function shineSprite(highContrast: boolean): Sprite {
 }
 
 /** A sparkle of the finale, 2 frames of 7 x 7 (a small and a big one, the same colours). */
-export const POTION_SPARKLE: readonly Sprite[] = Object.freeze([
+export const MAGIC_POT_SPARKLE: readonly Sprite[] = Object.freeze([
   toSprite(['.......', '...k...', '..kgk..', '.kg7gk.', '..kgk..', '...k...', '.......'].map((r) => [...r])),
   toSprite(['...k...', '..kgk..', '.kg7gk.', 'kg7c7gk', '.kg7gk.', '..kgk..', '...k...'].map((r) => [...r])),
 ]);
@@ -1122,7 +1122,7 @@ export function rainbowSprite(highContrast: boolean): Sprite {
 // ---------------------------------------------------------------------------
 
 /** How long a not-wanted ingredient wiggles after a signal. */
-export const POTION_WIGGLE_MS = 480;
+export const MAGIC_POT_WIGGLE_MS = 480;
 
 /**
  * The wiggle's sideways offset in whole px `elapsedMs` into it: two quick
@@ -1131,27 +1131,27 @@ export const POTION_WIGGLE_MS = 480;
  * never of brightness.
  */
 export function wiggleOffset(elapsedMs: number, reducedMotion: boolean): number {
-  if (!Number.isFinite(elapsedMs) || elapsedMs < 0 || elapsedMs >= POTION_WIGGLE_MS) return 0;
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0 || elapsedMs >= MAGIC_POT_WIGGLE_MS) return 0;
   if (reducedMotion) return 2;
-  const u = elapsedMs / POTION_WIGGLE_MS;
+  const u = elapsedMs / MAGIC_POT_WIGGLE_MS;
   return Math.round(Math.sin(u * Math.PI * 4) * 2.4 * (1 - u * 0.5));
 }
 
 /** The bubbles on the potion: 2 frames, 2 changes a second (the colours stay the same). */
 export const POTION_BUBBLE_ANIM: AnimSpec = { name: 'potionBubble', frames: 2, fps: 2, idle: true };
 /** The finale's sparkles twinkle: 2 frames, 2 changes a second. */
-export const POTION_SPARKLE_ANIM: AnimSpec = { name: 'potionSparkle', frames: 2, fps: 2, idle: true };
+export const MAGIC_POT_SPARKLE_ANIM: AnimSpec = { name: 'magicPotSparkle', frames: 2, fps: 2, idle: true };
 /** The splash as an ingredient lands, played once: 3 frames at 8 a second, the same colours. */
 export const POTION_SPLASH_ANIM: AnimSpec = { name: 'potionSplash', frames: 3, fps: 8, idle: false };
 
-export const POTION_POT_ANIMS: readonly AnimSpec[] = Object.freeze([
+export const MAGIC_POT_ANIMS: readonly AnimSpec[] = Object.freeze([
   POTION_BUBBLE_ANIM,
-  POTION_SPARKLE_ANIM,
+  MAGIC_POT_SPARKLE_ANIM,
   POTION_SPLASH_ANIM,
 ]);
 
-/** Sizes and anchors of the Potion Pot art, in art px. */
-export const POTION_POT_METRICS = Object.freeze({
+/** Sizes and anchors of the Magic Pot art, in art px. */
+export const MAGIC_POT_METRICS = Object.freeze({
   ingredient: INGREDIENT_SIZE,
   cupboard: Object.freeze({
     w: CUP_W,
@@ -1197,7 +1197,7 @@ export function openCubbies(count: number): readonly number[] {
 }
 
 /** The progress display's icon, 14 x 14: a little cauldron with a bubble over its mint potion. */
-const POTION_ICON: Sprite = toSprite(
+const MAGIC_POT_ICON: Sprite = toSprite(
   [
     '..........kk..',
     '.........kcmk.',
@@ -1217,9 +1217,9 @@ const POTION_ICON: Sprite = toSprite(
 );
 
 /** The progress display's icon; in high contrast black with a white outline, the band yellow, the potion white. */
-export function potionIconSprite(highContrast: boolean): Sprite {
-  if (!highContrast) return POTION_ICON;
-  const g = fromSprite(POTION_ICON);
+export function magicPotIconSprite(highContrast: boolean): Sprite {
+  if (!highContrast) return MAGIC_POT_ICON;
+  const g = fromSprite(MAGIC_POT_ICON);
   const out = g.map((row, y) =>
     row.map((ch, x) => {
       if (!opaque(ch)) return ch;
@@ -1233,11 +1233,11 @@ export function potionIconSprite(highContrast: boolean): Sprite {
   return toSprite(out);
 }
 
-/** The Potion Pot tiles that are the same for every look and size. */
-export const POTION_POT_TILES = Object.freeze({
+/** The Magic Pot tiles that are the same for every look and size. */
+export const MAGIC_POT_TILES = Object.freeze({
   bubbleTail: BUBBLE_TAIL,
-  sparkle: POTION_SPARKLE,
+  sparkle: MAGIC_POT_SPARKLE,
   dim: cubbyDimSprite(),
-  icon: POTION_ICON,
+  icon: MAGIC_POT_ICON,
 });
-export type PotionPotTiles = typeof POTION_POT_TILES;
+export type MagicPotTiles = typeof MAGIC_POT_TILES;
