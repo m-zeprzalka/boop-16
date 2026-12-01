@@ -3,11 +3,15 @@ import { relative, resolve } from 'node:path';
 import vm from 'node:vm';
 import {
   CACHE_PREFIX,
+  RUNTIME_CACHE_PREFIX,
   SERVICE_WORKER_FILE,
   buildVersion,
   cacheName,
   isPrecached,
+  isRuntimeCached,
   precacheList,
+  runtimeCacheName,
+  runtimeList,
   serviceWorkerSource,
 } from '../../skeleton/pwa/service-worker';
 import { pwaAssets, serviceWorkerFor } from '../../skeleton/pwa/vite-plugin';
@@ -65,6 +69,39 @@ describe('precache list', () => {
     expect([...list].sort()).toEqual(list);
     expect(new Set(list).size).toBe(list.length);
     for (const file of list) expect(file).not.toMatch(/^[./]/);
+  });
+});
+
+describe('files cached on first use (the face model)', () => {
+  const built = ['index.html', 'assets/main-abc.js', 'face/vision_wasm_internal.wasm', 'face/face_landmarker.task', 'face/face-landmarker-1a2b.js', './face/vision_wasm_internal.js', 'face/x.js.map'];
+
+  it('are never precached, so a child who never plays with the face never downloads them', () => {
+    const list = precacheList(built);
+    expect(list).toEqual(['assets/main-abc.js', 'index.html']);
+    for (const file of list) expect(file.startsWith('face/')).toBe(false);
+    expect(isPrecached('face/face_landmarker.task')).toBe(false);
+    expect(isPrecached('apps/face/index.html')).toBe(true);
+  });
+
+  it('are listed for the runtime cache instead (no source maps)', () => {
+    expect(runtimeList(built)).toEqual(['face/face-landmarker-1a2b.js', 'face/face_landmarker.task', 'face/vision_wasm_internal.js', 'face/vision_wasm_internal.wasm']);
+    expect(isRuntimeCached('face/x.js.map')).toBe(false);
+    expect(isRuntimeCached('assets/face.js')).toBe(false);
+  });
+
+  it('get a runtime cache versioned by their own content, apart from the build caches', () => {
+    const sw = (wasm: string, page: string): string =>
+      serviceWorkerFor([
+        { fileName: 'index.html', source: page },
+        { fileName: 'face/vision_wasm_internal.wasm', source: wasm },
+      ]);
+    const runtimeName = (src: string): string => /const RUNTIME_CACHE = "([^"]+)"/.exec(src)?.[1] ?? '';
+    expect(runtimeName(sw('a', 'one'))).toMatch(new RegExp(`^${RUNTIME_CACHE_PREFIX}[0-9a-f]{12}$`));
+    // A new page alone keeps the face cache; a new face file gives a new one.
+    expect(runtimeName(sw('a', 'two'))).toBe(runtimeName(sw('a', 'one')));
+    expect(runtimeName(sw('b', 'one'))).not.toBe(runtimeName(sw('a', 'one')));
+    expect(sw('a', 'one')).toContain('"face/vision_wasm_internal.wasm"');
+    expect(runtimeCacheName('x')).toBe(`${RUNTIME_CACHE_PREFIX}x`);
   });
 });
 
@@ -129,6 +166,9 @@ class FakeCache {
     const responses = await Promise.all(requests.map((r) => this.network(r)));
     requests.forEach((r, i) => this.entries.set(r.url, responses[i] as Response));
   }
+  async put(key: Key, response: Response): Promise<void> {
+    this.entries.set(urlOf(key), response);
+  }
 }
 
 class FakeCacheStorage {
@@ -154,6 +194,8 @@ type Listener = (event: Record<string, unknown>) => void;
 
 const PRECACHE = ['apps/ghost-hop/index.html', 'assets/main-abc.js', 'assets/phaser-def.js', 'index.html', 'manifest.webmanifest'];
 const CACHE = cacheName('0123456789ab');
+const RUNTIME = ['face/face_landmarker.task', 'face/vision_wasm_internal.wasm'];
+const RUNTIME_CACHE = runtimeCacheName('fedcba987654');
 
 /** Load the worker script with a fresh fake network and Cache Storage; `prepare` may fill the storage first. */
 async function startWorker(prepare?: (storage: FakeCacheStorage) => Promise<void>) {
@@ -173,7 +215,7 @@ async function startWorker(prepare?: (storage: FakeCacheStorage) => Promise<void
     skipWaiting: vi.fn(async () => undefined),
     clients: { claim: vi.fn(async () => undefined) },
   };
-  vm.runInNewContext(serviceWorkerSource({ cacheName: CACHE, precache: PRECACHE }), {
+  vm.runInNewContext(serviceWorkerSource({ cacheName: CACHE, precache: PRECACHE, runtime: RUNTIME, runtimeCacheName: RUNTIME_CACHE }), {
     self,
     caches: cacheStorage,
     fetch: network,
@@ -277,6 +319,37 @@ describe('service worker script', () => {
     // A page still open on the replaced build can load its lazy chunks offline.
     worker.net.online = false;
     expect(await worker.text(`${SCOPE}assets/scene-old.js`)).toBe('old scene');
+  });
+
+  it('never precaches the face files; keeps each one on first use and serves it offline from then on', async () => {
+    const worker = await startWorker();
+    await worker.lifecycle('install');
+    const precached = [...(worker.cacheStorage.caches.get(CACHE)?.entries.keys() ?? [])];
+    expect(precached.some((url) => url.includes('/face/'))).toBe(false);
+    const model = `${SCOPE}face/face_landmarker.task`;
+    expect(await worker.text(model)).toBe(`network ${model}`);
+    expect([...(worker.cacheStorage.caches.get(RUNTIME_CACHE)?.entries.keys() ?? [])]).toEqual([model]);
+    worker.net.online = false;
+    const before = worker.net.requests.length;
+    expect(await worker.text(`${model}?x=1`)).toBe(`network ${model}`);
+    expect(worker.net.requests.length).toBe(before);
+    // A face file never fetched is not there offline.
+    await expect(worker.request(`${SCOPE}face/vision_wasm_internal.wasm`)).rejects.toThrow(TypeError);
+  });
+
+  it('activate keeps the current face cache, drops older ones, and never counts it as an old build', async () => {
+    const worker = await startWorker(async (storage) => {
+      await storage.open(`${RUNTIME_CACHE_PREFIX}old`);
+      await storage.open(RUNTIME_CACHE);
+      await storage.open(`${CACHE_PREFIX}old-1`);
+    });
+    await worker.lifecycle('install');
+    await worker.lifecycle('activate');
+    const keys = await worker.cacheStorage.keys();
+    expect(keys).toContain(RUNTIME_CACHE);
+    expect(keys).not.toContain(`${RUNTIME_CACHE_PREFIX}old`);
+    // The one build just replaced is kept (the runtime cache is not mistaken for it).
+    expect(keys).toContain(`${CACHE_PREFIX}old-1`);
   });
 
   it('a failed install leaves no cache behind and does not skip waiting', async () => {
