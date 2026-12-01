@@ -388,7 +388,7 @@ export async function startConsole(
   function dispatchPanel(event: PanelEvent): void {
     const before = panelState;
     panelState = reducePanel(panelState, event);
-    if ((event.type === 'settingChanged' || event.type === 'settingsReset') && panelState.settings !== before.settings) {
+    if (panelState.settings !== before.settings) {
       applySettings(panelState.settings);
     }
     syncPanelGate();

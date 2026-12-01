@@ -130,4 +130,12 @@ describe('panel reducer', () => {
     expect(reset.settings).toEqual({ ...DEFAULT_CONSOLE_SETTINGS, language: 'pl' });
     expect(reset.screen).toBe('open');
   });
+
+  it('"Undo" puts the given settings back, clamped, keeping the panel open', () => {
+    const changed = run(opened(), { type: 'settingChanged', field: 'volume', value: 90 });
+    const undone = run(changed, { type: 'settingsUndone', settings: { ...changed.settings, volume: 50 } });
+    expect(undone.settings).toEqual({ ...changed.settings, volume: 50 });
+    expect(undone.screen).toBe('open');
+    expect(run(changed, { type: 'settingsUndone', settings: { ...changed.settings, volume: 400 } }).settings.volume).toBe(100);
+  });
 });

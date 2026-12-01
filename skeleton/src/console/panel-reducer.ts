@@ -37,6 +37,8 @@ export type PanelEvent =
     }
   /** "Reset to default settings", confirmed: every setting takes the given default value. */
   | { readonly type: 'settingsReset'; readonly defaults: ConsoleSettings }
+  /** "Undo": the settings go back to the given ones (the settings before the last change, `panel-undo.ts`). */
+  | { readonly type: 'settingsUndone'; readonly settings: ConsoleSettings }
   | { readonly type: 'calibrationStarted' }
   | { readonly type: 'calibrationProgress'; readonly phase: 'silence' | 'sound'; readonly progress: number }
   | { readonly type: 'calibrationFinished'; readonly silenceLevel: number; readonly soundLevel: number }
@@ -104,7 +106,7 @@ function applySettingChange(settings: ConsoleSettings, field: string, value: unk
   else if (BOOLEAN_FIELDS.has(field)) valid = typeof value === 'boolean';
   else if (NUMBER_FIELDS.has(field)) valid = typeof value === 'number' && !Number.isNaN(value);
   if (!valid) return settings;
-  // Moving the repetition slider sets a length of the therapist's own: no longer automatic.
+  // Setting the number of repetitions sets a length of the therapist's own: no longer automatic.
   const extra = field === 'repetitionTarget' ? { repetitionsAuto: false } : {};
   return clampConsoleSettings({ ...settings, [field]: value, ...extra } as ConsoleSettings);
 }
@@ -138,6 +140,10 @@ export function reducePanel(state: PanelState, event: PanelEvent): PanelState {
     }
     case 'settingsReset': {
       const settings = clampConsoleSettings(event.defaults);
+      return { ...state, settings };
+    }
+    case 'settingsUndone': {
+      const settings = clampConsoleSettings(event.settings);
       return { ...state, settings };
     }
     case 'calibrationStarted':
