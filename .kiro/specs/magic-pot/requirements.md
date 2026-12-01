@@ -4,7 +4,7 @@
 
 A choosing game for one-switch scanning. The friendly ghost wishes for an ingredient (a big picture in a thought bubble); a warm light moves from cubby to cubby of the ingredient cupboard; the child gives the signal when the wanted ingredient is lit and it hops into the cauldron. It trains the skill behind single-switch communication (AAC) and the console's own scanning menu. No penalty for a wrong choice, help after misses, and every run can be completed with one signal. Best signals: press, sound, motion.
 
-Feedback round (the name): the game was first called Potion Pot. The owner renamed it Magic Pot (PL "Magiczny Kociołek"), because the word "potion" has a bad association. Requirement 9 now names the new id, folder, label picture and screenshot scenario.
+Feedback round (the name, the cubbies): the game was first called Potion Pot. The owner renamed it Magic Pot (PL "Magiczny Kociołek"), because the word "potion" has a bad association, and asked for the ingredients to sit in the middle of their cubby windows instead of standing on the bottom edge. Requirement 9 now names the new id, folder, label picture and screenshot scenario; Requirement 6.8 places the ingredients.
 
 ## Glossary
 
@@ -66,6 +66,7 @@ Feedback round (the name): the game was first called Potion Pot. The owner renam
 5. THE finale SHALL turn the potion into a rainbow, grow a rainbow out of the cauldron that arches over the garden down behind the cupboard, light every open cubby, let a few sparkles drift down, put a witch's hat on the ghost with a little puff of sparkles and let it do a happy loop.
 6. Reduced motion: no arc for the hop, no bubble loop, no drifting clouds, a still ghost; the rainbow and the hat appear at once. High contrast: the four HC colours, no hills, trees, cottage, clouds or dither, clear high-contrast versions of the cupboard, the cauldron, the ingredients and the hat.
 7. THE scene SHALL read the view settings every frame; WHEN the look changes, IT SHALL change textures only, never the game state, the light or a sound.
+8. EVERY ingredient SHALL sit in the middle of its cubby's window, its picture's ink centred both ways to the pixel (not on the cubby's floor), clear of the lit cubby's frame even when it stands 2 px taller or wiggles; THE shine SHALL be centred on it; THE Wish's big picture SHALL be centred the same way in its place in the thought bubble, at night, by day and in high contrast.
 
 ### Requirement 7: Day and night
 

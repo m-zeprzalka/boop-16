@@ -135,7 +135,11 @@ function tone(ramp: Ramp, lit: number, glintAt = 0.93, lightAt = 0.6, midAt = 0.
 export const MAGIC_POT_INGREDIENTS = Object.freeze(['pumpkin', 'apple', 'star', 'candy', 'mushroom', 'acorn'] as const);
 export type MagicPotIngredient = (typeof MAGIC_POT_INGREDIENTS)[number];
 
-/** Every ingredient is drawn on a square of this size and stands on its bottom row. */
+/**
+ * Every ingredient is drawn on a square of this size and stands on its bottom
+ * row; the scene places it by its ink (`ingredientOffsetIn`), in the middle of
+ * its cubby's window.
+ */
 export const INGREDIENT_SIZE = 32;
 const S = INGREDIENT_SIZE;
 
@@ -440,6 +444,57 @@ export function bigIngredientSprite(kind: MagicPotIngredient, highContrast: bool
     rows.push(wide, wide);
   }
   return Object.freeze({ rows: Object.freeze(rows) });
+}
+
+/** A box in a sprite, in art px: its top-left and its size. */
+export interface IngredientInkBox {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+const INK_BOXES: Readonly<Record<MagicPotIngredient, IngredientInkBox>> = Object.freeze(
+  Object.fromEntries(
+    MAGIC_POT_INGREDIENTS.map((kind) => {
+      let left = S;
+      let right = -1;
+      let top = S;
+      let bottom = -1;
+      INGREDIENT_ART[kind].rows.forEach((row, y) =>
+        [...row].forEach((ch, x) => {
+          if (!opaque(ch)) return;
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+          top = Math.min(top, y);
+          bottom = Math.max(bottom, y);
+        }),
+      );
+      return [kind, Object.freeze({ x: left, y: top, w: right - left + 1, h: bottom - top + 1 })];
+    }),
+  ) as Record<MagicPotIngredient, IngredientInkBox>,
+);
+
+/**
+ * The box round an ingredient's ink in its 32 x 32 frame. The high-contrast
+ * picture has the same silhouette, so the box is the same in both modes.
+ */
+export function ingredientInkBox(kind: MagicPotIngredient): IngredientInkBox {
+  return INK_BOXES[kind];
+}
+
+/**
+ * Where an ingredient's frame goes (its top-left, from the top-left of an
+ * area `w` x `h`) so that its ink sits in the middle of the area, both ways:
+ * `scale` 1 for the picture in a cubby's window, 2 for the big picture in the
+ * thought bubble. Whole pixels; an odd spare pixel goes below and right.
+ */
+export function ingredientOffsetIn(kind: MagicPotIngredient, w: number, h: number, scale: 1 | 2 = 1): { readonly x: number; readonly y: number } {
+  const ink = INK_BOXES[kind];
+  return {
+    x: Math.floor((w - ink.w * scale) / 2) - ink.x * scale,
+    y: Math.floor((h - ink.h * scale) / 2) - ink.y * scale,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -1001,9 +1056,10 @@ export function labelCardSprite(text: string): Sprite {
 const SHINE = 44;
 
 /**
- * The shine of the wanted ingredient after a miss, 44 x 44, centred on the
- * ingredient: a soft ordered-dither ring of light round it and two four-pointed
- * gold sparkles at its upper corners. Steady. High contrast: the sparkles only.
+ * The shine of the wanted ingredient after a miss, 44 x 44, its ring centred
+ * in the sprite (the scene centres it on the ingredient's ink): a soft
+ * ordered-dither ring of light round it and two four-pointed gold sparkles at
+ * its upper corners. Steady. High contrast: the sparkles only.
  */
 export function shineSprite(highContrast: boolean): Sprite {
   const g = blank(SHINE, SHINE);
@@ -1012,7 +1068,7 @@ export function shineSprite(highContrast: boolean): Sprite {
     // A soft ring of light round the ingredient (its own outline stays on the dark back).
     for (let y = 0; y < SHINE; y++) {
       for (let x = 0; x < SHINE; x++) {
-        const r = Math.hypot(x + 0.5 - c, y + 0.5 - (c + 2));
+        const r = Math.hypot(x + 0.5 - c, y + 0.5 - c);
         const light = 1 - Math.abs(r - 17) / 4.5;
         if (light <= 0) continue;
         if (bayer(x, y) < light * 0.9) set(g, x, y, light > 0.6 ? '7' : 'g');
@@ -1020,7 +1076,8 @@ export function shineSprite(highContrast: boolean): Sprite {
     }
   }
   const sparkle = ['...k...', '..kgk..', '.kg7gk.', 'kg777gk', '.kg7gk.', '..kgk..', '...k...'];
-  for (const [sx, sy] of [[1, 1], [36, 4]] as const) {
+  // At its upper corners, inside the cubby's window when the shine is centred on an ingredient.
+  for (const [sx, sy] of [[1, 3], [36, 6]] as const) {
     sparkle.forEach((row, dy) =>
       [...row].forEach((ch, dx) => {
         if (opaque(ch)) set(g, sx + dx, sy + dy, highContrast && ch !== 'k' ? 'g' : ch);

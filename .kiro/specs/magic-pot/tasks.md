@@ -19,3 +19,8 @@
 
 - [x] 8. Rename the game Magic Pot (PL "Magiczny Kociołek"): the cartridge id and folder `apps/magic-pot`, the title and the page title, the label picture key `magicpot`, the spec folder `.kiro/specs/magic-pot`, the art module `skeleton/src/art/magic-pot-tiles.ts` and the exports that name the game (`MAGIC_POT_TILES`, `MAGIC_POT_METRICS`, `MAGIC_POT_ANIMS`, `MAGIC_POT_INGREDIENTS`, `MAGIC_POT_SPARKLE`, `MAGIC_POT_WIGGLE_MS`, `MAGIC_POT_JINGLE`, `magicPotIconSprite`, `MagicPotState`), the tests, the screenshot scenario `mp-*`, the steering, the READMEs, the guide and the Kiro usage table; the names of the brew itself keep "potion"
   - _Requirements: 9.1-9.4, 10.2_
+
+## Feedback round: the cubbies
+
+- [x] 9. Ingredients in the middle of their cubby windows: `ingredientInkBox` and `ingredientOffsetIn` in `skeleton/src/art/magic-pot-tiles.ts` (through the public API); the scene places every ingredient, its hop's start and the shine by them, and the Wish's big picture in the bubble the same way; the shine's ring centred in its sprite and its sparkles inside the window; unit tests; screenshots (`mp-think`, `mp-lit`, `mp-miss`, `mp-wait`) at 1280x720 and 390x844 at night, by day and in high contrast
+  - _Requirements: 6.8_

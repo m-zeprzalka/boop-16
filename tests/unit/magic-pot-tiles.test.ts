@@ -16,6 +16,8 @@ import {
   cubbyLightSprite,
   cubbyX,
   cupboardSprite,
+  ingredientInkBox,
+  ingredientOffsetIn,
   ingredientSprite,
   labelCardSprite,
   openCubbies,
@@ -54,6 +56,24 @@ function expectOutlined(s: Sprite, name: string, ink = 'k'): void {
       if (edge) expect(ch, `${name} (${x}, ${y})`).toBe(ink);
     }),
   );
+}
+
+/** The box round a sprite's opaque pixels. */
+function inkOf(s: Sprite): { x: number; y: number; w: number; h: number } {
+  let left = Infinity;
+  let right = -1;
+  let top = Infinity;
+  let bottom = -1;
+  s.rows.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      if (!opaque(ch)) return;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }),
+  );
+  return { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
 }
 
 const mask = (s: Sprite): string[] => s.rows.map((row) => [...row].map((ch) => (opaque(ch) ? '#' : '.')).join(''));
@@ -100,6 +120,34 @@ describe('magic-pot tiles: the ingredients', () => {
         for (let x = 0; x < width(big); x++) expect(big.rows[y]![x]).toBe(small.rows[y >> 1]![x >> 1]);
       }
     }
+  });
+
+  it.each(MAGIC_POT_INGREDIENTS)('%s sits in the middle of its cubby window, clear of the light frame even when it stands taller', (kind) => {
+    const ink = ingredientInkBox(kind);
+    for (const hc of [false, true]) expect(inkOf(ingredientSprite(kind, hc)), `${kind} ${hc}`).toEqual(ink);
+    const { cubbyW, cubbyH } = MAGIC_POT_METRICS.cupboard;
+    const at = ingredientOffsetIn(kind, cubbyW, cubbyH);
+    const left = at.x + ink.x;
+    const top = at.y + ink.y;
+    // As much room on each side as on the other, to the pixel: not standing on the cubby's floor.
+    expect(Math.abs(left - (cubbyW - left - ink.w)), kind).toBeLessThanOrEqual(1);
+    expect(Math.abs(top - (cubbyH - top - ink.h)), kind).toBeLessThanOrEqual(1);
+    // Inside the lit cubby's 2-px frame, also 2 px up (the help) and with the miss wiggle (3 px).
+    expect(left - 3).toBeGreaterThanOrEqual(2);
+    expect(left + ink.w + 3).toBeLessThanOrEqual(cubbyW - 2);
+    expect(top - 2).toBeGreaterThanOrEqual(2);
+    expect(top + ink.h).toBeLessThanOrEqual(cubbyH - 2);
+  });
+
+  it.each(MAGIC_POT_INGREDIENTS)('%s is centred the same way as the big picture in the thought bubble', (kind) => {
+    const ink = ingredientInkBox(kind);
+    const area = 2 * INGREDIENT_SIZE;
+    const at = ingredientOffsetIn(kind, area, area, 2);
+    const left = at.x + 2 * ink.x;
+    const top = at.y + 2 * ink.y;
+    expect(Math.abs(left - (area - left - 2 * ink.w)), kind).toBeLessThanOrEqual(1);
+    expect(Math.abs(top - (area - top - 2 * ink.h)), kind).toBeLessThanOrEqual(1);
+    expect(inkOf(bigIngredientSprite(kind, false))).toEqual({ x: 2 * ink.x, y: 2 * ink.y, w: 2 * ink.w, h: 2 * ink.h });
   });
 
   it('every word and first letter has a glyph-ready label card in ink on cream', () => {
@@ -217,6 +265,14 @@ describe('magic-pot tiles: the finale, the help and the motion', () => {
       expect([width(rainbow), rainbow.rows.length]).toEqual([MAGIC_POT_METRICS.rainbow.w, MAGIC_POT_METRICS.rainbow.h]);
     }
     expectOutlined(witchHatSprite(false), 'hat');
+    // The shine's ring is centred in its sprite (the scene centres the sprite on the ingredient's ink).
+    const ring = shineSprite(false).rows.map((row, y) =>
+      [...row].map((ch, x) => (opaque(ch) && !(x < 9 && y < 11) && !(x >= 35 && y < 14) ? ch : '.')).join(''),
+    );
+    const box = inkOf({ rows: ring });
+    const c = MAGIC_POT_METRICS.shine / 2;
+    expect(Math.abs(box.x + box.w / 2 - c)).toBeLessThanOrEqual(1);
+    expect(Math.abs(box.y + box.h / 2 - c)).toBeLessThanOrEqual(1);
     expect(new Set(rainbowSprite(false).rows.join('')).size).toBeGreaterThanOrEqual(8);
     expect(MAGIC_POT_SPARKLE.map(width)).toEqual([7, 7]);
   });

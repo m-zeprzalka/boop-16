@@ -522,6 +522,8 @@ export {
   cubbyX,
   cupboardSprite,
   highContrastBubble,
+  ingredientInkBox,
+  ingredientOffsetIn,
   ingredientSprite,
   labelCardSprite,
   magicPotIconSprite,
@@ -534,7 +536,7 @@ export {
   wiggleOffset,
   witchHatSprite,
 } from './art/index';
-export type { MagicPotIngredient, MagicPotTiles, PotionColour } from './art/index';
+export type { IngredientInkBox, MagicPotIngredient, MagicPotTiles, PotionColour } from './art/index';
 // The Letter_Card: the big letter a child says when the voice is the signal (pure, Phaser-free)
 export { LETTER_CARD, letterCardSprite } from './art/index';
 

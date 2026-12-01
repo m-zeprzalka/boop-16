@@ -35,6 +35,7 @@ import {
   getSharedBeepPlayer,
   hdGhostSprite,
   highContrastBubble,
+  ingredientOffsetIn,
   ingredientSprite,
   labelCardSprite,
   lookKeySuffix,
@@ -87,7 +88,8 @@ import type { MagicPotState } from './logic';
  * the ghost a big thought bubble with the ingredient it wishes for (twice as
  * big as on the shelf). Across the bottom stands the ingredient cupboard:
  * four cubbies with dark backs, two to four of them open with an ingredient
- * each, the others shut with little doors, and a drawer under each cubby.
+ * in the middle of each window (placed by its ink, `ingredientOffsetIn`), the
+ * others shut with little doors, and a drawer under each cubby.
  *
  * - The light: the lit cubby's back glows warm with a gold frame (steady; it
  *   moves at most once per 1.25 s).
@@ -179,8 +181,9 @@ const BUBBLE_PAD = 11;
 const BIG = 2 * INGREDIENT_SIZE;
 const MOON_X = 260;
 const MOON_Y = 8;
-/** The ingredient stands this far below its cubby's top (its bottom row on the cubby floor). */
-const ITEM_DY = M.cupboard.cubbyH - INGREDIENT_SIZE - 1;
+/** The middle of a cubby's window (from its top-left): every ingredient's ink is centred on it. */
+const CUBBY_MID_X = Math.floor(M.cupboard.cubbyW / 2);
+const CUBBY_MID_Y = Math.floor(M.cupboard.cubbyH / 2);
 /** How high the hop rises over the higher of its two ends. */
 const HOP_RISE = 34;
 /** The new ingredients drop into their cubbies this far, in this time. */
@@ -261,11 +264,15 @@ function headOf(sprite: Sprite): { readonly top: number; readonly cx: number } {
   return { top: 0, cx: 16 };
 }
 
-/** Where an ingredient's picture stands in the cubby that holds `slot` of `count` open slots. */
-function itemPos(slot: number, count: number): { readonly x: number; readonly y: number; readonly cubby: number } {
+/**
+ * Where an ingredient's picture goes (the top-left of its 32 x 32 frame) in
+ * the cubby that holds `slot` of `count` open slots: its ink in the middle of
+ * the cubby's window, not on the cubby's floor.
+ */
+function itemPos(kind: MagicPotIngredient, slot: number, count: number): { readonly x: number; readonly y: number; readonly cubby: number } {
   const cubby = openCubbies(count)[slot] ?? 0;
-  const x = CUP_X + cubbyX(cubby) + Math.floor((M.cupboard.cubbyW - INGREDIENT_SIZE) / 2);
-  return { x, y: CUBBY_Y + ITEM_DY, cubby };
+  const at = ingredientOffsetIn(kind, M.cupboard.cubbyW, M.cupboard.cubbyH);
+  return { x: CUP_X + cubbyX(cubby) + at.x, y: CUBBY_Y + at.y, cubby };
 }
 
 interface Hop {
@@ -436,7 +443,7 @@ class MagicPotScene extends Phaser.Scene {
     else if (prev !== null && prev !== state) {
       if (state.brewed > prev.brewed && state.picked >= 0) {
         const kind = state.shelf[state.picked] ?? wishOf(state);
-        const from = itemPos(state.picked, state.shelf.length);
+        const from = itemPos(kind, state.picked, state.shelf.length);
         this.hop = { kind, fromX: from.x, fromY: from.y - (helpLevel(prev) >= 1 ? 2 : 0), start: time };
         this.waveSince = time;
       }
@@ -772,7 +779,9 @@ class MagicPotScene extends Phaser.Scene {
     if (this.bubble) setTex(this.bubble, this.bubbleTex(w, h)).setPosition(x, y);
     const picX = x + Math.floor((w - picW) / 2);
     const picY = y + BUBBLE_PAD - 1;
-    if (this.wishPic) setTex(this.wishPic, this.tex(`big:${kind}`)).setPosition(picX, picY);
+    // The big picture's ink in the middle of its BIG x BIG place, as in the cubbies.
+    const big = ingredientOffsetIn(kind, BIG, BIG, 2);
+    if (this.wishPic) setTex(this.wishPic, this.tex(`big:${kind}`)).setPosition(picX + big.x, picY + big.y);
     if (this.wishCard && tag !== '') {
       setTex(this.wishCard, this.cardTex(tag)).setPosition(picX + BIG + 6, picY + Math.floor((BIG - M.cupboard.cardH) / 2));
     }
@@ -818,7 +827,7 @@ class MagicPotScene extends Phaser.Scene {
       const tag = tagFor(state, s);
       card.setVisible(kind !== undefined && tag !== '');
       if (kind === undefined) continue;
-      const pos = itemPos(s, n);
+      const pos = itemPos(kind, s, n);
       if (showItem) {
         const lift = s === state.wanted && help >= 1 ? 2 : 0;
         const dx = wiggling && s === state.missSlot ? wiggleOffset(time - this.wiggleSince, rm) : 0;
@@ -835,8 +844,10 @@ class MagicPotScene extends Phaser.Scene {
       const on = help >= 1 && !finale;
       shine.setVisible(on);
       if (on) {
-        const pos = itemPos(state.wanted, n);
-        shine.setPosition(pos.x + INGREDIENT_SIZE / 2 - M.shine / 2, pos.y + INGREDIENT_SIZE / 2 - M.shine / 2 - 3);
+        // Centred on the wanted ingredient's ink: the middle of its cubby, 2 px up as it stands taller.
+        const cubby = open[state.wanted] ?? 0;
+        const half = Math.floor(M.shine / 2);
+        shine.setPosition(CUP_X + cubbyX(cubby) + CUBBY_MID_X - half, CUBBY_Y + CUBBY_MID_Y - 2 - half);
       }
     }
   }

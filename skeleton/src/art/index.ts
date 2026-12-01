@@ -124,6 +124,8 @@ export {
   cubbyX,
   cupboardSprite,
   highContrastBubble,
+  ingredientInkBox,
+  ingredientOffsetIn,
   ingredientSprite,
   labelCardSprite,
   magicPotIconSprite,
@@ -136,7 +138,7 @@ export {
   wiggleOffset,
   witchHatSprite,
 } from './magic-pot-tiles';
-export type { MagicPotIngredient, MagicPotTiles, PotionColour } from './magic-pot-tiles';
+export type { IngredientInkBox, MagicPotIngredient, MagicPotTiles, PotionColour } from './magic-pot-tiles';
 // The Letter_Card (letter-card.ts): the big letter to say when the voice is the signal
 export { LETTER_CARD, letterCardSprite } from './letter-card';
 
