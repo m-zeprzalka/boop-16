@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { GLYPHS, hasGlyphs } from '../../skeleton/src/console/art/font';
+import { SOFT_HYPHEN, glyphOf, hasGlyphs } from '../../skeleton/src/console/art/font';
 import { STRING_KEYS, t, type Lang } from '../../skeleton/src/i18n/i18n';
 
 const LANGS: readonly Lang[] = ['en', 'pl'];
@@ -44,8 +44,9 @@ function allUiStrings(value: string): string[] {
   );
 }
 
+/** Characters with no glyph in either cut (the soft hyphen is a break point, not a character to draw). */
 function missingChars(text: string): string[] {
-  return [...text].filter((ch) => !Object.prototype.hasOwnProperty.call(GLYPHS, ch));
+  return [...text].filter((ch) => ch !== SOFT_HYPHEN && (glyphOf(ch, 'regular') === undefined || glyphOf(ch, 'bold') === undefined));
 }
 
 // Representative placeholder values: a multi-digit number, a one-decimal number, a sample title.
@@ -80,6 +81,20 @@ describe('Pixel font coverage', () => {
       }),
       { numRuns: 100 },
     );
+  });
+
+  it('Property 7: every song name and every manifest how-to sentence in EN and PL has glyphs', () => {
+    const howTo = readdirSync(appsDir)
+      .filter((folder) => existsSync(join(appsDir, folder, 'cartridge.json')))
+      .flatMap((folder) => {
+        const m = JSON.parse(readFileSync(join(appsDir, folder, 'cartridge.json'), 'utf8')) as {
+          howTo?: Record<string, Localized>;
+        };
+        return Object.values(m.howTo ?? {}).flatMap((entry) => [entry.en, entry.pl]);
+      });
+    const songs = STRING_KEYS.filter((key) => key.startsWith('song.')).flatMap((key) => LANGS.map((lang) => t(key, lang)));
+    expect(songs.length).toBeGreaterThan(4);
+    for (const text of [...howTo, ...songs]) expect(missingChars(text), text).toEqual([]);
   });
 
   it('Property 7: the Polish diacritics and their capitals have glyphs', () => {

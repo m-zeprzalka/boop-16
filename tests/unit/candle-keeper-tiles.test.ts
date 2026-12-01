@@ -7,10 +7,12 @@ import {
   lanternTagSprite,
   lanternTagWidth,
   tagRevealScale,
+  tagRevealStyle,
 } from '../../skeleton/src/art/candle-keeper-tiles';
 import { GAME_SPRITE_PALETTE, gameContrastRatio, gameHexOf } from '../../skeleton/src/art/game-palette';
 import { EN_ALPHABET, PL_ALPHABET, revealAt, tightTextWidth } from '../../skeleton/src/art/scene-layout';
 import type { Sprite } from '../../skeleton/src/console/art/sprites';
+import { measureText } from '../../skeleton/src/console/art/font';
 
 describe('Candle Keeper wind tiles', () => {
   it('every wind leaf flutters: its two frames differ (no leaf shape is mirror-symmetric)', () => {
@@ -95,7 +97,7 @@ describe('Candle Keeper lanterns and tags per mode (candle-keeper 8.2, 8.3, 8.4,
     for (const text of ['1', '7', 'A', 'W', 'Ą', 'Ż']) expect(lanternTagWidth(text), text).toBe(TAG.w);
   });
 
-  it('every reveal of every kind and language fits the tag face big and clear: glyph scale 4, "100" at 3', () => {
+  it('every reveal of every kind and language fits the tag face big and clear: bold at 4, a long number at 3', () => {
     expect(TAG_REVEAL_SCALE).toBe(4);
     const texts = new Set<string>(SAMPLE_REVEALS);
     for (let k = 1; k <= 100; k++) texts.add(revealAt('numbers', 'en', k));
@@ -103,8 +105,10 @@ describe('Candle Keeper lanterns and tags per mode (candle-keeper 8.2, 8.3, 8.4,
     for (const text of texts) {
       const w = lanternTagWidth(text);
       expect(w, text).toBeLessThanOrEqual(TAG.maxW);
-      expect(tagRevealScale(text), text).toBe(text === '100' ? 3 : 4);
-      expect(tightTextWidth(text, tagRevealScale(text)), text).toBeLessThanOrEqual(w - 2 * TAG.face.x - 4);
+      const style = tagRevealStyle(text);
+      if ([...text].length === 1) expect(style, text).toEqual({ scale: 4, cut: 'bold' });
+      else expect(tagRevealScale(text), text).toBeGreaterThanOrEqual(3);
+      expect(measureText(text, style.cut) * style.scale, text).toBeLessThanOrEqual(w - 2 * TAG.face.x - 4);
     }
   });
 

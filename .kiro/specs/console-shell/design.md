@@ -527,12 +527,12 @@ inserting / choosing --eject (End)--> home
 
 ### On screen (`console-scene.ts` and the pure art)
 
-- `art/tv-menu-layout.ts` (pure): `planTvMenu(tv, count, cssPerArt)` gives the logo band, the title band and one cell per game (`menuGrid`: one row up to 3, then 2x2, 3x2, 4x2, 3x3, 4x3; cells at most 150 x 120, centred; a short last row centred) and the name size (`nameFontArt`, aiming at 18 CSS px, at least 16); `planControlChoice(tv, count, cssPerArt)` gives the title band (two lines of kiro8) and the buttons side by side; `bannerFontArt(cssPerArt)` (at least 20 CSS px) and `bannerRect(tv, contentH, at)` (over the bottom of the TV, at most half of it; over the top when the manifest's `tutorialAt` is `top`, so the banner never hides a game's action: the ghost on its stump and the pumpkins, the resting glider, the ingredient cupboard).
+- `art/tv-menu-layout.ts` (pure): `planTvMenu(tv, count, cssPerArt)` gives the logo band, the title band and one cell per game (`menuGrid`: one row up to 3, then 2x2, 3x2, 4x2, 3x3, 4x3; cells at most 150 x 120, centred; a short last row centred) and the font scales (`titleScale` from `tvTitleScale`, `nameScale` the base scale, at least 16 CSS px); `planControlChoice(tv, count, cssPerArt, title)` gives the title band (one or two lines of the title role) and the buttons side by side; `bannerFontScale(cssPerArt)` (at least 20 CSS px) and `bannerRect(tv, contentH, at)` (over the bottom of the TV, at most half of it; over the top when the manifest's `tutorialAt` is `top`, so the banner never hides a game's action: the ghost on its stump and the pumpkins, the resting glider, the ingredient cupboard).
 - The games menu: the painted sky of `tv-home-art.ts`, the logo at glyph scale 1, the title, and per game a dark plate (indigoDeep, a lit bevel; plum inside a gold frame when highlighted) with the cartridge and the name; the tallest name sets one cartridge size for all (twice the shelf size where every cell has room). Each cell is a DOM button `game:<id>` with `onFocus` (the highlight follows the keyboard). The flying ghost of the start screen is gone.
-- How do you want to play?: big buttons drawn like the TV's pixel buttons, each with its icon on a dark plate, its kiro8 name and a body-font hint; the marked one has the gold face. The DOM buttons `ctl:<source>` take Space with scanning off (`spaceActivates`: the keyup after a keydown on the same button), and the preselected one gets focus once the zoom has ended (`wantFocus`, retried in `setControlsHidden(false)`).
+- How do you want to play?: big buttons drawn like the TV's pixel buttons, each with its icon on a dark plate, its name (display, else title, else heading) and a hint (body); the marked one has the gold face. The DOM buttons `ctl:<source>` take Space with scanning off (`spaceActivates`: the keyup after a keydown on the same button), and the preselected one gets focus once the zoom has ended (`wantFocus`, retried in `setControlsHidden(false)`).
 - `art/control-icons.ts` (pure): `TAP_ICON` (2 frames), `VOICE_ICON` (3) and `TILT_ICON` (2) with `TAP_HINT_ANIM` (2 frames at 1.5/s), `VOICE_HINT_ANIM` (3 at 2/s) and `TILT_HINT_ANIM` (2 at 1/s), all idle loops in `ANIMATIONS`; frames share their colours.
-- The tutorial banner: a cream paper plaque (black with a white border in high contrast), the icon on its plate, the sentence in bold body font; drawn over the game while the TV is a hole.
-- End: `EJECT_LABEL_CELLS` is 7, so the key holds "Zakończ" at the glyph scale where the row has room; otherwise (the big-screen strip) a little house. It rests dimmed (lavender) when there is nothing to end. On a narrow phone the wider key leaves no room for the brand plate in the key row, so `planFront` puts it on the deck right of the slot instead of the vent grille. The theatre notice moved to the top of the TV, the banner has the bottom.
+- The tutorial banner: a cream paper plaque (black with a white border in high contrast), the icon on its plate, the sentence in the heading role (balanced, up to three lines); drawn over the game while the TV is a hole.
+- End: `EJECT_LABEL_FONT_W` is 46 font px (bold "Zakończ"), so the key holds the word at the base scale where the row has room; otherwise (the big-screen strip) a little house. It rests dimmed (lavender) when there is nothing to end. On a narrow phone the wider key leaves no room for the brand plate in the key row, so `planFront` puts it on the deck right of the slot instead of the vent grille. The theatre notice moved to the top of the TV, the banner has the bottom.
 - The arrow keys move the focus over the TV's buttons on the other menus too.
 
 ### The settings panel
@@ -580,6 +580,26 @@ The panel's top level holds language, day or night, volume, high contrast and "R
 *With* scanning off, *for any* sequence of raw signals, waits and taps outside the buttons, the console stays on Home and the highlight stays empty; Enter with no highlight does nothing; a click on any game then inserts that game.
 
 **Validates: Requirements 29.1, 29.2, 29.3** (tests/property/home-pick.property.test.ts)
+
+## One type family and one design system (Requirement 35)
+
+- `art/font.ts` (pure): Olinek Pixel as pixel data. Every glyph is a 12-row cell (ascent 10, descent 2) as wide as its drawing; `TRACKING` 1; `EM` 10 font px is the nominal size. The bold cut is the regular emboldened by one px, hand-drawn where a counter would close. `measureText`, `wrapText` (spaces, then a soft hyphen, then characters), `layoutLine`, `textPixels`, `rasterizeText` take a cut.
+- `art/typography.ts` (pure): `TYPE_SCALE` (display bold F+2, title bold F+1, heading bold F, body regular F, caption regular F; lines 12 or 13), `baseFontScale` (= `layout.glyphScale`), `SPACE`, `GAME_TYPE`, `DOM_TYPE`, and `setText` (wrap, balance, align) with `centreBlockY` (centre the cap height). `layout.ts` mirrors the em and the line (13) for its text bands; the TV dialog holds three title lines.
+- The console scene sets every text with `setType` and draws it with `stampText` (one texture per line, keyed by text, colour, scale, cut and mode); `caption-plan.ts` plans the plaque in the same roles. The DOM views use `panel-text.ts` (`createTextLabel`, `typeCssVariables`, `font: var(--sk-type-<role>)`) and `font-face.ts` (`installFontFaces`).
+- `skeleton/font/` (build time): `outline.ts` traces each glyph's pixels into contours, `ttf.ts` encodes a TrueType font (head, hhea, maxp, OS/2, hmtx, cmap, loca, glyf, name, post; 100 units per font px, 1000 per em), `font-files.ts` builds both cuts and `vite-plugin.ts` serves them in dev, emits `fonts/olinek-pixel-*.ttf`, preloads them on every page; the PWA plugin's `sw.js` precaches them with every other built file.
+- Games: the bold cut through `tightTextSprite`/`revealInk` (`GAME_TEXT_CUT`); `revealStyleOf`, `tagRevealStyle`, `lanternLabelStyle` pick the scale and cut that fit; cards and tags centre a letter on its ink.
+
+### Property 31: One font, at least 16 CSS px, whole scales
+
+*For any* device of the design (desktops, tablets and phones, both ways round), every role's font scale is a whole number, its text is at least 16 CSS px, titles are larger than text and the banner is at least 20 CSS px; in the DOM every role is a whole number of CSS px per font px; no source or page names a system font, draws Phaser text or sets a CSS font that is not a role; the three console keys are one height and the two wall keys one size.
+
+**Validates: Requirements 35.1, 35.4, 35.5** (tests/invariants/typography.test.ts, tests/unit/design-system-steering.test.ts)
+
+### Property 32: The TrueType files are the pixels
+
+*For any* glyph of either cut, the TrueType file maps its character to a glyph whose advance is the pixel advance and whose contours, rasterised at the pixel grid with the nonzero rule, are exactly its pixels; every table checksum and the file checksum are right; every UI string is covered.
+
+**Validates: Requirements 35.2, 35.3** (tests/unit/font-ttf.test.ts, tests/unit/font-outline.test.ts, tests/property/font-coverage.property.test.ts)
 
 ## Error Handling
 

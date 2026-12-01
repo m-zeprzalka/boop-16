@@ -2,7 +2,7 @@ import { encodeConsoleSettings, type ConsoleSettings } from '../settings/console
 import { t } from '../i18n/i18n';
 import type { PanelEvent, PanelState } from './panel-reducer';
 import type { TherapistPanelView } from './therapist-panel-view';
-import { createPixelWords } from './heading-blitter';
+import { createTextLabel } from './panel-text';
 
 /**
  * "Copy link for parent" for the therapist panel (plain DOM, no Phaser).
@@ -17,10 +17,9 @@ const STYLE_ID = 'sk-panel-link-style';
 // mint on indigoDeep (11.9:1). High contrast: white or yellow on black (>= 19.6:1).
 const CSS = `
 .sk-panel .sk-link-copy{max-width:100%}
-.sk-panel .sk-link-copy .sk-words{justify-content:center}
 .sk-panel .sk-link-field{display:block;width:100%;min-height:48px;margin:0;padding:12px 14px;border:0;border-radius:0;
   background:var(--sk-ink);color:var(--sk-cream);caret-color:var(--sk-gold);
-  font:16px/1.5 "Trebuchet MS","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;text-overflow:ellipsis;
+  font:var(--sk-type-body);font-variant-numeric:tabular-nums;text-overflow:ellipsis;
   box-shadow:inset -2px -2px 0 0 var(--sk-dusk),0 0 0 2px var(--sk-edge)}
 .sk-panel .sk-link-field::selection{background:var(--sk-gold);color:var(--sk-ink)}
 .sk-panel .sk-link-message[data-status=copied]{color:var(--sk-mint)}
@@ -76,7 +75,7 @@ export function createPanelLinkView(props: PanelLinkViewProps): PanelLinkViewHan
   button.type = 'button';
   button.className = 'sk-link-copy';
   // Pixel caption; its hidden full text is the button's accessible name.
-  const caption = createPixelWords({ token: 'cream', pixelSize: 2, document: doc });
+  const caption = createTextLabel({ token: 'cream', document: doc });
   button.appendChild(caption.element);
 
   const field = doc.createElement('input');

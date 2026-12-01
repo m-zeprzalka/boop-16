@@ -13,7 +13,7 @@
  * a key that already exists is reused, never regenerated.
  */
 import type Phaser from 'phaser';
-import { rasterizeText } from './art/font';
+import { rasterizeText, type FontCut } from './art/font';
 import { hexOf, type PaletteToken } from './art/palette';
 import {
   GHOST,
@@ -74,14 +74,15 @@ export function labelTextureKey(labelArt: string | undefined, highContrast = fal
   return spriteKey(name, highContrast);
 }
 
-/** Texture key of a rendered string: `${text}|${color}|${scale}` (+ `:hc`). */
+/** Texture key of a rendered string: `${text}|${color}|${scale}` (+ `|b` for the bold cut, + `:hc`). */
 export function textKey(
   text: string,
   color: PaletteToken,
   scale: number,
   highContrast = false,
+  cut: FontCut = 'regular',
 ): string {
-  return withMode(`${text}|${color}|${scale}`, highContrast);
+  return withMode(`${text}|${color}|${scale}${cut === 'bold' ? '|b' : ''}`, highContrast);
 }
 
 function generateSprite(scene: ArtScene, key: string, sprite: Sprite, highContrast: boolean): void {
@@ -113,10 +114,10 @@ function normalizeScale(scale: number): number {
 }
 
 /**
- * One texture for a rendered string, built from `rasterizeText` and generated
- * with `pixelWidth` = glyph scale. Cached by `textKey(text, color, scale)`: an
+ * One texture for a rendered line of Olinek Pixel, built from `rasterizeText`
+ * and generated with `pixelWidth` = font scale. Cached by `textKey`: an
  * existing key is reused. Returns the texture key. An empty string gives one
- * blank glyph cell, so the texture is never zero-sized.
+ * blank column, so the texture is never zero-sized.
  */
 export function textTexture(
   scene: ArtScene,
@@ -124,12 +125,13 @@ export function textTexture(
   color: PaletteToken,
   scale: number,
   highContrast = false,
+  cut: FontCut = 'regular',
 ): string {
   const pixelWidth = normalizeScale(scale);
-  const key = textKey(text, color, pixelWidth, highContrast);
+  const key = textKey(text, color, pixelWidth, highContrast, cut);
   if (scene.textures.exists(key)) return key;
 
-  const grid = rasterizeText(text.length > 0 ? text : ' ', color);
+  const grid = rasterizeText(text.length > 0 ? text : ' ', color, cut);
   // One string = one colour: every non-clear char in the grid is the ink code.
   const hex = hexOf(color, highContrast);
   const palette: Record<string, string> = {};

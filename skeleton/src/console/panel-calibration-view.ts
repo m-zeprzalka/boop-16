@@ -19,7 +19,7 @@ import {
 } from './calibration-wizard';
 import type { PanelEvent, PanelState } from './panel-reducer';
 import type { TherapistPanelView } from './therapist-panel-view';
-import { createPixelWords, type PixelWords } from './heading-blitter';
+import { createTextLabel, type TextLabel } from './panel-text';
 
 /**
  * Calibration wizard, Level_Meter and Test_Area for the therapist panel (plain DOM, no Phaser).
@@ -76,8 +76,6 @@ const PROGRESS_STEP = 0.02;
 
 const STYLE_ID = 'sk-panel-calibration-style';
 
-/** CSS px per art px, the same as the therapist panel window. */
-const ART_PX = 2;
 
 /** Notched 1-art-px outline drawn outside the box (pixel-window corners), as in the panel. */
 const NOTCHED = (c: string): string => `0 -2px 0 0 ${c},0 2px 0 0 ${c},-2px 0 0 0 ${c},2px 0 0 0 ${c}`;
@@ -105,11 +103,10 @@ const CSS = `
 .sk-panel .sk-cal p,.sk-panel .sk-test p{margin:0}
 .sk-panel .sk-cal-status{color:var(--sk-cream)}
 .sk-panel .sk-cal-ask{color:var(--sk-gold)}
-.sk-panel .sk-cal-message{padding:10px 14px;font-weight:700;color:var(--sk-cream);background:var(--sk-ink);
+.sk-panel .sk-cal-message{padding:8px 16px;font:var(--sk-type-heading);color:var(--sk-cream);background:var(--sk-ink);
   box-shadow:inset -2px -2px 0 0 var(--sk-dusk)}
 .sk-panel .sk-cal-actions{display:flex;flex-wrap:wrap;gap:12px}
 .sk-panel .sk-cal-actions button{max-width:100%}
-.sk-panel .sk-cal-actions button .sk-words{justify-content:center}
 
 .sk-panel .sk-bar{position:relative;height:24px;border:2px solid var(--sk-edge);background:var(--sk-indigo);overflow:hidden}
 .sk-panel .sk-bar-fill{position:absolute;inset:0;transform:scaleX(0);transform-origin:left center;transition:transform .12s linear;
@@ -119,7 +116,6 @@ const CSS = `
     repeating-linear-gradient(to right,transparent 0 14px,var(--sk-ink) 14px 16px)}
 
 .sk-panel .sk-meter{display:flex;flex-direction:column;gap:12px;margin-top:6px}
-.sk-panel .sk-meter-label{line-height:0}
 .sk-panel .sk-meter-track{position:relative;height:32px;margin:8px 0;border:2px solid var(--sk-edge);background:var(--sk-indigo);
   box-shadow:inset 0 2px 0 0 var(--sk-ink)}
 .sk-panel .sk-meter-fill{position:absolute;left:0;top:0;bottom:0;width:100%;transform:scaleX(0);transform-origin:left center;
@@ -142,11 +138,10 @@ const CSS = `
 .sk-panel .sk-pad:hover{background:var(--sk-plum)}
 .sk-panel .sk-pad:active{transform:translate(2px,2px);
   box-shadow:inset 4px 4px 0 0 var(--sk-ink),inset -2px -2px 0 0 var(--sk-lilac),${NOTCHED('var(--sk-edge)')}}
-.sk-panel .sk-pad-text{position:relative;max-width:26em;font-size:18px;font-weight:700;line-height:1.4}
+.sk-panel .sk-pad-text{position:relative;max-width:26em;font:var(--sk-type-heading)}
 .sk-panel .sk-pad-glow{position:absolute;inset:0;pointer-events:none;opacity:0;
   box-shadow:inset 0 0 0 4px var(--sk-gold),inset 0 0 0 8px var(--sk-cream)}
 
-.sk-panel .sk-test-count,.sk-panel .sk-test-label{line-height:0}
 .sk-panel .sk-test-raw{font-variant-numeric:tabular-nums}
 .sk-panel .sk-test-frame{margin:0;padding:10px 14px;color:var(--sk-cream);background:var(--sk-ink);
   box-shadow:inset -2px -2px 0 0 var(--sk-dusk)}
@@ -207,14 +202,14 @@ export function createPanelCalibrationView(props: PanelCalibrationViewProps): Pa
 
   // ---- wizard + meter DOM ------------------------------------------------
   /** Pixel caption inside a button; the hidden full text is the button's accessible name. */
-  const captioned = (button: HTMLButtonElement): PixelWords => {
-    const words = createPixelWords({ token: 'cream', pixelSize: ART_PX });
+  const captioned = (button: HTMLButtonElement): TextLabel => {
+    const words = createTextLabel({ token: 'cream' });
     button.appendChild(words.element);
     return words;
   };
   /** Wrapping pixel label in `node` (headings, labels, the accepted count). */
-  const pixelText = (node: HTMLElement, token: 'cream' | 'gold'): PixelWords => {
-    const words = createPixelWords({ token, pixelSize: ART_PX });
+  const pixelText = (node: HTMLElement, token: 'cream' | 'gold'): TextLabel => {
+    const words = createTextLabel({ token });
     node.appendChild(words.element);
     return words;
   };

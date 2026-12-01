@@ -63,8 +63,10 @@ describe('public API', () => {
       'PALETTE', 'PALETTE_TOKENS', 'HIGH_CONTRAST', 'HC_COLOURS', 'TEXT_PAIRS', 'MATERIAL_RAMPS',
       'hexOf', 'toInt', 'relativeLuminance', 'contrastRatio', 'cssVariableName', 'paletteCssVariables',
       // font
-      'GLYPH_W', 'GLYPH_H', 'CAP_HEIGHT', 'GLYPHS', 'GLYPH_CHARS',
-      'measureText', 'wrapText', 'hasGlyphs', 'rasterizeText',
+      'GLYPH_H', 'CELL_H', 'EM', 'CAP_HEIGHT', 'FONT_CHARS', 'FONT_FAMILY', 'glyphOf', 'glyphTable',
+      'measureText', 'wrapText', 'hasGlyphs', 'rasterizeText', 'textPixels',
+      // typography
+      'TYPE_SCALE', 'TYPE_ROLES', 'SPACE', 'MIN_TEXT_CSS', 'DOM_TYPE', 'GAME_TYPE', 'baseFontScale', 'fontScale', 'setText',
       // sprites
       'SPRITE_PALETTE', 'SPRITES', 'GHOST', 'DEFAULT_LABEL_KEY', 'SPRITE_CHAR_KEYS',
       'labelArtSprite', 'spriteTextureData', 'usesOnlyPaletteChars',

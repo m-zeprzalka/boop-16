@@ -3,7 +3,6 @@ import {
   FIREFLY_ANIM,
   NIGHT_WORLD,
   NIGHT_WORLD_ANIMS,
-  REVEAL_MARK_LIFT,
   STAR_PUFF_ANIM,
   STAR_TWINKLE_ANIM,
   crownRow,
@@ -293,7 +292,7 @@ describe('reveals on a small cloud over the step', () => {
 
   // Feature: ghost-hop, Property 22: Reveals are big and clear and keep their clouds apart
   // **Validates: Requirements 24.1, 24.4**
-  it('sets the reveal big and clear: a letter at glyph scale 4, its capital 20 x 24 art px', () => {
+  it('sets the reveal big and clear: a letter in the bold cut at font scale 4, its capital 28 art px tall', () => {
     for (const letter of ['A', 'M', 'W', 'Ł']) {
       const bare = revealCloud(letter, false).rows;
       const ink: Array<[number, number]> = [];
@@ -303,27 +302,26 @@ describe('reveals on a small cloud over the step', () => {
       const xs = ink.map(([x]) => x);
       const ys = ink.map(([, y]) => y);
       expect(Math.max(...xs) - Math.min(...xs) + 1, letter).toBe(tightTextWidth(letter, 4));
-      expect(Math.max(...ys) - Math.min(...ys) + 1, letter).toBe(24);
+      expect(Math.max(...ys) - Math.min(...ys) + 1, letter).toBe(7 * 4);
     }
   });
 
-  it('keeps the ogonek on the cloud and lifts the acute and the dot clear of the cap', () => {
+  it('keeps the ogonek on the cloud and the acute and the dot one font px clear of the cap', () => {
     for (const letter of ['Ą', 'Ę', 'Ć', 'Ń', 'Ó', 'Ś', 'Ź', 'Ż']) {
       expect(PL_ALPHABET).toContain(letter);
       const bare = revealCloud(letter, false).rows;
       const ink = revealCloud(letter).rows.flatMap((row, y) =>
         [...row].some((ch, x) => ch === 'k' && bare[y]![x] !== 'k') ? [y] : [],
       );
-      expect(Math.min(...ink), letter).toBeGreaterThanOrEqual(REVEAL_CLOUD.bodyTop);
+      expect(Math.min(...ink), letter).toBeGreaterThanOrEqual(2);
       expect(Math.max(...ink), letter).toBeLessThan(REVEAL_CLOUD.height - 2);
       if (letter === 'Ą' || letter === 'Ę') continue;
-      // The mark's four rows (one glyph row at scale 4), then REVEAL_MARK_LIFT rows with no ink, then the cap.
+      // The mark (two font rows: the acute, or the bold cut's square dot), then one font row (4 px) with no ink, then the cap.
       const top = Math.min(...ink);
-      expect(REVEAL_MARK_LIFT).toBe(2);
-      expect(ink, letter).toContain(top + 3);
-      expect(ink, letter).not.toContain(top + 4);
-      expect(ink, letter).not.toContain(top + 5);
-      expect(ink, letter).toContain(top + 6);
+      const mark = 8;
+      expect(ink, letter).toContain(top + mark - 1);
+      for (let y = top + mark; y < top + mark + 4; y++) expect(ink, letter).not.toContain(y);
+      expect(ink, letter).toContain(top + mark + 4);
     }
   });
 });

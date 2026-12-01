@@ -5,33 +5,32 @@
  * banner over the bottom of a game. Pure: no Phaser, no DOM. Every rect is in
  * whole art px and lies inside the TV.
  *
- * Text sizes are given in art px for the layout's CSS px per art px, so a game's
- * name is at least 16 CSS px and the banner's sentence at least 20 CSS px on
- * every screen.
+ * Text sizes are font scales of Olinek Pixel (`typography.ts`) for the layout's
+ * CSS px per art px, so a game's name and a hint are at least 16 CSS px and the
+ * banner's sentence at least 20 CSS px on every screen.
  */
+import { CELL_H, EM, wrapText } from './font';
 import type { Rect } from './layout';
+import { TYPE_SCALE, baseFontScale } from './typography';
 
 /** Art px between the TV edge and the menu (clear of the CRT's corner staircase). */
 export const TV_MENU_MARGIN = 4;
 /** Art px between two cells of the games menu. */
 export const TV_MENU_GAP = 4;
-/** The small console logo above the title (kiro8 at glyph scale 1 with its outline and extrude). */
+/** The small console logo above the title (the bold cut at scale 1 with its outline and extrude). */
 export const TV_MENU_LOGO_H = 12;
-/** The title band of the games menu: kiro8 at glyph scale 2 (20 art px) plus 2. */
-export const TV_MENU_TITLE_H = 22;
+/** A title on the 320x240 TV is at most this font scale, unless the base scale is larger (a phone keeps room for its games). */
+export const TV_TITLE_MAX_SCALE = 2;
 /** The largest cell of the games menu (with one to three games the cells do not grow huge). */
 export const TV_MENU_CELL_MAX_W = 150;
 export const TV_MENU_CELL_MAX_H = 120;
-/** A game's name on the menu: at least this many CSS px tall (aim 18). */
+/** A game's name on the menu: at least this many CSS px (the em). */
 export const MENU_NAME_MIN_CSS = 16;
-const MENU_NAME_AIM_CSS = 18;
 /** The tutorial banner's sentence: at least this many CSS px tall. */
 export const BANNER_TEXT_MIN_CSS = 20;
 /** The smallest interactive rect, in CSS px. */
 export const MENU_TARGET_MIN_CSS = 44;
 
-/** The title band of "How do you want to play?": two lines of kiro8 at glyph scale 2. */
-export const CHOICE_TITLE_H = 44;
 /** Art px between the ways-to-play buttons, and from the TV edge. */
 export const CHOICE_GAP = 8;
 
@@ -55,6 +54,12 @@ export function artPxFor(css: number, cssPerArt: number): number {
   return Math.max(1, Math.ceil(css / c));
 }
 
+/** The font scale of a title on the TV: the title role (F + 1), at most `TV_TITLE_MAX_SCALE` unless F is larger. */
+export function tvTitleScale(cssPerArt: number): number {
+  const F = baseFontScale(cssPerArt);
+  return Math.max(F, Math.min(F + TYPE_SCALE.title.step, TV_TITLE_MAX_SCALE));
+}
+
 export interface TvMenuPlan {
   /** The small console logo's band at the top. */
   readonly logo: Rect;
@@ -64,18 +69,21 @@ export interface TvMenuPlan {
   readonly cells: readonly Rect[];
   readonly cols: number;
   readonly rows: number;
-  /** The games' names in the body font, art px (at least MENU_NAME_MIN_CSS CSS px). */
-  readonly nameFontArt: number;
+  /** Font scale of the title. */
+  readonly titleScale: number;
+  /** Font scale of the games' names (the base scale: at least MENU_NAME_MIN_CSS CSS px). */
+  readonly nameScale: number;
 }
 
 /** The games menu on the TV picture `tv` for `count` games at `cssPerArt` CSS px per art px. */
 export function planTvMenu(tv: Rect, count: number, cssPerArt: number): TvMenuPlan {
   const m = TV_MENU_MARGIN;
   const logo: Rect = { x: tv.x + m, y: tv.y + 3, w: Math.max(0, tv.w - 2 * m), h: TV_MENU_LOGO_H };
-  const title: Rect = { x: tv.x + m, y: logo.y + logo.h + 1, w: Math.max(0, tv.w - 2 * m), h: TV_MENU_TITLE_H };
+  const titleScale = tvTitleScale(cssPerArt);
+  const nameScale = baseFontScale(cssPerArt);
+  const title: Rect = { x: tv.x + m, y: logo.y + logo.h + 1, w: Math.max(0, tv.w - 2 * m), h: CELL_H * titleScale };
   const { cols, rows } = menuGrid(count);
-  const nameFontArt = artPxFor(MENU_NAME_AIM_CSS, cssPerArt);
-  if (cols === 0) return { logo, title, cells: [], cols, rows, nameFontArt };
+  if (cols === 0) return { logo, title, cells: [], cols, rows, titleScale, nameScale };
   const area: Rect = {
     x: tv.x + m,
     y: title.y + title.h + m,
@@ -100,7 +108,7 @@ export function planTvMenu(tv: Rect, count: number, cssPerArt: number): TvMenuPl
     const rowX = x0 + Math.floor((gridW - rowW) / 2);
     cells.push({ x: rowX + col * (cellW + gap), y: y0 + row * (cellH + gap), w: cellW, h: cellH });
   }
-  return { logo, title, cells, cols, rows, nameFontArt };
+  return { logo, title, cells, cols, rows, titleScale, nameScale };
 }
 
 export interface ControlChoicePlan {
@@ -108,14 +116,23 @@ export interface ControlChoicePlan {
   readonly title: Rect;
   /** One big button per way to play, side by side. */
   readonly buttons: readonly Rect[];
-  /** The short hint under each button's name, body font, art px (at least MENU_NAME_MIN_CSS CSS px). */
-  readonly hintFontArt: number;
+  /** Font scale of the title (`tvTitleScale`). */
+  readonly titleScale: number;
+  /** Font scale of the short hint under each button's name (the base scale: at least MENU_NAME_MIN_CSS CSS px). */
+  readonly hintScale: number;
 }
 
-/** "How do you want to play?" on the TV picture `tv` with `count` (2 or 3) buttons. */
-export function planControlChoice(tv: Rect, count: number, cssPerArt: number): ControlChoicePlan {
+/**
+ * "How do you want to play?" on the TV picture `tv` with `count` (2 or 3) buttons.
+ * The title band holds `titleText` (one line, or two where it wraps) at the title scale.
+ */
+export function planControlChoice(tv: Rect, count: number, cssPerArt: number, titleText = ''): ControlChoicePlan {
   const g = CHOICE_GAP;
-  const title: Rect = { x: tv.x + TV_MENU_MARGIN, y: tv.y + 6, w: Math.max(0, tv.w - 2 * TV_MENU_MARGIN), h: CHOICE_TITLE_H };
+  const titleScale = tvTitleScale(cssPerArt);
+  const titleW = Math.max(0, tv.w - 2 * TV_MENU_MARGIN);
+  const titleLines = Math.max(1, Math.min(2, wrapText(titleText, titleW, titleScale, TYPE_SCALE.title.cut).length));
+  const titleH = (titleLines - 1) * TYPE_SCALE.title.line * titleScale + CELL_H * titleScale;
+  const title: Rect = { x: tv.x + TV_MENU_MARGIN, y: tv.y + 6, w: titleW, h: titleH };
   const n = Math.max(0, Math.min(4, Math.floor(finite(count, 0))));
   const top = title.y + title.h + 4;
   const bottom = tv.y + tv.h - g;
@@ -125,12 +142,13 @@ export function planControlChoice(tv: Rect, count: number, cssPerArt: number): C
   const x0 = tv.x + Math.floor((tv.w - used) / 2);
   const buttons: Rect[] = [];
   for (let i = 0; i < n; i++) buttons.push({ x: x0 + i * (w + g), y: top, w, h });
-  return { title, buttons, hintFontArt: artPxFor(MENU_NAME_AIM_CSS, cssPerArt) };
+  return { title, buttons, titleScale, hintScale: baseFontScale(cssPerArt) };
 }
 
-/** Art px of the tutorial banner's sentence: at least BANNER_TEXT_MIN_CSS CSS px. */
-export function bannerFontArt(cssPerArt: number): number {
-  return artPxFor(BANNER_TEXT_MIN_CSS, cssPerArt);
+/** Font scale of the tutorial banner's sentence: the base scale, more where it needs it for BANNER_TEXT_MIN_CSS CSS px. */
+export function bannerFontScale(cssPerArt: number): number {
+  const c = finite(cssPerArt, 1) > 0 ? cssPerArt : 1;
+  return Math.max(baseFontScale(c), Math.ceil(BANNER_TEXT_MIN_CSS / (EM * c)));
 }
 
 /** Art px between the banner's edge and its icon and text (small: the banner covers as little of the game as it can). */

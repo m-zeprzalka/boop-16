@@ -18,7 +18,7 @@ function expected(kind: StepReveal, language: 'en' | 'pl', index: number): strin
 }
 
 describe('Property 8: reveal sequence', () => {
-  it('is total, deterministic, follows the kind rule and uses only kiro8 glyphs', () => {
+  it('is total, deterministic, follows the kind rule and uses only glyphs of the font', () => {
     fc.assert(
       fc.property(kindArb, languageArb, indexArb, (kind, language, index) => {
         const reveal = revealAt(kind, language, index);

@@ -18,7 +18,7 @@ import {
   type Sprite,
   type SpriteName,
 } from '../../skeleton/src/console/art/sprites';
-import { GLYPH_H, GLYPH_W, rasterizeText } from '../../skeleton/src/console/art/font';
+import { CELL_H, glyphOf, rasterizeText } from '../../skeleton/src/console/art/font';
 import { hexOf } from '../../skeleton/src/console/art/palette';
 
 /**
@@ -208,11 +208,20 @@ describe('texture factory: textTexture', () => {
     expect(calls[1]?.config.pixelWidth).toBe(1);
   });
 
-  it('gives an empty string one blank glyph cell, never a zero-size texture', () => {
+  it('gives an empty string one blank space cell, never a zero-size texture', () => {
     const { scene, calls } = fakeScene();
     textTexture(scene, '', 'cream', 1);
     const data = calls[0]?.config.data ?? [];
-    expect(data).toHaveLength(GLYPH_H);
-    for (const row of data) expect(row).toBe('.'.repeat(GLYPH_W));
+    expect(data).toHaveLength(CELL_H);
+    for (const row of data) expect(row).toBe('.'.repeat(glyphOf(' ')!.width));
+  });
+
+  it('keys and draws the bold cut apart from the regular one', () => {
+    const { scene, calls } = fakeScene();
+    const regular = textTexture(scene, 'Hop', 'cream', 2);
+    const bold = textTexture(scene, 'Hop', 'cream', 2, false, 'bold');
+    expect(bold).not.toBe(regular);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.config.data).toEqual([...rasterizeText('Hop', 'cream', 'bold').rows]);
   });
 });

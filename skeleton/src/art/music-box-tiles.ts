@@ -977,25 +977,26 @@ const SPARKLE: readonly Sprite[] = Object.freeze(CANDLE_KEEPER_TILES.lanternSpar
 // The song plaque
 // ---------------------------------------------------------------------------
 
-/** The plaque's body height (outline included), its drop shadow and the glyph scale of its text. */
-const PLAQUE_H = 28;
+/** The plaque's body height (outline included), its drop shadow and the font scale of its text (regular). */
+const PLAQUE_H = 32;
 const PLAQUE_SHADOW = 2;
 const PLAQUE_TEXT_SCALE = 2;
 /** Space from the plaque's edge to the text, outline and rule included. */
 const PLAQUE_SIDE = 9;
-/** Row of the plaque where the glyph cell's row 0 goes (the cap starts one scale lower). */
-const PLAQUE_GLYPH_TOP = 5;
+/** Row of the plaque where the glyph cell's row 0 goes: the cap (cell rows 3-9) centred, the descenders above the rule. */
+const PLAQUE_GLYPH_TOP = 4;
 
 /**
- * The song plaque under the shelf: the song's name in `kiro8` at glyph scale
- * 2 (tight), `ink` on `cream` paper (at least 7:1), one `ink` outline, a
+ * The song plaque under the shelf: the song's name (the regular cut at font
+ * scale 2, so the longest name fits the screen on one line),
+ * `ink` on `cream` paper (at least 7:1), one `ink` outline, a
  * `lavender` inner rule with `gold` corner pins and a hard 2-px `ink` drop
  * shadow, like the console's caption plaque. As wide as the name needs
- * (`PLAQUE_SIDE` px each side of the ink); an acute or a dot is lifted one px
- * off its cap. High contrast: white paper, black text, a yellow pin.
+ * (`PLAQUE_SIDE` px each side of the ink). High contrast: white paper, black
+ * text, a yellow pin.
  */
 export function songPlaqueSprite(title: string): Sprite {
-  const text = tightTextSprite(title, 'k', PLAQUE_TEXT_SCALE);
+  const text = tightTextSprite(title, 'k', PLAQUE_TEXT_SCALE, 'regular');
   const textW = title.trim() === '' ? 0 : (text.rows[0]?.length ?? 0);
   const w = textW + 2 * PLAQUE_SIDE;
   const h = PLAQUE_H;
@@ -1032,7 +1033,7 @@ export function songPlaqueSprite(title: string): Sprite {
   text.rows.forEach((row, y) =>
     [...row].forEach((ch, x) => {
       if (ch !== 'k') return;
-      set(g, PLAQUE_SIDE + x, PLAQUE_GLYPH_TOP + y - (y < PLAQUE_TEXT_SCALE ? 1 : 0), 'k');
+      set(g, PLAQUE_SIDE + x, PLAQUE_GLYPH_TOP + y, 'k');
     }),
   );
   return toSprite(g);

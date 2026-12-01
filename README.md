@@ -115,6 +115,8 @@ Not a medical device. It supports exercises set by a therapist.
 
 All art is drawn in code as pixel arrays (the app icons too: they are rendered at build time) and all sound is synthesized in Web Audio: no image or audio files, no third-party characters or music. The lullabies are traditional public-domain tunes in our own arrangement.
 
+The type is ours too: **Olinek Pixel**, a proportional pixel font with a regular and a bold cut (Polish letters included), drawn as pixel data in `skeleton/src/console/art/font.ts`. The canvas draws its pixels; the build turns the same pixels into two small TrueType files for the settings panel and the guide, so every word in the app, on the TV and in the DOM, is set in one face. No font files from elsewhere.
+
 ## Disclosure
 
 Skeleton Key was built for Kiroween 2026, starting on 2026-11-25, with **Kiro in collaboration with Claude Opus 5.5** (Anthropic).

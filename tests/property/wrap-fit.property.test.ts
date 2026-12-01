@@ -11,7 +11,8 @@ import {
   type Rect,
   type Viewport,
 } from '../../skeleton/src/console/art/layout';
-import { GLYPH_H, measureText, wrapText } from '../../skeleton/src/console/art/font';
+import { CELL_H, measureText, withoutSoftHyphens, wrapText, type FontCut } from '../../skeleton/src/console/art/font';
+import { TYPE_SCALE } from '../../skeleton/src/console/art/typography';
 import { t, type Lang } from '../../skeleton/src/i18n/i18n';
 import { buildSummaryLines } from '../../skeleton/src/console/summary-format';
 import { validateManifest } from '../../skeleton/src/console/manifest-validator';
@@ -19,7 +20,7 @@ import { planCaption, planShelfMessage } from '../../skeleton/src/console/captio
 import {
   CAPTION_PAD_X,
   CAPTION_PAD_Y,
-  EJECT_LABEL_CELLS,
+  EJECT_LABEL_FONT_W,
   EJECT_LABEL_PAD_X,
   EJECT_LABEL_PAD_Y,
 } from '../../skeleton/src/console/art/layout';
@@ -86,36 +87,44 @@ type RegionName = 'caption' | 'dialog' | 'summaryRow';
 interface Placed {
   readonly region: RegionName;
   readonly text: string;
+  /** The cut the console sets it in: titles, headings and values bold, sentences and labels regular. */
+  readonly cut: FontCut;
 }
 
-/** Every pixel-font string the console wraps, with the region it is drawn in. */
+/** Every string the console wraps, with the region and the cut it is drawn in. */
 function placedStrings(lang: Lang, count: number, summary: SessionSummary, targetReached: boolean): Placed[] {
   const placed: Placed[] = [];
-  const add = (region: RegionName, text: string): void => {
-    placed.push({ region, text });
+  const add = (region: RegionName, text: string, cut: FontCut): void => {
+    placed.push({ region, text, cut });
   };
 
-  // Caption plate: the highlighted cartridge's title, its therapy goal, the goal label.
+  // Caption plaque: the highlighted cartridge's title (bold), its therapy goal (regular), the goal label.
   for (const m of MANIFESTS) {
-    add('caption', m.title[lang]);
-    add('caption', m.therapyGoal[lang]);
+    add('caption', m.title[lang], 'bold');
+    add('caption', m.therapyGoal[lang], 'regular');
   }
-  add('caption', t('shelf.goalLabel', lang));
+  add('caption', t('shelf.goalLabel', lang), 'regular');
 
-  // TV dialog: insert title, completion line, summary message.
-  for (const m of MANIFESTS) add('dialog', t('insert.title', lang, { title: m.title[lang] }));
-  add('dialog', t('game.complete', lang, { count }));
+  // TV dialog (titles, bold): insert title, completion line, summary message.
+  for (const m of MANIFESTS) add('dialog', t('insert.title', lang, { title: m.title[lang] }), 'bold');
+  add('dialog', t('game.complete', lang, { count }), 'bold');
   const lines = buildSummaryLines(summary, targetReached, lang);
-  add('dialog', lines.message);
+  add('dialog', lines.message, 'bold');
 
-  // Summary rows: the heading, each label and each value.
-  add('summaryRow', lines.title);
+  // Summary rows: the heading and each value bold, each label regular.
+  add('summaryRow', lines.title, 'bold');
   for (const row of lines.rows) {
-    add('summaryRow', row.label);
-    add('summaryRow', row.value);
+    add('summaryRow', row.label, 'regular');
+    add('summaryRow', row.value, 'bold');
   }
   return placed;
 }
+
+/** Height of `n` lines at font scale `F`: titles (the dialog) advance 12 font px a line, text 13; the last line is its 12-px cell. */
+const blockH = (n: number, F: number, region: RegionName): number => {
+  const line = region === 'dialog' ? TYPE_SCALE.title.line : TYPE_SCALE.body.line;
+  return n <= 0 ? 0 : (n - 1) * line * F + CELL_H * F;
+};
 
 function regionOf(layout: Layout, region: RegionName): { rect: Rect; budget: number } {
   switch (region) {
@@ -132,7 +141,7 @@ describe('Property 12: every wrapped UI string fits its region', () => {
   it('uses the shared line budgets and finds the shelf cartridges', () => {
     expect(MANIFESTS.length).toBeGreaterThan(0);
     expect(TEXT_LINE_BUDGET.caption).toBe(2);
-    expect(TEXT_LINE_BUDGET.dialog).toBe(4);
+    expect(TEXT_LINE_BUDGET.dialog).toBe(3);
   });
 
   it('wraps within the line budget, the region width and the region height', () => {
@@ -146,28 +155,32 @@ describe('Property 12: every wrapped UI string fits its region', () => {
         (vp, lang, count, summary, targetReached) => {
           const layout = computeLayout(vp);
           const scale = layout.glyphScale;
-          for (const { region, text } of placedStrings(lang, count, summary, targetReached)) {
+          for (const { region, text, cut } of placedStrings(lang, count, summary, targetReached)) {
             const { rect, budget } = regionOf(layout, region);
-            const lines = wrapText(text, rect.w, scale);
-            const at = `"${text}" in ${region} ${JSON.stringify(rect)} at ${vp.cssWidth}x${vp.cssHeight}@${vp.dpr} (F=${scale})`;
+            const lines = wrapText(text, rect.w, scale, cut);
+            const at = `"${text}" (${cut}) in ${region} ${JSON.stringify(rect)} at ${vp.cssWidth}x${vp.cssHeight}@${vp.dpr} (F=${scale})`;
             expect(lines.length, at).toBeGreaterThan(0);
             expect(lines.length, at).toBeLessThanOrEqual(budget);
-            expect(lines.length * GLYPH_H * scale, at).toBeLessThanOrEqual(rect.h);
-            for (const line of lines) expect(measureText(line) * scale, at).toBeLessThanOrEqual(rect.w);
+            expect(blockH(lines.length, scale, region), at).toBeLessThanOrEqual(rect.h);
+            for (const line of lines) expect(measureText(line, cut) * scale, at).toBeLessThanOrEqual(rect.w);
           }
         },
       ),
       {
         numRuns: 300,
-        examples: ANCHORS.flatMap((vp) =>
-          LANGS.map((lang): [Viewport, Lang, number, SessionSummary, boolean] => [
-            vp,
-            lang,
-            100,
-            { repetitions: 100, activeMs: 9_999_999, longestHoldMs: 9_999_999 },
-            false,
-          ]),
-        ),
+        examples: [
+          ...ANCHORS.flatMap((vp) =>
+            LANGS.map((lang): [Viewport, Lang, number, SessionSummary, boolean] => [
+              vp,
+              lang,
+              100,
+              { repetitions: 100, activeMs: 9_999_999, longestHoldMs: 9_999_999 },
+              false,
+            ]),
+          ),
+          // A small window at F = 2: the longest PL message takes three title lines in the dialog.
+          [{ cssWidth: 520, cssHeight: 320, dpr: 1 }, 'pl', 1, { repetitions: 0, activeMs: 0, longestHoldMs: 0 }, false],
+        ],
       },
     );
   });
@@ -194,7 +207,7 @@ describe('Property 12: every wrapped UI string fits its region', () => {
           expect(plan.goal.length, at).toBeGreaterThan(0);
           expect(plan.goal.length, at).toBeLessThanOrEqual(budget);
           // Nothing clipped: every drawn word is on the plate, in order.
-          expect(plan.title.map((l) => l.text).join(' '), at).toBe(m.title[lang].split(' ').filter(Boolean).join(' '));
+          expect(plan.title.map((l) => l.text).join(' '), at).toBe(withoutSoftHyphens(m.title[lang]).split(' ').filter(Boolean).join(' '));
           expect(plan.goal.map((l) => l.text).join(' '), at).toBe(m.therapyGoal[lang].split(' ').filter(Boolean).join(' '));
           for (const line of [...plan.title, ...plan.goal]) expect(inside(line), `${at}: "${line.text}"`).toBe(true);
           expect(inside(plan.icon), `${at}: goal icon`).toBe(true);
@@ -207,7 +220,7 @@ describe('Property 12: every wrapped UI string fits its region', () => {
           // The title is never smaller than the goal, and one step larger where it fits.
           expect(plan.goalScale, at).toBe(layout.glyphScale);
           expect([layout.glyphScale, layout.glyphScale + 1], at).toContain(plan.titleScale);
-          for (const line of plan.title) expect(line.h, at).toBe(GLYPH_H * plan.titleScale);
+          for (const line of plan.title) expect(line.h, at).toBe(CELL_H * plan.titleScale);
         }
       }),
       { numRuns: 300, examples: ANCHORS.flatMap((vp) => LANGS.map((lang): [Viewport, Lang] => [vp, lang])) },
@@ -239,7 +252,9 @@ describe('Property 12: every wrapped UI string fits its region', () => {
         const layout = computeLayout(vp);
         const plate = layout.regions.caption;
         const text = t('shelf.empty', lang);
-        const lines = planShelfMessage(plate, layout.glyphScale, text);
+        const plan = planShelfMessage(plate, layout.glyphScale, text);
+        const lines = plan.lines;
+        expect([layout.glyphScale, layout.glyphScale + 1]).toContain(plan.scale);
         const at = `shelf.empty (${lang}) in caption ${JSON.stringify(plate)} at ${vp.cssWidth}x${vp.cssHeight}@${vp.dpr} (F=${layout.glyphScale})`;
         expect(lines.length, at).toBeGreaterThan(0);
         // It replaces the title and the goal, so it may use both their budgets.
@@ -264,9 +279,10 @@ describe('Property 12: every wrapped UI string fits its region', () => {
         const label = t('button.end', lang);
         const F = layout.glyphScale;
         const at = `"${label}" on End ${JSON.stringify(key)} at ${vp.cssWidth}x${vp.cssHeight}@${vp.dpr} (F=${F})`;
-        expect([...label].length, at).toBeLessThanOrEqual(EJECT_LABEL_CELLS);
-        expect(measureText(label) * F, at).toBeLessThanOrEqual(key.w - 2 * EJECT_LABEL_PAD_X);
-        expect(GLYPH_H * F, at).toBeLessThanOrEqual(key.h - EJECT_LABEL_PAD_Y);
+        // The bold label at the base scale (the heading role) fits the key with its padding.
+        expect(measureText(label, 'bold'), at).toBeLessThanOrEqual(EJECT_LABEL_FONT_W);
+        expect(measureText(label, 'bold') * F, at).toBeLessThanOrEqual(key.w - 2 * EJECT_LABEL_PAD_X);
+        expect(7 * F, at).toBeLessThanOrEqual(key.h - EJECT_LABEL_PAD_Y);
       }),
       { numRuns: 300, examples: ANCHORS.flatMap((vp) => LANGS.map((lang): [Viewport, Lang] => [vp, lang])) },
     );

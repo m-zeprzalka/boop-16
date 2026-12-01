@@ -84,14 +84,14 @@ export interface TextLineBudget {
 
 /**
  * Line budgets for the wrapped text regions (Property 12). On the caption
- * plate the title and the therapy goal each wrap within two lines (the plate
- * is tall enough for both at once), the TV dialog holds four, and each summary
- * row two: at glyph scale 2 (every phone) a 304-art-px row holds 19 cells, so
- * the Polish label "Najdłuższe przytrzymanie" (24 cells) needs a second line.
+ * plaque the title and the therapy goal each wrap within two lines (the plaque
+ * is tall enough for both at once), the TV dialog holds three lines of a title
+ * (every completion message and insert title wraps to at most two at font scale
+ * 2), and each summary row two (a long Polish label next to its value).
  */
 export const TEXT_LINE_BUDGET: TextLineBudget = Object.freeze({
   caption: 2,
-  dialog: 4,
+  dialog: 3,
   summaryRow: 2,
 });
 
@@ -102,15 +102,19 @@ export const CAPTION_PAD_Y = 6;
 /** Caption plate: art px between the title and the therapy goal. */
 export const CAPTION_GAP = 4;
 
-/** Cells in the longest End key caption (EN "End", PL "Zakończ"); the key is wide enough for it at the glyph scale where the row has room. */
-export const EJECT_LABEL_CELLS = 7;
+/**
+ * Font px of the widest End key caption in the bold cut (PL "Zakończ"; EN "End" is 19);
+ * the key is wide enough for it at the base font scale where the row has room. A unit
+ * test keeps it equal to `measureText` of every End caption.
+ */
+export const EJECT_LABEL_FONT_W = 46;
 /** EJECT key: art px of key beside the caption on the left and on the right. */
-export const EJECT_LABEL_PAD_X = 4;
+export const EJECT_LABEL_PAD_X = 8;
 /** EJECT key: art px of key above and below the caption together (outline, lit lip and the shadow lip). */
 export const EJECT_LABEL_PAD_Y = 8;
 
-/** Cells of the language key's text ("EN" over "PL"), and its padding. */
-const LANGUAGE_CELLS = 2;
+/** Font px of the widest language key text in the bold cut ("EN"; "PL" is 12). */
+export const LANGUAGE_LABEL_FONT_W = 13;
 
 /** The computed layout. Every rect is in art px. */
 export interface Layout {
@@ -138,7 +142,7 @@ export interface Layout {
   readonly filtering: Filtering;
   /** Displayed CSS size / art size; converts art px to CSS px for the DOM overlay. */
   readonly cssPerArt: number;
-  /** Smallest integer F with GLYPH_H(10) * F * cssPerArt >= 16. */
+  /** The base font scale F: the smallest integer with EM (10) * F * cssPerArt >= 16 (`typography.ts`). */
   readonly glyphScale: number;
   readonly canvasCssWidth: number;
   readonly canvasCssHeight: number;
@@ -165,9 +169,12 @@ export interface Layout {
 const TV_SCREEN_W = 320;
 const TV_SCREEN_H = 240;
 
-/** Pixel-font cell height in art px (mirrors font.ts GLYPH_H; not imported to stay dependency-free). */
-const GLYPH_H = 10;
-const GLYPH_W = 8;
+/** Olinek Pixel's em in font px (mirrors font.ts EM; not imported to stay dependency-free). */
+const FONT_EM = 10;
+/** One line of text in font px: the 12-row cell plus one row of leading (the body line, `typography.ts`). */
+const TEXT_LINE = 13;
+/** The 12-row cell of Olinek Pixel: one line of a title (titles advance one cell per line). */
+const FONT_CELL = 12;
 
 /** Art-size ranges (Req 5.2): the fixed side and the flexible side of each orientation. */
 const LANDSCAPE_W_MIN = 640;
@@ -357,8 +364,8 @@ function computeScaling(viewport: Viewport): Scaling {
   const cssPerArt = displayScale / dpr;
   const safeCssPerArt = isFinitePositive(cssPerArt) ? cssPerArt : 1;
 
-  // Req 3.5 / 14.4: smallest integer F with GLYPH_H * F * cssPerArt >= 16.
-  const glyphScale = clamp(Math.ceil(16 / (GLYPH_H * safeCssPerArt)), 1, 8);
+  // Req 3.5 / 14.4: smallest integer F with FONT_EM * F * cssPerArt >= 16.
+  const glyphScale = clamp(Math.ceil(16 / (FONT_EM * safeCssPerArt)), 1, 8);
 
   // Never larger than the window: the min() only removes float rounding (a few
   // ulps), so every art pixel keeps the same size.
@@ -406,7 +413,7 @@ function minArt(css: number, cssPerArt: number): number {
 
 /** Height of a caption plate: `titleLines` at `titleScale`, `goalLines` at `goalScale`, padding and the gap. */
 export function captionHeight(titleLines: number, titleScale: number, goalLines: number, goalScale: number): number {
-  return 2 * CAPTION_PAD_Y + CAPTION_GAP + GLYPH_H * (titleLines * titleScale + goalLines * goalScale);
+  return 2 * CAPTION_PAD_Y + CAPTION_GAP + TEXT_LINE * (titleLines * titleScale + goalLines * goalScale);
 }
 
 /**
@@ -442,7 +449,7 @@ function buildTvRects(
   cssPerArt: number,
   glyphScale: number,
 ): { dialog: Rect; choiceButtons: [Rect, Rect]; summaryButton: Rect; summaryRow: Rect } {
-  const lineH = GLYPH_H * glyphScale;
+  const lineH = TEXT_LINE * glyphScale;
   // Text area of the dialog, inside its frame: 304 art px wide.
   const pad = TV_MARGIN + DIALOG_INSET;
   // Fixed vertical cost besides the dialog text and the three bands: the top
@@ -450,8 +457,11 @@ function buildTvRects(
   const fixed = pad + DIALOG_INSET + 3 * BAND_GAP + TV_MARGIN;
   // Each band holds one caption line plus padding and is >= 44 CSS; capped so
   // the dialog above still holds its full line budget at this glyph scale.
-  const wanted = Math.max(28, lineH + 14, minArt(MIN_TARGET_CSS, cssPerArt));
-  const cap = Math.floor((tv.h - fixed - TEXT_LINE_BUDGET.dialog * lineH) / 3);
+  // 30 art px at least: a 26-px face holds a caption one font scale over the base (24 px) with room to breathe.
+  const wanted = Math.max(30, lineH + 14, minArt(MIN_TARGET_CSS, cssPerArt));
+  // The dialog's lines: titles advance one cell (12 font px) per line.
+  const dialogTextH = TEXT_LINE_BUDGET.dialog * FONT_CELL * glyphScale;
+  const cap = Math.floor((tv.h - fixed - dialogTextH) / 3);
   const btnH = clamp(wanted, 1, Math.max(1, cap));
 
   const dialogH = Math.max(0, tv.h - fixed - 3 * btnH);
@@ -468,7 +478,7 @@ function buildTvRects(
     tv.x + pad,
     tv.y + pad,
     tv.w - 2 * pad,
-    TEXT_LINE_BUDGET.summaryRow * GLYPH_H * glyphScale,
+    TEXT_LINE_BUDGET.summaryRow * TEXT_LINE * glyphScale,
   );
 
   return { dialog, choiceButtons: [left, right], summaryButton, summaryRow };
@@ -503,7 +513,7 @@ function buildStrip(body: Rect, deckH: number, wantedKeyH: number, glyphScale: n
   const keyH = clamp(wantedKeyH, 1, Math.max(1, body.h - deckH - KEY_PAD));
   const keyY = Math.max(body.y, Math.min(body.y + deckH + KEY_PAD, body.y + body.h - keyH));
   const inner = body.w - 2 * KEY_GAP;
-  const labelW = EJECT_LABEL_CELLS * GLYPH_W * glyphScale + 2 * EJECT_LABEL_PAD_X;
+  const labelW = EJECT_LABEL_FONT_W * glyphScale + 2 * EJECT_LABEL_PAD_X;
   // Side keys first get their share; EJECT takes what its caption needs from the rest.
   const sideWanted = Math.max(minArt(MIN_TARGET_CSS, cssPerArt), Math.round(keyH * SIDE_KEY_RATIO));
   const sideW = clamp(sideWanted, 1, Math.max(1, Math.floor((inner - 3 * KEY_GAP - LED_SIZE) / 4)));
@@ -526,8 +536,8 @@ function toggleSize(cssPerArt: number, glyphScale: number): { w: number; h: numb
   const min = minArt(MIN_TARGET_CSS, cssPerArt);
   // Capped for windows far smaller than any phone (there the text shrinks to fit the key).
   return {
-    w: Math.min(TOGGLE_MAX, Math.max(min, LANGUAGE_CELLS * GLYPH_W * glyphScale + 10, TOGGLE_MIN_W)),
-    h: Math.min(TOGGLE_MAX, Math.max(min, 2 * GLYPH_H * glyphScale + 12, TOGGLE_MIN_H)),
+    w: Math.min(TOGGLE_MAX, Math.max(min, LANGUAGE_LABEL_FONT_W * glyphScale + 12, TOGGLE_MIN_W)),
+    h: Math.min(TOGGLE_MAX, Math.max(min, 2 * (FONT_EM + 2) * glyphScale + 12, TOGGLE_MIN_H)),
   };
 }
 
@@ -848,7 +858,7 @@ function fitArt(viewport: Viewport, artWidth: number, artHeight: number): Scalin
   const filtering: Filtering = snapped ? 'nearest' : 'linear';
   const rawCssPerArt = displayScale / dpr;
   const cssPerArt = isFinitePositive(rawCssPerArt) ? rawCssPerArt : 1;
-  const glyphScale = clamp(Math.ceil(16 / (GLYPH_H * cssPerArt)), 1, 8);
+  const glyphScale = clamp(Math.ceil(16 / (FONT_EM * cssPerArt)), 1, 8);
   return {
     artWidth,
     artHeight,
@@ -914,7 +924,7 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
     const y = m + cabH + m;
     consoleBody = rect(m, y, cabW, side + 2 * pad);
     // EJECT keeps its word where the row has room for it, else it is the eject icon.
-    const label = EJECT_LABEL_CELLS * GLYPH_W * glyphScale + 2 * EJECT_LABEL_PAD_X;
+    const label = EJECT_LABEL_FONT_W * glyphScale + 2 * EJECT_LABEL_PAD_X;
     const ejectW = clamp(label, side, cabW - 2 * pad - 2 * side - 2 * THEATRE_GAP - 8);
     eject = rect(m + pad, y + pad, ejectW, side);
     hatch = rect(m + cabW - pad - side, y + pad, side, side);
@@ -1034,5 +1044,5 @@ export function toCssRect(
 }
 
 /** Art-grid metrics, re-exported for consumers that need them without font.ts. */
-export const ART_GLYPH_W = GLYPH_W;
-export const ART_GLYPH_H = GLYPH_H;
+export const ART_GLYPH_W = FONT_EM;
+export const ART_GLYPH_H = TEXT_LINE;

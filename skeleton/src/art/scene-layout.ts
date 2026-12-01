@@ -6,8 +6,8 @@
  * right; the scene draws world layers at `x - viewOffset`. Every row element
  * sits in its own horizontal band, so the bands never overlap:
  *
- *   y  10..49   progress display (screen-fixed, never scrolls, top-left)
- *   y  79..129  Reveal_Clouds, each floating over its step (above the resting ghost)
+ *   y  10..54   progress display (screen-fixed, never scrolls, top-left)
+ *   y  71..129  Reveal_Clouds, each floating over its step (above the resting ghost)
  *   y 132..164  resting ghost above a Step_Pumpkin (150..182 above the Start_Stump)
  *   y 168..204  Step_Pumpkin footprint, standing on the path
  *
@@ -19,14 +19,14 @@
  *
  * The footprints below are maxima: every Step_Pumpkin variant, the Start_Stump
  * and the ghost frames fit inside them, bottom-aligned. A Reveal_Cloud is as
- * wide as its big text needs (glyph scale 4, "100" at 3) and never wider
+ * wide as its big text needs (bold at font scale 4, "100" at 3) and never wider
  * than 60 px, so neighbouring clouds 64 px apart never touch.
  *
  * _Requirements: 2.1, 2.4, 3.4, 3.8, 6.1-6.4, 7.1-7.5, 7.10, 7.12, 16.11, 20.1, 21.3, 22.1-22.6_
  */
 
 import type { StepReveal } from '../cartridge';
-import { GLYPHS, GLYPH_H, GLYPH_W } from '../console/art/font';
+import { ASCENT, CAP_HEIGHT, CAP_TOP, layoutLine, measureText, type FontCut } from '../console/art/font';
 import type { Rect } from '../console/art/layout';
 import { SPRITES } from '../console/art/sprites';
 
@@ -56,7 +56,7 @@ export interface RowMetrics {
   readonly startH: number;
   /** The small pumpkin icon of the progress display. */
   readonly iconSize: number;
-  /** Glyph scale of reveal text: big and clear for poor sight (Req 7.9: 2 or more; Req 24: 4). */
+  /** Font scale of reveal text (bold): big and clear for poor sight (Req 7.9: 2 or more; Req 24: 4). */
   readonly revealScale: number;
   /** Sky kept clear between a Reveal_Cloud's bottom and the top of the ghost resting under it. */
   readonly cloudGap: number;
@@ -104,7 +104,7 @@ export const PL_ALPHABET: readonly string[] = Object.freeze([...'AĄBCĆDEĘFGHI
  * The Reveal for step `index` (1-based): `''` for `none`, the decimal
  * digits for `numbers`, the alphabet letter at `(index - 1) mod length` for
  * `letters` (wrapping past the end). Any index that is not a whole number >= 1
- * gives `''`. Only characters `kiro8` covers.
+ * gives `''`. Only characters Olinek Pixel covers.
  */
 export function revealAt(kind: StepReveal, language: 'en' | 'pl', index: number): string {
   if (!Number.isSafeInteger(index) || index < 1) return '';
@@ -117,68 +117,38 @@ export function revealAt(kind: StepReveal, language: 'en' | 'pl', index: number)
 }
 
 // ---------------------------------------------------------------------------
-// Tight (ink-spaced) kiro8 text for the Reveal_Clouds and the step count
+// Game text: Olinek Pixel in the bold cut (the `GAME_TYPE` roles)
 // ---------------------------------------------------------------------------
 
-/** Blank font px between two glyphs of tight text. */
-export const TIGHT_GAP = 1;
-/** Extra blank font px a space adds in tight text. */
-export const TIGHT_SPACE = 3;
+/** Game text is set in the bold cut: counters, labels and the big letters. */
+export const GAME_TEXT_CUT: FontCut = 'bold';
 
-/** One glyph of a tight text: `cellX` is where the glyph cell's column 0 goes, in font px. */
+/** One glyph of a line of game text: `cellX` is where the glyph's column 0 goes, in font px. */
 export interface TightGlyph {
   readonly ch: string;
   readonly cellX: number;
 }
 
-/** A line of kiro8 glyphs set by their ink, not by the 8-px cell. */
+/** A line of game text laid out by the font (proportional, `TRACKING` apart). */
 export interface TightText {
   readonly glyphs: readonly TightGlyph[];
   /** Ink width in font px (0 for empty or blank text). */
   readonly width: number;
 }
 
-/** First and last ink column of a glyph, or null for a blank or unknown glyph. */
-function glyphInk(ch: string): { readonly left: number; readonly right: number } | null {
-  const glyph = Object.prototype.hasOwnProperty.call(GLYPHS, ch) ? GLYPHS[ch] : undefined;
-  if (glyph === undefined) return null;
-  let left = GLYPH_W;
-  let right = -1;
-  for (const row of glyph) {
-    for (let x = 0; x < row.length; x++) {
-      if (row[x] !== '#') continue;
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-    }
-  }
-  return right < 0 ? null : { left, right };
-}
-
 /**
- * Lays `text` out by ink: each kiro8 glyph keeps its own drawing, and glyphs
- * sit `TIGHT_GAP` font px apart (a space adds `TIGHT_SPACE`). Numbers on a
- * Reveal_Cloud then read as one number ("10", not "1  0") and stay narrow
- * enough for a small cloud. The result is never wider than the monospaced
- * `measureText`, so every rect sized with `measureText` still holds it.
+ * Lays out one line of game text in the bold cut. The font is proportional, so a
+ * number reads as one number ("10", not "1  0") and stays narrow enough for a
+ * small cloud.
  */
 export function tightText(text: string): TightText {
-  const glyphs: TightGlyph[] = [];
-  let cursor = 0;
-  let width = 0;
-  for (const ch of [...text]) {
-    const ink = glyphInk(ch);
-    if (ink === null) {
-      cursor += TIGHT_SPACE;
-      continue;
-    }
-    glyphs.push({ ch, cellX: cursor - ink.left });
-    width = cursor + ink.right - ink.left + 1;
-    cursor = width + TIGHT_GAP;
-  }
-  return { glyphs, width };
+  const glyphs = layoutLine(text, GAME_TEXT_CUT)
+    .filter(({ glyph }) => glyph.rows.some((row) => row.includes('#')))
+    .map(({ ch, x }) => ({ ch, cellX: x }));
+  return { glyphs, width: glyphs.length === 0 ? 0 : measureText(text.trim(), GAME_TEXT_CUT) };
 }
 
-/** Ink width of tight `text` at glyph scale `scale`, in art px. */
+/** Ink width of game `text` at font scale `scale`, in art px. */
 export function tightTextWidth(text: string, scale: number): number {
   return tightText(text).width * scale;
 }
@@ -191,43 +161,54 @@ export function tightTextWidth(text: string, scale: number): number {
  * The friendly cloud a reveal appears on (`revealCloud` in `night-world.ts`):
  * a cream cloud with round puffs on top, outlined in `ink`, floating over its
  * step above the resting ghost. Its text is big and clear for a child with
- * poor sight: kiro8 at glyph scale 4 (`revealScaleOf`: a capital 20 x 24 art
- * px), tight, on the flat body below the puffs. The whole glyph cell sits on
- * the body from `glyphTop`, so an acute or a dot above a capital and an
- * ogonek below it both stay on the cloud. Every single letter or digit gets
- * the same cloud; longer numbers get a cloud as wide as their ink plus
- * `margin` on each side, never wider than `maxWidth`.
+ * poor sight: the display role, bold at font scale 4 (`revealScaleOf`: a
+ * capital 28 art px tall with 8-px stems). The glyph cell's top sits at
+ * `glyphTop`, so an acute or a dot over a capital lies on the big puff and an
+ * ogonek on the body. Every single letter or digit gets the same cloud; longer
+ * numbers get a cloud as wide as their ink plus `margin` on each side, never
+ * wider than `maxWidth` (`revealStyleOf`).
  */
 export const REVEAL_CLOUD = Object.freeze({
-  /** Height of every cloud: the puffs on top, then the body with the glyph cell. */
-  height: 50,
+  /** Height of every cloud: the puffs on top, then the body. */
+  height: 58,
   /** First row of the cloud's flat body (the puffs rise above it). */
   bodyTop: 10,
-  /** Row of the glyph cell's row 0; the cap height (cell rows 1-6) follows one glyph px lower. */
-  glyphTop: 12,
+  /** Row of the glyph cell's row 0 at font scale 4; the cap height (cell rows 3-9) starts 12 px lower. */
+  glyphTop: 6,
   /** Space from the ink to the cloud's left and right edge, outline included. */
   margin: 7,
   /** Smallest cloud (one letter or one digit). */
-  minWidth: 42,
+  minWidth: 50,
   /** Widest cloud: neighbouring clouds, one row spacing apart, keep 4 px of sky between them. */
   maxWidth: 60,
 });
 
 /**
- * Glyph scale of reveal `text` on its cloud: `ROW_METRICS.revealScale` (4),
- * or one scale smaller for a number too wide for the widest cloud at that
- * scale ("100", the last step of the longest row).
+ * How reveal `text` is set on its cloud: the bold cut at `ROW_METRICS.revealScale`
+ * (4) for a letter or a digit; a longer number at the largest bold scale whose ink
+ * and margins fit the widest cloud (two digits at 4 or 3); "100", the one too wide
+ * for bold at 3, in the regular cut at 3 (still a 21-px digit, with 3-px strokes).
  */
+export function revealStyleOf(text: string): { readonly scale: number; readonly cut: FontCut } {
+  const fits = (scale: number, cut: FontCut): boolean =>
+    measureText(text, cut) * scale + 2 * REVEAL_CLOUD.margin <= REVEAL_CLOUD.maxWidth;
+  for (const [scale, cut] of [[ROW_METRICS.revealScale, GAME_TEXT_CUT], [3, GAME_TEXT_CUT], [3, 'regular'], [2, GAME_TEXT_CUT]] as const) {
+    if (fits(scale, cut)) return { scale, cut };
+  }
+  return { scale: 1, cut: GAME_TEXT_CUT };
+}
+
+/** Font scale of reveal `text` on its cloud (`revealStyleOf`). */
 export function revealScaleOf(text: string): number {
-  const scale = ROW_METRICS.revealScale;
-  return tightTextWidth(text, scale) + 2 * REVEAL_CLOUD.margin <= REVEAL_CLOUD.maxWidth ? scale : scale - 1;
+  return revealStyleOf(text).scale;
 }
 
 /** Width of the Reveal_Cloud for `text`; 0 for an empty text. Never more than `REVEAL_CLOUD.maxWidth`. */
 export function revealCloudWidth(text: string): number {
-  const ink = tightTextWidth(text, revealScaleOf(text));
-  if (ink === 0) return 0;
-  return Math.max(REVEAL_CLOUD.minWidth, ink + 2 * REVEAL_CLOUD.margin);
+  if (text.trim() === '') return 0;
+  const { scale, cut } = revealStyleOf(text);
+  const ink = measureText(text, cut) * scale;
+  return Math.min(REVEAL_CLOUD.maxWidth, Math.max(REVEAL_CLOUD.minWidth, ink + 2 * REVEAL_CLOUD.margin));
 }
 
 /** The widest Reveal_Cloud any kind or language can show on step `index`. */
@@ -363,7 +344,7 @@ export interface ProgressHudLayout {
   readonly bounds: Rect;
   /** The pumpkin icon. */
   readonly icon: Rect;
-  /** The "reached / total" count cell at glyph scale 2, sized for the widest count ("100 / 100"). */
+  /** The "reached / total" count cell (bold at font scale 2), sized for the widest count ("100 / 100"). */
   readonly count: Rect;
   /** The pixel progress meter (two caps and `METER_CELLS` cells). */
   readonly meter: Rect;
@@ -372,7 +353,7 @@ export interface ProgressHudLayout {
 /** Cells of the progress meter: one cell per step for the default 10 repetitions. */
 export const METER_CELLS = 10;
 
-/** Glyph scale of the step count. */
+/** Font scale of the step count (bold). */
 export const HUD_TEXT_SCALE = 2;
 /** The plate frame (ink line plus bevel) on each side of the progress display. */
 export const HUD_FRAME = 2;
@@ -402,17 +383,18 @@ function progressHudLayout(): ProgressHudLayout {
   const left = HUD_X + HUD_FRAME + HUD_PAD;
   const top = HUD_Y + HUD_FRAME + HUD_PAD;
   const iconSize = ROW_METRICS.iconSize;
-  const icon: Rect = { x: left, y: top, w: iconSize, h: iconSize };
-  const textH = GLYPH_H * HUD_TEXT_SCALE;
-  // Cap rows 1-6 of the glyph cell span `HUD_TEXT_SCALE * 6` px from `HUD_TEXT_SCALE` down.
-  const capTop = top + Math.floor((iconSize - 6 * HUD_TEXT_SCALE) / 2);
+  // The count's cell from the top (its empty accent rows above the digits), the icon centred on its cap height.
+  const capTop = top + CAP_TOP * HUD_TEXT_SCALE;
+  const capH = CAP_HEIGHT * HUD_TEXT_SCALE;
+  const icon: Rect = { x: left, y: capTop + Math.floor((capH - iconSize) / 2), w: iconSize, h: iconSize };
   const countW = tightTextWidth(progressCountText(MAX_STEPS, MAX_STEPS), HUD_TEXT_SCALE);
-  const count: Rect = { x: left + iconSize + HUD_ICON_GAP, y: capTop - HUD_TEXT_SCALE, w: countW, h: textH };
+  // Digits and the slash have no descenders: the cell ends at the baseline.
+  const count: Rect = { x: left + iconSize + HUD_ICON_GAP, y: top, w: countW, h: ASCENT * HUD_TEXT_SCALE };
   const meterW =
     spriteW(SPRITES.progressCapLeft.rows) +
     spriteW(SPRITES.progressCapRight.rows) +
     METER_CELLS * spriteW(SPRITES.progressCellFull.rows);
-  const meterTop = Math.max(icon.y + icon.h, capTop + 6 * HUD_TEXT_SCALE) + HUD_ROW_GAP;
+  const meterTop = Math.max(icon.y + icon.h, capTop + capH) + HUD_ROW_GAP;
   const meter: Rect = { x: left, y: Math.max(meterTop, count.y + count.h), w: meterW, h: SPRITES.progressCellFull.rows.length };
   const right = Math.max(count.x + count.w, meter.x + meter.w) + HUD_PAD + HUD_FRAME;
   const bottom = meter.y + meter.h + HUD_PAD + HUD_FRAME;

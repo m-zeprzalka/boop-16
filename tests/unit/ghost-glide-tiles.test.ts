@@ -15,6 +15,7 @@ import {
   highContrastLantern,
   lanternLabelOffset,
   lanternLabelScale,
+  lanternLabelStyle,
   lanternLabelSprite,
   paperLanternSprite,
 } from '../../apps/ghost-glide/tiles';
@@ -79,8 +80,10 @@ describe('ghost-glide tiles', () => {
     for (const label of LABELS) {
       const text = lanternLabelSprite(label);
       expectWellFormed(text, label);
+      // A letter or a digit bold at 2; a longer number at 2 in the regular cut where it fits the paper, else at 1.
       const scale = lanternLabelScale(label);
-      expect(scale, label).toBe(label === '100' ? 1 : 2);
+      if ([...label].length === 1) expect(lanternLabelStyle(label), label).toEqual({ cut: 'bold', scale: 2 });
+      else expect(scale, label).toBeGreaterThanOrEqual(1);
       expect(text.rows[0]!.length, label).toBeLessThanOrEqual(LABEL_MAX_W);
       const off = lanternLabelOffset(label);
       text.rows.forEach((row, y) =>

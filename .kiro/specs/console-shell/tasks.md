@@ -266,6 +266,16 @@ Steering rules that apply to every task:
     - _Requirements: 29.7, 31.5, 34.2_
   - [x] 15.8 `i18n.ts`: the new wording in EN and PL, reviewed for short, plain sentences; `scripts/screenshots.mjs`: the first-time path with clicks only (`choose`, `tutorial`)
     - _Requirements: 30.1, 31.1, 31.2, 32.1, 32.4_
+- [x] 16. One type family and one design system (Requirement 35)
+  - [x] 16.1 Update requirements.md (Requirement 35, the font in 26, 30, 32 and 33), design.md (the section, Properties 31 and 32), this task list and the design-system steering file (Typography, Components, do and don't)
+  - [x] 16.2 `art/font.ts`: Olinek Pixel, regular and bold, full coverage, the soft hyphen; font unit and property tests
+    - _Requirements: 35.1, 35.2_
+  - [x] 16.3 `skeleton/font/`: the outline tracer, the TrueType encoder, the font files and the Vite plugin; `font-face.ts`; the service worker precaches the files; `tests/unit/font-ttf.test.ts`, `font-outline.test.ts`, `font-face.test.ts`, `font-plugin.test.ts`
+    - _Requirements: 35.3_
+  - [x] 16.4 `art/typography.ts`; `layout.ts`, `tv-menu-layout.ts`, `caption-plan.ts`, `texture-factory.ts` and `console-scene.ts` set every text through it; `panel-text.ts` and the panel views, `guide.html`, `debug.html`; `tests/invariants/typography.test.ts`
+    - _Requirements: 35.1, 35.4, 35.5_
+  - [x] 16.5 The games: game text in the bold cut, the big letters bold at 4 on the clouds, tags and cards, the HUD set by the cap height
+    - _Requirements: 35.6_
 
 ## Notes
 

@@ -34,7 +34,7 @@
  */
 
 import type { AnimSpec } from '../console/art/motion';
-import { GLYPHS, GLYPH_H } from '../console/art/font';
+import { CAP_HEIGHT, CAP_TOP, CELL_H, textPixels, type FontCut } from '../console/art/font';
 import type { Sprite } from '../console/art/sprites';
 import type { GameTheme } from './game-palette';
 import { HD_GHOST_SHADOWS } from './ghost';
@@ -46,8 +46,8 @@ import {
   REVEAL_CLOUD,
   ROW_METRICS,
   revealCloudWidth,
-  revealScaleOf,
-  tightText,
+  GAME_TEXT_CUT,
+  revealStyleOf,
 } from './scene-layout';
 
 const TRANSPARENT = '.';
@@ -1606,91 +1606,50 @@ export function crownShadow(stone: Sprite, size: number): Sprite {
 }
 
 // ---------------------------------------------------------------------------
-// The Reveal_Cloud and tight kiro8 text (built per text, not stored tiles)
+// The Reveal_Cloud and game text (built per text, not stored tiles)
 // ---------------------------------------------------------------------------
 
-/** Ink pixels of tight `text` at whole glyph scale `scale`, relative to the ink's top-left cell row 0. */
-function tightInk(text: string, scale: number): { readonly pixels: ReadonlyArray<readonly [number, number]>; readonly width: number } {
-  const layout = tightText(text);
-  const pixels: Array<[number, number]> = [];
-  for (const { ch, cellX } of layout.glyphs) {
-    const glyph = GLYPHS[ch];
-    if (glyph === undefined) continue;
-    glyph.forEach((row, gy) => {
-      [...row].forEach((cell, gx) => {
-        if (cell !== '#') return;
-        for (let sy = 0; sy < scale; sy++) {
-          for (let sx = 0; sx < scale; sx++) pixels.push([(cellX + gx) * scale + sx, gy * scale + sy]);
-        }
-      });
-    });
-  }
-  return { pixels, width: layout.width * scale };
+/**
+ * The ink of game text (a letter, a number, a counter) at font scale `scale`,
+ * in the bold cut of Olinek Pixel: relative to the line's left edge and the
+ * glyph cell's row 0. The font's own marks (the acute rising to the right, the
+ * dot, the ogonek) sit one font px off the letter, so a Polish capital reads as
+ * itself at every size.
+ */
+export function revealInk(
+  text: string,
+  scale: number,
+  cut: FontCut = GAME_TEXT_CUT,
+): { readonly pixels: ReadonlyArray<readonly [number, number]>; readonly width: number } {
+  const { pixels, width } = textPixels(text, scale, cut);
+  return { pixels, width };
 }
 
-/** The big glyph scale of the reveals (GHOST HOP's clouds, CANDLE KEEPER's tags). */
-const BIG_REVEAL_SCALE = 4;
-
-/**
- * The ink of a reveal (a letter or a number) at glyph scale `scale`, ready to
- * set on a cloud or a tag: tight kiro8, relative to the ink's left edge and
- * the glyph cell's row 0, with the diacritic row (an acute or a dot over a
- * capital) lifted off the cap so the mark reads as its own:
- * `REVEAL_MARK_LIFT` px at the big scale (4), 1 px at a smaller one. At the
- * big scale an acute (two font px side by side) is drawn as a slanted stroke
- * rising to the right, so Ć, Ń, Ó, Ś and Ź read as Polish letters, not as a
- * bar over the capital. The ogonek stays as drawn, under the cap.
- */
-export function revealInk(text: string, scale: number): { readonly pixels: ReadonlyArray<readonly [number, number]>; readonly width: number } {
-  const big = scale >= BIG_REVEAL_SCALE;
-  const lift = big ? REVEAL_MARK_LIFT : 1;
-  const layout = tightText(text);
-  const pixels: Array<[number, number]> = [];
-  for (const { ch, cellX } of layout.glyphs) {
-    const glyph = GLYPHS[ch];
-    if (glyph === undefined) continue;
-    const mark = [...(glyph[0] ?? '')].flatMap((cell, gx) => (cell === '#' ? [gx] : []));
-    const acute = big && mark.length === 2 && mark[1] === mark[0]! + 1;
-    glyph.forEach((row, gy) => {
-      [...row].forEach((cell, gx) => {
-        if (cell !== '#' || (acute && gy === 0)) return;
-        for (let sy = 0; sy < scale; sy++) {
-          for (let sx = 0; sx < scale; sx++) {
-            pixels.push([(cellX + gx) * scale + sx, gy * scale + sy - (gy === 0 ? lift : 0)]);
-          }
-        }
-      });
-    });
-    if (acute) {
-      // A stroke one glyph px thick, as wide as the mark, leaning one px per row: up and to the right.
-      const left = (cellX + mark[0]!) * scale;
-      const w = 2 * scale - (scale - 1);
-      for (let sy = 0; sy < scale; sy++) {
-        const x0 = left + (scale - 1 - sy);
-        for (let sx = 0; sx < w; sx++) pixels.push([x0 + sx, sy - lift]);
-      }
-    }
+/** The rows from the first to the last ink row of `text` at `scale` (cell rows), or null for no ink. */
+export function inkRows(text: string, scale: number, cut: FontCut = GAME_TEXT_CUT): { readonly top: number; readonly bottom: number } | null {
+  const { pixels } = textPixels(text, scale, cut);
+  if (pixels.length === 0) return null;
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const [, y] of pixels) {
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y + 1);
   }
-  return { pixels, width: layout.width * scale };
+  return { top, bottom };
 }
 
 /**
- * Tight kiro8 text as a sprite: `GLYPH_H * scale` rows (the whole glyph cell,
- * so lines of text share one baseline), as wide as the ink, every ink pixel
- * `ink`, the rest transparent. For game text such as the step count.
+ * Game text as a sprite: `CELL_H * scale` rows (the whole glyph cell, so lines
+ * of text share one baseline), as wide as the ink, every ink pixel `ink`, the
+ * rest transparent. The bold cut unless `cut` says otherwise. For game text
+ * such as the step count.
  */
-export function tightTextSprite(text: string, ink: string, scale: number): Sprite {
-  const { pixels, width } = tightInk(text, scale);
-  const g = blank(Math.max(1, width), GLYPH_H * scale);
+export function tightTextSprite(text: string, ink: string, scale: number, cut: FontCut = GAME_TEXT_CUT): Sprite {
+  const { pixels, width } = revealInk(text, scale, cut);
+  const g = blank(Math.max(1, width), CELL_H * scale);
   for (const [x, y] of pixels) set(g, x, y, ink);
   return toSprite(g);
 }
-
-/**
- * Art px a reveal lifts the diacritic row (acute, dot) off the cap's top bar
- * at the big reveal scale, so the mark reads as its own (1 px at a smaller scale).
- */
-export const REVEAL_MARK_LIFT = 2;
 
 /** Corner radius of a cloud's body. */
 const CLOUD_BODY_R = 10;
@@ -1747,11 +1706,11 @@ function inCloud(x: number, y: number, w: number): boolean {
  * The Reveal_Cloud for `text`: a friendly cloud `revealCloudWidth(text)` x
  * `REVEAL_CLOUD.height` art px, floating over its step. `cream`, lit by the
  * moon from the top-left, with a soft `lavender` shade along its lower and
- * right edge and a 1-px `ink` outline. The text sits on it in `ink` (kiro8 at
- * `revealScaleOf(text)`, tight, centred: a capital 20 x 24 art px), at least
- * 7:1 on cream, shown with the cloud from its first frame. The whole glyph
- * cell sits on the flat body below the puffs, so an acute, a dot or an
- * ogonek stays on the cloud; the mark row is lifted off the cap. In
+ * right edge and a 1-px `ink` outline. The text sits on it in `ink` (bold at
+ * `revealStyleOf(text)`, centred: a capital 24 to 28 x 28 art px), at least
+ * 7:1 on cream, shown with the cloud from its first frame. An acute or a dot
+ * over a capital lies on the big puff, an ogonek on the body, so every mark
+ * stays on the cloud. In
  * high contrast the same sprite maps to a white cloud with black text. Empty
  * text gives an empty sprite. `withText` false draws the bare cloud (the
  * tests compare the two).
@@ -1772,11 +1731,13 @@ export function revealCloud(text: string, withText = true): Sprite {
   }
   inkOutline4(g);
   if (withText) {
-    const scale = revealScaleOf(text);
-    const { pixels, width } = revealInk(text, scale);
+    const { scale, cut } = revealStyleOf(text);
+    const { pixels, width } = revealInk(text, scale, cut);
     const x0 = Math.floor((w - width) / 2);
-    // A smaller scale (a long number) sits on the same cap line as the big letters.
-    const y0 = REVEAL_CLOUD.glyphTop + (ROW_METRICS.revealScale - scale) * 4;
+    // A smaller scale (a long number) centres its cap height on the big letters' cap height.
+    const big = ROW_METRICS.revealScale;
+    const capMid = REVEAL_CLOUD.glyphTop + CAP_TOP * big + Math.floor((CAP_HEIGHT * big) / 2);
+    const y0 = capMid - CAP_TOP * scale - Math.floor((CAP_HEIGHT * scale) / 2);
     for (const [x, y] of pixels) set(g, x0 + x, y0 + y, 'k');
   }
   return toSprite(g);

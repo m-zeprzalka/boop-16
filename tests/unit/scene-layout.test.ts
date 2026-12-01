@@ -15,6 +15,7 @@ import {
   revealAt,
   revealCloudWidth,
   revealScaleOf,
+  revealStyleOf,
   revealRect,
   rowLayout,
   stepVariant,
@@ -22,6 +23,9 @@ import {
   tightTextWidth,
 } from '../../skeleton/src/art/scene-layout';
 import { hasGlyphs, measureText } from '../../skeleton/src/console/art/font';
+
+/** Bold width of `text` in font px (game text is set in the bold cut). */
+const bold = (text: string): number => measureText(text, 'bold');
 import type { StepReveal } from '../../skeleton/src/cartridge';
 
 // _Requirements: 6.2, 7.2, 7.3, 7.4, 7.5_
@@ -119,7 +123,7 @@ describe('revealAt', () => {
     expect(revealAt('numbers', 'en', Number.NaN)).toBe('');
   });
 
-  it('every reveal character has a kiro8 glyph', () => {
+  it('every reveal character has a glyph', () => {
     expect(hasGlyphs(EN_ALPHABET.join(''))).toBe(true);
     expect(hasGlyphs(PL_ALPHABET.join(''))).toBe(true);
     for (const kind of ['none', 'numbers', 'letters'] as StepReveal[]) {
@@ -132,39 +136,28 @@ describe('revealAt', () => {
     }
   });
 
-  it('sizes the Reveal_Cloud from the tight ink at glyph scale 4 (3 for "100") plus its margins', () => {
+  it('sizes the Reveal_Cloud from the bold ink at font scale 4 (3 for numbers) plus its margins', () => {
     const layout = rowLayout(100);
     expect(revealRect(layout, 7, 'A')).toMatchObject({ w: REVEAL_CLOUD.minWidth, h: REVEAL_CLOUD.height });
-    expect(revealRect(layout, 42, '42')).toMatchObject({ w: 44 + 2 * REVEAL_CLOUD.margin });
-    expect(revealRect(layout, 100, '100')).toMatchObject({ w: 45 + 2 * REVEAL_CLOUD.margin });
-    expect(layout.reveals[99]!.w).toBe(45 + 2 * REVEAL_CLOUD.margin);
+    expect(revealRect(layout, 42, '42')).toMatchObject({ w: 3 * bold('42') + 2 * REVEAL_CLOUD.margin });
+    expect(revealRect(layout, 100, '100')).toMatchObject({ w: 3 * measureText('100') + 2 * REVEAL_CLOUD.margin });
+    expect(layout.reveals[99]!.w).toBe(3 * measureText('100') + 2 * REVEAL_CLOUD.margin);
     expect(revealRect(layout, 7, '')).toBeNull();
     expect(revealRect(layout, 101, '1')).toBeNull();
   });
 });
 
 describe('tight text, Reveal_Clouds and the step count', () => {
-  it('sets kiro8 glyphs by their ink, one font px apart, a space three px more', () => {
+  it('sets game text in the bold cut, proportional, one font px apart', () => {
     expect(tightText('').width).toBe(0);
-    expect(tightText('7').width).toBe(5);
-    expect(tightText('10').width).toBe(3 + 1 + 5);
-    expect(tightText('100').width).toBe(3 + 1 + 5 + 1 + 5);
-    expect(tightText('3 / 10').width).toBe(5 + 1 + 3 + 5 + 1 + 3 + 3 + 1 + 5);
-    // The 1 sits with its ink at x 0, so its cell starts one column to the left.
-    expect(tightText('1').glyphs).toEqual([{ ch: '1', cellX: -1 }]);
-    expect(tightTextWidth('42', 2)).toBe(2 * (5 + 1 + 5));
-  });
-
-  it('is never wider than monospaced text, so measureText rects still hold it', () => {
-    for (const kind of ['numbers', 'letters'] as StepReveal[]) {
-      for (const language of ['en', 'pl'] as const) {
-        for (let i = 1; i <= 100; i++) {
-          const text = revealAt(kind, language, i);
-          expect(tightText(text).width).toBeLessThanOrEqual(measureText(text));
-        }
-      }
-    }
-    expect(tightText(progressCountText(100, 100)).width).toBeLessThanOrEqual(measureText('100 / 100'));
+    expect(tightText('7').width).toBe(bold('7'));
+    expect(tightText('10').width).toBe(bold('10'));
+    expect(tightText('100').width).toBe(bold('1') + 1 + bold('0') + 1 + bold('0'));
+    expect(tightText('3 / 10').width).toBe(bold('3 / 10'));
+    expect(tightText('1').glyphs).toEqual([{ ch: '1', cellX: 0 }]);
+    expect(tightTextWidth('42', 2)).toBe(2 * bold('42'));
+    // A narrow digit keeps a number narrow: "11" is narrower than "88".
+    expect(tightText('11').width).toBeLessThan(tightText('88').width);
   });
 
   // Feature: ghost-hop, Property 22: Reveals are big and clear and keep their clouds apart
@@ -175,15 +168,18 @@ describe('tight text, Reveal_Clouds and the step count', () => {
     expect(revealCloudWidth('I')).toBe(REVEAL_CLOUD.minWidth);
     expect(revealCloudWidth('W')).toBe(REVEAL_CLOUD.minWidth);
     expect(revealCloudWidth('Ż')).toBe(REVEAL_CLOUD.minWidth);
-    expect(revealCloudWidth('42')).toBe(44 + 2 * REVEAL_CLOUD.margin);
-    expect(revealCloudWidth('100')).toBe(45 + 2 * REVEAL_CLOUD.margin);
+    expect(revealCloudWidth('42')).toBe(3 * bold('42') + 2 * REVEAL_CLOUD.margin);
+    expect(revealCloudWidth('100')).toBe(3 * measureText('100') + 2 * REVEAL_CLOUD.margin);
     for (const kind of ['numbers', 'letters'] as StepReveal[]) {
       for (const language of ['en', 'pl'] as const) {
         for (let i = 1; i <= 100; i++) {
           const text = revealAt(kind, language, i);
           expect(revealCloudWidth(text)).toBeLessThanOrEqual(REVEAL_CLOUD.maxWidth);
-          // Big and clear: every letter and every number below 100 at glyph scale 4, "100" at 3.
-          expect(revealScaleOf(text), text).toBe(text === '100' ? 3 : 4);
+          // Big and clear: every letter and digit bold at font scale 4, a longer number bold at 4 where it
+          // fits, else at 3; "100" in the regular cut at 3.
+          if ([...text].length === 1) expect(revealStyleOf(text), text).toEqual({ scale: 4, cut: 'bold' });
+          else if (text === '100') expect(revealStyleOf(text)).toEqual({ scale: 3, cut: 'regular' });
+          else expect(revealScaleOf(text), text).toBe(tightTextWidth(text, 4) + 2 * REVEAL_CLOUD.margin <= REVEAL_CLOUD.maxWidth ? 4 : 3);
         }
       }
     }
@@ -191,7 +187,7 @@ describe('tight text, Reveal_Clouds and the step count', () => {
     expect(REVEAL_CLOUD.maxWidth + 4).toBeLessThanOrEqual(ROW_METRICS.spacing);
   });
 
-  it('writes the count as "reached / total" and reserves room for "100 / 100" at glyph scale 2', () => {
+  it('writes the count as "reached / total" and reserves room for "100 / 100" at font scale 2', () => {
     expect(progressCountText(3, 10)).toBe('3 / 10');
     expect(PROGRESS_HUD.count.w).toBe(tightTextWidth('100 / 100', 2));
     expect(PROGRESS_HUD.meter.w).toBe(6 + 6 + METER_CELLS * 8);

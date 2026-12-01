@@ -102,8 +102,8 @@ import type { GhostHopState } from './logic';
  * lies on the path under it. At the end every step pumpkin switches to the
  * brighter steady Glow once. A reveal appears on a big friendly Reveal_Cloud
  * over its step the moment the hop lands (`revealCloud`): the cloud and its
- * number or letter together, big and clear (kiro8 at glyph scale 4, a capital
- * 20 x 24 art px, ink on cream), and it stays. The step count and the pixel
+ * number or letter together, big and clear (bold at font scale 4, a capital
+ * 28 art px tall, ink on cream), and it stays. The step count and the pixel
  * meter sit top-left on a small plate, clear of the moon and the row.
  *
  * The ghost (task 10.3), the HD ghost drawn from the logic state alone, its

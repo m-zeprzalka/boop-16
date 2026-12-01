@@ -20,7 +20,7 @@
  *
  * _Requirements: ghost-glide 4.3, 7.3, 7.4, 7.5, 7.6_
  */
-import { GLYPH_H, tightTextSprite, tightTextWidth } from '../../skeleton/src/index';
+import { CAP_HEIGHT, CAP_TOP, GLYPH_H, inkRows, measureText, revealInk, tightTextSprite, type FontCut } from '../../skeleton/src/index';
 import type { Sprite } from '../../skeleton/src/index';
 
 const T = '.';
@@ -168,33 +168,68 @@ export function highContrastLantern(sprite: Sprite): Sprite {
   return Object.freeze({ rows: Object.freeze(sprite.rows.map((row) => [...row].map((ch) => map[ch] ?? ch).join(''))) });
 }
 
-/** Glyph scale of a lantern label: 2, or 1 for a label too wide for the paper ("100"). */
-export function lanternLabelScale(label: string): number {
-  return tightTextWidth(label, 2) <= LABEL_MAX_W ? 2 : 1;
-}
-
 /** The widest label the paper's lit heart holds, art px. */
 export const LABEL_MAX_W = 22;
 
+/** The row a label's ink is centred on: the middle of the paper's lit heart, one px over the lantern's centre. */
+const LABEL_CENTRE_Y = LANTERN_CENTRE.y - 1;
+
+/** The label's ink, centred on the lit heart, lies on the lit paper only (never its outline or caps). */
+function fitsPaper(label: string, cut: FontCut, scale: number): boolean {
+  if (measureText(label, cut) * scale > LABEL_MAX_W) return false;
+  const paper = paperLanternSprite(false);
+  const rows = inkRows(label, scale, cut);
+  if (rows === null) return true;
+  const w = measureText(label, cut) * scale;
+  const ox = LANTERN_CENTRE.x - Math.floor(w / 2);
+  const oy = LABEL_CENTRE_Y - rows.top - Math.floor((rows.bottom - rows.top) / 2);
+  return revealInk(label, scale, cut).pixels.every(([x, y]) => 'c7g6o'.includes(paper.rows[oy + y]?.[ox + x] ?? '.'));
+}
+
 /**
- * The label painted on the lantern: kiro8 in `ink`, tight, at glyph scale 2
- * (1 for a three-digit number). The whole glyph cell is kept, so an acute or a
- * dot above a capital and an ogonek below it stay on the paper. An empty label
- * gives a 1 x 1 transparent sprite (the face is on the lantern itself).
+ * The cut and font scale of a lantern label: a letter or a digit bold at 2 (the
+ * game's label role), a two-digit number in the regular cut at 2 (every one of
+ * them, so a run of numbers keeps one look), and "100" bold at 1: each the
+ * first that fits the lit paper.
+ */
+export function lanternLabelStyle(label: string): { readonly cut: FontCut; readonly scale: number } {
+  const tries: ReadonlyArray<readonly [FontCut, number]> =
+    [...label].length <= 1 ? [['bold', 2], ['regular', 2], ['bold', 1]] : [['regular', 2], ['bold', 1], ['regular', 1]];
+  for (const [cut, scale] of tries) {
+    if (fitsPaper(label, cut, scale)) return { cut, scale };
+  }
+  return { cut: 'regular', scale: 1 };
+}
+
+/** Font scale of a lantern label (`lanternLabelStyle`). */
+export function lanternLabelScale(label: string): number {
+  return lanternLabelStyle(label).scale;
+}
+
+/**
+ * The label painted on the lantern, in `ink`, in its `lanternLabelStyle`. The
+ * whole glyph cell is kept, so an acute or a dot above a capital and an ogonek
+ * below it stay on the paper. An empty label gives a 1 x 1 transparent sprite
+ * (the face is on the lantern itself).
  */
 export function lanternLabelSprite(label: string): Sprite {
   if (label === '') return Object.freeze({ rows: Object.freeze([T]) });
-  return tightTextSprite(label, 'k', lanternLabelScale(label));
+  const { cut, scale } = lanternLabelStyle(label);
+  return tightTextSprite(label, 'k', scale, cut);
 }
 
 /**
  * Where the label's top-left goes, relative to the lantern's centre: centred
- * across, and the capitals' middle on the centre (cap rows 1-6 of the cell).
+ * across, and its ink centred down (so an acute or a dot over a capital and an
+ * ogonek stay on the paper).
  */
 export function lanternLabelOffset(label: string): { readonly x: number; readonly y: number } {
-  const scale = lanternLabelScale(label);
-  const w = Math.max(1, tightTextWidth(label, scale));
-  return { x: -Math.floor(w / 2), y: -Math.round(3.5 * scale) - scale + 1 };
+  const { cut, scale } = lanternLabelStyle(label);
+  const w = Math.max(1, measureText(label, cut) * scale);
+  const rows = inkRows(label, scale, cut);
+  const lift = LANTERN_CENTRE.y - LABEL_CENTRE_Y;
+  if (rows === null) return { x: -Math.floor(w / 2), y: -lift - (CAP_TOP * scale + Math.floor((CAP_HEIGHT * scale) / 2)) };
+  return { x: -Math.floor(w / 2), y: -lift - rows.top - Math.floor((rows.bottom - rows.top) / 2) };
 }
 
 // ---------------------------------------------------------------------------

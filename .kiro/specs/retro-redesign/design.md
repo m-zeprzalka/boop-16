@@ -1,5 +1,7 @@
 # Design Document
 
+> Later change: the monospaced `kiro8` font and the body font described here were replaced by Olinek Pixel, our proportional pixel font with a regular and a bold cut, set everywhere (canvas and DOM) through one type scale. See console-shell Requirement 35 and the "Typography" and "Components" sections of `.kiro/steering/design-system.md`.
+
 ## Overview
 
 Skeleton Key works end to end, but it does not look like a retro console. The console scene draws everything with Phaser `Graphics` in a 1280x720 design space that is scaled by a non-integer factor, the brand is bold monospace, the cartridge icons are tiny pixel arrays, the therapist panel is a plain system-font form, and the whole thing scales to about 0.3 on a phone where nothing is readable. This feature is a visual overhaul: a single, deliberate 16-bit art direction applied to the console, the games, the therapist panel, the debug page, and a real phone-portrait layout — with **no change to the signal pipeline, the flow, the settings, the session logic, or any test that already passes.**

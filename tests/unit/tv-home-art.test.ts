@@ -51,7 +51,7 @@ describe('the TV start screen: the painted picture', () => {
 });
 
 describe('the TV start screen: the logo', () => {
-  const rows = rasterizeText(CONSOLE_BRAND, 'gold').rows;
+  const rows = rasterizeText(CONSOLE_BRAND, 'gold', 'bold').rows;
 
   it('is gold letters with a cream top edge, a pumpkin lower third, an ember extrude and one ink outline', () => {
     const logo = paintLogo(rows, 4, false);
@@ -59,7 +59,8 @@ describe('the TV start screen: the logo', () => {
     for (const token of ['gold', 'cream', 'pumpkin', 'ember', 'ink'] as const) expect(used.has(TOKEN_INDEX[token]), token).toBe(true);
     for (const v of used) expect([TOKEN_INDEX.gold, TOKEN_INDEX.cream, TOKEN_INDEX.pumpkin, TOKEN_INDEX.ember, TOKEN_INDEX.ink, CLEAR]).toContain(v);
     // The letters' ink box is the text's ink at the scale.
-    expect(logo.inkH).toBe(6 * 4);
+    // Capitals and digits: the cap height.
+    expect(logo.inkH).toBe(7 * 4);
     expect(logo.raster.width).toBe(logo.inkW + 2 + 2);
   });
 
