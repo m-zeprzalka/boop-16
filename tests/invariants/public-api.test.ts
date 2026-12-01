@@ -52,6 +52,8 @@ describe('public API', () => {
       'planTvMenu', 'planControlChoice', 'planInstruction', 'CONTROL_ICONS',
       'createSignalGate', 'gateSignalEvents', 'gatePanelChange', 'gateRaw',
       'pluralKeyPl', 'repetitionsCountKey',
+      'FaceAdapter', 'stepFaceGate', 'faceGateParams', 'gestureScore', 'FACE_GATE_IDLE', 'classifyCameraError',
+      'faceAvailable', 'FACE_HINT_ANIM',
     ]) {
       expect((api as Record<string, unknown>)[name], name).toBeDefined();
     }

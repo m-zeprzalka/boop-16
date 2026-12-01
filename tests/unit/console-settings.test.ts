@@ -63,9 +63,11 @@ describe('Settings_Codec', () => {
       repetitionsAuto: false,
       gameSpeed: 70,
       song: 'frere',
+      faceGesture: 'eyes',
+      faceSensitivity: 70,
     });
     expect(q).toBe(
-      'v=1&src=sound&scanning=1&motion=1&scan=1000&reps=5&lang=pl&contrast=1&reducedMotion=1&delay=100&repeat=200&vol=10&sens=20&angle=45&win=40&big=0&theme=day&speed=70&song=frere',
+      'v=1&src=sound&scanning=1&motion=1&scan=1000&reps=5&lang=pl&contrast=1&reducedMotion=1&delay=100&repeat=200&vol=10&sens=20&angle=45&win=40&big=0&theme=day&speed=70&song=frere&gesture=eyes&fsens=70',
     );
   });
 
@@ -126,6 +128,8 @@ describe('Settings_Codec', () => {
       repetitionsAuto: false,
       gameSpeed: 100,
       song: 'auto',
+      faceGesture: 'mouth',
+      faceSensitivity: 50,
     });
     expect(isSettingsLink(encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, stepReveal: 'numbers' }))).toBe(true);
   });
@@ -239,6 +243,7 @@ describe('Settings_Codec', () => {
       highContrast: true, reducedMotion: true, acceptanceDelayMs: 500, ignoreRepeatMs: 1500,
       holdThresholdMs: 2500, volume: 0, sensitivity: 100, stepReveal: 'numbers' as const, motionAngle: 60, timingWindow: 100,
       bigScreen: false, theme: 'day' as const, repetitionsAuto: false, gameSpeed: 40, song: 'kotek' as const,
+      faceGesture: 'eyes' as const, faceSensitivity: 0,
     };
     expect(decodeConsoleSettings(encodeConsoleSettings(settings), ctx)).toEqual(settings);
   });

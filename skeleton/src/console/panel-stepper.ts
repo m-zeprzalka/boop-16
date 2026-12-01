@@ -20,6 +20,7 @@ import {
   IGNORE_REPEAT_MAX_MS,
   IGNORE_REPEAT_MIN_MS,
 } from '../engine';
+import { FACE_SENSITIVITY_MAX, FACE_SENSITIVITY_MIN } from '../adapters/face-gate';
 import { MOTION_ANGLE_MAX, MOTION_ANGLE_MIN } from '../adapters/motion-adapter';
 import {
   GAME_SPEED_MAX,
@@ -45,7 +46,8 @@ export type StepperField =
   | 'timingWindow'
   | 'gameSpeed'
   | 'scanIntervalMs'
-  | 'motionAngle';
+  | 'motionAngle'
+  | 'faceSensitivity';
 
 /** Which way a stepper button moves the value: -1 the "-" button, +1 the "+" button. */
 export type StepDirection = -1 | 1;
@@ -93,6 +95,8 @@ export const STEPPER_LADDERS: Readonly<Record<StepperField, readonly number[]>> 
     SCAN_INTERVAL_MIN_MS, 750, 1000, 1250, 1500, 1750, 2000, 2500, 3000, 3500, 4000, 4500, SCAN_INTERVAL_MAX_MS,
   ]),
   motionAngle: Object.freeze([MOTION_ANGLE_MIN, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 70, 80, MOTION_ANGLE_MAX]),
+  // 0, 10, ... 100 %: eleven clear steps of the face movement that counts.
+  faceSensitivity: Object.freeze(range(FACE_SENSITIVITY_MIN, FACE_SENSITIVITY_MAX, 10)),
 });
 
 /**

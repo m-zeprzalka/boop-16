@@ -44,11 +44,16 @@ const STRINGS = {
   'choose.sound.hint': { en: 'Make a sound', pl: 'Wydaj dźwięk' },
   'choose.motion': { en: 'Move', pl: 'Ruch' },
   'choose.motion.hint': { en: 'Tilt the phone', pl: 'Przechyl telefon' },
+  'choose.face': { en: 'Face', pl: 'Twarz' },
+  'choose.face.hint': { en: 'Open your mouth', pl: 'Otwórz buzię' },
+  'choose.face.eyes.hint': { en: 'Open your eyes wide', pl: 'Otwórz szeroko oczy' },
 
   // The tutorial banner, when a game has no sentence of its own
   'tutorial.press': { en: 'Tap to play!', pl: 'Stuknij, aby grać!' },
   'tutorial.voice': { en: 'Make a sound to play!', pl: 'Wydaj dźwięk, aby grać!' },
   'tutorial.motion': { en: 'Tilt the phone, then bring it back!', pl: 'Przechyl telefon i wróć do startu!' },
+  'tutorial.face': { en: 'Open your mouth to play!', pl: 'Otwórz buzię, aby grać!' },
+  'tutorial.face.eyes': { en: 'Open your eyes wide to play!', pl: 'Otwórz szeroko oczy, aby grać!' },
 
   // Summary labels
   'summary.title': { en: 'Well played!', pl: 'Dobra zabawa!' },
@@ -103,6 +108,7 @@ const STRINGS = {
   'panel.group.game': { en: 'Games', pl: 'Gry' },
   'panel.group.scanning': { en: 'Scanning', pl: 'Skanowanie' },
   'panel.group.motion': { en: 'Phone movement', pl: 'Ruch telefonu' },
+  'panel.group.face': { en: 'Face and camera', pl: 'Twarz i kamera' },
   'panel.group.display': { en: 'Screen', pl: 'Ekran' },
   'panel.group.link': { en: 'Link for the parent', pl: 'Link dla rodzica' },
   'panel.guide': { en: 'Guide for therapists and parents', pl: 'Instrukcja dla terapeuty i rodzica' },
@@ -114,6 +120,18 @@ const STRINGS = {
     pl: 'Na telefonie i tablecie dodaje przycisk Ruch: dziecko przechyla telefon.',
   },
   'control.motionAngle': { en: 'Tilt angle', pl: 'Kąt przechylenia' },
+  'control.faceGesture': { en: 'Face gesture', pl: 'Ruch twarzy' },
+  'control.faceGesture.desc': {
+    en: 'What the child does for the Face way to play. The camera picture stays on this device.',
+    pl: 'Co dziecko robi, gdy gra twarzą. Obraz z kamery zostaje na tym urządzeniu.',
+  },
+  'control.faceGesture.mouth': { en: 'Mouth open', pl: 'Otwarta buzia' },
+  'control.faceGesture.eyes': { en: 'Eyes wide', pl: 'Szeroko otwarte oczy' },
+  'control.faceSensitivity': { en: 'Face sensitivity', pl: 'Czułość twarzy' },
+  'control.faceSensitivity.desc': {
+    en: 'Higher: a smaller movement counts.',
+    pl: 'Wyżej: liczy się mniejszy ruch.',
+  },
   'control.timingWindow': { en: 'Catch window', pl: 'Okno złapania' },
   'control.gameSpeed': { en: 'Game speed', pl: 'Tempo gry' },
   'control.gameSpeed.desc': {
@@ -336,6 +354,89 @@ const STRINGS = {
     en: 'No microphone was found. You play by tapping now.',
     pl: 'Nie znaleziono mikrofonu. Teraz grasz klikaniem.',
   },
+  // The face (camera) way to play
+  'face.status.starting': { en: 'Starting the camera…', pl: 'Włączam kamerę…' },
+  'face.status.loading': { en: 'Getting ready…', pl: 'Przygotowuję…' },
+  'face.status.searching': { en: 'Move into the camera view', pl: 'Ustaw się przed kamerą' },
+  'face.status.found': { en: 'Face found', pl: 'Widzę twarz' },
+  'face.panel.info': {
+    en: 'The camera is on only during a game played with the face. The face is read on this device; the picture is never stored or sent.',
+    pl: 'Kamera działa tylko w czasie gry twarzą. Twarz jest odczytywana na tym urządzeniu; obraz nigdy nie jest zapisywany ani wysyłany.',
+  },
+  'face.error.short': {
+    en: 'The camera did not start, so you play by tapping. Help: Settings (the gear).',
+    pl: 'Kamera się nie włączyła, więc grasz klikaniem. Pomoc: Ustawienia (zębatka).',
+  },
+  'face.error': {
+    en: 'The camera is not available. You play by tapping now.',
+    pl: 'Kamera jest niedostępna. Teraz grasz klikaniem.',
+  },
+  'face.error.denied': {
+    en: 'The camera is blocked for this page. Allow it in the browser (the icon next to the address, or the browser in the phone settings), then choose Face again. You play by tapping now.',
+    pl: 'Kamera jest zablokowana dla tej strony. Zezwól na nią w przeglądarce (ikona obok adresu albo przeglądarka w ustawieniach telefonu) i znów wybierz Twarz. Teraz grasz klikaniem.',
+  },
+  'face.error.browser': {
+    en: 'This browser cannot use the camera. If the link opened inside an app (Messenger, Facebook, Gmail), open it in Chrome or Safari. You play by tapping now.',
+    pl: 'Ta przeglądarka nie ma dostępu do kamery. Jeśli link otworzył się w aplikacji (Messenger, Facebook, Gmail), otwórz go w Chrome lub Safari. Teraz grasz klikaniem.',
+  },
+  'face.error.busy': {
+    en: 'The camera is busy. Close other apps that use it (a video call), then try again. You play by tapping now.',
+    pl: 'Kamera jest zajęta. Zamknij inne aplikacje, które jej używają (rozmowa wideo), i spróbuj ponownie. Teraz grasz klikaniem.',
+  },
+  'face.error.noDevice': {
+    en: 'No camera was found. You play by tapping now.',
+    pl: 'Nie znaleziono kamery. Teraz grasz klikaniem.',
+  },
+  'face.error.model': {
+    en: 'The face reader could not start on this device. You play by tapping now.',
+    pl: 'Odczyt twarzy nie uruchomił się na tym urządzeniu. Teraz grasz klikaniem.',
+  },
+  'camera.help.title': { en: 'How to turn the camera on', pl: 'Jak włączyć kamerę' },
+  'camera.retry': { en: 'Try the camera again', pl: 'Spróbuj ponownie z kamerą' },
+  'camera.help.inApp': {
+    en: 'This page is open inside another app (for example Messenger or Facebook), which cannot use the camera. Tap the menu (the three dots) and choose Open in browser, or copy the link into Chrome (Android) or Safari (iPhone).',
+    pl: 'Ta strona jest otwarta w innej aplikacji (np. Messenger albo Facebook), która nie ma dostępu do kamery. Stuknij menu (trzy kropki) i wybierz Otwórz w przeglądarce albo wklej link do Chrome (Android) lub Safari (iPhone).',
+  },
+  'camera.help.android.site': {
+    en: 'In Chrome, tap the icon on the left of the address, then Permissions (or Site settings), then Camera, and choose Allow.',
+    pl: 'W Chrome stuknij ikonę po lewej stronie adresu, potem Uprawnienia (lub Ustawienia witryny), potem Aparat, i wybierz Zezwalaj.',
+  },
+  'camera.help.android.app': {
+    en: 'Still off? On the phone open Settings, then Apps, then Chrome, then Permissions, then Camera, and choose Allow while using the app.',
+    pl: 'Nadal nie działa? W telefonie otwórz Ustawienia, potem Aplikacje, potem Chrome, potem Uprawnienia, potem Aparat, i wybierz Zezwalaj podczas używania aplikacji.',
+  },
+  'camera.help.ios.site': {
+    en: 'In Safari, tap aA on the left of the address, then Website Settings, then Camera, and choose Allow (or Ask).',
+    pl: 'W Safari stuknij aA po lewej stronie adresu, potem Ustawienia witryny, potem Aparat, i wybierz Zezwalaj (lub Pytaj).',
+  },
+  'camera.help.ios.settings': {
+    en: 'Still off? On the iPhone open Settings, then Safari (in Apps), then Camera, and choose Ask or Allow. Then reload this page.',
+    pl: 'Nadal nie działa? W iPhonie otwórz Ustawienia, potem Safari (w Aplikacjach), potem Aparat, i wybierz Pytaj lub Zezwalaj. Potem odśwież tę stronę.',
+  },
+  'camera.help.desktop': {
+    en: 'Click the icon on the left of the address, set Camera to Allow, then reload the page.',
+    pl: 'Kliknij ikonę po lewej stronie adresu, ustaw Kamerę na Zezwalaj i odśwież stronę.',
+  },
+  'camera.help.browser': {
+    en: 'Open the page in Chrome, Safari, Edge or Firefox, at its https:// address.',
+    pl: 'Otwórz stronę w Chrome, Safari, Edge lub Firefox, pod adresem zaczynającym się od https://.',
+  },
+  'camera.help.busy': {
+    en: 'End the video call or close any other app that uses the camera, then try again.',
+    pl: 'Zakończ rozmowę wideo albo zamknij inną aplikację, która używa kamery, i spróbuj ponownie.',
+  },
+  'camera.help.noDevice': {
+    en: 'Use a device with a front camera, or connect a webcam, then try again.',
+    pl: 'Użyj urządzenia z przednią kamerą albo podłącz kamerę internetową i spróbuj ponownie.',
+  },
+  'camera.help.model': {
+    en: 'Check that the device is online the first time you play with the face (the face reader is downloaded once, about 15 MB), then try again. An up-to-date Chrome, Safari, Edge or Firefox works best.',
+    pl: 'Przy pierwszej grze twarzą urządzenie musi być online (odczyt twarzy pobiera się raz, około 15 MB); potem spróbuj ponownie. Najlepiej działa aktualny Chrome, Safari, Edge lub Firefox.',
+  },
+  'camera.help.reload': {
+    en: 'Reload the page and try again. If it still does not work, open the page in Chrome (Android) or Safari (iPhone).',
+    pl: 'Odśwież stronę i spróbuj ponownie. Jeśli dalej nie działa, otwórz stronę w Chrome (Android) lub Safari (iPhone).',
+  },
   'mic.help.title': { en: 'How to turn the microphone on', pl: 'Jak włączyć mikrofon' },
   'mic.retry': { en: 'Try the microphone again', pl: 'Spróbuj ponownie z mikrofonem' },
   'mic.help.inApp': {
@@ -394,6 +495,14 @@ const STRINGS = {
   'a11y.choose.press': { en: 'Tap: tap the screen or press a key', pl: 'Klikanie: stukaj w ekran lub naciśnij klawisz' },
   'a11y.choose.sound': { en: 'Voice: make a sound', pl: 'Głos: wydaj dźwięk' },
   'a11y.choose.motion': { en: 'Move: tilt the phone', pl: 'Ruch: przechyl telefon' },
+  'a11y.choose.face': {
+    en: 'Face: open your mouth (the camera sees it, on this device only)',
+    pl: 'Twarz: otwórz buzię (widzi to kamera, tylko na tym urządzeniu)',
+  },
+  'a11y.choose.face.eyes': {
+    en: 'Face: open your eyes wide (the camera sees it, on this device only)',
+    pl: 'Twarz: otwórz szeroko oczy (widzi to kamera, tylko na tym urządzeniu)',
+  },
   // The settings panel's steppers and its Undo button
   'a11y.stepper.less': { en: '{setting}: less', pl: '{setting}: mniej' },
   'a11y.stepper.more': { en: '{setting}: more', pl: '{setting}: więcej' },

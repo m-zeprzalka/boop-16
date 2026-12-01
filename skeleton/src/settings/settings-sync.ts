@@ -24,6 +24,8 @@ export interface SettingsChange {
   readonly motionControl: boolean;
   /** repetitionsAuto, gameSpeed or song: settings a game reads when it starts. */
   readonly gameOptions: boolean;
+  /** The face gesture or the face sensitivity (the face source reads them on every frame). */
+  readonly face: boolean;
 }
 
 /** Compares two settings field by field. */
@@ -49,11 +51,12 @@ export function diffSettings(prev: ConsoleSettings, next: ConsoleSettings): Sett
   const motionControl = prev.motionControl !== next.motionControl;
   const gameOptions =
     prev.repetitionsAuto !== next.repetitionsAuto || prev.gameSpeed !== next.gameSpeed || prev.song !== next.song;
+  const face = prev.faceGesture !== next.faceGesture || prev.faceSensitivity !== next.faceSensitivity;
   return {
     any:
       filters || scanInterval || repetitionTarget || language || highContrast ||
       reducedMotion || volume || signalSource || sensitivity || stepReveal || motionAngle || timingWindow ||
-      bigScreen || theme || scanning || motionControl || gameOptions,
+      bigScreen || theme || scanning || motionControl || gameOptions || face,
     filters,
     scanInterval,
     repetitionTarget,
@@ -71,6 +74,7 @@ export function diffSettings(prev: ConsoleSettings, next: ConsoleSettings): Sett
     scanning,
     motionControl,
     gameOptions,
+    face,
   };
 }
 

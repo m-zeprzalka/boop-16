@@ -11,7 +11,7 @@
  */
 import type { Manifest } from '../cartridge';
 import { t, type Lang } from '../i18n/i18n';
-import type { SignalSource } from '../settings/console-settings';
+import type { FaceGesture, SignalSource } from '../settings/console-settings';
 
 export type TutorialMode = 'first' | 'reminder';
 
@@ -65,10 +65,16 @@ export function formatSeenTutorials(seen: readonly string[]): string {
  * The instruction sentence for a game played with `source` in `lang`: the manifest's
  * `howTo` (the press sentence for a tap or a key, the voice sentence for the voice),
  * or a general sentence when the manifest has none. Phone movement has one sentence
- * for every game.
+ * for every game, and so has the face, one per gesture (the mouth by default).
  */
-export function tutorialText(manifest: Pick<Manifest, 'howTo'> | undefined, source: SignalSource, lang: Lang): string {
+export function tutorialText(
+  manifest: Pick<Manifest, 'howTo'> | undefined,
+  source: SignalSource,
+  lang: Lang,
+  gesture: FaceGesture = 'mouth',
+): string {
   if (source === 'motion') return t('tutorial.motion', lang);
+  if (source === 'face') return t(gesture === 'eyes' ? 'tutorial.face.eyes' : 'tutorial.face', lang);
   const howTo = manifest?.howTo;
   if (source === 'sound') return howTo?.voice[lang] ?? t('tutorial.voice', lang);
   return howTo?.press[lang] ?? t('tutorial.press', lang);

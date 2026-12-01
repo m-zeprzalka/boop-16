@@ -34,7 +34,10 @@ describe('the ways-to-play icons', () => {
     expect(controlIconFor('press')).toBe('tap');
     expect(controlIconFor('sound')).toBe('voice');
     expect(controlIconFor('motion')).toBe('tilt');
-    for (const name of ['tap', 'voice', 'tilt'] as const) {
+    expect(controlIconFor('face')).toBe('face');
+    expect(controlIconFor('face', 'eyes')).toBe('faceEyes');
+    expect(controlIconFor('press', 'eyes')).toBe('tap');
+    for (const name of ['tap', 'voice', 'tilt', 'face', 'faceEyes'] as const) {
       const size = controlIconSize(name);
       expect(size.w).toBeGreaterThanOrEqual(16);
       expect(size.h).toBeGreaterThanOrEqual(16);
@@ -69,5 +72,27 @@ describe('the ways-to-play icons', () => {
     // The other icons and the normal look keep their frames.
     expect(controlIconFrames('voice', false)).toBe(CONTROL_ICONS.voice.frames);
     expect(controlIconFrames('tap', true)).toBe(CONTROL_ICONS.tap.frames);
+  });
+
+  it('Face is a friendly face in a camera viewfinder; only the mouth (or the eyes) changes between frames', () => {
+    for (const name of ['face', 'faceEyes'] as const) {
+      const [rest, made] = CONTROL_ICONS[name].frames;
+      const w = rest!.rows[0]!.length;
+      // The gold corner brackets of the viewfinder, the same in both frames.
+      for (const frame of [rest!, made!]) {
+        expect(frame.rows[0]!.startsWith('ggggg')).toBe(true);
+        expect(frame.rows[0]!.endsWith('ggggg')).toBe(true);
+        expect(frame.rows.at(-1)!.startsWith('ggggg')).toBe(true);
+      }
+      expect(rest!.rows).not.toEqual(made!.rows);
+      expect(w).toBe(rest!.rows.length);
+    }
+    // In high contrast the face is one whole light shape (no body colour collapses to black).
+    const SPRITE_TOKENS = SPRITE_PALETTE as Record<string, keyof typeof HIGH_CONTRAST>;
+    for (const frame of controlIconFrames('face', true)) {
+      for (const ch of new Set(frame.rows.join('').replace(/[.ke]/g, ''))) {
+        expect(HIGH_CONTRAST[SPRITE_TOKENS[ch]!], ch).not.toBe('#000000');
+      }
+    }
   });
 });

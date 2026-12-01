@@ -12,6 +12,7 @@ import {
   TV_STATIC_ANIM,
   VOICE_HINT_ANIM,
   TV_WARM_UP_ANIM,
+  FACE_HINT_ANIM,
   frameAt,
   withinFlashLimit,
   type AnimSpec,
@@ -29,6 +30,7 @@ const CYCLES: ReadonlyArray<{ spec: AnimSpec; sequence: number[]; cycleMs: numbe
   { spec: TAP_HINT_ANIM, sequence: [0, 1], cycleMs: 4000 / 3 },
   { spec: VOICE_HINT_ANIM, sequence: [0, 1, 2], cycleMs: 1500 },
   { spec: TILT_HINT_ANIM, sequence: [0, 1], cycleMs: 2000 },
+  { spec: FACE_HINT_ANIM, sequence: [0, 1], cycleMs: 2000 },
 ];
 
 /** Middle of frame step k, away from float-sensitive step boundaries. */

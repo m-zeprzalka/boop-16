@@ -51,6 +51,10 @@
  *   - setLanguage(lang)         shortcut for setSettings({ language })
  *   - setNotice(key|null)       an I18n key shown in the console base (e.g.
  *                               'sound.error')
+ *   - setFaceView(feed|null)    the face source's status and camera video: while a game
+ *                               runs with the face, a small mirrored camera picture with a
+ *                               meter and a status line beside the TV (`face-preview.ts`)
+ *   - pushFaceReading(reading)  one reading of the face model for that preview
  *   - skipTransition()          finish the transition now (press while Inserting)
  *   - getTvViewport()           the 320x240 TV rect in art px, see TvViewport
  *   - setArtLayout(layout)      the layout the Phaser host sized the canvas with
@@ -126,6 +130,9 @@ import { planInstruction, planNamePlaque, type InstructionPlan } from './art/ins
 import { spriteTextureData } from './art/sprites';
 import type { ControlChoiceView, TutorialView } from './console-controller';
 import { tutorialText } from './tutorial';
+import { FacePreview, type FacePreviewFeed } from './face-preview';
+import { FACE_STATUS_KEYS, planFacePreview, type FacePreviewPlan } from './art/face-preview-layout';
+import type { FaceReading } from '../adapters/face-adapter';
 import type { SignalSource } from '../settings/console-settings';
 import { gameTextureData } from '../art/game-palette';
 import { getSharedBeepPlayer } from './beep';
@@ -166,6 +173,8 @@ export interface ConsoleViewSettings {
   readonly theme?: 'night' | 'day';
   /** One-switch scanning: the highlights move by themselves (the keyboard focus then does not follow them). */
   readonly scanning?: boolean;
+  /** The face gesture (the Face button's hint and icon, the instructions): the mouth (default) or the eyes. */
+  readonly faceGesture?: 'mouth' | 'eyes';
 }
 
 /** One layout shared by every ways-to-play button (`planControlStack`). */
@@ -599,6 +608,10 @@ export class ConsoleScene extends Phaser.Scene {
   private ledImage: Phaser.GameObjects.Image | null = null;
 
   private dom: DomButtons | null = null;
+  /** The face preview (a camera picture, a meter and a status) while a game runs with the face. */
+  private facePreview: FacePreview | null = null;
+  /** The face feed set before the scene was created (applied in `create`). */
+  private pendingFaceFeed: FacePreviewFeed | null = null;
   private specs: ButtonSpec[] = [];
   private pendingFocus: string | null = null;
   private readonly onKeyDown = (event: KeyboardEvent): void => this.handleKey(event);
@@ -717,6 +730,19 @@ export class ConsoleScene extends Phaser.Scene {
     this.redraw();
   }
 
+  /** The face source's status and camera video (null: the face is not the way to play now). */
+  setFaceView(feed: FacePreviewFeed | null): void {
+    this.pendingFaceFeed = feed;
+    if (this.facePreview === null) return;
+    this.facePreview.setFeed(feed);
+    this.redraw();
+  }
+
+  /** One reading of the face model: the preview's picture, meter and status follow it (no full redraw). */
+  pushFaceReading(reading: FaceReading): void {
+    this.facePreview?.push(reading, performance.now());
+  }
+
   skipTransition(): void {
     this.transition.skip();
   }
@@ -750,6 +776,15 @@ export class ConsoleScene extends Phaser.Scene {
 
     this.transition = createTransition(this.transitionView());
     this.transition.onEnd(() => this.props.onTransitionEnd());
+
+    this.facePreview = new FacePreview({
+      scene: this,
+      highContrast: () => this.settings.highContrast,
+      colour: (token) => this.colour(token),
+      tr: (key) => this.tr(key),
+      stampText: (layer, block, x, y, token) => this.stampText(layer, block, x, y, token),
+    });
+    this.facePreview.setFeed(this.pendingFaceFeed);
 
     const parent = this.game.canvas.parentElement ?? document.body;
     this.dom = new DomButtons(parent, () => ({
@@ -831,6 +866,8 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   private teardown(): void {
+    this.facePreview?.destroy();
+    this.facePreview = null;
     window.removeEventListener('keydown', this.onKeyDown);
     this.scale.off('resize', this.layout, this);
     this.dom?.destroy();
@@ -1114,6 +1151,7 @@ export class ConsoleScene extends Phaser.Scene {
     this.drawScreen();
     this.drawShelf();
     this.drawTheatreInstructions();
+    this.drawFacePreview();
     this.drawBase();
     this.drawBrandPlate();
     this.drawNotice();
@@ -1306,7 +1344,7 @@ export class ConsoleScene extends Phaser.Scene {
       const marked = choice.selected !== null ? choice.selected === i : i === choice.preselected;
       this.drawControlButton(layer, r, source, marked, stack);
       if (this.panelOpen) return;
-      this.addSpec(`ctl:${source}`, r, this.tr(`a11y.choose.${source}`), () => this.props.onChooseControl?.(source), {
+      this.addSpec(`ctl:${source}`, r, this.tr(this.choiceKey('a11y.choose', source)), () => this.props.onChooseControl?.(source), {
         spaceActivates: !choice.scanning,
       });
     });
@@ -1353,9 +1391,9 @@ export class ConsoleScene extends Phaser.Scene {
     const roles = (['display', 'title', 'heading'] as const).filter(oneLine);
     const hintH = Math.max(
       0,
-      ...options.map((source) => this.setType(this.tr(`choose.${source}.hint`), 'body', hintScale, inner, 'center', 3, true).h),
+      ...options.map((source) => this.setType(this.tr(this.choiceKey('choose', source, 'hint')), 'body', hintScale, inner, 'center', 3, true).h),
     );
-    const sizes = options.map((source) => controlIconSize(controlIconFor(source)));
+    const sizes = options.map((source) => controlIconSize(controlIconFor(source, this.settings.faceGesture)));
     const iconW = Math.max(1, ...sizes.map((size) => size.w));
     const iconH = Math.max(1, ...sizes.map((size) => size.h));
     const height = (role: TypeRole, scale: number, withHint: boolean): number =>
@@ -1385,11 +1423,11 @@ export class ConsoleScene extends Phaser.Scene {
     const g = this.gfx(layer);
     const face = this.bigButtonFace(g, r, marked);
     const ink: PaletteToken = this.settings.highContrast && !marked ? 'cream' : 'ink';
-    const iconName = controlIconFor(source);
+    const iconName = controlIconFor(source, this.settings.faceGesture);
     const icon = controlIconSize(iconName);
     const inner = face.w - 2 * SPACE.s;
     const label = this.setType(this.tr(`choose.${source}`), stack.labelRole, this.scaleOf(stack.labelRole), inner, 'center', 1);
-    const hint = this.setType(this.tr(`choose.${source}.hint`), 'body', stack.hintScale, inner, 'center', 3, true);
+    const hint = this.setType(this.tr(this.choiceKey('choose', source, 'hint')), 'body', stack.hintScale, inner, 'center', 3, true);
     let y = face.y + Math.max(SPACE.xxs, Math.floor((face.h - stack.height) / 2));
     // Every plate is as tall as the tallest icon's, so every name sits on one line across the buttons.
     const plateW = icon.w * stack.iconScale + SPACE.s;
@@ -1406,6 +1444,33 @@ export class ConsoleScene extends Phaser.Scene {
     this.stampText(layer, label, face.x + SPACE.s, y, ink);
     y += label.h + SPACE.xs;
     if (stack.withHint) this.stampText(layer, hint, face.x + SPACE.s, y, ink);
+  }
+
+  /**
+   * The I18n key of a way to play's text: `<prefix>.<source>[.<suffix>]`; the face with the eyes
+   * gesture has its own (`choose.face.eyes.hint`, `a11y.choose.face.eyes`).
+   */
+  private choiceKey(prefix: string, source: SignalSource, suffix?: string): string {
+    const eyes = source === 'face' && this.settings.faceGesture === 'eyes' ? '.eyes' : '';
+    return `${prefix}.${source}${eyes}${suffix === undefined ? '' : `.${suffix}`}`;
+  }
+
+  // ----- the face preview (never on the TV picture) ---------------------------
+
+  /** Where the face preview goes now, or null (no face game running, or no room). */
+  private facePlan(): FacePreviewPlan | null {
+    if (this.facePreview === null || !this.facePreview.active || !this.isTvHole() || this.tutorial === null) return null;
+    return planFacePreview(this.lay, FACE_STATUS_KEYS.map((key) => this.tr(key)));
+  }
+
+  /** The instruction plaque's region: the layout's, less the face preview's share while it shows. */
+  private instructionRegion(): Rect {
+    return this.facePlan()?.instructions ?? this.lay.regions.instructions;
+  }
+
+  private drawFacePreview(): void {
+    const plan = this.facePlan();
+    if (plan !== null) this.facePreview?.draw(this.layerShelf, plan, performance.now());
   }
 
   /** The dark plate under a ways-to-play icon: indigoDeep with an ink outline (black and white in high contrast). */
@@ -1457,8 +1522,8 @@ export class ConsoleScene extends Phaser.Scene {
    */
   private drawInstructionPlaque(layer: Phaser.GameObjects.Container, region: Rect, tutorial: TutorialView): void {
     const entry = this.entryById(tutorial.cartridgeId);
-    const sentence = tutorialText(entry?.manifest, tutorial.source, this.settings.language);
-    const iconName = controlIconFor(tutorial.source);
+    const sentence = tutorialText(entry?.manifest, tutorial.source, this.settings.language, this.settings.faceGesture);
+    const iconName = controlIconFor(tutorial.source, this.settings.faceGesture);
     const plan = planInstruction(region, sentence, this.lay.cssPerArt, controlIconSize(iconName));
     const quiet = !tutorial.lively;
     const g = this.gfx(layer);
@@ -1495,7 +1560,7 @@ export class ConsoleScene extends Phaser.Scene {
     if (region.w < 16 || region.h < 16) return;
     const layer = this.layerShelf;
     if (this.isTvHole() && this.tutorial !== null) {
-      this.drawInstructionPlaque(layer, region, this.tutorial);
+      this.drawInstructionPlaque(layer, this.instructionRegion(), this.tutorial);
       return;
     }
     const entry = this.entryById(this.shell.cartridgeId);
@@ -2069,7 +2134,7 @@ export class ConsoleScene extends Phaser.Scene {
 
     // While a game runs the caption plaque holds its instructions (never the TV picture).
     if (this.isTvHole() && this.tutorial !== null) {
-      this.drawInstructionPlaque(layer, this.lay.regions.instructions, this.tutorial);
+      this.drawInstructionPlaque(layer, this.instructionRegion(), this.tutorial);
       return;
     }
     // Home: the highlighted cartridge. With a cartridge in the console: that one ("now playing").

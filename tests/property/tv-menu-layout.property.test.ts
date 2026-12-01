@@ -76,9 +76,9 @@ describe('the TV games menu', () => {
 describe('"How do you want to play?"', () => {
   // Feature: console-shell, Property 29: The ways-to-play buttons are big, inside the TV and apart
   // **Validates: Requirements 31.2**
-  it('Property 29: two or three buttons side by side, inside the TV, under the title, apart, >= 44 CSS', () => {
+  it('Property 29: two or three buttons side by side (four in two rows), inside the TV, under the title, apart, >= 44 CSS', () => {
     fc.assert(
-      fc.property(supportedViewportArb, fc.constantFrom(2, 3), fc.boolean(), (vp, count, theatre) => {
+      fc.property(supportedViewportArb, fc.constantFrom(2, 3, 4), fc.boolean(), (vp, count, theatre) => {
         const layout = computeLayout(vp, { theatre });
         const tv = layout.regions.tvScreen;
         const plan = planControlChoice(tv, count, layout.cssPerArt, 'How do you want to play?');
@@ -91,6 +91,9 @@ describe('"How do you want to play?"', () => {
           expect(Math.min(b.w, b.h) * layout.cssPerArt).toBeGreaterThanOrEqual(80);
           for (let j = i + 1; j < plan.buttons.length; j++) expect(overlaps(b, plan.buttons[j]!)).toBe(false);
         });
+        // Two or three in one row; four in two rows of two.
+        const rows = new Set(plan.buttons.map((b) => b.y)).size;
+        expect(rows).toBe(count === 4 ? 2 : 1);
       }),
       { numRuns: 200 },
     );
