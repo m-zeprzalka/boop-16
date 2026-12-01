@@ -197,14 +197,11 @@ function readStorage(): StorageLike | undefined {
   }
 }
 
+/** The browser's reduced-motion wish. The browser's language is not read: English is the default. */
 function readContext(): ResolverContext {
-  const language = typeof navigator === 'undefined' ? '' : (navigator.language ?? '');
   const prefersReducedMotion =
     typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return {
-    browserLanguageStartsWithPl: language.toLowerCase().startsWith('pl'),
-    prefersReducedMotion,
-  };
+  return { prefersReducedMotion };
 }
 
 function readSettings(storage: StorageLike | undefined): ConsoleSettings {

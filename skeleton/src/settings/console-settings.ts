@@ -90,8 +90,12 @@ export function isTheme(value: unknown): value is Theme {
   return value === 'night' || value === 'day';
 }
 
+/**
+ * What the browser says when the settings do not. Only reduced motion: the language
+ * never follows the browser (English is the default; Polish comes only from the link,
+ * the stored settings, the EN/PL key or the panel).
+ */
 export interface DecodeContext {
-  readonly browserLanguageStartsWithPl: boolean;
   readonly prefersReducedMotion: boolean;
 }
 
@@ -260,7 +264,6 @@ export function decodeConsoleSettings(query: string, context: DecodeContext): Co
   const src = q.get('src');
   const lang = q.get('lang');
   const reveal = q.get('reveal');
-  const contextLanguage: 'en' | 'pl' = context?.browserLanguageStartsWithPl === true ? 'pl' : 'en';
   const contextReduced = context?.prefersReducedMotion === true;
 
   // An older link may name blowing (withdrawn): it opens with the voice. An older link with the
@@ -274,7 +277,8 @@ export function decodeConsoleSettings(query: string, context: DecodeContext): Co
     motionControl,
     scanIntervalMs: parseNumber(q.get('scan')) ?? d.scanIntervalMs,
     repetitionTarget: parseNumber(q.get('reps')) ?? d.repetitionTarget,
-    language: lang === 'en' || lang === 'pl' ? lang : contextLanguage,
+    // English unless the settings say Polish: the browser's language is never read.
+    language: lang === 'en' || lang === 'pl' ? lang : d.language,
     highContrast: parseBool(q.get('contrast')) ?? d.highContrast,
     reducedMotion: parseBool(q.get('reducedMotion')) ?? contextReduced,
     acceptanceDelayMs: parseNumber(q.get('delay')) ?? d.acceptanceDelayMs,

@@ -5,7 +5,7 @@ import {
   encodeConsoleSettings,
 } from '../../skeleton/src/settings/console-settings';
 
-const ctx = { browserLanguageStartsWithPl: false, prefersReducedMotion: false };
+const ctx = { prefersReducedMotion: false };
 const stored = encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, repetitionsAuto: false, repetitionTarget: 33, volume: 10 });
 
 describe('resolveConsoleSettings', () => {
@@ -23,11 +23,18 @@ describe('resolveConsoleSettings', () => {
     expect(resolveConsoleSettings('?foo=bar&reps=7', stored, ctx).repetitionTarget).toBe(33);
   });
 
-  it('uses defaults plus context flags when there is no link and no stored text', () => {
-    const c = { browserLanguageStartsWithPl: true, prefersReducedMotion: true };
+  it('uses defaults plus the reduced-motion flag when there is no link and no stored text, in English', () => {
+    const c = { prefersReducedMotion: true };
     const r = resolveConsoleSettings('', null, c);
-    expect(r).toEqual({ ...DEFAULT_CONSOLE_SETTINGS, language: 'pl', reducedMotion: true });
+    expect(r).toEqual({ ...DEFAULT_CONSOLE_SETTINGS, language: 'en', reducedMotion: true });
     expect(resolveConsoleSettings('', '', ctx)).toEqual(DEFAULT_CONSOLE_SETTINGS);
+  });
+
+  it('opens in Polish only when the link or the stored settings say so', () => {
+    expect(resolveConsoleSettings('?v=1&lang=pl', null, ctx).language).toBe('pl');
+    expect(resolveConsoleSettings('', encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, language: 'pl' }), ctx).language).toBe('pl');
+    expect(resolveConsoleSettings('?v=1', null, ctx).language).toBe('en');
+    expect(resolveConsoleSettings('', 'vol=40', ctx).language).toBe('en');
   });
 
   it('resolves corrupt stored text to in-range settings without throwing', () => {

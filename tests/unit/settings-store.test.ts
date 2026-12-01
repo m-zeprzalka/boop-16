@@ -86,7 +86,7 @@ describe('Settings_Store', () => {
     writeStoredSettingsText(s, query);
     expect([...s.data.entries()]).toEqual([[SETTINGS_STORAGE_KEY, query]]);
     expect(query).toContain('reveal=numbers');
-    const ctx = { browserLanguageStartsWithPl: false, prefersReducedMotion: false };
+    const ctx = { prefersReducedMotion: false };
     expect(decodeConsoleSettings(readStoredSettingsText(s) ?? '', ctx).stepReveal).toBe('numbers');
   });
 

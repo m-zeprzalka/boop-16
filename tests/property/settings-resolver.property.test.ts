@@ -54,7 +54,6 @@ const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
 }).map((s) => clampConsoleSettings(s));
 
 const ctxArb = fc.record({
-  browserLanguageStartsWithPl: fc.boolean(),
   prefersReducedMotion: fc.boolean(),
 });
 

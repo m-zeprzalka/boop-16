@@ -12,7 +12,7 @@ const base: Manifest = {
   bestSignals: ['press'],
   labelColors: { background: '#000000', accent: '#ffffff', text: '#ffffff' },
 };
-const ctx = { browserLanguageStartsWithPl: false, prefersReducedMotion: false };
+const ctx = { prefersReducedMotion: false };
 
 describe('game options: automatic length, speed, song and letter prompts', () => {
   it('an alphabet game runs the whole alphabet of the console language when the length is automatic', () => {
