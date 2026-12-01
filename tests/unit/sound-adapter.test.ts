@@ -12,10 +12,10 @@ import {
 import { FakeClock, FakeMic, startSoundAdapter } from '../helpers/sound-fakes';
 
 describe('SoundAdapter', () => {
-  it('requests the microphone with echo cancellation, noise suppression and auto gain all false', async () => {
+  it('requests the microphone with echo cancellation on, noise suppression and auto gain off', async () => {
     const { mic } = await startSoundAdapter();
     expect(mic.constraints).toEqual({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
     });
   });
 
@@ -184,7 +184,7 @@ describe('SoundAdapter microphone errors', () => {
     const adapter = new SoundAdapter(mic.options(clock, { onError: (e) => errors.push(e) }));
     await adapter.start(() => undefined);
     expect(mic.requests).toEqual([
-      { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } },
+      { audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } },
       { audio: true },
     ]);
     expect(errors).toEqual([]);

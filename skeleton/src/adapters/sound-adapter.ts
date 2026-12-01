@@ -5,7 +5,7 @@ import {
   finishCalibration,
   type CalibrationResult,
 } from './calibration';
-import { applyHysteresis, type GateSettings } from './level-gate';
+import { addDuckWindow, applyHysteresis, gateSettingsAt, type DuckWindow, type GateSettings } from './level-gate';
 
 /** Silence phase length of calibration. */
 export const CALIBRATION_SILENCE_MS = 2000;
@@ -71,9 +71,14 @@ export interface CalibrationProgress {
 
 export type CalibrationProgressCallback = (progress: CalibrationProgress) => void;
 
-/** The microphone constraints the adapter requests. */
+/**
+ * The microphone constraints the adapter requests: echo cancellation on, so the app's
+ * own music and chimes mostly cancel out of the microphone and the child can speak while
+ * they play; noise suppression and auto gain off, so a quiet voice is not swallowed and
+ * the level stays honest.
+ */
 export interface SoundAudioConstraints {
-  readonly echoCancellation: false;
+  readonly echoCancellation: true;
   readonly noiseSuppression: false;
   readonly autoGainControl: false;
 }
@@ -153,7 +158,7 @@ export function computeRms(frame: ArrayLike<number>): number {
 }
 
 const AUDIO_CONSTRAINTS: SoundAudioConstraints = {
-  echoCancellation: false,
+  echoCancellation: true,
   noiseSuppression: false,
   autoGainControl: false,
 };
@@ -202,6 +207,8 @@ export class SoundAdapter implements Adapter {
   private readonly releaseMs: number;
 
   private gateSettings: GateSettings;
+  /** When the app plays its own sound (plus a margin): the gate is raised then (`duck`). */
+  private duckWindows: readonly DuckWindow[] = [];
   private sensitivity = 0.5;
   private calibratedLevels: { silence: number; sound: number } | null = null;
 
@@ -247,6 +254,17 @@ export class SoundAdapter implements Adapter {
   }
 
   /**
+   * The app plays its own sound from `startMs` to `endMs` (on this adapter's clock,
+   * `performance.now()` by default, the clock of the beep player's sound intervals). In
+   * that window the gate is raised (`duckedGateSettings`): the rest of the music in the
+   * microphone does not count, a child's voice clearly over it does. Overlapping windows
+   * merge; the normal gate is back when the window ends.
+   */
+  duck(startMs: number, endMs: number): void {
+    this.duckWindows = addDuckWindow(this.duckWindows, startMs, endMs, this.now());
+  }
+
+  /**
    * Requests the microphone and starts reading levels. Never rejects: failures
    * go to `onError` and the raw signal is reported off.
    */
@@ -271,8 +289,8 @@ export class SoundAdapter implements Adapter {
         this.fail(firstError, onChange);
         return;
       }
-      // Some phones refuse a microphone without echo cancellation, noise suppression or
-      // auto gain: ask once more for the plain microphone.
+      // Some phones refuse a microphone with these processing constraints: ask once more
+      // for the plain microphone.
       try {
         stream = await media.getUserMedia({ audio: true });
       } catch (second) {
@@ -417,7 +435,7 @@ export class SoundAdapter implements Adapter {
   private handleLevel(level: number, timestamp: number): void {
     this.onLevel?.(level, timestamp);
     this.advanceCalibration(level, timestamp);
-    const next = applyHysteresis(this.on, level, this.gateSettings);
+    const next = applyHysteresis(this.on, level, gateSettingsAt(this.gateSettings, this.duckWindows, timestamp));
     if (next) {
       this.belowSince = null;
       if (!this.on) {
