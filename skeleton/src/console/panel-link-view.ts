@@ -3,11 +3,15 @@ import { t } from '../i18n/i18n';
 import type { PanelEvent, PanelState } from './panel-reducer';
 import type { TherapistPanelView } from './therapist-panel-view';
 import { createTextLabel } from './panel-text';
+import { QR_QUIET_ZONE, encodeQr, qrPath } from './qr-code';
 
 /**
  * "Copy link for parent" for the therapist panel (plain DOM, no Phaser).
- * It fills `view.slots.link` and redraws from the panel state in a render hook.
- * It makes no network request. Calibration levels are never part of the link.
+ * It fills `view.slots.link` and redraws from the panel state in a render hook: the link as a
+ * QR code (`qr-code.ts`, drawn as crisp SVG squares, ink on cream with its quiet zone; black on
+ * white in high contrast) beside the copy button, so a parent can scan it with a phone, and the
+ * link itself in a read-only field. It makes no network request. Calibration levels are never
+ * part of the link.
  */
 
 const STYLE_ID = 'sk-panel-link-style';
@@ -16,6 +20,11 @@ const STYLE_ID = 'sk-panel-link-style';
 // bottom right, square corners. Selected text is ink on gold (13.1:1). The "copied" message is
 // mint on indigoDeep (11.9:1). High contrast: white or yellow on black (>= 19.6:1).
 const CSS = `
+.sk-panel .sk-link-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px;margin:0 0 16px}
+.sk-panel .sk-link-side{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex:1 1 200px;min-width:0}
+.sk-panel .sk-link-qr{display:block;flex:none;max-width:100%;height:auto;background:var(--sk-cream);
+  box-shadow:0 0 0 2px var(--sk-edge);shape-rendering:crispEdges}
+.sk-panel .sk-link-qr path{fill:var(--sk-ink)}
 .sk-panel .sk-link-copy{max-width:100%}
 .sk-panel .sk-link-field{display:block;width:100%;min-height:48px;margin:0;padding:12px 14px;border:0;border-radius:0;
   background:var(--sk-ink);color:var(--sk-cream);caret-color:var(--sk-gold);
@@ -38,6 +47,19 @@ export interface LocationLike {
  */
 export function buildParentLink(location: LocationLike, settings: ConsoleSettings): string {
   return `${location.origin}${location.pathname}?${encodeConsoleSettings(settings)}`;
+}
+
+/** The QR code aims at about this many CSS px wide (it is easy to scan from a phone at arm's length)... */
+export const QR_TARGET_CSS = 240;
+/** ...with whole CSS px per module, never fewer than this... */
+export const QR_MODULE_MIN_CSS = 4;
+/** ...nor more than this. */
+export const QR_MODULE_MAX_CSS = 8;
+
+/** CSS px per QR module for a symbol `size` modules wide (plus its quiet zone): whole, 4 to 8. */
+export function qrModuleCss(size: number): number {
+  const modules = Math.max(1, size + 2 * QR_QUIET_ZONE);
+  return Math.max(QR_MODULE_MIN_CSS, Math.min(QR_MODULE_MAX_CSS, Math.floor(QR_TARGET_CSS / modules)));
 }
 
 export interface PanelLinkViewProps {
@@ -90,7 +112,38 @@ export function createPanelLinkView(props: PanelLinkViewProps): PanelLinkViewHan
   message.setAttribute('role', 'status');
   message.hidden = true;
 
-  slot.append(button, field, message);
+  // The QR code beside the copy button (it wraps above it in a narrow panel).
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const qr = doc.createElementNS(SVG_NS, 'svg');
+  qr.setAttribute('class', 'sk-link-qr');
+  qr.setAttribute('role', 'img');
+  const qrModules = doc.createElementNS(SVG_NS, 'path');
+  qr.appendChild(qrModules);
+  const qrHint = doc.createElement('p');
+  qrHint.className = 'sk-desc sk-link-qr-hint';
+  const side = doc.createElement('div');
+  side.className = 'sk-link-side';
+  side.append(button, qrHint);
+  const row = doc.createElement('div');
+  row.className = 'sk-link-row';
+  row.append(qr, side);
+
+  slot.append(row, field, message);
+  let qrLink: string | null = null;
+  const drawQr = (text: string): void => {
+    if (text === qrLink) return;
+    qrLink = text;
+    const code = encodeQr(text);
+    qr.style.display = code === null ? 'none' : '';
+    qrHint.hidden = code === null;
+    if (code === null) return;
+    const units = code.size + 2 * QR_QUIET_ZONE;
+    const css = units * qrModuleCss(code.size);
+    qr.setAttribute('viewBox', `0 0 ${units} ${units}`);
+    qr.setAttribute('width', String(css));
+    qr.setAttribute('height', String(css));
+    qrModules.setAttribute('d', qrPath(code));
+  };
 
   let lastState: PanelState | null = null;
   let link = '';
@@ -111,6 +164,9 @@ export function createPanelLinkView(props: PanelLinkViewProps): PanelLinkViewHan
     caption.update(t('link.copy', lang), state.settings.highContrast);
     field.setAttribute('aria-label', t('link.field', lang));
     if (field.value !== link) field.value = link;
+    drawQr(link);
+    qr.setAttribute('aria-label', t('link.qr', lang));
+    qrHint.textContent = t('link.qr.hint', lang);
     const showResult = resultLink === link && state.linkCopyStatus !== 'idle';
     message.hidden = !showResult;
     message.dataset.status = showResult ? state.linkCopyStatus : 'idle';
@@ -154,6 +210,7 @@ export function createPanelLinkView(props: PanelLinkViewProps): PanelLinkViewHan
       if (destroyed) return;
       destroyed = true;
       unsubscribe();
+      row.remove();
       button.remove();
       field.remove();
       message.remove();

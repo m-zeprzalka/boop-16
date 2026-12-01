@@ -1,7 +1,7 @@
 /**
  * ConsoleScene: the Phaser scene that draws the console (Home screen with the
  * games menu on the TV, the shelf, "How do you want to play?", the game's
- * instructions beside, above or under the TV, End, the options key, the
+ * instructions beside or under the TV with their read-aloud key, End, the options key, the
  * completion and the summary). It renders
  * state and reports user actions. It holds no flow rules: Shell_Flow, the menus,
  * Session_Tracker and the signal pipeline live in pure modules and are driven by
@@ -24,6 +24,7 @@
  *   - onBackToGames()           "Back to the games" on the completion choice
  *   - onHatchToggle()           the options key (a gear: the therapist panel)
  *   - onBigScreenToggle()       the big screen key
+ *   - onReadAloud()             the read-aloud key on the instructions
  *   - onThemeToggle()           the day/night key on the wall
  *   - onLanguageToggle()        the EN / PL key on the wall
  *   - onBlankPress()            click / tap outside every button: send to the
@@ -45,6 +46,7 @@
  *   - setControlChoice(view|null) "How do you want to play?" (its buttons, the marked one)
  *   - setTutorial(view|null)    the game's instructions (never on the TV picture: the layout's
  *                               `instructions` region), lively at the start, then quiet
+ *   - setReadAloud(state)       what the read-aloud key shows (ready, reading, unavailable)
  *   - setPanelOpen(open)        therapist panel open/closed (dims the console)
  *   - setSettings(partial)      language / highContrast / reducedMotion; all
  *                               text and colours are redrawn
@@ -126,7 +128,9 @@ import {
 import { HD_GHOST, HD_GHOST_ANIM_SPECS, hdGhostSprite } from '../art/ghost';
 import { CONTROL_ICONS, controlIconFor, controlIconFrames, controlIconSize, type ControlIconName } from './art/control-icons';
 import { planControlChoice, planTvMenu, tvTitleScale } from './art/tv-menu-layout';
-import { planInstruction, planNamePlaque, type InstructionPlan } from './art/instruction-layout';
+import { instructionStyle, planInstruction, planNamePlaque, type InstructionPlan } from './art/instruction-layout';
+import { SPEAKER_GLYPH, SPEAKER_OFF_GLYPH, glyphScale, glyphSize } from './art/read-key';
+import { READ_ALOUD_LABEL, type ReadAloudState } from './read-aloud';
 import { spriteTextureData } from './art/sprites';
 import type { ControlChoiceView, TutorialView } from './console-controller';
 import { tutorialText } from './tutorial';
@@ -230,6 +234,8 @@ export interface ConsoleSceneProps {
   readonly onHatchToggle: () => void;
   /** The big screen button: turns the big-screen setting on or off. */
   readonly onBigScreenToggle?: () => void;
+  /** The read-aloud key on the instructions: read them aloud, stop reading, or say why it cannot. */
+  readonly onReadAloud?: () => void;
   /** The day / night switch on the home screen. */
   readonly onThemeToggle?: () => void;
   /** The small EN / PL switch on the home screen. */
@@ -545,6 +551,8 @@ export class ConsoleScene extends Phaser.Scene {
   private controlChoice: ControlChoiceView | null = null;
   /** The game's instructions while it runs (lively or quiet), or null. */
   private tutorial: TutorialView | null = null;
+  /** What the read-aloud key on the instructions shows. */
+  private readAloud: ReadAloudState = 'noVoice';
   /** The banner's animated icon and its frame. */
   private hintIcon: { readonly image: Phaser.GameObjects.Image; readonly name: ControlIconName; frame: number; readonly scale: number } | null = null;
   /** A button that should get keyboard focus as soon as the buttons show (after the zoom). */
@@ -612,6 +620,8 @@ export class ConsoleScene extends Phaser.Scene {
   private facePreview: FacePreview | null = null;
   /** The face feed set before the scene was created (applied in `create`). */
   private pendingFaceFeed: FacePreviewFeed | null = null;
+  /** The last face preview plan, for its layout and its texts. */
+  private facePlanCache: { readonly layout: Layout; readonly key: string; readonly plan: FacePreviewPlan | null } | null = null;
   private specs: ButtonSpec[] = [];
   private pendingFocus: string | null = null;
   private readonly onKeyDown = (event: KeyboardEvent): void => this.handleKey(event);
@@ -672,6 +682,13 @@ export class ConsoleScene extends Phaser.Scene {
   setTutorial(view: TutorialView | null): void {
     this.tutorial = view;
     this.redraw();
+  }
+
+  /** What the read-aloud key shows: ready, reading now, or unavailable (no voice, the sound off). */
+  setReadAloud(state: ReadAloudState): void {
+    if (state === this.readAloud) return;
+    this.readAloud = state;
+    if (this.tutorial !== null) this.redraw();
   }
 
   setCompletion(view: CompletionView | null): void {
@@ -783,6 +800,7 @@ export class ConsoleScene extends Phaser.Scene {
       colour: (token) => this.colour(token),
       tr: (key) => this.tr(key),
       stampText: (layer, block, x, y, token) => this.stampText(layer, block, x, y, token),
+      onStatusChange: () => this.redraw(),
     });
     this.facePreview.setFeed(this.pendingFaceFeed);
 
@@ -1457,10 +1475,45 @@ export class ConsoleScene extends Phaser.Scene {
 
   // ----- the face preview (never on the TV picture) ---------------------------
 
-  /** Where the face preview goes now, or null (no face game running, or no room). */
+  /**
+   * Where the face preview goes now, or null (no face game running, or no room). The plaque
+   * left beside it must still hold its sentence (and the status lines, where the preview has
+   * none of its own) with its read-aloud key. Kept until the layout, the language or the
+   * gesture changes.
+   */
   private facePlan(): FacePreviewPlan | null {
-    if (this.facePreview === null || !this.facePreview.active || !this.isTvHole() || this.tutorial === null) return null;
-    return planFacePreview(this.lay, FACE_STATUS_KEYS.map((key) => this.tr(key)));
+    const tutorial = this.tutorial;
+    if (this.facePreview === null || !this.facePreview.active || !this.isTvHole() || tutorial === null) return null;
+    const lang = this.settings.language;
+    const gesture = this.settings.faceGesture;
+    const key = `${tutorial.cartridgeId}|${lang}|${gesture ?? ''}`;
+    const cached = this.facePlanCache;
+    if (cached !== null && cached.layout === this.lay && cached.key === key) return cached.plan;
+    const entry = this.entryById(tutorial.cartridgeId);
+    const sentence = tutorialText(entry?.manifest, 'face', lang, gesture);
+    const statuses = FACE_STATUS_KEYS.map((k) => this.tr(k));
+    const icon = controlIconSize(controlIconFor('face', gesture));
+    const style = instructionStyle(this.lay);
+    const cssPerArt = this.lay.cssPerArt;
+    const fits = (region: Rect, withStatus: boolean): boolean =>
+      [sentence, ...(withStatus ? statuses : [])].every((text) => {
+        const plan = planInstruction(region, text, cssPerArt, icon, { style });
+        return plan.fits && plan.readKey !== null;
+      });
+    const plan = planFacePreview(this.lay, statuses, fits);
+    this.facePlanCache = { layout: this.lay, key, plan };
+    return plan;
+  }
+
+  /**
+   * The status the instruction plaque says instead of its sentence, where the face preview has
+   * no status line of its own (the compact hints): until a face is found; null once it is.
+   */
+  private faceStatusSentence(): string | null {
+    const plan = this.facePlan();
+    if (plan === null || plan.text !== null || this.facePreview === null) return null;
+    const key = this.facePreview.statusKey(performance.now());
+    return key === 'face.status.found' ? null : this.tr(key);
   }
 
   /** The instruction plaque's region: the layout's, less the face preview's share while it shows. */
@@ -1514,17 +1567,20 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   /**
-   * The game's instructions in `region` (beside or above the TV, or the caption plaque): the
-   * icon of the way to play on its dark plate and the game's sentence for it, set by
-   * `planInstruction` (the largest bold role that fits, >= 20 CSS px). Lively at the start:
+   * The game's instructions in `region` (under or beside the TV, or the caption plaque): the
+   * icon of the way to play on its dark plate, the game's sentence for it and the read-aloud
+   * key, set by `planInstruction` (compact on the big screen's strip and on a phone: body text
+   * and a 1x icon; else the largest bold role that fits, >= 20 CSS px). Lively at the start:
    * cream paper and a calm animated icon (its frames keep their colours; frame 0 under reduced
    * motion). Then quiet: the same sentence on lavender paper with a still icon.
    */
   private drawInstructionPlaque(layer: Phaser.GameObjects.Container, region: Rect, tutorial: TutorialView): void {
     const entry = this.entryById(tutorial.cartridgeId);
-    const sentence = tutorialText(entry?.manifest, tutorial.source, this.settings.language, this.settings.faceGesture);
+    // With the face in the compact hints, "Move into the camera view" until a face is found.
+    const status = tutorial.source === 'face' ? this.faceStatusSentence() : null;
+    const sentence = status ?? tutorialText(entry?.manifest, tutorial.source, this.settings.language, this.settings.faceGesture);
     const iconName = controlIconFor(tutorial.source, this.settings.faceGesture);
-    const plan = planInstruction(region, sentence, this.lay.cssPerArt, controlIconSize(iconName));
+    const plan = planInstruction(region, sentence, this.lay.cssPerArt, controlIconSize(iconName), { style: instructionStyle(this.lay) });
     const quiet = !tutorial.lively;
     const g = this.gfx(layer);
     this.drawPlaquePaper(g, plan.plaque, quiet);
@@ -1534,7 +1590,43 @@ export class ConsoleScene extends Phaser.Scene {
       const image = this.stamp(layer, this.iconKey(iconName, frame), plan.iconX, plan.iconY, plan.iconScale);
       if (!quiet) this.hintIcon = { image, name: iconName, frame, scale: plan.iconScale };
     }
+    if (plan.readKey !== null) {
+      this.drawReadKey(g, plan.readKey);
+      const onRead = this.props.onReadAloud;
+      if (!this.panelOpen && onRead !== undefined) {
+        this.addSpec('read', plan.readKey, this.tr(READ_ALOUD_LABEL[this.readAloud]), () => onRead());
+      }
+    }
     this.stampInstructionText(layer, plan);
+  }
+
+  /**
+   * The read-aloud key: a lavender key cap with a speaker and two sound waves, gold while the
+   * app reads (a click stops it); where reading aloud is not available (no voice for the
+   * language, the sound off) the speaker is crossed out in plum and a click says why. High
+   * contrast: white on black, black on yellow while reading.
+   */
+  private drawReadKey(g: Phaser.GameObjects.Graphics, r: Rect): void {
+    if (r.w <= 6 || r.h <= 8) return;
+    const hc = this.settings.highContrast;
+    const on = this.readAloud === 'speaking';
+    const available = on || this.readAloud === 'ready';
+    const faceH = this.keyCap(
+      g,
+      r,
+      hc ? (on ? 0xffff00 : 0x000000) : this.colour(on ? 'gold' : 'lavender'),
+      hc ? 0xffffff : this.colour('cream'),
+      hc ? 0xffffff : this.colour(on ? 'pumpkin' : 'lilac'),
+    );
+    const glyph = available ? SPEAKER_GLYPH : SPEAKER_OFF_GLYPH;
+    const scale = glyphScale(glyph, r.w - 2, faceH);
+    const size = glyphSize(glyph);
+    const x0 = r.x + Math.floor((r.w - size.w * scale) / 2);
+    const y0 = r.y + 1 + Math.floor((faceH - size.h * scale) / 2);
+    g.fillStyle(hc ? (on ? 0x000000 : 0xffffff) : this.colour(available ? 'ink' : 'plum'), 1);
+    glyph.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) if (row[x] === '#') g.fillRect(x0 + x * scale, y0 + y * scale, scale, scale);
+    });
   }
 
   /** A name plaque in the instruction region (the big screen before and after the game): the game's name and its goal. */
@@ -1551,7 +1643,7 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   /**
-   * The big screen's instruction region (a band above the TV or a column beside it): the
+   * The big screen's instruction region (a strip under the TV or a column beside it): the
    * instructions while the game runs, the game's name before it starts and once it is complete.
    */
   private drawTheatreInstructions(): void {

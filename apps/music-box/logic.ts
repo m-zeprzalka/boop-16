@@ -271,6 +271,11 @@ export const logic: GameLogic<MusicBoxState> = {
   isReadyForSummary(state: MusicBoxState): boolean {
     return state.readyForSummary;
   },
+
+  /** The letter to say for the next repetition (with the voice), for the read-aloud key. */
+  sayPrompt(state: MusicBoxState): string {
+    return promptLetter(state);
+  },
 };
 
 // ---------------------------------------------------------------------------

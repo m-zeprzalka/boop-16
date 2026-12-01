@@ -47,7 +47,17 @@ import { loadCartridgeModules, type ModuleLoaders } from './cartridge-loader';
 import { createConsoleController, type ConsoleController, type ControllerView } from './console-controller';
 import { computeGateForSensitivity, soundErrorKey } from './calibration-wizard';
 import { activeSignalSource, controlOptions, isNavigationKey } from './control-choice';
-import { addSeenTutorial, formatSeenTutorials, parseSeenTutorials } from './tutorial';
+import { addSeenTutorial, formatSeenTutorials, parseSeenTutorials, tutorialText } from './tutorial';
+import {
+  READ_ALOUD_LABEL,
+  SPEECH_MUTE_AHEAD_MS,
+  createReadAloud,
+  readAloudState,
+  readAloudText,
+  type ReadAloudState,
+  type SpeechSynthesisLike,
+  type UtteranceLike,
+} from './read-aloud';
 import { buildShelf } from './discovery';
 import { createMotionRest } from './motion-rest';
 import { isOwnControl } from './own-control';
@@ -259,6 +269,7 @@ export async function startConsole(
   let shellScreen: ShellScreen = 'home';
   let onShellScreen = (_screen: ShellScreen): void => undefined;
   let toggleBigScreen = (): void => undefined;
+  let readAloudKey = (): void => undefined;
 
   const host = createPhaserHost({
     parent,
@@ -288,6 +299,7 @@ export async function startConsole(
       onBackToGames: () => controller?.backToGames(),
       onHatchToggle: () => togglePanel(),
       onBigScreenToggle: () => toggleBigScreen(),
+      onReadAloud: () => readAloudKey(),
       onThemeToggle: () => {
         applySettings({ ...settings, theme: settings.theme === 'day' ? 'night' : 'day' });
         panelView?.render(panelState);
@@ -377,6 +389,57 @@ export async function startConsole(
     sound?.duck(startMs, end);
   });
 
+  // ----- reading the instructions aloud --------------------------------------------
+  // Only on a click on the read-aloud key, with a voice of the console's language that runs on
+  // the device (read-aloud.ts). While the app speaks (from the click to the utterance's end or
+  // error event) the voice signal is kept off: the engine is muted in voice mode, renewed while
+  // it speaks, then for OWN_SOUND_MARGIN_MS. The camera (the face) cannot hear the speech, so the
+  // face is never muted. Speech is louder than the soft game sounds and may
+  // not pass through the microphone's echo cancellation, so the gate is not just raised here.
+  const synth = (globalThis as { speechSynthesis?: SpeechSynthesisLike }).speechSynthesis;
+  const Utterance = (globalThis as { SpeechSynthesisUtterance?: new (text: string) => UtteranceLike }).SpeechSynthesisUtterance;
+  const muteForSpeech = (aheadMs: number): void => {
+    if (signalMode !== 'sound') return;
+    const now = performance.now();
+    ctl.mute(now, now + aheadMs);
+  };
+  let shownReadAloud: ReadAloudState | null = null;
+  let syncReadAloud = (): void => undefined;
+  const reader = createReadAloud({
+    synth: Utterance === undefined ? undefined : synth,
+    createUtterance: (text) => new (Utterance as new (text: string) => UtteranceLike)(text),
+    now: () => performance.now(),
+    onSpeakingChange: (speaking) => {
+      muteForSpeech(speaking ? SPEECH_MUTE_AHEAD_MS : OWN_SOUND_MARGIN_MS);
+      syncReadAloud();
+    },
+    onSpeakingTick: () => muteForSpeech(SPEECH_MUTE_AHEAD_MS),
+    onVoicesChange: () => syncReadAloud(),
+  });
+  syncReadAloud = () => {
+    const state = readAloudState(reader.hasVoice(settings.language), reader.speaking, settings.volume);
+    if (state === shownReadAloud) return;
+    shownReadAloud = state;
+    scene.setReadAloud(state);
+  };
+  /** How long the note of an unavailable read-aloud key stays. */
+  const READ_NOTE_MS = 5000;
+  readAloudKey = () => {
+    if (reader.speaking) {
+      reader.stop();
+      return;
+    }
+    const state = readAloudState(reader.hasVoice(settings.language), false, settings.volume);
+    if (state !== 'ready') {
+      showNotice(READ_ALOUD_LABEL[state], READ_NOTE_MS);
+      return;
+    }
+    const manifest = shelf.find((entry) => entry.manifest.id === ctl.shell.cartridgeId)?.manifest;
+    const sentence = tutorialText(manifest, settings.signalSource, settings.language, settings.faceGesture);
+    reader.speak(readAloudText(sentence, ctl.sayPrompt, settings.language), settings.language, settings.volume);
+  };
+  syncReadAloud();
+
   // Signal source (15.1 - 15.4). In motion and face mode the press adapter stays active too: the
   // engine hears the signal on while the key (or tap) or the tilt or the face gesture is on
   // (motion-adapter 2.3, face-adapter 2.7).
@@ -442,10 +505,10 @@ export async function startConsole(
     scene.setNotice(null);
   }
   /** Shows a short notice, then takes it away again (it never covers the game for long). */
-  function showNotice(key: string): void {
+  function showNotice(key: string, ms = NOTICE_MS): void {
     clearNotice();
     scene.setNotice(key);
-    noticeTimer = setTimeout(clearNotice, NOTICE_MS);
+    noticeTimer = setTimeout(clearNotice, ms);
   }
 
   // ----- sound source ------------------------------------------------------
@@ -721,6 +784,9 @@ export async function startConsole(
       });
     }
     if (change.volume) beeps.setVolume(next.volume / 100);
+    // A new language reads with another voice: what was being read stops.
+    if (change.language) reader.stop();
+    if (change.language || change.volume) syncReadAloud();
     if (change.signalSource || change.scanning) syncSource();
     if (change.theme) host.setViewSettings({ theme: next.theme });
     if (change.face) host.setViewSettings({ faceGesture: next.faceGesture });
@@ -797,8 +863,11 @@ export async function startConsole(
 
   onShellScreen = (screen) => {
     syncTheatre();
-    // A microphone notice belongs to the game it happened in.
-    if (screen !== 'playing') clearNotice();
+    // A microphone notice belongs to the game it happened in, and so does reading its instructions.
+    if (screen !== 'playing') {
+      clearNotice();
+      reader.stop();
+    }
     syncSource();
     if (screen === 'playing' && signalMode === 'motion' && motion !== null && motion.hasReadings) {
       if (motionRest.gameStarted(performance.now(), motionOn)) motion.setStartPosition();
@@ -832,6 +901,7 @@ export async function startConsole(
     },
     destroy(): void {
       clearNotice();
+      reader.destroy();
       wakeLock.stop();
       stopMicWatch();
       removeTouchGuards();

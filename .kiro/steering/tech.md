@@ -47,6 +47,7 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 - Output limiter on all sound.
 - With the voice: no background music. While the app plays its own sound, plus 150 ms, the voice gate is raised (`duckedGate`: at least 2.5 times the gate and at least 0.06 above it), so the app's music does not count but a child speaking over it does (the Music Box).
 - Soft by design: one voice peaks at a gain of 0.065 at full volume, no square or saw waves, default volume 50.
+- Reading the instructions aloud: the browser's own `speechSynthesis`, only on a click on the read-aloud key, with a voice of the console language (`en` or `pl`) that runs on the device (`localService`, so the sentence never leaves it and it works offline); with the voice as the signal, the engine is muted while the app speaks (`read-aloud.ts`, `boot.ts`).
 
 ## Device and input safety
 - In a game Space is always a signal (assistive switches send it), never a console-button action; Enter is the keyboard's menu key.
@@ -69,7 +70,7 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 - MediaPipe Face Landmarker in VIDEO mode with blendshapes, one face, GPU delegate with a CPU fallback, at most one detection every 50 ms. Frames go from the video element into the model in memory: never stored, recorded or sent.
 - Self-hosted: the WebAssembly runtime (with and without SIMD) and the model are served from `<base>face/` by `skeleton/face/vite-plugin.ts` (dev: from the package and `skeleton/face/`; build: unhashed assets); the library and `face-landmarker.ts` are one lazy chunk under `face/`, imported only by boot's `import('./face-landmarker')`. No CDN.
 - The service worker never precaches `face/` (about 15 MB); it keeps those files in a runtime cache on first use, so only a child who plays with the face downloads them, and the face then works offline.
-- While playing, a small mirrored camera picture on the art grid, a meter of the gesture and a status line stand in the instruction region, never on the game (`art/face-preview-layout.ts`, `face-preview.ts`). A failure (no camera, denied, no API, the model) shows a short notice, falls back to tapping and puts the reason and the steps in the settings (`camera-help.ts`).
+- While playing, a small mirrored camera picture on the art grid and a meter of the gesture stand in the instruction region next to the read-aloud key, never on the game, and never making the TV smaller (`art/face-preview-layout.ts`, `face-preview.ts`): in the compact strip under the TV at its right end with an upright meter, exactly as tall as the strip; in a column beside the TV at its bottom. In the compact hints the instructions say "Move into the camera view" until a face is found; on a desktop the preview has its own status line. Reading the instructions aloud mutes only the voice: the camera cannot hear it. A failure (no camera, denied, no API, the model) shows a short notice, falls back to tapping and puts the reason and the steps in the settings (`camera-help.ts`).
 
 ## Hard rules
 - No accounts. No data leaves the device. Audio and camera pictures are never recorded, stored or sent. No LLM and no cloud AI at runtime: the only machine-learning model is the on-device face model (MediaPipe Face Landmarker), served by the site and loaded only when a child plays with the face.
@@ -91,7 +92,7 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 9. With one-switch scanning off no signal and no time picks a game or moves a highlight; the microphone and the motion sensor never listen on the games list.
 10. The big-screen layout keeps the TV at 320 x 240, its keys apart and at least 44 CSS px, and the TV at least as large as in the whole-console layout.
 11. The three console keys are one height, the day/night and language keys are at least 44 CSS px and apart from every other key, and the zoom into the TV ends exactly on the big screen's TV, dimming once.
-12. The game's instructions never lie on the TV picture, and every shipped sentence fits its region with its icon at 20 CSS px or more.
+12. The game's instructions never lie on the TV picture, the strip under the TV stays compact, and every shipped sentence fits its region with its icon and the read-aloud key at 16 CSS px or more (20 where the region is not compact).
 13. While the app plays its own sound the voice must be at least 2.5 times the gate and 0.06 above it to count.
 14. The face adapter counts one repetition for one face gesture made and relaxed, and gives the same engine events as the press adapter for the same timeline.
 15. With no face found the face signal is never on; it turns on only after the hold time over the on line and off only after the release time.

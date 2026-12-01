@@ -1,7 +1,7 @@
 /**
  * The game's instructions: what they say and how lively they are. Pure: no DOM, no Phaser.
  *
- * The instruction plaque (beside or above the TV, or on the caption plaque; never on the
+ * The instruction plaque (under or beside the TV, or on the caption plaque; never on the
  * game) shows the sentence for the whole game. It is lively (its icon animates calmly, on
  * cream paper) at the start: the first time a game is played on this device (remembered
  * per game id) for the first `TUTORIAL_FIRST_REPETITIONS` repetitions; every later time

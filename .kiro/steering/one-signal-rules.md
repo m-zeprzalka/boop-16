@@ -13,7 +13,7 @@ Apply to every feature, game and screen.
 - Every game must be completable with one signal for any filter settings in the allowed ranges (acceptance delay 0-2000 ms, ignore-repeat 0-3000 ms, hold threshold 300-5000 ms).
 - Menus work with one signal too, through one-switch scanning, an Advanced option: a highlight moves over the games and every button at a therapist-set speed, and the signal picks. Without it (the default) menus never move or choose on their own: a click, a tap or the keyboard (arrows and Enter) chooses. Everything stays doable with one signal when scanning is on.
 - Nothing starts on its own: no highlight moves by itself and no signal picks a game unless scanning is on; the microphone, the motion sensor and the camera listen only during a game; the settings never open by themselves.
-- The way to play is chosen on the TV at the start of every game ("How do you want to play?"), and each game shows its instructions beside or above the TV, never on the game.
+- The way to play is chosen on the TV at the start of every game ("How do you want to play?"), and each game shows its instructions under or beside the TV, never on the game; reading them aloud happens only on a click, and the app's own speech never counts as the child's voice.
 - The insert animation can be skipped by any signal.
 
 ## Game design

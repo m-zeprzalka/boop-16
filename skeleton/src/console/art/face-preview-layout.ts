@@ -1,27 +1,31 @@
 /**
  * Where the face preview goes while a child plays with the face: a small mirrored
- * picture of the front camera, a meter of the gesture and a status line ("Face
- * found" / "Move into the camera view"). Pure: no Phaser, no DOM. Never on the
- * 320 x 240 TV picture.
+ * picture of the front camera, a meter of the gesture and, where there is room, a status
+ * line ("Face found", "Move into the camera view"). Pure: no Phaser, no DOM. Never on
+ * the 320 x 240 TV picture, and it never makes the TV smaller: it shares the instruction
+ * region the layout already has.
  *
- * - Big screen: it shares the instruction region with the instruction plaque. In a
- *   column beside the TV it takes the bottom of the column (the picture as wide as
- *   the column allows); in a band above the TV it takes the right end of the band.
- *   The instruction plaque keeps the rest, always room for three lines of its
- *   sentence (a column) or more than half the band.
- * - The room (big screen off): it stands in the room's window where there is one
- *   (the plaque by the shelf keeps the instructions), else at the right end of the
- *   caption plaque's region.
+ * - The compact strip under the TV (portrait screens, 4:3 tablets): the picture with an
+ *   upright meter beside it at the right end of the strip, as tall as the strip, next to
+ *   the read-aloud key; no status line (the instruction plaque says "Move into the camera
+ *   view" instead of its sentence while no face is found). The strip keeps its height.
+ * - A compact column beside the TV (landscape phones): the picture over its meter at the
+ *   bottom of the column, no status line either; the compact plaque keeps the top.
+ * - The full column beside the TV (desktops): the picture, the meter and the status line
+ *   at the bottom of the column.
+ * - The room (big screen off): in the room's window where there is one (the plaque by the
+ *   shelf keeps the instructions), else at the right end of the caption plaque's region.
  *
- * The picture is 4:3 in whole art px (the camera image is drawn at the art grid, so
- * it reads as a 16-bit picture). Status lines are body text at the base scale,
- * wrapped within `FACE_PREVIEW_TEXT_LINES` lines.
+ * Wherever it goes, the instruction plaque keeps the rest of the region, and the caller's
+ * `fits` says whether its sentence (and, with no status line in the preview, every status
+ * line as its sentence) still fits there; the picture is the largest that leaves that.
+ * The picture is 4:3 in whole art px (the camera image is drawn at the art grid, so it
+ * reads as a 16-bit picture). Status lines are body text at the base scale.
  */
 import { CELL_H } from './font';
 import type { Layout, Rect } from './layout';
-import { INSTRUCTION_PAD_Y, INSTRUCTION_SHADOW } from './instruction-layout';
+import { instructionStyle } from './instruction-layout';
 import { SPACE, TYPE_SCALE, setText } from './typography';
-import { bannerFontScale } from './tv-menu-layout';
 
 /** The paper's outline (1) and the padding round its content. */
 export const FACE_PREVIEW_PAD = SPACE.xs;
@@ -29,7 +33,7 @@ export const FACE_PREVIEW_PAD = SPACE.xs;
 export const FACE_PREVIEW_SHADOW = 2;
 /** Art px between the picture, the meter and the text. */
 export const FACE_PREVIEW_GAP = SPACE.xs;
-/** The meter's height (outline included). */
+/** The meter's thickness (outline included): its height under the picture, its width beside it. */
 export const FACE_METER_H = 6;
 /** The status line wraps within this many lines. */
 export const FACE_PREVIEW_TEXT_LINES = 3;
@@ -44,11 +48,15 @@ export const FACE_STATUS_KEYS: readonly string[] = Object.freeze([
   'face.status.searching',
   'face.status.found',
 ]);
-/** A band keeps at least this share of its width for the instructions. */
+/** A strip or a band keeps at least this share of its width for the instructions. */
 const BAND_KEEP = 0.55;
 
-/** How the preview stacks its parts: the picture over the meter and text, or beside them. */
-export type FacePreviewArrangement = 'stack' | 'side';
+/**
+ * How the preview holds its parts: `stack` the picture over the meter (and the text),
+ * `side` the picture beside the meter and the text, `strip` the picture beside an upright
+ * meter (the compact strip under the TV).
+ */
+export type FacePreviewArrangement = 'stack' | 'side' | 'strip';
 
 export interface FacePreviewPlan {
   /** The preview's rect (its paper plus the shadow on the right and the bottom). */
@@ -60,14 +68,23 @@ export interface FacePreviewPlan {
   readonly picture: Rect;
   /** The meter of the gesture. */
   readonly meter: Rect;
-  /** The status line's rect (the text is set in it, body at `textScale`). */
-  readonly text: Rect;
+  /** True: the meter stands upright beside the picture and fills from the bottom. */
+  readonly meterUpright: boolean;
+  /** The status line's rect (body at `textScale`), or null: the instruction plaque shows the status instead. */
+  readonly text: Rect | null;
   readonly textScale: number;
   /** What remains of the instruction region for the instruction plaque. */
   readonly instructions: Rect;
 }
 
-type LayoutLike = Pick<Layout, 'theatre' | 'instructionsAt' | 'regions' | 'cssPerArt' | 'glyphScale'>;
+/**
+ * True when the instruction plaque still fits `region`: its sentence, and with `withStatus`
+ * also every status line as its sentence (the preview then has no status line of its own).
+ */
+export type InstructionFit = (region: Rect, withStatus: boolean) => boolean;
+
+type LayoutLike = Pick<Layout, 'theatre' | 'instructionsAt' | 'regions' | 'cssPerArt' | 'glyphScale' | 'phone'>;
+type Part = Omit<FacePreviewPlan, 'instructions'>;
 
 const rect = (x: number, y: number, w: number, h: number): Rect => ({
   x: Math.round(x),
@@ -97,13 +114,13 @@ function textFits(texts: readonly string[], scale: number, w: number, maxLines: 
 
 const frame = 1 + FACE_PREVIEW_PAD; // outline and padding on each side
 
-/** A stacked preview of outer width `w` at (x, y): the picture over the meter over the text. */
-function stackAt(x: number, y: number, w: number, picW: number, texts: readonly string[], scale: number): Omit<FacePreviewPlan, 'instructions'> {
+/** A stacked preview of outer width `w` at (x, y): the picture over the meter (over the text, with `texts`). */
+function stackAt(x: number, y: number, w: number, picW: number, texts: readonly string[] | null, scale: number): Part {
   const paperW = w - FACE_PREVIEW_SHADOW;
   const innerW = paperW - 2 * frame;
   const picH = Math.round((picW * 3) / 4);
-  const textH = textHeight(texts, scale, innerW);
-  const paperH = 2 * frame + picH + FACE_PREVIEW_GAP + FACE_METER_H + FACE_PREVIEW_GAP + textH;
+  const textH = texts === null ? 0 : textHeight(texts, scale, innerW);
+  const paperH = 2 * frame + picH + FACE_PREVIEW_GAP + FACE_METER_H + (texts === null ? 0 : FACE_PREVIEW_GAP + textH);
   const innerX = x + frame;
   const top = y + frame;
   return {
@@ -112,18 +129,14 @@ function stackAt(x: number, y: number, w: number, picW: number, texts: readonly 
     arrangement: 'stack',
     picture: rect(innerX + Math.floor((innerW - picW) / 2), top, picW, picH),
     meter: rect(innerX, top + picH + FACE_PREVIEW_GAP, innerW, FACE_METER_H),
-    text: rect(innerX, top + picH + FACE_PREVIEW_GAP + FACE_METER_H + FACE_PREVIEW_GAP, innerW, textH),
+    meterUpright: false,
+    text: texts === null ? null : rect(innerX, top + picH + FACE_PREVIEW_GAP + FACE_METER_H + FACE_PREVIEW_GAP, innerW, textH),
     textScale: scale,
   };
 }
 
-/** The outer height of a stacked preview with a picture `picW` wide, in outer width `w`. */
-function stackHeight(w: number, picW: number, texts: readonly string[], scale: number): number {
-  return stackAt(0, 0, w, picW, texts, scale).box.h;
-}
-
 /** A side preview of outer height `h` at (x, y): the picture on the left, the meter and the text on its right. */
-function sideAt(x: number, y: number, h: number, picH: number, textW: number, texts: readonly string[], scale: number): Omit<FacePreviewPlan, 'instructions'> {
+function sideAt(x: number, y: number, h: number, picH: number, textW: number, texts: readonly string[], scale: number): Part {
   const picW = Math.round((picH * 4) / 3);
   const paperH = h - FACE_PREVIEW_SHADOW;
   const innerH = paperH - 2 * frame;
@@ -139,9 +152,63 @@ function sideAt(x: number, y: number, h: number, picH: number, textW: number, te
     arrangement: 'side',
     picture: rect(x + frame, top + Math.floor((innerH - picH) / 2), picW, picH),
     meter: rect(right, blockY, textW, FACE_METER_H),
+    meterUpright: false,
     text: rect(right, blockY + FACE_METER_H + FACE_PREVIEW_GAP, textW, textH),
     textScale: scale,
   };
+}
+
+/** A strip preview of outer height `h` at (x, y): the picture with an upright meter at its right, no text. */
+function stripAt(x: number, y: number, h: number, picH: number, scale: number): Part {
+  const picW = Math.round((picH * 4) / 3);
+  const paperH = h - FACE_PREVIEW_SHADOW;
+  const innerH = paperH - 2 * frame;
+  const paperW = 2 * frame + picW + FACE_PREVIEW_GAP + FACE_METER_H;
+  const top = y + frame + Math.max(0, Math.floor((innerH - picH) / 2));
+  return {
+    box: rect(x, y, paperW + FACE_PREVIEW_SHADOW, h),
+    paper: rect(x, y, paperW, paperH),
+    arrangement: 'strip',
+    picture: rect(x + frame, top, picW, picH),
+    meter: rect(x + frame + picW + FACE_PREVIEW_GAP, top, FACE_METER_H, picH),
+    meterUpright: true,
+    text: null,
+    textScale: scale,
+  };
+}
+
+/** The outer width of a strip preview with a picture `picH` tall. */
+const stripWidth = (picH: number): number => 2 * frame + Math.round((picH * 4) / 3) + FACE_PREVIEW_GAP + FACE_METER_H + FACE_PREVIEW_SHADOW;
+
+/** The preview in the compact strip under the TV: the right end, as tall as the strip; the strip keeps its height. */
+function inStrip(region: Rect, scale: number, fits: InstructionFit): FacePreviewPlan | null {
+  const maxW = Math.floor(region.w * (1 - BAND_KEEP)) - FACE_PREVIEW_SPACING;
+  const innerH = region.h - FACE_PREVIEW_SHADOW - 2 * frame;
+  for (let picH = innerH; Math.round((picH * 4) / 3) >= FACE_PICTURE_MIN_W; picH--) {
+    const w = stripWidth(picH);
+    if (w > maxW) continue;
+    const instructions = rect(region.x, region.y, region.w - w - FACE_PREVIEW_SPACING, region.h);
+    if (!fits(instructions, true)) continue;
+    return { ...stripAt(region.x + region.w - w, region.y, region.h, picH, scale), instructions };
+  }
+  return null;
+}
+
+/**
+ * The preview at the bottom of a column beside the TV, the picture as large as leaves the
+ * plaque its room above: with a status line (`texts`) in a full column, without in a compact one.
+ */
+function inColumn(region: Rect, texts: readonly string[] | null, scale: number, fits: InstructionFit): FacePreviewPlan | null {
+  const innerW = region.w - FACE_PREVIEW_SHADOW - 2 * frame;
+  if (texts !== null && !textFits(texts, scale, innerW)) return null;
+  for (let picW = innerW; picW >= FACE_PICTURE_MIN_W; picW -= 2) {
+    const h = stackAt(0, 0, region.w, picW, texts, scale).box.h;
+    if (h + FACE_PREVIEW_SPACING >= region.h) continue;
+    const instructions = rect(region.x, region.y, region.w, region.h - h - FACE_PREVIEW_SPACING);
+    if (!fits(instructions, texts === null)) continue;
+    return { ...stackAt(region.x, region.y + region.h - h, region.w, picW, texts, scale), instructions };
+  }
+  return null;
 }
 
 /** The narrowest text column (from 40 art px up) where every status fits `maxLines` lines, or null. */
@@ -150,41 +217,21 @@ function sideTextWidth(texts: readonly string[], scale: number, maxW: number, ma
   return null;
 }
 
-/** The preview in a column (beside the TV): the bottom of the column; the plaque keeps three lines of its sentence. */
-function inColumn(region: Rect, texts: readonly string[], scale: number, cssPerArt: number): FacePreviewPlan | null {
-  const s = bannerFontScale(cssPerArt);
-  const keep = 3 * TYPE_SCALE.heading.line * s + 2 * INSTRUCTION_PAD_Y + INSTRUCTION_SHADOW;
-  const room = region.h - keep - FACE_PREVIEW_SPACING;
-  const innerW = region.w - FACE_PREVIEW_SHADOW - 2 * frame;
-  if (!textFits(texts, scale, innerW)) return null;
-  for (let picW = innerW; picW >= FACE_PICTURE_MIN_W; picW -= 4) {
-    if (stackHeight(region.w, picW, texts, scale) > room) continue;
-    const h = stackHeight(region.w, picW, texts, scale);
-    const plan = stackAt(region.x, region.y + region.h - h, region.w, picW, texts, scale);
-    const instructions = rect(region.x, region.y, region.w, region.h - h - FACE_PREVIEW_SPACING);
-    return { ...plan, instructions };
-  }
-  return null;
-}
-
-/** The preview at the right end of a band (above the TV, or the caption region): the larger of a stacked or a side preview. */
-function inBand(region: Rect, texts: readonly string[], scale: number): FacePreviewPlan | null {
+/** The preview at the right end of a band (the caption region in the room): the larger of a stacked or a side preview. */
+function inBand(region: Rect, texts: readonly string[], scale: number, fits: InstructionFit): FacePreviewPlan | null {
   const maxW = Math.floor(region.w * (1 - BAND_KEEP)) - FACE_PREVIEW_SPACING;
-  let best: Omit<FacePreviewPlan, 'instructions'> | null = null;
-  const area = (p: Omit<FacePreviewPlan, 'instructions'>): number => p.picture.w * p.picture.h;
+  const area = (p: Part): number => p.picture.w * p.picture.h;
+  const candidates: Part[] = [];
   // Stacked: as wide as the band allows, the picture as large as the band's height allows.
-  for (let w = maxW; w >= FACE_PICTURE_MIN_W + 2 * frame + FACE_PREVIEW_SHADOW; w -= 4) {
-    const innerW = w - FACE_PREVIEW_SHADOW - 2 * frame;
-    if (!textFits(texts, scale, innerW)) break;
-    let found: Omit<FacePreviewPlan, 'instructions'> | null = null;
-    for (let picW = innerW; picW >= FACE_PICTURE_MIN_W; picW -= 4) {
-      if (stackHeight(w, picW, texts, scale) <= region.h) {
-        found = stackAt(region.x + region.w - w, region.y, w, picW, texts, scale);
+  const stackW = maxW;
+  const stackInner = stackW - FACE_PREVIEW_SHADOW - 2 * frame;
+  if (stackInner >= FACE_PICTURE_MIN_W && textFits(texts, scale, stackInner)) {
+    for (let picW = stackInner; picW >= FACE_PICTURE_MIN_W; picW -= 4) {
+      if (stackAt(0, 0, stackW, picW, texts, scale).box.h <= region.h) {
+        candidates.push(stackAt(region.x + region.w - stackW, region.y, stackW, picW, texts, scale));
         break;
       }
     }
-    if (found !== null && (best === null || area(found) > area(best))) best = found;
-    if (found !== null) break;
   }
   // Side by side: the picture as tall as the band, the text beside it in as many lines as the band holds.
   const innerH = region.h - FACE_PREVIEW_SHADOW - 2 * frame;
@@ -196,14 +243,16 @@ function inBand(region: Rect, texts: readonly string[], scale: number): FacePrev
       const picW = Math.round((picH * 4) / 3);
       const width = 2 * frame + picW + FACE_PREVIEW_GAP + textW + FACE_PREVIEW_SHADOW;
       if (width > maxW) continue;
-      const side = sideAt(region.x + region.w - width, region.y, region.h, picH, textW, texts, scale);
-      if (best === null || area(side) > area(best)) best = side;
+      candidates.push(sideAt(region.x + region.w - width, region.y, region.h, picH, textW, texts, scale));
       break;
     }
   }
-  if (best === null) return null;
-  const instructions = rect(region.x, region.y, best.box.x - FACE_PREVIEW_SPACING - region.x, region.h);
-  return { ...best, instructions };
+  candidates.sort((a, b) => area(b) - area(a));
+  for (const part of candidates) {
+    const instructions = rect(region.x, region.y, part.box.x - FACE_PREVIEW_SPACING - region.x, region.h);
+    if (fits(instructions, false)) return { ...part, instructions };
+  }
+  return null;
 }
 
 /** The preview in the room's window: stacked and centred in it; the instructions keep their region. */
@@ -212,31 +261,32 @@ function inWindow(room: Rect, instructions: Rect, texts: readonly string[], scal
   const innerW = w - FACE_PREVIEW_SHADOW - 2 * frame;
   if (!textFits(texts, scale, innerW)) return null;
   for (let picW = innerW; picW >= FACE_PICTURE_MIN_W; picW -= 4) {
-    const h = stackHeight(w, picW, texts, scale);
+    const h = stackAt(0, 0, w, picW, texts, scale).box.h;
     if (h > room.h) continue;
-    const plan = stackAt(room.x, room.y + Math.floor((room.h - h) / 2), w, picW, texts, scale);
-    return { ...plan, instructions };
+    return { ...stackAt(room.x, room.y + Math.floor((room.h - h) / 2), w, picW, texts, scale), instructions };
   }
   return null;
 }
 
 /**
- * Where the face preview goes in `layout`, with `texts` (every status line it may show,
- * in the current language) fitting it; null when there is no room (the game then shows
- * no preview, and the instructions keep their whole region).
+ * Where the face preview goes in `layout`, with `texts` (every status line it may show, in
+ * the current language) fitting it and the instruction plaque still fitting what is left
+ * (`fits`); null when there is no room (the game then shows no preview, and the
+ * instructions keep their whole region).
  */
-export function planFacePreview(layout: LayoutLike, texts: readonly string[]): FacePreviewPlan | null {
+export function planFacePreview(layout: LayoutLike, texts: readonly string[], fits: InstructionFit = () => true): FacePreviewPlan | null {
   const region = layout.regions.instructions;
   const scale = Math.max(1, layout.glyphScale);
   if (region.w <= 0 || region.h <= 0) return null;
   if (layout.theatre) {
-    if (layout.instructionsAt === 'beside') return inColumn(region, texts, scale, layout.cssPerArt);
-    return inBand(region, texts, scale);
+    if (layout.instructionsAt === 'below') return inStrip(region, scale, fits);
+    const compact = instructionStyle(layout) === 'compact';
+    return inColumn(region, compact ? null : texts, scale, fits);
   }
   const pane = layout.regions.window;
   if (pane.w >= 80 && pane.h >= 80) {
     const plan = inWindow(pane, region, texts, scale);
     if (plan !== null) return plan;
   }
-  return inBand(region, texts, scale);
+  return inBand(region, texts, scale, fits);
 }

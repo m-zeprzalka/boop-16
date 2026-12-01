@@ -13,6 +13,7 @@ Scope notes:
 - The real games (GHOST HOP, CANDLE KEEPER, MUSIC BOX) are later specs. This feature ships placeholders.
 - Requirements 29-34 (added after a therapist's test) make the console simple and fool-proof: nothing starts on its own, the TV shows a games menu, the way to play is chosen at the start of every game, each game has a tutorial, EJECT becomes End, and blowing is withdrawn. Where they differ from an earlier requirement (for example the scanning of Requirements 3 and 10, now an Advanced option), Requirements 29-34 apply.
 - Requirements 36-42 (added before the first tests with children) polish the console: another game straight after a session, the instructions beside or above the TV and never on the game, settings that never change by accident (steppers and Undo), the games in one order, English first, the voice over the app's own sound, and a clear microphone icon for the voice. Where they differ from an earlier requirement (2.6, 12.7, 15.9, 33.3, 33.4), Requirements 36-42 apply.
+- Requirements 43-45 (added after trying the console on phones) put the game first: compact instructions under the TV, a key that reads them aloud, and the parent link as a QR code. Where they differ from Requirement 37 (the band above the TV, the sentence in the largest bold role), Requirements 43-45 apply.
 
 ## Glossary
 
@@ -574,9 +575,9 @@ Scope notes:
 
 #### Acceptance Criteria
 
-1. THE game's instructions (the icon of the way to play and the sentence from Requirement 33) SHALL never lie on the 320 x 240 TV picture; the layout SHALL give them a region of their own (`regions.instructions`): on the big screen a band above the TV on portrait phones and tablets and on 4:3 landscape tablets (the TV a little smaller), and a column beside the TV on wider landscape windows (16:9 desktops, landscape phones), whichever leaves the TV larger; in the room (big screen off) the caption plaque, which shows the instructions while a game runs.
+1. THE game's instructions (the icon of the way to play and the sentence from Requirement 33) SHALL never lie on the 320 x 240 TV picture; the layout SHALL give them a region of their own (`regions.instructions`): on the big screen a band above the TV on portrait phones and tablets and on 4:3 landscape tablets (the TV a little smaller), and a column beside the TV on wider landscape windows (16:9 desktops, landscape phones), whichever leaves the TV larger; in the room (big screen off) the caption plaque, which shows the instructions while a game runs. (Since Requirement 43 the band is a compact strip under the TV.)
 2. THE region SHALL lie inside the art, apart from the TV, the keys and every button; the TV SHALL stay 320 x 240 and at least as large as in the room; every key SHALL stay at least 44 CSS px.
-3. THE sentence SHALL be set in the largest bold role that fits the region (display, title, heading; body as the last step), never under 20 CSS px, balanced, with no word cut; every shipped sentence SHALL fit with its icon on every supported window.
+3. THE sentence SHALL be set in the largest bold role that fits the region (display, title, heading; body as the last step), never under 20 CSS px, balanced, with no word cut; every shipped sentence SHALL fit with its icon on every supported window. (Since Requirement 43 the strip under the TV and every big-screen region on a phone set it in the body role at the base scale.)
 4. THE region SHALL be fixed for the whole game (no layout jump). On the first run of a game the plaque SHALL be lively (cream paper and the calm animated icon) for the first 3 repetitions; on later runs for the reminder of Requirement 33.3; then the same sentence SHALL stay, quieter (lavender paper, a still icon), until the game ends.
 5. ON the big screen before the game starts and once it is complete, the region SHALL show the game's name and its therapy goal.
 6. THE plaque SHALL have a high-contrast version (black, a white border, white text) and SHALL be at least 7:1 in every look; THE Manifest's `tutorialAt` SHALL be withdrawn (ignored).
@@ -628,4 +629,36 @@ Scope notes:
 
 1. THE Voice icon SHALL be a retro microphone (a grille capsule with a gold band in a U yoke on a round stand) with sound waves on both sides that travel outward (3 calm frames, the same colours), in the design system's pixel style.
 2. IN high contrast the microphone SHALL be one whole white shape with black grille lines and yellow waves on the black plate.
+
+### Requirement 43: The game first: compact instructions under the TV
+
+**User Story:** As a child playing on a phone held upright, I want the game to be the biggest thing on the screen, so that I can see what to pick; as a parent, I still want to read what to do.
+
+#### Acceptance Criteria
+
+1. ON the big screen of a portrait window (phones and tablets) and of a 4:3 landscape tablet, THE instructions SHALL be a compact strip right under the TV (`instructionsAt` `below`), as wide as the TV, between the TV and the console's keys in portrait; wider landscape windows SHALL keep the column beside the TV, whichever leaves the TV larger; the strip SHALL never grow into free space, so the TV keeps the largest size the window allows.
+2. THE strip and every big-screen instruction region on a phone SHALL be compact: the sentence in the body role at the base scale (at least 16 CSS px), balanced, no word cut, over two to four lines, with the icon of the way to play at 1x; the strip SHALL be at most half the TV picture tall. The desktop column and the room's caption plaque SHALL keep the larger roles of Requirement 37.3. A compact column SHALL be only as tall as what it holds.
+3. THE lively and quiet looks, the high-contrast version and the day and night looks of Requirement 37 SHALL stay; every text pair SHALL stay at least 7:1.
+
+### Requirement 44: Reading the instructions aloud
+
+**User Story:** As a parent or a child who cannot read yet, I want to hear the instructions, so that I know what to do without reading.
+
+#### Acceptance Criteria
+
+1. THE instruction plaque SHALL have a read-aloud key (at least 44 CSS px, apart from the text and the icon) with a speaker drawn on the art grid; a click or a tap SHALL read the instructions with the browser's built-in speech synthesis in the console's language, using a voice whose language is English or Polish (`en`, `pl`, any region) and that runs on the device; it SHALL read only on that click, never by itself; a second click SHALL stop it, and it SHALL stop when the game ends or the language changes.
+2. WHEN the game shows the child a letter or a word to say (the Game_Logic's optional `sayPrompt`, given with the voice as the signal), THE reading SHALL add it after the sentence ("Say: A!" / "Powiedz: A!").
+3. WHERE the device has no such voice for the console's language, or the volume is 0, THE key SHALL show a crossed-out speaker and a click SHALL show a short note saying why, for a few seconds.
+4. WHILE the app speaks (from the click to the utterance's end or error event), THE voice signal SHALL not hear it: with the voice as the signal the engine SHALL be muted, renewed while it speaks and for the own-sound margin after it; the tap and the key SHALL be unchanged.
+5. THE key SHALL be gold while the app reads, with an accessible name for each state (read aloud, stop, why it cannot); the speech volume SHALL follow the console volume (full at the default 50 and above).
+
+### Requirement 45: The parent link as a QR code
+
+**User Story:** As a therapist with a parent in the room, I want to show the link as a QR code, so that the parent opens the same exercise on their phone without typing or messaging.
+
+#### Acceptance Criteria
+
+1. THE "Link for the parent" area in the Advanced settings SHALL show the link (the same text the copy button copies) as a QR code beside the copy button, with a short hint; in a narrow panel it MAY wrap above the button.
+2. THE code SHALL be made in the app with no dependency: byte mode (UTF-8), error correction level M, the smallest version (1-40) that holds the link, the mask with the lowest penalty; the encoder SHALL be checked against the standard's test vectors and against symbols from an independent encoder.
+3. THE code SHALL be crisp (whole CSS px per module, at least 4, about 240 CSS px wide) with its quiet zone of 4 modules, dark modules in `ink` on `cream` (black on white in high contrast), and an accessible name.
 

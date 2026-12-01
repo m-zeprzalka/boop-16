@@ -26,7 +26,7 @@ export const TV_MENU_CELL_MAX_W = 150;
 export const TV_MENU_CELL_MAX_H = 120;
 /** A game's name on the menu: at least this many CSS px (the em). */
 export const MENU_NAME_MIN_CSS = 16;
-/** The instruction sentence (beside or above the TV): at least this many CSS px (its em). */
+/** The instruction sentence in a full plaque (the desktop column, the caption plaque): at least this many CSS px (its em). */
 export const BANNER_TEXT_MIN_CSS = 20;
 /** The smallest interactive rect, in CSS px. */
 export const MENU_TARGET_MIN_CSS = 44;

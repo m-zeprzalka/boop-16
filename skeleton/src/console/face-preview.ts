@@ -3,7 +3,10 @@
  * scene, never on the TV picture): a small mirrored picture of the front camera on
  * the art grid (so it reads as a 16-bit picture), a meter of the gesture with its
  * on line, and a status line: "Starting the camera…", "Getting ready…", then "Face
- * found" or "Move into the camera view". `planFacePreview` places it.
+ * found" or "Move into the camera view". `planFacePreview` places it. In the compact
+ * hints (the strip under the TV, a phone's column) the meter stands upright beside the
+ * picture and there is no status line: the instruction plaque says it instead (the scene
+ * redraws on `onStatusChange`).
  *
  * The picture is drawn into a small canvas texture from the camera's video element
  * after every reading: it stays in the page's memory and is never stored or sent.
@@ -38,6 +41,11 @@ export interface FacePreviewHost {
   tr(key: string): string;
   /** Stamps a set text block at (x, y) in a colour (the scene's own text path). */
   stampText(layer: Phaser.GameObjects.Container, block: TextBlock, x: number, y: number, token: PaletteToken): void;
+  /**
+   * The status changed while the preview has no status line of its own (the compact hints):
+   * the instruction plaque shows it instead, so the scene redraws.
+   */
+  onStatusChange?(): void;
 }
 
 /** The status says "Move into the camera view" only once no face was seen for this long. */
@@ -59,6 +67,8 @@ export class FacePreview {
   private frame: Phaser.GameObjects.Graphics | null = null;
   private textLayer: Phaser.GameObjects.Container | null = null;
   private shownKey: string | null = null;
+  /** The status the scene last drew (the plaque's sentence when the preview has no status line). */
+  private drawnKey: string | null = null;
 
   constructor(private readonly host: FacePreviewHost) {}
 
@@ -102,6 +112,7 @@ export class FacePreview {
     this.textLayer = scene.add.container(0, 0);
     layer.add(this.textLayer);
     this.shownKey = null;
+    this.drawnKey = this.statusKey(nowMs);
     this.refresh(nowMs);
   }
 
@@ -116,6 +127,14 @@ export class FacePreview {
     if (this.plan === null || this.meter === null || !this.meter.active) return;
     this.paint(this.host.highContrast());
     this.refresh(nowMs);
+    // No status line here: the instruction plaque says it, and is redrawn when it changes.
+    if (this.plan.text === null) {
+      const key = this.statusKey(nowMs);
+      if (key !== this.drawnKey) {
+        this.drawnKey = key;
+        this.host.onStatusChange?.();
+      }
+    }
   }
 
   /** The status line's I18n key now. */
@@ -214,14 +233,28 @@ export class FacePreview {
     meter.fillRect(m.x + 1, m.y + 1, m.w - 2, m.h - 2);
     const reading = this.reading;
     const share = reading === null ? 0 : faceMeterShare(reading.level, reading.params);
-    const fillW = Math.round(share * (m.w - 2));
-    if (fillW > 0) {
-      meter.fillStyle(this.lit ? c(hc ? 'gold' : 'mint') : hc ? 0xffffff : c('lavender'), 1);
-      meter.fillRect(m.x + 1, m.y + 1, fillW, m.h - 2);
+    const fill = this.lit ? c(hc ? 'gold' : 'mint') : hc ? 0xffffff : c('lavender');
+    if (plan.meterUpright) {
+      // Upright beside the picture: it fills from the bottom; the on line across it.
+      const fillH = Math.round(share * (m.h - 2));
+      if (fillH > 0) {
+        meter.fillStyle(fill, 1);
+        meter.fillRect(m.x + 1, m.y + m.h - 1 - fillH, m.w - 2, fillH);
+      }
+      meter.fillStyle(c('gold'), 1);
+      meter.fillRect(m.x, m.y + m.h - 1 - Math.round(FACE_METER_ON_SHARE * (m.h - 2)), m.w, 1);
+    } else {
+      const fillW = Math.round(share * (m.w - 2));
+      if (fillW > 0) {
+        meter.fillStyle(fill, 1);
+        meter.fillRect(m.x + 1, m.y + 1, fillW, m.h - 2);
+      }
+      meter.fillStyle(c('gold'), 1);
+      meter.fillRect(m.x + 1 + Math.round(FACE_METER_ON_SHARE * (m.w - 2)), m.y, 1, m.h);
     }
-    meter.fillStyle(c('gold'), 1);
-    meter.fillRect(m.x + 1 + Math.round(FACE_METER_ON_SHARE * (m.w - 2)), m.y, 1, m.h);
-    // The status line: set again only when it changes.
+    // The status line: set again only when it changes (none in the compact hints).
+    if (plan.text === null) return;
+    const textRect = plan.text;
     const key = this.statusKey(nowMs);
     if (key === this.shownKey) return;
     this.shownKey = key;
@@ -229,11 +262,11 @@ export class FacePreview {
     const block = setText(this.host.tr(key), {
       role: 'body',
       scale: plan.textScale,
-      maxW: plan.text.w,
+      maxW: textRect.w,
       maxLines: FACE_PREVIEW_TEXT_LINES,
       align: 'center',
       balance: true,
     });
-    this.host.stampText(textLayer, block, plan.text.x, centreBlockY(block, plan.text.y, plan.text.h), hc ? 'cream' : 'ink');
+    this.host.stampText(textLayer, block, textRect.x, centreBlockY(block, textRect.y, textRect.h), hc ? 'cream' : 'ink');
   }
 }

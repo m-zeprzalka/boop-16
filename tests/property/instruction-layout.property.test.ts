@@ -1,15 +1,17 @@
-// The game's instructions beside, above or under the TV, never on the game (console-shell Requirement 33).
+// The game's instructions beside or under the TV, never on the game (console-shell Requirements 33, 37, 43, 44).
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { computeLayout, type Layout, type Rect, type Viewport } from '../../skeleton/src/console/art/layout';
+import { INSTRUCTION_ICON_MAX_H, INSTRUCTION_ICON_MAX_W, computeLayout, type Layout, type Rect, type Viewport } from '../../skeleton/src/console/art/layout';
 import {
   INSTRUCTION_PAD_X,
   INSTRUCTION_PAD_Y,
+  instructionStyle,
   planInstruction,
   planNamePlaque,
 } from '../../skeleton/src/console/art/instruction-layout';
+import { baseFontScale } from '../../skeleton/src/console/art/typography';
 import { bannerFontScale } from '../../skeleton/src/console/art/tv-menu-layout';
 import { CONTROL_ICONS, controlIconSize, type ControlIconName } from '../../skeleton/src/console/art/control-icons';
 import { EM } from '../../skeleton/src/console/art/font';
@@ -88,7 +90,7 @@ describe('the instruction region', () => {
             expect(overlaps(r, layout.regions[key]), `${key}: ${at}`).toBe(false);
           }
           for (const cell of layout.cartridgeSlots(6)) expect(overlaps(r, cell), at).toBe(false);
-          if (layout.theatre) expect(layout.instructionsAt === 'above' || layout.instructionsAt === 'beside', at).toBe(true);
+          if (layout.theatre) expect(layout.instructionsAt === 'below' || layout.instructionsAt === 'beside', at).toBe(true);
           else {
             expect(layout.instructionsAt, at).toBe('caption');
             expect(r, at).toEqual(layout.regions.caption);
@@ -99,17 +101,19 @@ describe('the instruction region', () => {
     );
   });
 
-  // Feature: console-shell, Property 36: Every instruction sentence fits its region with its icon, at least 20 CSS px
-  // **Validates: Requirements 33.4, 37.3**
-  it('Property 36: every shipped sentence fits its plaque, inside its padding, at the instruction scale or larger', () => {
+  // Feature: console-shell, Property 36: Every instruction sentence fits its region with its icon and the read-aloud key
+  // **Validates: Requirements 33.4, 37.3, 43.2, 44.1**
+  it('Property 36: every shipped sentence fits its plaque with its icon and a 44-CSS read-aloud key, at 16 CSS px or more', () => {
     fc.assert(
       fc.property(supportedArb, fc.constantFrom(...SENTENCES), (vp, sentence) => {
         for (const layout of bothLayouts(vp)) {
           const region = layout.regions.instructions;
-          const plan = planInstruction(region, sentence.text, layout.cssPerArt, controlIconSize(sentence.icon));
-          const at = `"${sentence.text}" ${layout.instructionsAt} ${JSON.stringify(region)} at ${describeViewport(vp)}`;
+          const style = instructionStyle(layout);
+          const plan = planInstruction(region, sentence.text, layout.cssPerArt, controlIconSize(sentence.icon), { style });
+          const at = `"${sentence.text}" ${layout.instructionsAt} ${style} ${JSON.stringify(region)} at ${describeViewport(vp)}`;
           expect(plan.fits, at).toBe(true);
           expect(plan.plate, `the icon is shown: ${at}`).not.toBeNull();
+          expect(plan.readKey, `the read-aloud key is shown: ${at}`).not.toBeNull();
           const inner: Rect = {
             x: plan.plaque.x + INSTRUCTION_PAD_X,
             y: plan.plaque.y + INSTRUCTION_PAD_Y,
@@ -117,36 +121,51 @@ describe('the instruction region', () => {
             h: plan.plaque.h - 2 * INSTRUCTION_PAD_Y,
           };
           expect(inside(region, plan.plaque), at).toBe(true);
+          const lines = plan.text.lines.map((line): Rect => ({ x: plan.textX + line.x, y: plan.textY + line.y, w: line.w, h: plan.text.scale * 12 }));
+          for (const box of lines) expect(inside(inner, box), at).toBe(true);
           if (plan.plate !== null) {
             expect(inside(inner, plan.plate), at).toBe(true);
-            expect(overlaps(plan.plate, { x: plan.textX, y: plan.textY, w: plan.text.w, h: plan.text.h }), at).toBe(false);
+            for (const box of lines) expect(overlaps(plan.plate, box), at).toBe(false);
           }
-          for (const line of plan.text.lines) {
-            const box: Rect = { x: plan.textX + line.x, y: plan.textY + line.y, w: line.w, h: plan.text.scale * 12 };
-            expect(inside(inner, box), `${line.text}: ${at}`).toBe(true);
+          if (plan.readKey !== null) {
+            expect(inside(inner, plan.readKey), at).toBe(true);
+            expect(Math.min(plan.readKey.w, plan.readKey.h) * layout.cssPerArt, at).toBeGreaterThanOrEqual(44);
+            for (const box of lines) expect(overlaps(plan.readKey, box), at).toBe(false);
+            if (plan.plate !== null) expect(overlaps(plan.readKey, plan.plate), at).toBe(false);
           }
-          expect(plan.text.scale, at).toBeGreaterThanOrEqual(bannerFontScale(layout.cssPerArt));
-          expect(EM * plan.text.scale * layout.cssPerArt, at).toBeGreaterThanOrEqual(20);
+          if (style === 'compact') {
+            // Body text at the base scale: 16 CSS px or more, never larger, and the icon at 1x.
+            expect(plan.text.role, at).toBe('body');
+            expect(plan.text.scale, at).toBe(baseFontScale(layout.cssPerArt));
+            expect(plan.iconScale, at).toBe(1);
+          } else {
+            expect(plan.text.scale, at).toBeGreaterThanOrEqual(bannerFontScale(layout.cssPerArt));
+            expect(EM * plan.text.scale * layout.cssPerArt, at).toBeGreaterThanOrEqual(20);
+          }
+          expect(EM * plan.text.scale * layout.cssPerArt, at).toBeGreaterThanOrEqual(16);
         }
       }),
-      { numRuns: 400, examples: DEVICES.flatMap((v) => SENTENCES.slice(0, 4).map((s): [Viewport, (typeof SENTENCES)[number]] => [v, s])) },
+      { numRuns: 400, examples: DEVICES.flatMap((v) => SENTENCES.map((s): [Viewport, (typeof SENTENCES)[number]] => [v, s])) },
     );
   });
 
   // Feature: console-shell, Property 37: The big screen places the instructions by the space it has and keeps the TV large
-  // **Validates: Requirements 21.1, 37.1, 37.2**
-  it('Property 37: above the TV in portrait, the larger TV of above and beside in landscape, never smaller than in the room', () => {
+  // **Validates: Requirements 21.1, 37.1, 37.2, 43.1**
+  it('Property 37: a strip under the TV in portrait, the larger TV of under and beside in landscape, never smaller than in the room', () => {
     fc.assert(
       fc.property(supportedArb, (vp) => {
         const big = computeLayout(vp, { theatre: true });
         const room = computeLayout(vp);
         const at = describeViewport(vp);
-        if (vp.cssWidth < vp.cssHeight) expect(big.instructionsAt, at).toBe('above');
+        if (vp.cssWidth < vp.cssHeight) expect(big.instructionsAt, at).toBe('below');
         const r = big.regions.instructions;
         const cab = big.regions.tvCabinet;
-        if (big.instructionsAt === 'above') {
-          expect(r.y + r.h, at).toBeLessThanOrEqual(cab.y);
+        if (big.instructionsAt === 'below') {
+          // Right under the TV, as wide as it, and above the console's keys in portrait.
+          expect(r.y, at).toBeGreaterThanOrEqual(cab.y + cab.h);
+          expect(r.x, at).toBe(cab.x);
           expect(r.w, at).toBe(cab.w);
+          if (big.orientation === 'portrait') expect(r.y + r.h, at).toBeLessThanOrEqual(big.regions.consoleBody.y);
         } else {
           expect(r.x + r.w, at).toBeLessThanOrEqual(cab.x);
           expect(r.h, at).toBe(cab.h);
@@ -159,24 +178,59 @@ describe('the instruction region', () => {
     );
   });
 
-  it('16:9 desktops and landscape phones get a column beside the TV; 4:3 tablets and portrait screens a band above it', () => {
+  // Feature: console-shell, Property 40: The strip under the TV is compact: the game is the biggest thing on the screen
+  // **Validates: Requirements 43.1, 43.2**
+  it('Property 40: the strip under the TV is at most a third of the TV picture tall and holds at most four lines', () => {
+    fc.assert(
+      fc.property(supportedArb, (vp) => {
+        const big = computeLayout(vp, { theatre: true });
+        if (big.instructionsAt !== 'below') return;
+        const at = describeViewport(vp);
+        const r = big.regions.instructions;
+        expect(r.h, at).toBeLessThanOrEqual(big.regions.tvScreen.h / 2);
+        const lineH = 13 * baseFontScale(big.cssPerArt);
+        expect(r.h - 2 * INSTRUCTION_PAD_Y - 2, at).toBeLessThanOrEqual(Math.max(4 * lineH, 80));
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it('16:9 desktops and landscape phones get a column beside the TV; 4:3 tablets and portrait screens a strip under it', () => {
     const at = (w: number, h: number, dpr: number) => computeLayout({ cssWidth: w, cssHeight: h, dpr }, { theatre: true }).instructionsAt;
     expect(at(1280, 720, 1)).toBe('beside');
     expect(at(1920, 1080, 1)).toBe('beside');
     expect(at(844, 390, 3)).toBe('beside');
-    expect(at(1024, 768, 2)).toBe('above');
-    expect(at(768, 1024, 2)).toBe('above');
-    expect(at(390, 844, 3)).toBe('above');
-    // The 4:3 tablet's TV is a little smaller than with no band, never smaller than in the room.
+    expect(at(1024, 768, 2)).toBe('below');
+    expect(at(768, 1024, 2)).toBe('below');
+    expect(at(390, 844, 3)).toBe('below');
+    // The 4:3 tablet's TV is a little smaller than with no strip, never smaller than in the room.
     const tablet = computeLayout({ cssWidth: 1024, cssHeight: 768, dpr: 2 }, { theatre: true });
     expect(tablet.cssPerArt).toBeGreaterThan(computeLayout({ cssWidth: 1024, cssHeight: 768, dpr: 2 }).cssPerArt);
     expect(tablet.cssPerArt).toBeLessThan(1024 / 374);
+    // The phone held upright: compact body text (21.7 CSS px), the strip well under a third of the screen.
+    const phone = computeLayout({ cssWidth: 390, cssHeight: 844, dpr: 3 }, { theatre: true });
+    expect(instructionStyle(phone)).toBe('compact');
+    expect(phone.regions.instructions.h * phone.cssPerArt).toBeLessThan(844 / 6);
+    expect(phone.regions.tvScreen.w * phone.cssPerArt).toBeGreaterThan(370);
+  });
+
+  it('compact on the big screen of a phone and under the TV; full in the room and beside the TV on a desktop', () => {
+    const style = (w: number, h: number, dpr: number, theatre: boolean) => instructionStyle(computeLayout({ cssWidth: w, cssHeight: h, dpr }, { theatre }));
+    expect(style(390, 844, 3, true)).toBe('compact');
+    expect(style(844, 390, 3, true)).toBe('compact');
+    expect(style(768, 1024, 2, true)).toBe('compact');
+    expect(style(1024, 768, 2, true)).toBe('compact');
+    expect(style(1280, 720, 1, true)).toBe('full');
+    expect(style(1920, 1080, 1, true)).toBe('full');
+    expect(style(390, 844, 3, false)).toBe('full');
+    expect(style(1280, 720, 1, false)).toBe('full');
   });
 
   it('a plaque with no icon sets the sentence alone', () => {
     const layout = computeLayout({ cssWidth: 1280, cssHeight: 720, dpr: 1 }, { theatre: true });
-    const plan = planInstruction(layout.regions.instructions, 'Candle Keeper', layout.cssPerArt, null);
+    const plan = planInstruction(layout.regions.instructions, 'Candle Keeper', layout.cssPerArt, null, { readKey: false });
     expect(plan.plate).toBeNull();
+    expect(plan.readKey).toBeNull();
     expect(plan.fits).toBe(true);
     expect(plan.text.lines.map((l) => l.text).join(' ')).toBe('Candle Keeper');
   });
@@ -205,5 +259,13 @@ describe('the instruction region', () => {
 
   it('every icon is drawn: the three ways to play have their frames', () => {
     for (const name of ['tap', 'voice', 'tilt'] as const) expect(CONTROL_ICONS[name].frames.length).toBeGreaterThan(1);
+  });
+
+  it('the strip under the TV keeps room for every ways-to-play icon', () => {
+    for (const name of Object.keys(CONTROL_ICONS) as ControlIconName[]) {
+      const size = controlIconSize(name);
+      expect(size.w, name).toBeLessThanOrEqual(INSTRUCTION_ICON_MAX_W);
+      expect(size.h, name).toBeLessThanOrEqual(INSTRUCTION_ICON_MAX_H);
+    }
   });
 });
