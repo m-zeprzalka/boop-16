@@ -29,3 +29,5 @@
 - [x] 14. Checkpoint: `npm run typecheck`, `npm test`, `npm run build`; Chromium with a fake camera (a face opening its mouth) plays Ghost Hop with the face, online and offline
 - [x] 15. A phone's report: the camera went on and off again. `face-fallback.ts` (pure, tested): a model that fails on the GPU on the frames moves to the CPU instead of stopping the face; the notice says "Face reading did not work" when the camera did start; the settings show the error's name and message (`modelError`)
   - _Requirements: 2.8, 2.9_
+- [x] 16. A phone's report: at the first face game the reader "loaded several times" and the ghost hopped by itself. The gate settles first (600 ms of a steady face, again after 500 ms away or without frames) and a hold needs three frames; "Getting ready…" while the model moves to the CPU; the note `skeleton-key.face-cpu` starts the next game on the CPU
+  - _Requirements: 1.8, 1.9, 2.8_

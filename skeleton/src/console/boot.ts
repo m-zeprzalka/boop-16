@@ -35,9 +35,11 @@ import {
 } from '../settings/console-settings';
 import { resolveConsoleSettings, type ResolverContext } from '../settings/settings-resolver';
 import {
+  readFaceCpu,
   readSeenTutorialsText,
   readStickerAlbumText,
   readStoredSettingsText,
+  writeFaceCpu,
   writeSeenTutorialsText,
   writeStickerAlbumText,
   writeStoredSettingsText,
@@ -715,7 +717,24 @@ export async function startConsole(
           return camera;
         }),
       loadDetector: () =>
-        import('./face-landmarker').then((module) => module.loadFaceLandmarker(`${import.meta.env.BASE_URL}face`)),
+        import('./face-landmarker').then((module) =>
+          module.loadFaceLandmarker(`${import.meta.env.BASE_URL}face`, {
+            // A phone whose GPU failed on the frames once starts on the CPU from then on.
+            preferCpu: readFaceCpu(storage),
+            onMoveToCpu: () => {
+              writeFaceCpu(storage);
+              // "Getting ready…" while the CPU model is made, not "Move into the camera view".
+              if (face === null) return;
+              faceFeedStatus = 'loading';
+              pushFaceFeed();
+            },
+            onCpuReady: () => {
+              if (face === null || faceFeedStatus !== 'loading') return;
+              faceFeedStatus = 'searching';
+              pushFaceFeed();
+            },
+          }),
+        ),
       getGesture: () => settings.faceGesture,
       getSensitivity: () => settings.faceSensitivity,
       onStatus: (status) => {

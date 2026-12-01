@@ -89,3 +89,30 @@ export function writeStickerAlbumText(storage: StorageLike | undefined, text: st
     // Private browsing, quota or disabled storage: the album lasts until the page closes.
   }
 }
+
+/**
+ * The key of a note that the face reader runs on this device's processor (CPU): set when its
+ * graphics chip failed on the camera frames once, so the next face game starts on the CPU at
+ * once (no failing frames, no pause in the game). A fact about the device, nothing personal.
+ */
+export const FACE_CPU_STORAGE_KEY = 'skeleton-key.face-cpu';
+
+/** True when the face reader should start on the CPU on this device. */
+export function readFaceCpu(storage: StorageLike | undefined): boolean {
+  if (storage === undefined || storage === null) return false;
+  try {
+    return storage.getItem(FACE_CPU_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Notes that the face reader runs on the CPU on this device. Does nothing when storage is missing or throws. */
+export function writeFaceCpu(storage: StorageLike | undefined): void {
+  if (storage === undefined || storage === null) return;
+  try {
+    storage.setItem(FACE_CPU_STORAGE_KEY, '1');
+  } catch {
+    // Private browsing, quota or disabled storage: the next game tries the GPU again.
+  }
+}

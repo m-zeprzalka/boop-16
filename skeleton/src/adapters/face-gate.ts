@@ -97,6 +97,20 @@ export const FACE_GESTURE_TUNING: Readonly<Record<FaceGesture, FaceGestureTuning
   }),
 });
 
+/**
+ * The face must have been seen steadily this long before a gesture can count: when a game
+ * starts, when the face comes back into view, and after frames stopped coming for a while.
+ * The camera is still setting its light and the model is still finding the face then, so the
+ * first readings jump; on a slow phone they once made the ghost hop by itself.
+ */
+export const FACE_SETTLE_MS = 600;
+
+/** A face missing, or no frames at all, for longer than this starts the face afresh (it settles again). */
+export const FACE_MAX_GAP_MS = 500;
+
+/** Frames over the on line before the signal turns on (with the hold time): two far-apart frames are not a hold. */
+export const FACE_MIN_FRAMES = 3;
+
 /** The numbers the gate judges a frame with. */
 export interface FaceGateParams {
   /** At or over this smoothed score the gesture is held. */
@@ -106,6 +120,12 @@ export interface FaceGateParams {
   readonly holdMs: number;
   readonly releaseMs: number;
   readonly smoothingMs: number;
+  /** FACE_SETTLE_MS: the face seen steadily this long before a gesture counts. */
+  readonly settleMs: number;
+  /** FACE_MAX_GAP_MS: longer without a face (or without frames) starts the face afresh. */
+  readonly maxGapMs: number;
+  /** FACE_MIN_FRAMES: frames over the on line needed for the hold. */
+  readonly minFrames: number;
 }
 
 /** The gate's numbers for a gesture at a face sensitivity (0..100, clamped). */
@@ -119,6 +139,9 @@ export function faceGateParams(gesture: FaceGesture, sensitivity: number): FaceG
     holdMs: tuning.holdMs,
     releaseMs: tuning.releaseMs,
     smoothingMs: tuning.smoothingMs,
+    settleMs: FACE_SETTLE_MS,
+    maxGapMs: FACE_MAX_GAP_MS,
+    minFrames: FACE_MIN_FRAMES,
   };
 }
 
@@ -159,6 +182,12 @@ export interface FaceGateState {
   readonly level: number;
   /** While off: since when the level has been at or over the on threshold, else null. */
   readonly aboveSince: number | null;
+  /** While off: frames at or over the on threshold since `aboveSince`. */
+  readonly aboveFrames: number;
+  /** Since when the face has been seen steadily (short misses do not count), else null. */
+  readonly faceSince: number | null;
+  /** The last frame with a face, else null. */
+  readonly lastFaceAt: number | null;
   /** While on: since when the level has been under the off threshold, else null. */
   readonly belowSince: number | null;
   /** The last frame's time (never goes backwards). */
@@ -171,15 +200,20 @@ export const FACE_GATE_IDLE: FaceGateState = Object.freeze({
   face: false,
   level: Number.NaN,
   aboveSince: null,
+  aboveFrames: 0,
   belowSince: null,
+  faceSince: null,
+  lastFaceAt: null,
   lastTimestamp: Number.NEGATIVE_INFINITY,
 });
 
 /**
  * The gate after one more frame. Pure. A frame with no face (or no usable score) clears
  * the smoothing and never turns the signal on; a signal that was on goes off once the face
- * has been missing for `releaseMs`. A frame time that is not a number or goes backwards
- * counts as the last frame's time.
+ * has been missing for `releaseMs`. The signal turns on only when the face has settled
+ * (`settleMs` seen steadily) and the level has stayed over the on line for `holdMs` and at
+ * least `minFrames` frames. A frame time that is not a number or goes backwards counts as
+ * the last frame's time.
  */
 export function stepFaceGate(state: FaceGateState, frame: FaceFrame, params: FaceGateParams): FaceGateState {
   const last = state.lastTimestamp;
@@ -191,20 +225,28 @@ export function stepFaceGate(state: FaceGateState, frame: FaceFrame, params: Fac
       ? last
       : 0;
   const score = frame.score;
+  // How long the face has been seen steadily is kept through a short miss.
+  const seen = { faceSince: state.faceSince, lastFaceAt: state.lastFaceAt };
   if (score === null || !Number.isFinite(score)) {
     // No face: nothing builds up. A signal that was on goes off once the face has been
     // missing for the release time (a frame the model misses mid-hold does not break it).
     if (state.on) {
       const since = state.belowSince ?? at;
       if (at - since < params.releaseMs) {
-        return { on: true, face: false, level: Number.NaN, aboveSince: null, belowSince: since, lastTimestamp: at };
+        return { on: true, face: false, level: Number.NaN, aboveSince: null, aboveFrames: 0, belowSince: since, ...seen, lastTimestamp: at };
       }
     }
-    return { on: false, face: false, level: Number.NaN, aboveSince: null, belowSince: null, lastTimestamp: at };
+    return { on: false, face: false, level: Number.NaN, aboveSince: null, aboveFrames: 0, belowSince: null, ...seen, lastTimestamp: at };
   }
   const clamped = Math.min(1, Math.max(0, score));
+  // A face seen for the first time, back after a while, or after frames stopped coming (a
+  // phone that froze for a moment) starts afresh: it must settle before a gesture counts,
+  // and nothing seen before the gap carries over.
+  const fresh = state.lastFaceAt === null || !(at - state.lastFaceAt <= params.maxGapMs);
+  const faceSince = fresh ? at : (state.faceSince ?? at);
+  const face = { faceSince, lastFaceAt: at };
   let level: number;
-  if (!state.face || !Number.isFinite(state.level)) {
+  if (fresh || !state.face || !Number.isFinite(state.level)) {
     level = clamped;
   } else {
     const dt = Number.isFinite(last) ? Math.max(0, at - last) : 0;
@@ -213,22 +255,25 @@ export function stepFaceGate(state: FaceGateState, frame: FaceFrame, params: Fac
   }
   if (!state.on) {
     if (level >= params.on) {
-      const since = state.aboveSince ?? at;
-      if (at - since >= params.holdMs) {
-        return { on: true, face: true, level, aboveSince: null, belowSince: null, lastTimestamp: at };
+      const continuing = !fresh && state.aboveSince !== null;
+      const since = continuing ? (state.aboveSince as number) : at;
+      const frames = continuing ? state.aboveFrames + 1 : 1;
+      const settled = at - faceSince >= params.settleMs;
+      if (settled && at - since >= params.holdMs && frames >= params.minFrames) {
+        return { on: true, face: true, level, aboveSince: null, aboveFrames: 0, belowSince: null, ...face, lastTimestamp: at };
       }
-      return { on: false, face: true, level, aboveSince: since, belowSince: null, lastTimestamp: at };
+      return { on: false, face: true, level, aboveSince: since, aboveFrames: frames, belowSince: null, ...face, lastTimestamp: at };
     }
-    return { on: false, face: true, level, aboveSince: null, belowSince: null, lastTimestamp: at };
+    return { on: false, face: true, level, aboveSince: null, aboveFrames: 0, belowSince: null, ...face, lastTimestamp: at };
   }
   if (level < params.off) {
     const since = state.belowSince ?? at;
     if (at - since >= params.releaseMs) {
-      return { on: false, face: true, level, aboveSince: null, belowSince: null, lastTimestamp: at };
+      return { on: false, face: true, level, aboveSince: null, aboveFrames: 0, belowSince: null, ...face, lastTimestamp: at };
     }
-    return { on: true, face: true, level, aboveSince: null, belowSince: since, lastTimestamp: at };
+    return { on: true, face: true, level, aboveSince: null, aboveFrames: 0, belowSince: since, ...face, lastTimestamp: at };
   }
-  return { on: true, face: true, level, aboveSince: null, belowSince: null, lastTimestamp: at };
+  return { on: true, face: true, level, aboveSince: null, aboveFrames: 0, belowSince: null, ...face, lastTimestamp: at };
 }
 
 /**

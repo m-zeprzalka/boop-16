@@ -4,6 +4,9 @@ import {
   FACE_GESTURE_TUNING,
   FACE_METER_ON_SHARE,
   FACE_SENSITIVITY_DEFAULT,
+  FACE_SETTLE_MS,
+  FACE_MAX_GAP_MS,
+  FACE_MIN_FRAMES,
   clampFaceSensitivity,
   faceGateParams,
   faceMeterShare,
@@ -17,6 +20,12 @@ import {
 // Feature: face-adapter, Requirement 1: a face gesture as an on/off signal (the pure gate).
 
 const MOUTH = faceGateParams('mouth', FACE_SENSITIVITY_DEFAULT);
+
+/** A calm face in view before time 0, long enough to settle (FACE_SETTLE_MS). */
+const CALM: ReadonlyArray<readonly [number, number | null]> = Array.from(
+  { length: Math.ceil(FACE_SETTLE_MS / 50) + 1 },
+  (_, i) => [-FACE_SETTLE_MS - 50 + i * 50, 0] as const,
+);
 
 /** Runs frames (time, score or null) through the gate; returns every state. */
 function run(frames: ReadonlyArray<readonly [number, number | null]>, params: FaceGateParams = MOUTH): FaceGateState[] {
@@ -96,7 +105,7 @@ describe('face gate: the gesture score', () => {
 
 describe('face gate: frames', () => {
   it('turns on only after the gesture is held for the hold time, and reports that frame', () => {
-    const states = run([[0, 0], [50, 0.8], [100, 0.8], [150, 0.8], [200, 0.8], [250, 0.8]]);
+    const states = run([...CALM, [0, 0], [50, 0.8], [100, 0.8], [150, 0.8], [200, 0.8], [250, 0.8]]);
     const firstOn = states.findIndex((s) => s.on);
     expect(firstOn).toBeGreaterThan(0);
     // The smoothed level crosses the on line at some frame; on comes holdMs after it.
@@ -137,10 +146,10 @@ describe('face gate: frames', () => {
     const states = run([[0, null], [100, null], [200, null]]);
     expect(states.every((s) => !s.on && !s.face && Number.isNaN(s.level))).toBe(true);
     // A face back after a gap starts afresh: the hold counts again from its first frame.
-    const back = run([[0, 0.9], [100, 0.9], [120, null], [140, 0.9], [180, 0.9], [260, 0.9], [300, 0.9]]);
-    expect(back[2]!.aboveSince).toBeNull();
+    const back = run([...CALM, [0, 0.9], [100, 0.9], [120, null], [140, 0.9], [180, 0.9], [260, 0.9], [300, 0.9]]);
+    expect(back[CALM.length + 2]!.aboveSince).toBeNull();
     // Back at 140 ms: on at the first frame at least the hold time later (300 ms).
-    expect(back.findIndex((s) => s.on)).toBe(6);
+    expect(back.findIndex((s) => s.on)).toBe(CALM.length + 6);
   });
 
   it('a face lost mid-hold turns the signal off after the release time', () => {
@@ -176,3 +185,40 @@ describe('face gate: the meter', () => {
     expect(faceMeterShare(0.5, { on: 0 })).toBe(0);
   });
 });
+
+describe('face gate: settling (the first readings jump)', () => {
+  it('a gesture from the very first frames with a face counts only once the face has settled', () => {
+    const frames: Array<[number, number]> = [];
+    for (let t = 0; t <= 1000; t += 50) frames.push([t, 0.9]);
+    const states = run(frames);
+    const firstOn = states.findIndex((s) => s.on);
+    expect(firstOn).toBeGreaterThan(0);
+    expect(states[firstOn]!.lastTimestamp).toBeGreaterThanOrEqual(FACE_SETTLE_MS);
+  });
+
+  it('a jump in the first readings (a face just found) never counts', () => {
+    // A just-found face reads "open" for 400 ms, then calm: no signal at all.
+    const frames: Array<[number, number]> = [];
+    for (let t = 0; t <= 400; t += 50) frames.push([t, 0.9]);
+    for (let t = 450; t <= 2000; t += 50) frames.push([t, 0.02]);
+    expect(run(frames).some((s) => s.on)).toBe(false);
+  });
+
+  it('a short miss keeps the face settled; a long one makes it settle again', () => {
+    const short = run([...CALM, [0, null], [100, null], [150, 0.9], [200, 0.9], [250, 0.9], [300, 0.9], [350, 0.9]]);
+    expect(short.some((s) => s.on)).toBe(true);
+    const away = FACE_MAX_GAP_MS + 100;
+    const long = run([...CALM, [away, 0.9], [away + 50, 0.9], [away + 100, 0.9], [away + 150, 0.9], [away + 200, 0.9]]);
+    expect(long.some((s) => s.on)).toBe(false);
+  });
+
+  it('frames that stop for a while (a phone that froze) start the hold again: two far-apart frames are not a hold', () => {
+    const frozen = run([...CALM, [0, 0.9], [1000, 0.9]]);
+    expect(frozen.some((s) => s.on)).toBe(false);
+    // Slow but steady frames (200 ms apart, under the gap) still count after the minimum frames.
+    const slow = run([...CALM, [0, 0.9], [200, 0.9], [400, 0.9], [600, 0.9]]);
+    const firstOn = slow.findIndex((s) => s.on);
+    expect(firstOn).toBe(CALM.length + FACE_MIN_FRAMES - 1);
+  });
+});
+

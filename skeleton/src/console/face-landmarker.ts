@@ -64,10 +64,21 @@ function frameReader(landmarker: FaceLandmarker): ClosableDetector {
   };
 }
 
-async function create(dir: string): Promise<FaceDetector> {
+/** What the console wants to know while the model loads and runs. */
+export interface FaceLoadHooks {
+  /** The GPU failed on this device before (a note kept by the console): start on the CPU. */
+  readonly preferCpu?: boolean;
+  /** The GPU failed on the frames: the model is being made on the CPU (frames wait meanwhile). */
+  readonly onMoveToCpu?: () => void;
+  /** The CPU model is ready. */
+  readonly onCpuReady?: () => void;
+}
+
+async function create(dir: string, hooks: FaceLoadHooks): Promise<FaceDetector> {
   const fileset = await FilesetResolver.forVisionTasks(dir);
   const onCpu = async (): Promise<ClosableDetector> =>
     frameReader(await FaceLandmarker.createFromOptions(fileset, options(dir, 'CPU')));
+  if (hooks.preferCpu === true) return onCpu();
   let gpu: FaceLandmarker;
   try {
     gpu = await FaceLandmarker.createFromOptions(fileset, options(dir, 'GPU'));
@@ -80,19 +91,24 @@ async function create(dir: string): Promise<FaceDetector> {
   return withCpuFallback(frameReader(gpu), {
     delegate: 'GPU',
     makeCpu: onCpu,
-    onMove: (error) => console.warn('Face reader: the GPU failed on the frames, moving to the CPU.', error),
+    onMove: (error) => {
+      console.warn('Face reader: the GPU failed on the frames, moving to the CPU.', error);
+      hooks.onMoveToCpu?.();
+    },
+    ...(hooks.onCpuReady === undefined ? {} : { onReady: hooks.onCpuReady }),
   });
 }
 
 /**
  * The face model, loaded once and kept for the next game. `dir` is the folder with the
  * WebAssembly files and the model, without a trailing slash (`<base>face`). A failed load
- * is forgotten, so "Try the camera again" loads it again.
+ * is forgotten, so "Try the camera again" loads it again. The hooks of the call that loads it
+ * are the ones used.
  */
-export function loadFaceLandmarker(dir: string): Promise<FaceDetector> {
+export function loadFaceLandmarker(dir: string, hooks: FaceLoadHooks = {}): Promise<FaceDetector> {
   const clean = dir.replace(/\/+$/, '');
   if (loading === null) {
-    loading = create(clean).catch((error: unknown) => {
+    loading = create(clean, hooks).catch((error: unknown) => {
       loading = null;
       throw error;
     });

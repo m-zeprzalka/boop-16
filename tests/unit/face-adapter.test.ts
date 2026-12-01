@@ -6,11 +6,16 @@ import {
   type FaceCamera,
   type FaceDetector,
 } from '../../skeleton/src/adapters/face-adapter';
+import { FACE_SETTLE_MS } from '../../skeleton/src/adapters/face-gate';
 import { createFaceRig, FakeCamera, FakeScheduler } from '../helpers/face-fakes';
 
 // Feature: face-adapter, Requirements 1 and 2: the adapter around the camera and the face model.
 
 const named = (name: string): Error => Object.assign(new Error(name), { name });
+/** A calm face in view long enough to settle (FACE_SETTLE_MS), before a gesture. */
+const settle = (rig: ReturnType<typeof createFaceRig>): void => {
+  for (let t = 0; t <= FACE_SETTLE_MS; t += 50) rig.frame(50, 0);
+};
 
 describe('face adapter', () => {
   it('opens the camera, loads the model, then reads frames: starting, loading, searching, found', async () => {
@@ -67,6 +72,7 @@ describe('face adapter', () => {
   it('stop turns the camera off, stops the frames and reports a held signal off', async () => {
     const rig = createFaceRig();
     await rig.start();
+    settle(rig);
     for (let i = 0; i < 10; i++) rig.frame(50, 0.9);
     expect(rig.adapter.on).toBe(true);
     rig.adapter.stop();
@@ -81,6 +87,7 @@ describe('face adapter', () => {
   it('release (the page hidden) reports off and starts the gate over', async () => {
     const rig = createFaceRig();
     await rig.start();
+    settle(rig);
     for (let i = 0; i < 10; i++) rig.frame(50, 0.9);
     rig.adapter.release(rig.clock + 5);
     expect(rig.changes.at(-1)).toEqual([rig.clock + 5, false]);
@@ -134,6 +141,7 @@ describe('face adapter', () => {
   it('a model that keeps failing on frames is a model error; one failure is just no face', async () => {
     const rig = createFaceRig();
     await rig.start();
+    settle(rig);
     for (let i = 0; i < 10; i++) rig.frame(50, 0.9);
     rig.detector.throws = true;
     rig.frame(50, 0.9);

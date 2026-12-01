@@ -30,6 +30,8 @@ export interface CpuFallbackOptions {
   readonly makeCpu: () => Promise<ClosableDetector>;
   /** Told once when the model moves to the CPU, with the GPU's last error. */
   readonly onMove?: (error: unknown) => void;
+  /** Told once when the CPU model is ready and frames are read again. */
+  readonly onReady?: () => void;
 }
 
 /** Wraps `first` so that repeated GPU failures move the model to the CPU instead of stopping the face. */
@@ -66,6 +68,7 @@ export function withCpuFallback(first: ClosableDetector, options: CpuFallbackOpt
           (cpu) => {
             current = cpu;
             moving = false;
+            options.onReady?.();
             try {
               gpu.close?.();
             } catch {

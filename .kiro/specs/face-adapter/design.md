@@ -15,6 +15,8 @@ front camera -> video element -> Face Landmarker (on the device) -> blendshapes 
 - `stepFaceGate(state, { timestamp, score | null }, params)`: an exponential smoothing with `alpha = 1 - exp(-dt / smoothingMs)` (frames come at an uneven rate); `aboveSince` while off and at or over the on line, on once it has lasted `holdMs`; `belowSince` while on and under the off line (or with no face), off once it has lasted `releaseMs`. No face clears the smoothing and `aboveSince`, so nothing builds up. Time never goes backwards.
 - `faceMeterShare(level, params)`: the preview's meter, with the on line at 60% of the bar.
 
+Settling (Requirement 1.8, 1.9): the state also keeps `faceSince` (seen steadily since), `lastFaceAt` and `aboveFrames`. A face frame more than `FACE_MAX_GAP_MS` (500) after the last face frame is fresh: the smoothing, the hold and the settling start over. The signal turns on only when the face has settled (`FACE_SETTLE_MS`, 600) and the level has stayed over the on line for the hold time and `FACE_MIN_FRAMES` (3) frames.
+
 ## Face_Adapter (`skeleton/src/adapters/face-adapter.ts`)
 
 - Options: `openCamera()`, `loadDetector()`, `getGesture()`, `getSensitivity()` (read every frame, so a panel change applies at once), a frame scheduler (requestAnimationFrame by default), a clock (`performance.now()`), `onStatus` (`starting`, `loading`, `searching`, `found`), `onReading` (for the preview), `onError`.
@@ -25,7 +27,7 @@ front camera -> video element -> Face Landmarker (on the device) -> blendshapes 
 ## Browser parts
 
 - `skeleton/src/console/face-camera.ts`: `openFaceCamera()` (`facingMode: user`, ideal 640x480, no audio; a muted inline video kept in the page but never shown), `cameraMayExist()` (camera API, WebAssembly, a `videoinput`), `watchCameras()`.
-- `skeleton/src/console/face-landmarker.ts`: the only importer of `@mediapipe/tasks-vision`, imported by boot with `import()`. `FilesetResolver.forVisionTasks('<base>face')` picks the SIMD or no-SIMD runtime; `FaceLandmarker.createFromOptions` in VIDEO mode, one face, blendshapes, GPU with a CPU fallback (when the GPU does not start, and, through `skeleton/src/adapters/face-fallback.ts`, when it starts but fails on three frames in a row: the same model is made once on the CPU and the game goes on); loaded once and kept for the next game. It passes strictly growing timestamps and skips a frame the camera has not changed.
+- `skeleton/src/console/face-landmarker.ts`: the only importer of `@mediapipe/tasks-vision`, imported by boot with `import()`. `FilesetResolver.forVisionTasks('<base>face')` picks the SIMD or no-SIMD runtime; `FaceLandmarker.createFromOptions` in VIDEO mode, one face, blendshapes, GPU with a CPU fallback (when the GPU does not start, and, through `skeleton/src/adapters/face-fallback.ts`, when it starts but fails on three frames in a row: the same model is made once on the CPU and the game goes on; boot shows "Getting ready…" meanwhile and keeps the note `skeleton-key.face-cpu` through the settings store, so the next load starts on the CPU); loaded once and kept for the next game. It passes strictly growing timestamps and skips a frame the camera has not changed.
 - Version: 0.10.35. The 1.x releases add a usage logger that posts to a Google endpoint; that would break "nothing leaves the device", so the version is pinned and a test checks the bundle has no logger.
 
 ## Serving and caching (`skeleton/face/`, `skeleton/pwa/`)

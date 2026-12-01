@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FaceAdapter, FACE_MAX_DETECT_FAILURES, modelError, FACE_ERROR_MESSAGE_MAX } from '../../skeleton/src/adapters/face-adapter';
 import { GPU_FAILURES_BEFORE_CPU, withCpuFallback, type ClosableDetector } from '../../skeleton/src/adapters/face-fallback';
+import { FACE_CPU_STORAGE_KEY, readFaceCpu, writeFaceCpu } from '../../skeleton/src/settings/settings-store';
 import type { FaceCategory } from '../../skeleton/src/adapters/face-gate';
 
 const OPEN: readonly FaceCategory[] = [{ categoryName: 'jawOpen', score: 0.9 }];
@@ -36,10 +37,12 @@ describe('withCpuFallback', () => {
     const cpu = new Scripted('cpu');
     let made = 0;
     const moves: unknown[] = [];
+    let ready = 0;
     const detector = withCpuFallback(gpu, {
       delegate: 'GPU',
       makeCpu: async () => (made++, cpu),
       onMove: (error) => moves.push(error),
+      onReady: () => void (ready += 1),
     });
     gpu.throws = true;
     for (let i = 1; i < GPU_FAILURES_BEFORE_CPU; i++) expect(() => detector.detect(null, i)).toThrow('gpu lost');
@@ -48,7 +51,9 @@ describe('withCpuFallback', () => {
     expect(moves).toHaveLength(1);
     // While the CPU model is being made, no frame is read and nothing fails.
     expect(detector.detect(null, 11)).toBeUndefined();
+    expect(ready).toBe(0);
     await flush();
+    expect(ready).toBe(1);
     expect(detector.detect(null, 12)).toBe(OPEN);
     expect(cpu.calls).toBe(1);
     expect(gpu.closed).toBe(1);
@@ -132,5 +137,27 @@ describe('modelError', () => {
     const long = modelError(new Error(`a\n  b ${'x'.repeat(500)}`));
     expect(long.message!.startsWith('a b x')).toBe(true);
     expect(long.message!.length).toBe(FACE_ERROR_MESSAGE_MAX);
+  });
+});
+
+describe('the note that the face reader runs on the CPU on this device', () => {
+  it('is kept in the given storage, and missing or broken storage reads as no note', () => {
+    const map = new Map<string, string>();
+    const storage = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v) };
+    expect(readFaceCpu(storage)).toBe(false);
+    writeFaceCpu(storage);
+    expect(map.get(FACE_CPU_STORAGE_KEY)).toBe('1');
+    expect(readFaceCpu(storage)).toBe(true);
+    const broken = {
+      getItem: (): string | null => {
+        throw new Error('denied');
+      },
+      setItem: (): void => {
+        throw new Error('quota');
+      },
+    };
+    expect(readFaceCpu(broken)).toBe(false);
+    expect(() => writeFaceCpu(broken)).not.toThrow();
+    expect(readFaceCpu(undefined)).toBe(false);
   });
 });
