@@ -41,7 +41,8 @@
  *   - setHighlightIndex(i|null) shelf Highlight (null: none)
  *   - setSummary(summary|null)  Session_Summary for the `summary` screen
  *   - setCompletion(view|null)  game complete: summary + choice index
- *                               (0 = play again, 1 = back to the games, null = none) shown on the TV
+ *                               (0 = play again, 1 = back to the games, null = none) shown on the TV,
+ *                               and the run's new sticker ("New sticker!") when it earned one
  *   - setControlChoice(view|null) "How do you want to play?" (its buttons, the marked one)
  *   - setTutorial(view|null)    the game's instructions (never on the TV picture: the layout's
  *                               `instructions` region), lively at the start, then quiet
@@ -54,6 +55,8 @@
  *   - skipTransition()          finish the transition now (press while Inserting)
  *   - getTvViewport()           the 320x240 TV rect in art px, see TvViewport
  *   - setArtLayout(layout)      the layout the Phaser host sized the canvas with
+ *   - setAlbum(album)           the stickers earned on this device; the sticker album key on the
+ *                               wall opens them on the TV over the games list (clicks only)
  *   - setDim(level)             the room's dim round the TV during the zoom into the big screen
  *   - setControlsHidden(hidden) hides the DOM buttons while the canvas moves
  *

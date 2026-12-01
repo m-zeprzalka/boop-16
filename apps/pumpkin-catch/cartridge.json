@@ -8,6 +8,6 @@
   "labelArt": "pumpkin",
   "howTo": {
     "press": { "en": "Tap when the pumpkin glows over the basket!", "pl": "Stuknij, gdy dynia zaświeci nad koszykiem!" },
-    "voice": { "en": "Say the letter when the pumpkin glows over the basket!", "pl": "Powiedz literę, gdy dynia zaświeci nad koszykiem!" }
+    "voice": { "en": "Say what is on the card when the pumpkin glows!", "pl": "Powiedz, co jest na karcie, gdy dynia zaświeci!" }
   }
 }

@@ -8,6 +8,6 @@
   "labelArt": "musicbox",
   "howTo": {
     "press": { "en": "Tap to wind the music box and hear the song!", "pl": "Stuknij, a pozytywka zagra kawałek melodii!" },
-    "voice": { "en": "Say the letter on the card to wind the music box!", "pl": "Powiedz literę z karty, a pozytywka zagra!" }
+    "voice": { "en": "Say what is on the card to wind the music box!", "pl": "Powiedz, co jest na karcie, a pozytywka zagra!" }
   }
 }
