@@ -4,7 +4,7 @@
 
 A choosing game for one-switch scanning. The friendly ghost wishes for an ingredient (a big picture in a thought bubble); a warm light moves from cubby to cubby of the ingredient cupboard; the child gives the signal when the wanted ingredient is lit and it hops into the cauldron. It trains the skill behind single-switch communication (AAC) and the console's own scanning menu. No penalty for a wrong choice, help after misses, and every run can be completed with one signal. Best signals: press, sound, motion.
 
-Feedback round (the name, the cubbies): the game was first called Potion Pot. The owner renamed it Magic Pot (PL "Magiczny Kociołek"), because the word "potion" has a bad association, and asked for the ingredients to sit in the middle of their cubby windows instead of standing on the bottom edge. Requirement 9 now names the new id, folder, label picture and screenshot scenario; Requirement 6.8 places the ingredients.
+Feedback round (the name, the cubbies): the game was first called Potion Pot. The owner renamed it Magic Pot (PL "Magiczny Kociołek"), because the word "potion" has a bad association, and asked for the ingredients to sit in the middle of their cubby windows instead of standing on the bottom edge. Requirement 9 now names the new id, folder, label picture and screenshot scenario; Requirement 6.8 places the ingredients. Like every game, its sounds are now softer (Requirement 8.4).
 
 ## Glossary
 
@@ -78,6 +78,7 @@ Feedback round (the name, the cubbies): the game was first called Potion Pot. Th
 1. A pick SHALL play a soft boing; the landing SHALL play a soft two-note chime that rises with the count; the finale SHALL play one short jingle of at most 8 notes and 2,500 ms; a miss SHALL play no sound.
 3. THE sounds SHALL come from comparing two states, so a frame that spans several updates still plays each sound once.
 2. EVERY sound SHALL go through the Shared_Beep_Player. No sound SHALL mark the moving Light, so the game's own sound never mutes the microphone while the child waits for the Light.
+4. EVERY sound SHALL be soft, never loud: the boing at `GAME_SOUND_GAIN.boing`, the chime at `GAME_SOUND_GAIN.chime` and the jingle at `GAME_SOUND_GAIN.jingle` of the volume, through the shared `playGameBeep` and `playGamePhrase`.
 
 ### Requirement 9: Cartridge
 

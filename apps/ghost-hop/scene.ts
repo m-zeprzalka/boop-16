@@ -35,6 +35,8 @@ import {
   moonRect,
   moonSprite,
   pathSprite,
+  playGameBeep,
+  playGamePhrase,
   progressCountText,
   pumpkinSprite,
   revealAt,
@@ -675,10 +677,10 @@ class GhostHopScene extends Phaser.Scene {
     const jingle = cues.jingle && !this.jinglePlayed;
     if (!cues.boing && !jingle) return;
     const player = getSharedBeepPlayer();
-    if (cues.boing) player.beep(boingTone(next.position));
+    if (cues.boing) playGameBeep(player, 'boing', boingTone(next.position));
     if (jingle) {
       this.jinglePlayed = true;
-      player.playPhrase(GHOST_HOP_JINGLE);
+      playGamePhrase(player, 'jingle', GHOST_HOP_JINGLE);
     }
   }
 

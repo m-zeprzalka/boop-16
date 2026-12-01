@@ -359,14 +359,15 @@ export function lanternChime(index: number): readonly PhraseNote[] {
 
 /**
  * The Finale jingle: an original warm phrase of 8 notes, 2,400 ms in total
- * (a slow rise through F major to the high C, then a gentle walk home to F).
+ * (a slow rise through F major to the high C, then a gentle walk home to F);
+ * the high C is a round sine.
  */
 export const CANDLE_KEEPER_JINGLE: readonly PhraseNote[] = Object.freeze([
   { frequency: 523.25, startMs: 0, durationMs: 180, type: 'triangle' }, // C5
   { frequency: 698.46, startMs: 180, durationMs: 180, type: 'triangle' }, // F5
   { frequency: 783.99, startMs: 360, durationMs: 180, type: 'triangle' }, // G5
   { frequency: 880, startMs: 540, durationMs: 320, type: 'triangle' }, // A5
-  { frequency: 1046.5, startMs: 860, durationMs: 300, type: 'triangle' }, // C6
+  { frequency: 1046.5, startMs: 860, durationMs: 300, type: 'sine' }, // C6
   { frequency: 880, startMs: 1160, durationMs: 200, type: 'triangle' }, // A5
   { frequency: 783.99, startMs: 1360, durationMs: 240, type: 'triangle' }, // G5
   { frequency: 698.46, startMs: 1600, durationMs: 800, type: 'sine' }, // F5

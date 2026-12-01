@@ -28,6 +28,8 @@ import {
   musicBoxSprite,
   musicKeySprite,
   noteSlotSprite,
+  playGameBeep,
+  playGamePhrase,
   progressCountText,
   pumpkinSprite,
   songPlaqueSprite,
@@ -93,7 +95,8 @@ import { melodyAt, phraseNotes } from './melodies';
  *
  * Sound, only through the shared beep player (one limiter; `onSound` tells the
  * console when the box plays): the Key_Click for accepted presses and each
- * phrase from `soundCues`.
+ * phrase from `soundCues`, soft (`playGameBeep` at the `click` level and
+ * `playGamePhrase` at the `music` level of the volume).
  */
 
 const VIEW_W = GAME_VIEW_W;
@@ -354,9 +357,9 @@ class MusicBoxScene extends Phaser.Scene {
     const cues = soundCues(prev, next, (k) => phraseNotes(melody, k));
     if (!cues.click && cues.phrase === null) return;
     const player = getSharedBeepPlayer();
-    if (cues.click) player.beep(KEY_CLICK);
+    if (cues.click) playGameBeep(player, 'click', KEY_CLICK);
     if (cues.phrase !== null) {
-      player.playPhrase(cues.phrase);
+      playGamePhrase(player, 'music', cues.phrase);
       this.queueNotes(cues.phrase, time);
     }
   }

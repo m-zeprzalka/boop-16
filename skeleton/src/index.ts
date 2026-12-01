@@ -209,6 +209,10 @@ export type {
   SoundIntervalListener,
 } from './console/beep';
 
+// Game sound levels: every game sound at its own share of the volume (pure)
+export { GAME_SOUND_GAIN, playGameBeep, playGamePhrase } from './sound/game-sound';
+export type { GameSoundKind } from './sound/game-sound';
+
 // Art tokens: palette, pixel font, sprites, layout, motion (pure, Phaser-free)
 export {
   HC_COLOURS,

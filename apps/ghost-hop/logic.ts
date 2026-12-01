@@ -195,15 +195,16 @@ export function boingTone(position: number): BoingTone {
 
 /**
  * The end-of-run jingle: an original music-box phrase of 8 sine notes,
- * 2,020 ms in total (a rising C-major arpeggio that turns and settles home).
+ * 2,020 ms in total (a rising C-major arpeggio that turns and settles home),
+ * in the middle register (C5 to G5; it was an octave higher, too bright).
  */
 export const GHOST_HOP_JINGLE: readonly PhraseNote[] = Object.freeze([
-  { frequency: 1046.5, startMs: 0, durationMs: 180, type: 'sine' }, // C6
-  { frequency: 1318.51, startMs: 180, durationMs: 180, type: 'sine' }, // E6
-  { frequency: 1567.98, startMs: 360, durationMs: 180, type: 'sine' }, // G6
-  { frequency: 1318.51, startMs: 540, durationMs: 180, type: 'sine' }, // E6
-  { frequency: 1396.91, startMs: 720, durationMs: 180, type: 'sine' }, // F6
-  { frequency: 1174.66, startMs: 900, durationMs: 180, type: 'sine' }, // D6
-  { frequency: 987.77, startMs: 1080, durationMs: 240, type: 'sine' }, // B5
-  { frequency: 1046.5, startMs: 1320, durationMs: 700, type: 'sine' }, // C6
+  { frequency: 523.25, startMs: 0, durationMs: 180, type: 'sine' }, // C5
+  { frequency: 659.26, startMs: 180, durationMs: 180, type: 'sine' }, // E5
+  { frequency: 783.99, startMs: 360, durationMs: 180, type: 'sine' }, // G5
+  { frequency: 659.26, startMs: 540, durationMs: 180, type: 'sine' }, // E5
+  { frequency: 698.46, startMs: 720, durationMs: 180, type: 'sine' }, // F5
+  { frequency: 587.33, startMs: 900, durationMs: 180, type: 'sine' }, // D5
+  { frequency: 493.88, startMs: 1080, durationMs: 240, type: 'sine' }, // B4
+  { frequency: 523.25, startMs: 1320, durationMs: 700, type: 'sine' }, // C5
 ] satisfies PhraseNote[]);

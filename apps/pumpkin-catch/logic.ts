@@ -355,13 +355,13 @@ export function catchChime(count: number): readonly PhraseNote[] {
   ] satisfies PhraseNote[]);
 }
 
-/** The celebration jingle: an original bouncy phrase of 7 notes, 2,000 ms. */
+/** The celebration jingle: an original bouncy phrase of 7 notes, 2,000 ms; its high D6s are round sines. */
 export const PUMPKIN_CATCH_JINGLE: readonly PhraseNote[] = Object.freeze([
   { frequency: 587.33, startMs: 0, durationMs: 160, type: 'triangle' }, // D5
   { frequency: 739.99, startMs: 160, durationMs: 160, type: 'triangle' }, // F#5
   { frequency: 880, startMs: 320, durationMs: 240, type: 'triangle' }, // A5
   { frequency: 739.99, startMs: 560, durationMs: 160, type: 'triangle' }, // F#5
   { frequency: 880, startMs: 720, durationMs: 240, type: 'triangle' }, // A5
-  { frequency: 1174.66, startMs: 960, durationMs: 340, type: 'triangle' }, // D6
+  { frequency: 1174.66, startMs: 960, durationMs: 340, type: 'sine' }, // D6
   { frequency: 1174.66, startMs: 1300, durationMs: 700, type: 'sine' }, // D6
 ] satisfies PhraseNote[]);

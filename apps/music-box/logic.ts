@@ -297,5 +297,9 @@ export function soundCues(prev: MusicBoxState, next: MusicBoxState, notesOf: (k:
   return { click: next.clicks > 0, phrase: next.phraseDue === null ? null : notesOf(next.phraseDue.k) };
 }
 
-/** The Key_Click: one short soft triangle tick with a small downward glide, 70 ms. */
-export const KEY_CLICK = Object.freeze({ frequency: 1400, endFrequency: 1050, durationMs: 70, type: 'triangle' as const });
+/**
+ * The Key_Click: one short, round tick, a sine gliding down from 900 to 700 Hz
+ * in 60 ms (low and soft, so a tick on every repetition never sounds sharp;
+ * the scene plays it at `GAME_SOUND_GAIN.click`).
+ */
+export const KEY_CLICK = Object.freeze({ frequency: 900, endFrequency: 700, durationMs: 60, type: 'sine' as const });

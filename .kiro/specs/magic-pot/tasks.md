@@ -24,3 +24,8 @@
 
 - [x] 9. Ingredients in the middle of their cubby windows: `ingredientInkBox` and `ingredientOffsetIn` in `skeleton/src/art/magic-pot-tiles.ts` (through the public API); the scene places every ingredient, its hop's start and the shine by them, and the Wish's big picture in the bubble the same way; the shine's ring centred in its sprite and its sparkles inside the window; unit tests; screenshots (`mp-think`, `mp-lit`, `mp-miss`, `mp-wait`) at 1280x720 and 390x844 at night, by day and in high contrast
   - _Requirements: 6.8_
+
+## Feedback round: softer sounds
+
+- [x] 10. The boing, the splash chime and the jingle through the shared `playGameBeep` and `playGamePhrase`, each at its kind's share of the volume (`GAME_SOUND_GAIN`)
+  - _Requirements: 8.4_

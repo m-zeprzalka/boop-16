@@ -24,7 +24,7 @@ signal source -> adapter -> SignalEngine -> press / release / hold
                          key notch, dancer, notes, row, sparkles
                                               |
                        soundCues(prev, next)  v
-                         getSharedBeepPlayer(): beep(KEY_CLICK), playPhrase(phraseNotes(melody, k))
+                         getSharedBeepPlayer(), softly: playGameBeep('click', KEY_CLICK), playGamePhrase('music', phraseNotes(melody, k))
                                               |
                        onSound -> the console knows the box plays (with the voice it keeps listening)
 ```
@@ -52,7 +52,7 @@ melodyIndexForSong(song): number | null      // the song setting's melody, or nu
 phraseAt(melody, k): MelodyNote[]             // loops: phrases[k mod n]
 phraseDurationMs(melody, k): number           // sum of beats x beatMs
 melodyDurationMs(melody): number
-phraseNotes(melody, k): PhraseNote[]          // back-to-back triangle notes for playPhrase
+phraseNotes(melody, k): PhraseNote[]          // back-to-back sine notes for playPhrase (round, never sharp)
 ```
 
 | Melody | Source | Phrases | Tempo | Key |
@@ -101,7 +101,7 @@ interface MusicBoxState {
 
 `progress = turns / target`, `isComplete = turns >= target`, `isReadyForSummary = readyForSummary`.
 
-Helpers: `queuedPhrases(s) = queued` (0 or 1), `MAX_QUEUED_PHRASES = 1`, `isDancing(s) = playing`, `keyNotch(s) = turns mod 4`, `soundCues(prev, next, notesOf)` returns `{ click, phrase }` for one update, `KEY_CLICK` is a 70 ms triangle tick gliding 1400 to 1050 Hz.
+Helpers: `queuedPhrases(s) = queued` (0 or 1), `MAX_QUEUED_PHRASES = 1`, `isDancing(s) = playing`, `keyNotch(s) = turns mod 4`, `soundCues(prev, next, notesOf)` returns `{ click, phrase }` for one update, `KEY_CLICK` is a 60 ms sine tick gliding 900 to 700 Hz (it was a 70 ms triangle from 1400 Hz, too sharp for a sound on every repetition).
 
 ### `skeleton/src/art/music-box-tiles.ts` (shared, pure)
 
@@ -118,7 +118,7 @@ Reads `getState()` and `getViewSettings()` every frame, reads no input. Layout o
 - Floating notes: one per note of the playing phrase, leaving the box as the note starts, rising 30 px over 1.3 s in whole pixels with a 1-px sway and fading in three steps.
 - Note row: up to 10 slots for the current ten repetitions, lit up to `turns`.
 - Finale: sparkles fall slowly over the stage while the Finale plays.
-- Sound from `soundCues`: `beep(KEY_CLICK)` and `playPhrase(phraseNotes(melody, k))`, only through `getSharedBeepPlayer()`.
+- Sound from `soundCues`, only through `getSharedBeepPlayer()` and softly (`skeleton/src/sound/game-sound.ts`): `playGameBeep(player, 'click', KEY_CLICK)` at 0.4 of the volume and `playGamePhrase(player, 'music', phraseNotes(melody, k))` at 0.55, so the music never drowns the child's voice.
 - Reduced motion: no floating notes (one still note beside the lid while the box plays), no sparkles, one still happy pose while playing, the calm rest frame otherwise, no flame sway. Key, row, sounds kept.
 - High contrast: the HC palette and sprites, no wallpaper or light pool.
 

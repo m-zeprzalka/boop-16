@@ -6,7 +6,7 @@ MUSIC BOX is game 3 of Skeleton Key in `apps/music-box/`. Therapy goal: counting
 
 Feedback round (more songs, letters to say, the moon on top): the owner asked for six more traditional songs, the therapist's song choice, the song's name on the stage, a big letter card to say in voice mode, and the window's moon or sun drawn over everything else in the sky. Requirements 11 to 13 add them; Requirement 6.1 and 6.5 now name the nine melodies and the song setting.
 
-Feedback round (speaking during the music): the card used to rest while the box played and light only when the music stopped, so a child could speak only between phrases. The console now keeps listening while the app plays its own sound (echo cancellation and a raised gate instead of a mute, in the console's own spec), so the card stays lit during the music, and a letter said during a phrase counts at once with at most one phrase waiting. Requirements 2.5 and 12.3 change; Requirement 12.5 is new.
+Feedback round (speaking during the music): the card used to rest while the box played and light only when the music stopped, so a child could speak only between phrases. The console now keeps listening while the app plays its own sound (echo cancellation and a raised gate instead of a mute, in the console's own spec), so the card stays lit during the music, and a letter said during a phrase counts at once with at most one phrase waiting. Requirements 2.5 and 12.3 change; Requirement 12.5 is new. Loud game sounds disturb voice play, so the box's music and its click are also softer and rounder (Requirement 6.7).
 
 ## Glossary
 
@@ -99,6 +99,7 @@ Feedback round (speaking during the music): the card used to rest while the box 
 4. THE Music_Box_Scene SHALL play each Phrase with `playPhrase` of the Shared_Beep_Player (a synthesized music-box pluck in Web Audio, through the limiter).
 5. WHEN the cartridge is inserted and the Song_Setting is `auto` (or missing or unknown), THE Music_Box_Logic SHALL take the next Melody in turn, so the melody changes each time (Requirement 11).
 6. THE Music_Box_Logic SHALL take any melody index (wrapped) and any target (clamped to 1..100) without failing.
+7. THE music SHALL be soft and round, never sharp or loud: every Phrase and the Finale SHALL play as sine notes at `GAME_SOUND_GAIN.music` (0.55) of the volume (`playGamePhrase`), and the Key_Click SHALL be a short low sine tick (60 ms, 900 to 700 Hz) at `GAME_SOUND_GAIN.click` (0.4) (`playGameBeep`); the tunes, their notes and their rhythm SHALL stay as they are, so every song stays recognisable.
 
 ### Requirement 7: Shared art
 

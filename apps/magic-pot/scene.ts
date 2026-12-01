@@ -44,6 +44,8 @@ import {
   magicPotIconSprite,
   moonSprite,
   openCubbies,
+  playGameBeep,
+  playGamePhrase,
   potionSprite,
   progressCountText,
   pumpkinSprite,
@@ -474,9 +476,9 @@ class MagicPotScene extends Phaser.Scene {
   private playCues(cues: ReturnType<typeof soundCues>): void {
     if (cues.boing === null && cues.splash === null && !cues.jingle) return;
     const player = getSharedBeepPlayer();
-    if (cues.boing !== null) player.beep(pickBoing(cues.boing));
-    if (cues.splash !== null) player.playPhrase(splashChime(cues.splash));
-    if (cues.jingle) player.playPhrase(MAGIC_POT_JINGLE);
+    if (cues.boing !== null) playGameBeep(player, 'boing', pickBoing(cues.boing));
+    if (cues.splash !== null) playGamePhrase(player, 'chime', splashChime(cues.splash));
+    if (cues.jingle) playGamePhrase(player, 'jingle', MAGIC_POT_JINGLE);
   }
 
   // ---- textures ----------------------------------------------------------------------

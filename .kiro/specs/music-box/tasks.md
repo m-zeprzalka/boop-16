@@ -88,3 +88,5 @@ Replace the console-shell placeholder in `apps/music-box/` with the real game: m
   - _Requirements: 2.5, 12.3, 12.5_
 - [x] 21. Tests: a letter said during a phrase counts at once, moves the card, leaves the phrase playing and queues at most one phrase (unit test); Property 7 (the card's letter after every update, during the music too)
   - _Requirements: 2.7, 12.1, 12.5, 9.1_
+- [x] 22. Softer sound: the phrases and the Finale as sine notes at `GAME_SOUND_GAIN.music`, the Key_Click a low 60 ms sine tick at `GAME_SOUND_GAIN.click`, through the shared `playGamePhrase` and `playGameBeep`; unit tests (`tests/unit/game-sound.test.ts`) and the invariant that every scene plays its sounds softly
+  - _Requirements: 6.4, 6.7_

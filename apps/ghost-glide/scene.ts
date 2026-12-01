@@ -26,6 +26,7 @@ import {
   lookTextureData,
   lookToInt,
   moonSprite,
+  playGamePhrase,
   progressCountText,
   pumpkinSprite,
   tightTextSprite,
@@ -495,8 +496,8 @@ class GhostGlideScene extends Phaser.Scene {
     const cues = soundCues(prev, next);
     if (cues.chime === null && !cues.jingle) return;
     const player = getSharedBeepPlayer();
-    if (cues.chime !== null) player.playPhrase(catchChime(cues.chime));
-    if (cues.jingle) player.playPhrase(GHOST_GLIDE_JINGLE);
+    if (cues.chime !== null) playGamePhrase(player, 'chime', catchChime(cues.chime));
+    if (cues.jingle) playGamePhrase(player, 'jingle', GHOST_GLIDE_JINGLE);
   }
 
   // ---- textures ----------------------------------------------------------------------
