@@ -36,11 +36,15 @@ import {
 import { resolveConsoleSettings, type ResolverContext } from '../settings/settings-resolver';
 import {
   readSeenTutorialsText,
+  readStickerAlbumText,
   readStoredSettingsText,
   writeSeenTutorialsText,
+  writeStickerAlbumText,
   writeStoredSettingsText,
   type StorageLike,
 } from '../settings/settings-store';
+import { EMPTY_ALBUM, earnSticker, formatStickerAlbum, parseStickerAlbum, type StickerAlbum } from '../session/sticker-album';
+import { ANIMAL_IDS } from '../art/stickers';
 import { buildAddressWithQuery, diffSettings } from '../settings/settings-sync';
 import { getSharedBeepPlayer } from './beep';
 import { loadCartridgeModules, type ModuleLoaders } from './cartridge-loader';
@@ -319,6 +323,16 @@ export async function startConsole(
   });
   const scene = host.consoleScene;
 
+  // The sticker album, kept on this device only (the settings store): a finished game adds a sticker.
+  let album: StickerAlbum = parseStickerAlbum(readStickerAlbumText(storage));
+  const saveAlbum = (next: StickerAlbum): void => {
+    album = next;
+    writeStickerAlbumText(storage, formatStickerAlbum(next));
+    scene.setAlbum(next);
+    panelView?.render(panelState);
+  };
+  scene.setAlbum(album);
+
   // The controller drives the scene; boot also hears every screen change (big screen, motion rest).
   const view: ControllerView = {
     setShellState: (state) => {
@@ -371,6 +385,12 @@ export async function startConsole(
     },
     tutorialSeen: (id) => seenTutorials().includes(id),
     markTutorialSeen: (id) => writeSeenTutorialsText(storage, formatSeenTutorials(addSeenTutorial(seenTutorials(), id))),
+    // A finished game: a new sticker for the album (a random one of those still missing).
+    earnSticker: () => {
+      const earned = earnSticker(album, Math.random());
+      if (earned.sticker !== null) saveAlbum(earned.album);
+      return earned.sticker;
+    },
   });
   controller = ctl;
 
@@ -810,6 +830,8 @@ export async function startConsole(
     // "Try the microphone again": the voice is the way to play again; it listens once a game is on.
     onRequestSoundSource: () => syncSource(),
     getDefaults: () => decodeConsoleSettings('', readContext()),
+    getAlbumCount: () => ({ count: album.length, total: ANIMAL_IDS.length }),
+    onClearAlbum: () => saveAlbum(EMPTY_ALBUM),
   });
   calibrationView = createPanelCalibrationView({
     view: panelView,

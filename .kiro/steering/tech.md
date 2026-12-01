@@ -91,10 +91,12 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 8. Every cartridge on the shelf can be chosen with one signal at any scanning speed. Every valid `cartridge.json` appears on the shelf.
 9. With one-switch scanning off no signal and no time picks a game or moves a highlight; the microphone and the motion sensor never listen on the games list.
 10. The big-screen layout keeps the TV at 320 x 240, its keys apart and at least 44 CSS px, and the TV at least as large as in the whole-console layout.
-11. The three console keys are one height, the day/night and language keys are at least 44 CSS px and apart from every other key, and the zoom into the TV ends exactly on the big screen's TV, dimming once.
+11. The three console keys are one height, the three wall keys (day/night, language, sticker album) are one size, at least 44 CSS px and apart from every other key, and the zoom into the TV ends exactly on the big screen's TV, dimming once.
 12. The game's instructions never lie on the TV picture, the strip under the TV stays compact, and every shipped sentence fits its region with its icon and the read-aloud key at 16 CSS px or more (20 where the region is not compact).
 13. While the app plays its own sound the voice must be at least 2.5 times the gate and 0.06 above it to count.
 14. The face adapter counts one repetition for one face gesture made and relaxed, and gives the same engine events as the press adapter for the same timeline.
 15. With no face found the face signal is never on; it turns on only after the hold time over the on line and off only after the release time.
 16. The face preview never lies on the TV picture, its keys or a cartridge, and the instruction sentence still fits beside it.
 17. The face model's files are never precached, and the library has no usage logging or other sender.
+18. A finished game adds exactly one new sticker to the album until it is full; the album never holds an animal twice and reads back what it wrote; its pages show every animal once.
+19. An animal on a plate keeps the plate's size, lands wholly on it, and step i shows animal (i - 1) mod 24 in both languages.

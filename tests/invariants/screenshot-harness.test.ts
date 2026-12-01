@@ -129,7 +129,7 @@ describe('screenshot harness', () => {
     const ghScreens = ['gh-start', 'gh-hop', 'gh-wave', 'gh-scroll', 'gh-celebration', 'gh-completion', 'gh-reveal'];
     expect(arrayLiteral('GH_SCREENS')).toEqual(ghScreens);
     expect(script).toMatch(/const ALL_SCREENS = \[[^\]]*\.\.\.GH_SCREENS[,\]]/);
-    expect(arrayLiteral('GH_REVEALS')).toEqual(['numbers', 'letters']);
+    expect(arrayLiteral('GH_REVEALS')).toEqual(['numbers', 'letters', 'animals']);
     expect(script).toMatch(/const GH_GAME = 'ghost-hop'/);
     for (const screen of ghScreens) expect(script, screen).toContain(screen);
   });
@@ -149,7 +149,7 @@ describe('screenshot harness', () => {
     ];
     expect(arrayLiteral('CK_SCREENS')).toEqual(ckScreens);
     expect(script).toMatch(/const ALL_SCREENS = \[[^\]]*\.\.\.CK_SCREENS[,\]]/);
-    expect(arrayLiteral('CK_REVEALS')).toEqual(['numbers', 'letters']);
+    expect(arrayLiteral('CK_REVEALS')).toEqual(['numbers', 'letters', 'animals']);
     expect(script).toMatch(/const CK_GAME = 'candle-keeper'/);
     for (const screen of ckScreens) expect(script, screen).toContain(screen);
     // Holds are made by holding Space across the virtual clock.

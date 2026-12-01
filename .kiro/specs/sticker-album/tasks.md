@@ -1,0 +1,30 @@
+# Implementation Plan: the sticker album and animals on the plates
+
+- [x] 1. `skeleton/src/art/stickers.ts`: the 24 animals on a 16 x 16 grid, finished by one pipeline (outline, shade, details), the high-contrast drawing (`onDark` for a dark plate), the die-cut sticker, the silhouette, `scaleSprite`, `plateAnimal`; `STICKER_TONES` in `game-palette.ts` and in every game texture's palette; exported through the public API
+  - _Requirements: 1.1-1.4, 1.6_
+- [x] 2. The animals' EN and PL names in I18n (`animal.<id>`)
+  - _Requirements: 1.5_
+- [x] 3. `stepReveal: 'animals'`: the type, the codec and its values, the panel chip, the I18n strings; `revealAt`, `animalReveal`, `animalOfReveal`, `animalAt` in `scene-layout.ts`; an alphabet game shows every animal once
+  - _Requirements: 2.1, 2.2, 2.6_
+- [x] 4. Every plate draws an animal reveal without changing its size: `revealCloud`, `lanternTagSprite`, `lanternLabelSprite` and its offset, `labelCardSprite`, `letterCardSprite`; the rows' and paths' widest-reveal search includes animals; the scenes pass the look
+  - _Requirements: 2.3, 2.4_
+- [x] 5. The games: Ghost Hop, Candle Keeper, Ghost Glide and Magic Pot keep `animals`; Magic Pot labels its cubbies with animals; with the voice, Music Box and Pumpkin Catch (`promptAnimals`) and Ghost Glide show the animal to name; `revealWords`
+  - _Requirements: 2.3, 2.5, 2.7, 2.8_
+- [x] 6. `skeleton/src/session/sticker-album.ts` (read, write, earn, pages) and the store's `skeleton-key.stickers`
+  - _Requirements: 3.2, 3.3, 5.1, 5.2_
+- [x] 7. The controller earns once per finished run (`earnSticker`) and the completion carries the sticker; boot loads, earns, saves and clears
+  - _Requirements: 3.1, 3.3, 3.4_
+- [x] 8. The third wall key (`regions.album`): landscape left of the day/night key, portrait beside it; the lamp and the bunting keep clear of it; hidden on the big screen
+  - _Requirements: 4.1, 4.5_
+- [x] 9. `console/art/album-layout.ts` (`planAlbum`) and the album on the TV in the scene: the key with its sticker book, the page of places, the silhouettes, the page buttons (pixel arrows) and Close, the keyboard (arrows, Escape)
+  - _Requirements: 4.1-4.4, 4.6_
+- [x] 10. The new sticker on the completion: the ghost, the sticker, "New sticker!" and the name, the sparkles, the settle (none under reduced motion)
+  - _Requirements: 3.5_
+- [x] 11. "Sticker album" in Advanced: the count, "Clear the sticker album" with its confirmation
+  - _Requirements: 5.3_
+- [x] 12. Tests: the art, the reveals (Property 1), the album (Property 2), the album layout (Property 3), the wall keys (console-shell Property 22), the controller, the games' labels and prompts, the settings codec and the panel with `animals`, the shared arbitraries with `animals`
+  - _Requirements: 6.1_
+- [x] 13. Screenshot harness: `gh-reveal-animals` and `ck-reveal-animals`
+  - _Requirements: 6.2_
+- [x] 14. Docs: the steering (product, design system, structure, one-signal rules), README EN and PL (Try it, What is new), `guide.html`
+- [x] 15. Checkpoint: `npm run typecheck`, `npm test`, `npm run build`; screenshots of the sticker sheet (1x and big), the album (empty, part full, full) and the new sticker at 1280 x 720, 390 x 844 and 844 x 390, and the animals on every game's plates, at night, by day and in high contrast

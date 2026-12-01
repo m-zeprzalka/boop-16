@@ -33,7 +33,8 @@ export interface Manifest {
   readonly labelArt?: string;
   /**
    * The repetition target when the therapist has not set one: a number, or 'alphabet' (the
-   * length of the alphabet in the console language when the game shows letters on its steps).
+   * length of the alphabet in the console language when the game shows letters on its steps,
+   * the number of animals when it shows animals).
    * Missing: the console default (10).
    */
   readonly defaultRepetitions?: number | 'alphabet';
@@ -46,8 +47,11 @@ export interface Manifest {
   readonly order?: number;
 }
 
-/** What a game may reveal on each reached step: nothing, the step number, or a letter. */
-export type StepReveal = 'none' | 'numbers' | 'letters';
+/**
+ * What a game may reveal on each reached step: nothing, the step number, a letter, or an
+ * animal picture (`revealAt` gives an animal reveal, `animal:<id>`, which a plate draws).
+ */
+export type StepReveal = 'none' | 'numbers' | 'letters' | 'animals';
 
 /** Settings a game may see. Deliberately has no signal source. */
 export interface GameSettings {
@@ -70,7 +74,8 @@ export interface GameSettings {
   readonly speed?: number;
   /**
    * Show the child a letter to say for each repetition (the console sets it when the signal is
-   * the voice, for speech practice). The game still never learns where the signal comes from.
+   * the voice, for speech practice); an animal to name instead when `stepReveal` is `animals`.
+   * The game still never learns where the signal comes from.
    */
   readonly promptLetters?: boolean;
   /** The melody a music game plays: a song id from `SONG_IDS`, or 'auto' (a new one each game). */

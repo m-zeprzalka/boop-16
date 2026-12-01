@@ -36,8 +36,28 @@ export {
   lookKeySuffix,
   lookTextureData,
   lookToInt,
+  STICKER_SPRITE_PALETTE,
+  STICKER_TONES,
+  STICKER_TONES_HIGH_CONTRAST,
 } from './game-palette';
-export type { GameLook, GameRampName, GameRampToken, GameTheme, GameToken } from './game-palette';
+export type { GameLook, GameRampName, GameRampToken, GameTheme, GameToken, StickerToneToken } from './game-palette';
+
+// The animal stickers (stickers.ts): 24 animals, their die-cut stickers and silhouettes
+export {
+  ANIMAL_IDS,
+  ANIMAL_SIZE,
+  STICKER_BORDER,
+  STICKER_SIZE,
+  animalInkBox,
+  animalNameKey,
+  animalSilhouetteSprite,
+  animalSprite,
+  isAnimalId,
+  plateAnimal,
+  scaleSprite,
+  stickerSprite,
+} from './stickers';
+export type { AnimalId, PlateAnimal } from './stickers';
 
 // The sunny day of the shared world (day-world.ts): sun and rays, white clouds, hazy hills, butterflies
 export { BUTTERFLY_ANIM, DAY_WORLD, DAY_WORLD_ANIMS } from './day-world';
@@ -223,6 +243,11 @@ export {
   moonParallax,
   moonRect,
   progressCountText,
+  ANIMAL_REVEAL_PREFIX,
+  PLATE_ANIMAL_SCALE,
+  animalAt,
+  animalOfReveal,
+  animalReveal,
   revealAt,
   revealCloudWidth,
   revealStyleOf,

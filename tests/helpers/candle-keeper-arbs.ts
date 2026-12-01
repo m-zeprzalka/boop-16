@@ -33,7 +33,7 @@ export function settingsArb(
     ignoreRepeatMs: fc.integer({ min: 0, max: 3000 }),
     holdThresholdMs: holdThresholdArb,
     language: fc.constantFrom('en' as const, 'pl' as const),
-    stepReveal: fc.constantFrom('none' as const, 'numbers' as const, 'letters' as const),
+    stepReveal: fc.constantFrom('none' as const, 'numbers' as const, 'letters' as const, 'animals' as const),
   });
 }
 

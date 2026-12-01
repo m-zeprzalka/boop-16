@@ -59,7 +59,8 @@
  *   gh-reveal       gh-reveal-numbers: a 100-step row run to its end, shot after the final
  *                   hop with the row end in view (two- and three-digit numbers 96-100 on their clouds);
  *                   gh-reveal-letters: a 6-step row at position 5 (EN B C D E, PL Ą B C Ć),
- *                   in the --lang language
+ *                   in the --lang language; gh-reveal-animals: the same row with the animals
+ *                   (the cat, the dog, the owl, the bat, the fox) on their clouds
  * Timings (HOP_MS, SCROLL_MS, IDLE_WAIT_MS, CELEBRATION_MS) are read from apps/ghost-hop/logic.ts
  * when it exports them, else the design values are used.
  *
@@ -77,7 +78,8 @@
  *   ck-completion   the completion choices after the celebration ended on its own
  *   ck-summary      the session summary after EJECT, with the longest hold
  *   ck-reveal       ck-reveal-numbers: a 12-lantern path at lantern 10 (two-digit tags);
- *                   ck-reveal-letters: a 6-lantern path at lantern 5, in the --lang language
+ *                   ck-reveal-letters: a 6-lantern path at lantern 5, in the --lang language;
+ *                   ck-reveal-animals: the same path with an animal on each lit tag
  * Timings (FLOAT_MS, RING_REST_MS, RING_DRAIN_MS, CELEBRATION_MS) are read from
  * apps/candle-keeper/logic.ts and SCROLL_MS from skeleton/src/art/candle-layout.ts, else the
  * design values are used.
@@ -221,6 +223,7 @@ const GH_ROW_SCREENS = GH_SCREENS.filter((s) => s !== 'gh-reveal');
 const GH_REVEALS = [
   { reveal: 'numbers', target: 100, position: 100 },
   { reveal: 'letters', target: 6, position: 5 },
+  { reveal: 'animals', target: 6, position: 5 },
 ];
 const GH_LONG_TARGET = 40;
 const GH_SCROLL_POSITION = 20;
@@ -252,6 +255,7 @@ const CK_PATH_SCREENS = CK_SCREENS.filter((s) => s !== 'ck-reveal');
 const CK_REVEALS = [
   { reveal: 'numbers', target: 12, position: 10 },
   { reveal: 'letters', target: 6, position: 5 },
+  { reveal: 'animals', target: 6, position: 5 },
 ];
 const CK_LONG_TARGET = 30;
 const CK_SCROLL_POSITION = 15;

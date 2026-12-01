@@ -39,6 +39,8 @@ import type { Sprite } from '../console/art/sprites';
 import type { GameTheme } from './game-palette';
 import { HD_GHOST_SHADOWS } from './ghost';
 import {
+  animalOfReveal,
+  PLATE_ANIMAL_SCALE,
   EDGE_FRAMING,
   MOON_HALO_SIZE,
   MOON_RADIUS,
@@ -49,6 +51,7 @@ import {
   GAME_TEXT_CUT,
   revealStyleOf,
 } from './scene-layout';
+import { plateAnimal } from './stickers';
 
 const TRANSPARENT = '.';
 
@@ -1713,9 +1716,11 @@ function inCloud(x: number, y: number, w: number): boolean {
  * stays on the cloud. In
  * high contrast the same sprite maps to a white cloud with black text. Empty
  * text gives an empty sprite. `withText` false draws the bare cloud (the
- * tests compare the two).
+ * tests compare the two). An animal reveal (`animal:<id>`) puts the animal on
+ * the cloud instead, at 2x (32 art px), centred where a letter would be; pass
+ * `highContrast` so it is the white high-contrast animal there.
  */
-export function revealCloud(text: string, withText = true): Sprite {
+export function revealCloud(text: string, withText = true, highContrast = false): Sprite {
   const w = revealCloudWidth(text);
   if (w === 0) return { rows: [] };
   const h = REVEAL_CLOUD.height;
@@ -1730,7 +1735,16 @@ export function revealCloud(text: string, withText = true): Sprite {
     }
   }
   inkOutline4(g);
-  if (withText) {
+  const animal = animalOfReveal(text);
+  if (withText && animal !== null) {
+    // An animal at 2x, centred across and on the big letters' cap height, so it sits where a letter would.
+    const pic = plateAnimal(animal, PLATE_ANIMAL_SCALE, highContrast);
+    const big = ROW_METRICS.revealScale;
+    const capMid = REVEAL_CLOUD.glyphTop + CAP_TOP * big + Math.floor((CAP_HEIGHT * big) / 2);
+    const x0 = Math.floor((w - pic.w) / 2);
+    const y0 = capMid - Math.floor(pic.h / 2);
+    for (const [x, y, ch] of pic.pixels) set(g, x0 + x, y0 + y, ch);
+  } else if (withText) {
     const { scale, cut } = revealStyleOf(text);
     const { pixels, width } = revealInk(text, scale, cut);
     const x0 = Math.floor((w - width) / 2);

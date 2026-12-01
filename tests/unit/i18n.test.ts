@@ -81,6 +81,7 @@ describe('i18n wording', () => {
       'control.stepReveal.none',
       'control.stepReveal.numbers',
       'control.stepReveal.letters',
+      'control.stepReveal.animals',
       'control.stepReveal.desc',
     ];
     const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();

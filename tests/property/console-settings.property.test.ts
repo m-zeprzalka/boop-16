@@ -22,7 +22,7 @@ const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   holdThresholdMs: fc.integer({ min: 300, max: 5000 }),
   volume: fc.integer({ min: 0, max: 100 }),
   sensitivity: fc.integer({ min: 0, max: 100 }),
-  stepReveal: fc.constantFrom('none' as const, 'numbers' as const, 'letters' as const),
+  stepReveal: fc.constantFrom('none' as const, 'numbers' as const, 'letters' as const, 'animals' as const),
   motionAngle: fc.integer({ min: 10, max: 90 }),
   timingWindow: fc.integer({ min: 20, max: 100 }),
   bigScreen: fc.boolean(),
@@ -68,7 +68,7 @@ function inRange(s: ConsoleSettings): boolean {
     int(s.holdThresholdMs, 300, 5000) &&
     int(s.volume, 0, 100) &&
     int(s.sensitivity, 0, 100) &&
-    (s.stepReveal === 'none' || s.stepReveal === 'numbers' || s.stepReveal === 'letters') &&
+    (s.stepReveal === 'none' || s.stepReveal === 'numbers' || s.stepReveal === 'letters' || s.stepReveal === 'animals') &&
     (s.faceGesture === 'mouth' || s.faceGesture === 'eyes') &&
     int(s.faceSensitivity, 0, 100)
   );
@@ -240,12 +240,12 @@ describe('Settings_Codec properties (therapist-panel)', () => {
   });
 });
 
-const STEP_REVEALS = ['none', 'numbers', 'letters'] as const;
+const STEP_REVEALS = ['none', 'numbers', 'letters', 'animals'] as const;
 const revealSettingsArb: fc.Arbitrary<ConsoleSettings> = fc
   .tuple(fullRangeSettingsArb, fc.constantFrom(...STEP_REVEALS))
   .map(([settings, stepReveal]) => ({ ...settings, stepReveal }));
 const revealValueArb = fc.oneof(
-  fc.constantFrom(...STEP_REVEALS, '', 'foo', 'NONE', 'Numbers', 'letters ', '1', '%E0%A4%A', 'letters%26'),
+  fc.constantFrom(...STEP_REVEALS, '', 'foo', 'NONE', 'Numbers', 'letters ', 'Animals', 'animal', '1', '%E0%A4%A', 'letters%26'),
   fc.string(),
 );
 

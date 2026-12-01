@@ -203,7 +203,7 @@ const MAX_LANTERNS = 100;
 /** The widest Lantern_Tag any reveal kind or language gives lantern `index`, by index (worked out once). */
 const WIDEST_TAG_WIDTHS: readonly number[] = Array.from({ length: MAX_LANTERNS }, (_, i) => {
   let widest = lanternTagWidth('');
-  for (const kind of ['numbers', 'letters'] as const) {
+  for (const kind of ['numbers', 'letters', 'animals'] as const) {
     for (const language of ['en', 'pl'] as const) {
       widest = Math.max(widest, lanternTagWidth(revealAt(kind, language, i + 1)));
     }

@@ -42,7 +42,8 @@
  *   - setHighlightIndex(i|null) shelf Highlight (null: none)
  *   - setSummary(summary|null)  Session_Summary for the `summary` screen
  *   - setCompletion(view|null)  game complete: summary + choice index
- *                               (0 = play again, 1 = back to the games, null = none) shown on the TV
+ *                               (0 = play again, 1 = back to the games, null = none) shown on the TV,
+ *                               and the run's new sticker ("New sticker!") when it earned one
  *   - setControlChoice(view|null) "How do you want to play?" (its buttons, the marked one)
  *   - setTutorial(view|null)    the game's instructions (never on the TV picture: the layout's
  *                               `instructions` region), lively at the start, then quiet
@@ -60,6 +61,8 @@
  *   - skipTransition()          finish the transition now (press while Inserting)
  *   - getTvViewport()           the 320x240 TV rect in art px, see TvViewport
  *   - setArtLayout(layout)      the layout the Phaser host sized the canvas with
+ *   - setAlbum(album)           the stickers earned on this device; the sticker album key on the
+ *                               wall opens them on the TV over the games list (clicks only)
  *   - setDim(level)             the room's dim round the TV during the zoom into the big screen
  *   - setControlsHidden(hidden) hides the DOM buttons while the canvas moves
  *
@@ -163,6 +166,17 @@ import {
 import { t, type Lang } from '../i18n/i18n';
 import type { SessionSummary } from '../session/session-tracker';
 import { buildSummaryLines, type SummaryLines } from './summary-format';
+import { planAlbum, type AlbumPlan } from './art/album-layout';
+import {
+  ANIMAL_IDS,
+  STICKER_SIZE,
+  animalNameKey,
+  animalSilhouetteSprite,
+  scaleSprite,
+  stickerSprite,
+  type AnimalId,
+} from '../art/stickers';
+import { albumPage, albumPageCount, type StickerAlbum } from '../session/sticker-album';
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -200,6 +214,8 @@ export interface CompletionView {
   readonly choiceIndex: 0 | 1 | null;
   /** True when the Game_Logic reported isComplete. */
   readonly targetReached: boolean;
+  /** The sticker this run earned for the album ("New sticker!"), or null / missing for none. */
+  readonly sticker?: AnimalId | null;
 }
 
 /**
@@ -289,7 +305,12 @@ const CHIME_NOTES = [523, 784] as const;
 const CHIME_GAP_MS = 110;
 
 /** The ids of the TV's menu buttons (the ways to play, the completion choice, the summary's buttons). */
-const TV_MENU_IDS = /^(ctl:|play-again|back-to-games|summary-play-again|dismiss)/;
+const TV_MENU_IDS = /^(ctl:|play-again|back-to-games|summary-play-again|dismiss|album-)/;
+/** The sticker album's buttons on the TV (the arrow keys move between them while it is open). */
+const ALBUM_IDS = /^album-/;
+/** A new sticker on the completion settles up into place this far, over STICKER_SETTLE_MS (none under reduced motion). */
+const STICKER_SETTLE_PX = 4;
+const STICKER_SETTLE_MS = 400;
 
 /** What the Summary shows before the controller sets one (never negative). */
 const EMPTY_SUMMARY: SessionSummary = { repetitions: 0, activeMs: 0, longestHoldMs: 0 };
@@ -615,6 +636,14 @@ export class ConsoleScene extends Phaser.Scene {
   private chimePending = false;
   private ledImage: Phaser.GameObjects.Image | null = null;
 
+  // The sticker album: the stickers on this device, whether it is open on the TV and its page.
+  private album: StickerAlbum = [];
+  private albumOpen = false;
+  private albumPageIndex = 0;
+  /** The new sticker on the completion and when it appeared (it settles up into place). */
+  private newSticker: { readonly image: Phaser.GameObjects.Image; readonly baseY: number } | null = null;
+  private newStickerShownAt: { readonly id: AnimalId; readonly atMs: number } | null = null;
+
   private dom: DomButtons | null = null;
   /** The face preview (a camera picture, a meter and a status) while a game runs with the face. */
   private facePreview: FacePreview | null = null;
@@ -637,6 +666,8 @@ export class ConsoleScene extends Phaser.Scene {
   setShellState(next: ShellState): void {
     const previous = this.shell;
     this.shell = next;
+    // The sticker album lives on the games list: going into a game closes it.
+    if (next.screen !== 'home') this.albumOpen = false;
     if (this.ready) {
       if (next.screen === 'inserting' && previous.screen !== 'inserting' && next.cartridgeId !== null) {
         this.startInsert(next.cartridgeId);
@@ -693,6 +724,24 @@ export class ConsoleScene extends Phaser.Scene {
 
   setCompletion(view: CompletionView | null): void {
     this.completion = view;
+    if (view === null) this.newStickerShownAt = null;
+    this.redraw();
+  }
+
+  /** The stickers in the album on this device (after a finished game, or when it is cleared). */
+  setAlbum(album: StickerAlbum): void {
+    this.album = album;
+    this.redraw();
+  }
+
+  /** The sticker album key: opens the album on the TV over the games list, or closes it. */
+  private toggleAlbum(): void {
+    if (this.shell.screen !== 'home' || this.panelOpen) return;
+    this.albumOpen = !this.albumOpen;
+    this.albumPageIndex = 0;
+    // Keyboard users land on Close; a click leaves the focus where it was.
+    this.wantFocus = this.albumOpen && this.dom?.lastByKeyboard === true ? 'album-close' : null;
+    this.pendingFocus = !this.albumOpen && this.dom?.lastByKeyboard === true ? 'album' : null;
     this.redraw();
   }
 
@@ -922,6 +971,13 @@ export class ConsoleScene extends Phaser.Scene {
         menu.setX(this.menuPointerBaseX + frame * POINTER_BOB_PX);
       }
     }
+    // A new sticker on the completion settles up into its place once (still under reduced motion).
+    const sticker = this.newSticker;
+    if (sticker !== null && this.newStickerShownAt !== null) {
+      const t = Math.min(1, Math.max(0, (this.idleMs - this.newStickerShownAt.atMs) / STICKER_SETTLE_MS));
+      const rise = this.settings.reducedMotion ? 0 : Math.round(STICKER_SETTLE_PX * (1 - t) * (1 - t));
+      if (sticker.image.y !== sticker.baseY + rise) sticker.image.setY(sticker.baseY + rise);
+    }
     // The lively instruction icon: a calm loop of the same colours (frame 0 under reduced motion).
     const hint = this.hintIcon;
     if (hint !== null) {
@@ -953,6 +1009,10 @@ export class ConsoleScene extends Phaser.Scene {
 
   private handleKey(event: KeyboardEvent): void {
     if (this.panelOpen) return;
+    if (this.albumOpen && this.shell.screen === 'home') {
+      this.handleAlbumKey(event);
+      return;
+    }
     const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
     if (this.shell.screen === 'home') {
       if (this.props.shelf.length === 0) return;
@@ -975,6 +1035,24 @@ export class ConsoleScene extends Phaser.Scene {
     // On the TV's other menus the arrows move the focus between their buttons.
     if (direction === 0) return;
     const ids = this.specs.map((spec) => spec.id).filter((id) => TV_MENU_IDS.test(id));
+    if (ids.length === 0) return;
+    event.preventDefault();
+    const at = ids.indexOf(this.dom?.focusedId() ?? '');
+    const next = at < 0 ? (direction === 1 ? 0 : ids.length - 1) : (at + direction + ids.length) % ids.length;
+    const id = ids[next];
+    if (id !== undefined) this.dom?.focus(id);
+  }
+
+  /** While the album is open: Escape closes it, the arrow keys move between its buttons. */
+  private handleAlbumKey(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.toggleAlbum();
+      return;
+    }
+    const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    if (direction === 0) return;
+    const ids = this.specs.map((spec) => spec.id).filter((id) => ALBUM_IDS.test(id));
     if (ids.length === 0) return;
     event.preventDefault();
     const at = ids.indexOf(this.dom?.focusedId() ?? '');
@@ -1160,6 +1238,7 @@ export class ConsoleScene extends Phaser.Scene {
     this.menuPointer = null;
     this.hintIcon = null;
     this.ledImage = null;
+    this.newSticker = null;
     this.layerScreen.removeAll(true);
     this.layerShelf.removeAll(true);
     this.layerBase.removeAll(true);
@@ -1194,7 +1273,8 @@ export class ConsoleScene extends Phaser.Scene {
     const tv = this.lay.regions.tvScreen;
     if (this.isTvHole()) return;
     if (this.shell.screen === 'home') {
-      this.drawGamesMenu(tv);
+      if (this.albumOpen) this.drawAlbum(tv);
+      else this.drawGamesMenu(tv);
     } else if (this.shell.screen === 'choosing' && this.controlChoice !== null && !this.transition.running) {
       this.drawControlChoice(tv, this.controlChoice);
     } else if (this.completion !== null) {
@@ -1263,6 +1343,118 @@ export class ConsoleScene extends Phaser.Scene {
         { onFocus: () => this.props.onFocusCartridge?.(index) },
       );
     });
+  }
+
+  // ----- the sticker album ------------------------------------------------------
+
+  /** Texture of an animal's sticker or its silhouette at a whole scale, in the current mode (generated once). */
+  private stickerKey(id: AnimalId, kind: 'sticker' | 'shadow', scale: number): string {
+    const hc = this.settings.highContrast;
+    const key = `sticker:${kind}:${id}:${scale}${hc ? ':hc' : ''}`;
+    if (!this.textures.exists(key)) {
+      const base = kind === 'sticker' ? stickerSprite(id, hc) : animalSilhouetteSprite(id, hc);
+      const { data, palette } = gameTextureData(scaleSprite(base, scale), hc);
+      this.textures.generate(key, { data: [...data], palette: palette as unknown as Phaser.Types.Create.Palette, pixelWidth: 1 });
+    }
+    return key;
+  }
+
+  /**
+   * The sticker album on the TV, over the games list (`planAlbum`): the title, a paper page
+   * with a place for each animal of the page (its sticker and its name; the animal's
+   * silhouette and "?" while it is missing), and a row of buttons: the previous page, the
+   * page number, the next page (round and round) and Close. Clicks only: nothing turns or
+   * moves by itself. High contrast: a black page with a white frame and white names.
+   */
+  private drawAlbum(tv: Rect): void {
+    const hc = this.settings.highContrast;
+    const layer = this.layerScreen;
+    this.drawScreenGlow(tv);
+    const names = ANIMAL_IDS.map((id) => this.tr(animalNameKey(id)));
+    const plan = planAlbum(tv, this.lay.cssPerArt, names, this.tr('album.close'));
+    const pages = albumPageCount(plan.perPage);
+    const page = ((this.albumPageIndex % pages) + pages) % pages;
+    this.albumPageIndex = page;
+    this.tvTitle(layer, this.tr('album.title'), plan.title, 1, plan.titleScale);
+    this.drawPlaquePaper(this.gfx(layer), plan.page, false);
+    const px = STICKER_SIZE * plan.stickerScale;
+    albumPage(this.album, page, plan.perPage).forEach((slot, i) => {
+      const cell = plan.cells[i];
+      if (cell === undefined) return;
+      const x = cell.x + Math.floor((cell.w - px) / 2);
+      // The silhouette is the bare animal: it sits where the sticker's animal would be.
+      const inset = slot.collected ? 0 : (STICKER_SIZE - 16) / 2 * plan.stickerScale;
+      this.stamp(layer, this.stickerKey(slot.id, slot.collected ? 'sticker' : 'shadow', plan.stickerScale), x + inset, cell.y + inset);
+      const name = this.setType(slot.collected ? this.tr(animalNameKey(slot.id)) : '?', plan.nameRole, plan.nameScale, cell.w, 'center');
+      const token: PaletteToken = hc ? 'cream' : slot.collected ? 'ink' : 'plum';
+      this.stampText(layer, name, cell.x, cell.y + px + 2, token);
+    });
+
+    const day = this.theme === 'day' && !hc;
+    if (pages > 1) {
+      this.albumButton(layer, plan.previous, '', -1);
+      this.albumButton(layer, plan.next, '', 1);
+      const label = this.setType(this.tr('album.page', { page: page + 1, pages }), 'heading', this.glyph, plan.pageLabel.w, 'center');
+      this.stampText(layer, label, plan.pageLabel.x, centreBlockY(label, plan.pageLabel.y, plan.pageLabel.h), day ? 'ink' : 'cream');
+    }
+    this.albumButton(layer, plan.close, this.tr('album.close'));
+    if (this.panelOpen) return;
+    const turn = (step: number): void => {
+      this.albumPageIndex = (page + step + pages) % pages;
+      this.redraw();
+    };
+    if (pages > 1) {
+      this.addSpec('album-previous', plan.previous, this.tr('a11y.album.previous'), () => turn(-1));
+      this.addSpec('album-next', plan.next, this.tr('a11y.album.next'), () => turn(1));
+    }
+    this.addSpec('album-close', plan.close, this.tr('a11y.album.close'), () => this.toggleAlbum());
+  }
+
+  /**
+   * A small TV pixel button of the album (the primary button's look: an `ink` outline, a
+   * `pumpkin` face with a `gold` lit edge and an `ember` lip) with its caption centred: a
+   * chunky pixel arrow (`arrow` -1 back, 1 on), or a word in the title role where one line
+   * fits, else the heading. High contrast: a white frame on black, white caption.
+   */
+  private albumButton(layer: Phaser.GameObjects.Container, r: Rect, label: string, arrow: -1 | 0 | 1 = 0): void {
+    const hc = this.settings.highContrast;
+    const g = this.gfx(layer);
+    g.fillStyle(this.colour('ink'), 1);
+    g.fillRect(r.x, r.y, r.w, r.h);
+    const lip = hc ? 0 : 2;
+    if (hc) {
+      this.frameRect(g, { x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 }, this.colour('cream'));
+      this.frameRect(g, { x: r.x + 2, y: r.y + 2, w: r.w - 4, h: r.h - 4 }, this.colour('cream'));
+    } else {
+      g.fillStyle(this.colour('ember'), 1);
+      g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+      g.fillStyle(this.colour('pumpkin'), 1);
+      g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2 - lip);
+      g.fillStyle(this.colour('gold'), 1);
+      g.fillRect(r.x + 1, r.y + 1, r.w - 2, 1);
+      g.fillRect(r.x + 1, r.y + 1, 1, r.h - 2 - lip);
+    }
+    const faceH = r.h - 2 - lip;
+    if (arrow !== 0) {
+      // A solid triangle as tall as half the face, with a short stem: one whole shape, never a glyph.
+      const half = Math.max(3, Math.floor(faceH / 4));
+      const cx = r.x + Math.floor(r.w / 2);
+      const cy = r.y + 1 + Math.floor(faceH / 2);
+      g.fillStyle(hc ? this.colour('cream') : this.colour('ink'), 1);
+      // The head: its tip outermost, its base `half` px back; then the stem behind the base.
+      const tipX = cx + arrow * Math.floor(half / 2);
+      for (let i = 0; i <= half; i++) g.fillRect(tipX - arrow * i, cy - i, 1, 2 * i + 1);
+      const stemW = half;
+      const stemH = 2 * Math.max(1, Math.floor(half / 2)) + 1;
+      const baseX = tipX - arrow * half;
+      g.fillRect(arrow === 1 ? baseX - stemW : baseX + 1, cy - Math.floor(stemH / 2), stemW, stemH);
+      return;
+    }
+    const roomW = r.w - 2 * SPACE.xs;
+    const big = this.setType(label, 'title', this.tvTitle2, roomW, 'center');
+    const caption =
+      big.lines.length === 1 && big.lines[0]!.w <= roomW && big.h <= faceH - 2 ? big : this.setType(label, 'heading', this.glyph, roomW, 'center', 1);
+    this.stampText(layer, caption, r.x + SPACE.xs, centreBlockY(caption, r.y + 1, faceH), hc ? 'cream' : 'ink');
   }
 
   /**
@@ -1823,19 +2015,23 @@ export class ConsoleScene extends Phaser.Scene {
     this.drawScreenGlow(tv);
     this.dialogFrame(layer, inflate(d, DIALOG_INSET));
 
-    const budget = this.lay.textLineBudget.dialog;
-    let message = this.setType(lines.message, 'title', this.tvTitle2, d.w, 'center', undefined, true);
-    if (message.lines.length > budget || message.h > d.h) {
-      message = this.setType(lines.message, 'title', this.glyph, d.w, 'center', budget, true);
+    if (view.sticker !== undefined && view.sticker !== null) {
+      this.drawNewSticker(layer, d, view.sticker);
+    } else {
+      const budget = this.lay.textLineBudget.dialog;
+      let message = this.setType(lines.message, 'title', this.tvTitle2, d.w, 'center', undefined, true);
+      if (message.lines.length > budget || message.h > d.h) {
+        message = this.setType(lines.message, 'title', this.glyph, d.w, 'center', budget, true);
+      }
+      // The ghost joins in when the box has room for it above the message.
+      const ghostScale = Math.min(2, Math.floor((d.h - message.h - SPACE.s) / HD_GHOST_PX));
+      const ghostH = ghostScale >= 1 ? HD_GHOST_PX * ghostScale : 0;
+      const between = ghostH > 0 ? Math.min(SPACE.m, Math.floor((d.h - message.h - ghostH) / 3)) : 0;
+      const blockH = ghostH + between + message.h;
+      const top = d.y + Math.floor((d.h - blockH) / 2);
+      if (ghostH > 0) this.tvGhost(layer, d.x + Math.floor((d.w - ghostH) / 2), top, ghostScale);
+      this.stampText(layer, message, d.x, top + ghostH + between, 'cream');
     }
-    // The ghost joins in when the box has room for it above the message.
-    const ghostScale = Math.min(2, Math.floor((d.h - message.h - SPACE.s) / HD_GHOST_PX));
-    const ghostH = ghostScale >= 1 ? HD_GHOST_PX * ghostScale : 0;
-    const between = ghostH > 0 ? Math.min(SPACE.m, Math.floor((d.h - message.h - ghostH) / 3)) : 0;
-    const blockH = ghostH + between + message.h;
-    const top = d.y + Math.floor((d.h - blockH) / 2);
-    if (ghostH > 0) this.tvGhost(layer, d.x + Math.floor((d.w - ghostH) / 2), top, ghostScale);
-    this.stampText(layer, message, d.x, top + ghostH + between, 'cream');
 
     const [again, back] = this.lay.choiceButtons;
     this.pixelButton(layer, again, this.tr('button.playAgain'), view.choiceIndex === 0);
@@ -1845,6 +2041,91 @@ export class ConsoleScene extends Phaser.Scene {
     if (this.panelOpen) return;
     this.addSpec('play-again', again, this.tr('a11y.playAgain'), () => this.props.onPlayAgain());
     this.addSpec('back-to-games', back, this.tr('a11y.backToGames'), () => this.props.onBackToGames?.());
+  }
+
+  /**
+   * The calm happy moment of a new sticker in the completion's box: the ghost beside the new
+   * sticker (3x where the box has room, else 2x), "New sticker!" (title, cream) and the animal's name
+   * (heading, gold) under them; where the box is short (a phone) the words stand beside the
+   * sticker. Two little steady sparkles at the sticker's top corners; the sticker settles up
+   * 4 art px into place once (`STICKER_SETTLE_MS`; still under reduced motion). Nothing flashes.
+   */
+  private drawNewSticker(layer: Phaser.GameObjects.Container, d: Rect, id: AnimalId): void {
+    const hc = this.settings.highContrast;
+    const title = this.setType(this.tr('album.new'), 'title', this.tvTitle2, d.w, 'center', 2, true);
+    const name = this.setType(this.tr(animalNameKey(id)), 'heading', this.glyph, d.w, 'center', 1);
+    const words = title.h + SPACE.xxs + name.h;
+    const sizeAt = (scale: number): number => STICKER_SIZE * scale;
+    const stack = (scale: number, ghost: number): number => Math.max(sizeAt(scale), HD_GHOST_PX * ghost) + SPACE.s + words;
+    // Stacked with a big sticker where the box is tall enough; else the words beside a 2x sticker; else small.
+    const wordsW = Math.max(...title.lines.map((l) => l.w), ...name.lines.map((l) => l.w));
+    // Beside the sticker the words keep a wide gap, so its sparkle never touches them.
+    const besideW = (scale: number, ghost: number): number =>
+      HD_GHOST_PX * ghost + (ghost > 0 ? SPACE.m : 0) + sizeAt(scale) + SPACE.xl + wordsW;
+    const fitsBeside = (scale: number, ghost: number): boolean =>
+      Math.max(sizeAt(scale), HD_GHOST_PX * ghost, words) <= d.h && besideW(scale, ghost) <= d.w;
+    let place: { scale: number; ghost: number; beside: boolean } | null = null;
+    for (const [scale, ghost] of [[3, 2], [2, 2], [2, 1], [2, 0]] as const) {
+      if (stack(scale, ghost) <= d.h) {
+        place = { scale, ghost, beside: false };
+        break;
+      }
+    }
+    for (const [scale, ghost] of [[2, 2], [2, 1], [2, 0]] as const) {
+      if (place === null && fitsBeside(scale, ghost)) place = { scale, ghost, beside: true };
+    }
+    for (const [scale, ghost] of [[1, 1], [1, 0]] as const) {
+      if (place === null && stack(scale, ghost) <= d.h) place = { scale, ghost, beside: false };
+    }
+    if (place === null) place = { scale: 1, ghost: 0, beside: true };
+    const px = sizeAt(place.scale);
+    const ghostPx = HD_GHOST_PX * place.ghost;
+    const ghostGap = place.ghost > 0 ? SPACE.m : 0;
+    let stickerX: number;
+    let stickerY: number;
+    if (!place.beside) {
+      const rowW = ghostPx + ghostGap + px;
+      const rowH = Math.max(px, ghostPx);
+      const top = d.y + Math.floor((d.h - stack(place.scale, place.ghost)) / 2);
+      const left = d.x + Math.floor((d.w - rowW) / 2);
+      if (ghostPx > 0) this.tvGhost(layer, left, top + rowH - ghostPx, place.ghost);
+      stickerX = left + ghostPx + ghostGap;
+      stickerY = top + rowH - px;
+      const wordsTop = top + rowH + SPACE.s;
+      this.stampText(layer, title, d.x, wordsTop, 'cream');
+      this.stampText(layer, name, d.x, wordsTop + title.h + SPACE.xxs, hc ? 'cream' : 'gold');
+    } else {
+      // A short box: the ghost, the sticker, then the words beside them, all on one line.
+      const rowW = ghostPx + ghostGap + px + SPACE.xl + wordsW;
+      const left = d.x + Math.max(0, Math.floor((d.w - rowW) / 2));
+      const mid = d.y + Math.floor(d.h / 2);
+      if (ghostPx > 0) this.tvGhost(layer, left, mid - Math.floor(ghostPx / 2), place.ghost);
+      stickerX = left + ghostPx + ghostGap;
+      stickerY = mid - Math.floor(px / 2);
+      const wx = stickerX + px + SPACE.xl;
+      const wy = mid - Math.floor(words / 2);
+      const t2 = this.setType(this.tr('album.new'), 'title', this.tvTitle2, d.x + d.w - wx, 'left', 2, true);
+      const n2 = this.setType(this.tr(animalNameKey(id)), 'heading', this.glyph, d.x + d.w - wx, 'left', 1);
+      this.stampText(layer, t2, wx, wy, 'cream');
+      this.stampText(layer, n2, wx, wy + t2.h + SPACE.xxs, hc ? 'cream' : 'gold');
+    }
+    // Two steady sparkles at the sticker's top corners (a plus of gold with a cream heart).
+    const g = this.gfx(layer);
+    const a = place.scale;
+    for (const [cx, cy] of [[stickerX - 4 * a, stickerY + 2 * a], [stickerX + px + 3 * a, stickerY]] as const) {
+      g.fillStyle(hc ? 0xffff00 : this.colour('gold'), 1);
+      g.fillRect(cx, cy - 2 * a, a, 5 * a);
+      g.fillRect(cx - 2 * a, cy, 5 * a, a);
+      if (!hc) {
+        g.fillStyle(this.colour('cream'), 1);
+        g.fillRect(cx, cy, a, a);
+      }
+    }
+    if (this.newStickerShownAt?.id !== id) this.newStickerShownAt = { id, atMs: this.idleMs };
+    const t = Math.min(1, Math.max(0, (this.idleMs - this.newStickerShownAt.atMs) / STICKER_SETTLE_MS));
+    const rise = this.settings.reducedMotion ? 0 : Math.round(STICKER_SETTLE_PX * (1 - t) * (1 - t));
+    const image = this.stamp(layer, this.stickerKey(id, 'sticker', place.scale), stickerX, stickerY + rise);
+    this.newSticker = { image, baseY: stickerY };
   }
 
   /**
@@ -2991,6 +3272,75 @@ export class ConsoleScene extends Phaser.Scene {
         const label = this.tr(this.settings.language === 'pl' ? 'a11y.language.toEn' : 'a11y.language.toPl');
         this.addSpec('language', langKey, label, () => toggle());
       }
+    }
+    const albumKey = this.lay.regions.album;
+    if (albumKey !== undefined && albumKey.w > 4 && albumKey.h > 8) {
+      this.drawAlbumKey(layer, albumKey, hc);
+      // It opens the album on the games list; during a game the TV is the game's.
+      if (!this.panelOpen && this.shell.screen === 'home') {
+        const label = this.albumOpen
+          ? this.tr('a11y.album.close')
+          : this.tr('a11y.album.open', { count: this.album.length, total: ANIMAL_IDS.length });
+        this.addSpec('album', albumKey, label, () => this.toggleAlbum());
+      }
+    }
+  }
+
+  /**
+   * The sticker album key on the wall, the size and style of the language key: a wall plate
+   * with a key face (lavender, gold while the album is open) and a sticker book on it: a
+   * pumpkin cover with an ember spine, cream pages under it and a cream sticker with a gold
+   * star on the cover. High contrast: white lines on black (yellow while open).
+   */
+  private drawAlbumKey(layer: Phaser.GameObjects.Container, r: Rect, hc: boolean): void {
+    const g = this.gfx(layer);
+    const inner = this.wallPlate(g, r, hc);
+    const open = this.albumOpen && this.shell.screen === 'home';
+    g.fillStyle(this.edgeColour, 1);
+    g.fillRect(inner.x, inner.y, inner.w, inner.h);
+    g.fillStyle(hc ? (open ? 0xffff00 : 0x000000) : this.colour(open ? 'gold' : 'lavender'), 1);
+    g.fillRect(inner.x + 1, inner.y + 1, inner.w - 2, inner.h - 2);
+    if (!hc) {
+      g.fillStyle(this.colour(open ? 'pumpkin' : 'cream'), 1);
+      g.fillRect(inner.x + 1, inner.y + 1, inner.w - 2, 1);
+    }
+    // The book: as tall as the face allows, a little narrower than tall.
+    const h = Math.max(9, Math.min(inner.h - 6, Math.round((inner.w - 5) * 1.35)));
+    const w = Math.max(7, Math.min(inner.w - 7, Math.round(h * 0.75)));
+    const x = inner.x + Math.floor((inner.w - w - 2) / 2);
+    const y = inner.y + Math.floor((inner.h - h - 2) / 2) + (open ? 1 : 0);
+    const line = hc ? (open ? 0x000000 : 0xffffff) : this.colour('ink');
+    const fill = (colour: number, rx: number, ry: number, rw: number, rh: number): void => {
+      g.fillStyle(colour, 1);
+      g.fillRect(rx, ry, rw, rh);
+    };
+    const back = hc ? (open ? 0xffff00 : 0x000000) : 0;
+    // The pages, peeking out at the right and the bottom.
+    fill(line, x + 2, y + 2, w, h);
+    fill(hc ? back : this.colour('cream'), x + 3, y + 3, w - 2, h - 2);
+    // The cover with its spine.
+    fill(line, x, y, w, h);
+    fill(hc ? back : this.colour('pumpkin'), x + 1, y + 1, w - 2, h - 2);
+    if (!hc) {
+      fill(this.colour('ember'), x + 1, y + 1, 2, h - 2);
+      fill(this.colour('gold'), x + 3, y + 1, w - 4, 1);
+    } else {
+      fill(line, x + 3, y + 1, 1, h - 2);
+    }
+    // A sticker on the cover: a cream square with a star (yellow in high contrast).
+    const sw = Math.max(3, Math.min(w - 6, Math.floor(h * 0.45)));
+    const sx = x + 3 + Math.floor((w - 4 - sw) / 2);
+    const sy = y + Math.floor((h - sw) / 2);
+    fill(line, sx - 1, sy - 1, sw + 2, sw + 2);
+    fill(hc ? (open ? 0x000000 : 0xffff00) : this.colour('cream'), sx, sy, sw, sw);
+    const star = hc ? (open ? 0xffff00 : 0x000000) : this.colour('gold');
+    const c = Math.floor(sw / 2);
+    if (sw >= 5) {
+      fill(star, sx + c, sy + 1, 1, sw - 2);
+      fill(star, sx + 1, sy + c, sw - 2, 1);
+      fill(star, sx + c - 1, sy + c - 1, 3, 3);
+    } else {
+      fill(star, sx + c, sy + c, 1, 1);
     }
   }
 

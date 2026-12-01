@@ -48,6 +48,10 @@ export interface TherapistPanelViewProps {
   readonly onRequestSoundSource?: () => void;
   /** The default settings for this device ("Reset to default settings"). */
   readonly getDefaults?: () => ConsoleSettings;
+  /** The sticker album on this device: how many stickers are in it, of how many. */
+  readonly getAlbumCount?: () => { readonly count: number; readonly total: number };
+  /** "Clear the sticker album", confirmed: every sticker is taken out on this device. */
+  readonly onClearAlbum?: () => void;
 }
 
 /** Empty containers that tasks 10.2 and 10.3 fill with the wizard, test area and link controls. */
@@ -955,6 +959,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     { value: 'none', labelKey: 'control.stepReveal.none' },
     { value: 'numbers', labelKey: 'control.stepReveal.numbers' },
     { value: 'letters', labelKey: 'control.stepReveal.letters' },
+    { value: 'animals', labelKey: 'control.stepReveal.animals' },
   ]);
   buildStepper(gameSection, STEPPERS.timingWindow);
   buildStepper(gameSection, STEPPERS.gameSpeed);
@@ -1004,6 +1009,60 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   const displaySection = section('panel.group.display', advancedBody);
   buildToggle(displaySection, 'reducedMotion', 'control.reducedMotion');
   buildToggle(displaySection, 'bigScreen', 'control.bigScreen');
+
+  // The sticker album: how many stickers this device holds, and "Clear the sticker album" with a confirmation.
+  const albumSection = section('panel.group.album', advancedBody);
+  const albumRow = el('div', 'sk-row');
+  const albumCount = el('p', 'sk-desc');
+  const albumDesc = el('p', 'sk-desc');
+  bindText(albumDesc, 'panel.album.desc');
+  bind(
+    (s) => {
+      const c = props.getAlbumCount?.();
+      return `${lang(s)}|${c?.count ?? 0}|${c?.total ?? 0}`;
+    },
+    (s) => {
+      const c = props.getAlbumCount?.() ?? { count: 0, total: 0 };
+      albumCount.textContent = t('panel.album.count', lang(s), { count: c.count, total: c.total });
+    },
+  );
+  albumRow.append(albumCount, albumDesc);
+  const albumClear = buildButton(albumRow, 'panel.album.clear');
+  const albumConfirm = el('div', 'sk-reset-confirm');
+  albumConfirm.hidden = true;
+  albumConfirm.setAttribute('role', 'group');
+  const albumQuestion = el('p');
+  albumQuestion.id = `${id}-album-question`;
+  bindText(albumQuestion, 'panel.album.clear.confirm');
+  albumConfirm.setAttribute('aria-labelledby', albumQuestion.id);
+  const albumButtons = el('div', 'sk-reset-buttons');
+  const albumYes = buildButton(albumButtons, 'panel.album.clear.yes', 'sk-reset-yes');
+  const albumNo = buildButton(albumButtons, 'panel.album.clear.no');
+  albumConfirm.append(albumQuestion, albumButtons);
+  albumRow.appendChild(albumConfirm);
+  albumSection.appendChild(albumRow);
+  const showAlbumConfirm = (show: boolean): void => {
+    albumConfirm.hidden = !show;
+    albumClear.hidden = show;
+    (show ? albumNo : albumClear).focus();
+  };
+  albumClear.addEventListener('click', () => showAlbumConfirm(true));
+  albumNo.addEventListener('click', () => showAlbumConfirm(false));
+  albumYes.addEventListener('click', () => {
+    showAlbumConfirm(false);
+    props.onClearAlbum?.();
+    render(props.getState());
+    announce(t('panel.album.cleared', lang(props.getState())));
+  });
+  bind(
+    (s) => String(props.getAlbumCount?.().count ?? 0),
+    () => {
+      // Nothing to clear in an empty album.
+      const empty = (props.getAlbumCount?.().count ?? 0) === 0;
+      albumClear.setAttribute('aria-disabled', String(empty));
+      albumClear.disabled = empty;
+    },
+  );
 
   const linkSection = section('panel.group.link', advancedBody);
   const linkSlot = el('div', 'sk-slot');
@@ -1078,6 +1137,8 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     advanced.open = false;
     resetConfirm.hidden = true;
     resetButton.hidden = false;
+    albumConfirm.hidden = true;
+    albumClear.hidden = false;
     dropUndo();
     undoButton.hidden = true;
     header.classList.remove('sk-undoing');

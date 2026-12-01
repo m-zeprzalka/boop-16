@@ -15,13 +15,14 @@ skeleton/                  the template: everything that is not a game
   src/engine/              signal engine (pure)
   src/adapters/            press, sound, motion and face adapters (thin wrappers); the face gate (pure)
   src/settings/            therapist settings and URL encoding
-  src/session/             session summary
+  src/session/             session summary; the sticker album (sticker-album.ts: earned stickers, pages)
   src/console/             console, shelf, insert animation, TV frame (Phaser scenes); console art in src/console/art/;
                            pure flow helpers: shell flow, menus (control-choice.ts), the instructions' policy (tutorial.ts);
                            where the instructions go: art/instruction-layout.ts; reading them aloud (read-aloud.ts);
-                           the parent link's QR code (qr-code.ts, no dependency)
+                           the parent link's QR code (qr-code.ts, no dependency); the album on the TV: art/album-layout.ts
   src/art/                 shared game art (pure): game palette, HD ghost, autumn-night tiles, row layout,
-                           Candle Keeper tiles and path, Music Box tiles, Pumpkin Catch tiles, Magic Pot tiles
+                           Candle Keeper tiles and path, Music Box tiles, Pumpkin Catch tiles, Magic Pot tiles,
+                           the 24 animal stickers (stickers.ts)
   src/sound/               game sound levels (pure): every game sound at its own share of the volume
   src/i18n/                EN and PL strings
   src/cartridge.ts         the cartridge contract every game implements

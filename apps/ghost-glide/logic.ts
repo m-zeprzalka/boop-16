@@ -33,7 +33,7 @@
  *
  * _Requirements: ghost-glide 1.1-1.6, 2.1-2.6, 3.1-3.5, 4.1, 4.2, 5.1, 5.2, 6.1, 6.2_
  */
-import { revealAt } from '../../skeleton/src/index';
+import { revealAt, revealWords } from '../../skeleton/src/index';
 import type { GameLogic, GameSettings, PhraseNote, SignalEvent, StepReveal } from '../../skeleton/src/index';
 
 export const MIN_TARGET = 1;
@@ -237,9 +237,13 @@ export function isLifting(state: Pick<GhostGlideState, 'pressOpen' | 'liftTo'>):
   return state.pressOpen || state.liftTo !== null;
 }
 
-/** The label on lantern `index`: its letter with the voice prompt, else the step reveal ('' shows a face). */
+/**
+ * The label on lantern `index`: with the voice prompt its letter to say (its animal to name when the
+ * reveal is animals), else the step reveal ('' shows a face).
+ */
 export function lanternLabel(state: Pick<GhostGlideState, 'reveal' | 'promptLetters' | 'language'>, index: number): string {
-  return revealAt(state.promptLetters ? 'letters' : state.reveal, state.language, index);
+  const kind = state.promptLetters ? (state.reveal === 'animals' ? 'animals' : 'letters') : state.reveal;
+  return revealAt(kind, state.language, index);
 }
 
 function spawn(index: number): Lantern {
@@ -329,7 +333,9 @@ function tick(s: Mutable<GhostGlideState>, stepMs: number): void {
 
 export function createGhostGlide(settings: GameSettings): GhostGlideState {
   const reveal: StepReveal =
-    settings.stepReveal === 'numbers' || settings.stepReveal === 'letters' ? settings.stepReveal : 'none';
+    settings.stepReveal === 'numbers' || settings.stepReveal === 'letters' || settings.stepReveal === 'animals'
+      ? settings.stepReveal
+      : 'none';
   return {
     target: clampTarget(settings.repetitionTarget),
     caught: 0,
@@ -422,9 +428,9 @@ export const logic: GameLogic<GhostGlideState> = {
     return state.caught;
   },
 
-  /** The letter on the lantern coming now (with the voice), for the read-aloud key. */
+  /** The letter on the lantern coming now (with the voice), or its animal's name, for the read-aloud key. */
   sayPrompt(state: GhostGlideState): string {
-    return state.promptLetters && state.lantern !== null ? lanternLabel(state, state.lantern.index) : '';
+    return state.promptLetters && state.lantern !== null ? revealWords(lanternLabel(state, state.lantern.index), state.language) : '';
   },
 };
 

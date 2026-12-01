@@ -16,6 +16,7 @@ import type { ShellState } from '../../skeleton/src/console/shell-flow';
 import type { ControlChoiceView, TutorialView } from '../../skeleton/src/console/console-controller';
 import type { SignalSource } from '../../skeleton/src/settings/console-settings';
 import { TUTORIAL_REMINDER_MS } from '../../skeleton/src/console/tutorial';
+import type { AnimalId } from '../../skeleton/src/art/stickers';
 
 function entry(id: string): ShelfEntry {
   return {
@@ -74,6 +75,8 @@ function setup(
     scanning?: boolean;
     controls?: readonly SignalSource[];
     seen?: readonly string[];
+    /** The sticker album: what a finished run earns (boot adds it to the album on this device). */
+    earnSticker?: () => AnimalId | null;
   } = {},
 ) {
   const log: string[] = [];
@@ -84,6 +87,7 @@ function setup(
   /** Every summary the view was given, whole (the eject summary and the completion view). */
   const ejectSummaries: SessionSummary[] = [];
   const completionSummaries: SessionSummary[] = [];
+  const completionStickers: Array<AnimalId | null | undefined> = [];
   const choices: Array<ControlChoiceView | null> = [];
   const tutorials: Array<TutorialView | null> = [];
   const chosen: SignalSource[] = [];
@@ -100,6 +104,7 @@ function setup(
     },
     setCompletion: (c) => {
       if (c !== null) completionSummaries.push(c.summary);
+      if (c !== null) completionStickers.push(c.sticker);
       log.push(c === null ? 'completion:none' : `completion:${c.choiceIndex}`);
     },
     setPanelOpen: () => undefined,
@@ -137,6 +142,7 @@ function setup(
     onControlChosen: (source) => chosen.push(source),
     tutorialSeen: (id) => (opts.seen ?? []).includes(id) || marked.includes(id),
     markTutorialSeen: (id) => marked.push(id),
+    earnSticker: opts.earnSticker,
   });
   let t = 0;
   const tick = (ms: number) => {
@@ -165,7 +171,7 @@ function setup(
   };
   const state = () => getState() as CelebrationState;
   return {
-    ctl, log, shells, highlights, warnings, summaries, ejectSummaries, completionSummaries, settings,
+    ctl, log, shells, highlights, warnings, summaries, ejectSummaries, completionSummaries, completionStickers, settings,
     choices, tutorials, chosen, marked,
     tick, tap, doubleTap, holdFor, state, now: () => t,
   };
@@ -855,5 +861,61 @@ describe('console controller: the instructions follow a change of the way to pla
     expect(s.tutorials.at(-1)).toMatchObject({ source: 'sound' });
     s.ctl.updateSettings({ ...s.settings, scanning: false, signalSource: 'press' });
     expect(s.tutorials.at(-1)).toMatchObject({ source: 'press' });
+  });
+});
+
+describe('console controller: the sticker album (sticker-album 3.1, 3.2, 3.4)', () => {
+  it('a finished run earns one sticker, once, and the completion shows it', async () => {
+    const earned: AnimalId[] = [];
+    const s = setup({ target: 2, earnSticker: () => (earned.push('fox'), 'fox') });
+    await play(s);
+    s.tap();
+    expect(earned).toHaveLength(0);
+    s.tap(); // the target is reached
+    expect(s.ctl.completionActive).toBe(true);
+    expect(earned).toEqual(['fox']);
+    expect(s.completionStickers.at(-1)).toBe('fox');
+    s.tick(1000); // the scanning highlight moves; the completion is drawn again with the same sticker
+    expect(earned).toHaveLength(1);
+    expect(s.completionStickers.every((sticker) => sticker === 'fox')).toBe(true);
+  });
+
+  it('the ending still playing: the sticker is earned when the target is reached, not again when the ending is done', async () => {
+    let n = 0;
+    const s = setup({ target: 1, logic: celebrationLogic as GameLogic<never>, earnSticker: () => ((n += 1), 'owl') });
+    await play(s);
+    s.tap();
+    expect(n).toBe(1);
+    expect(s.ctl.completionActive).toBe(false);
+    s.tick(CELEBRATION_MS + 50);
+    expect(s.ctl.completionActive).toBe(true);
+    expect(n).toBe(1);
+    expect(s.completionStickers.at(-1)).toBe('owl');
+  });
+
+  it('a run ended early earns nothing; Play again can earn the next one', async () => {
+    let n = 0;
+    const s = setup({ target: 1, earnSticker: () => ((n += 1), n === 1 ? 'cat' : 'dog') });
+    await play(s);
+    s.tap();
+    expect(n).toBe(1);
+    s.tap(); // choice 0 = play again
+    expect(s.ctl.completionActive).toBe(false);
+    s.tap();
+    expect(n).toBe(2);
+    expect(s.completionStickers.at(-1)).toBe('dog');
+    const early = setup({ target: 3, earnSticker: () => ((n += 1), 'bee') });
+    await play(early);
+    early.tap();
+    early.ctl.eject();
+    expect(n).toBe(2);
+  });
+
+  it('a full album: the completion has no new sticker', async () => {
+    const s = setup({ target: 1, earnSticker: () => null });
+    await play(s);
+    s.tap();
+    expect(s.ctl.completionActive).toBe(true);
+    expect(s.completionStickers.at(-1)).toBeNull();
   });
 });

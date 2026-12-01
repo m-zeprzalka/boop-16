@@ -18,6 +18,7 @@
  */
 import type { GameLogic, GameSettings, Manifest } from '../cartridge';
 import { EN_ALPHABET, PL_ALPHABET } from '../art/scene-layout';
+import { ANIMAL_IDS, type AnimalId } from '../art/stickers';
 import type { SignalEngine, SignalEvent } from '../engine/signal-engine';
 import { createSessionTracker, updateSessionTracker, type SessionSummary, type SessionTrackerState } from '../session/session-tracker';
 import type { ConsoleSettings, SignalSource } from '../settings/console-settings';
@@ -63,7 +64,13 @@ export interface ControllerView {
   /** The summary after End; `choiceIndex` is the scanning highlight (0 play again, 1 back), null without scanning. */
   setSummary(summary: SessionSummary | null, targetReached?: boolean, choiceIndex?: 0 | 1 | null): void;
   setCompletion(
-    view: { readonly summary: SessionSummary; readonly choiceIndex: 0 | 1 | null; readonly targetReached: boolean } | null,
+    view: {
+      readonly summary: SessionSummary;
+      readonly choiceIndex: 0 | 1 | null;
+      readonly targetReached: boolean;
+      /** The sticker this run earned (shown as "New sticker!"), or null (a full album). */
+      readonly sticker?: AnimalId | null;
+    } | null,
   ): void;
   setPanelOpen(open: boolean): void;
   skipTransition(): void;
@@ -99,6 +106,11 @@ export interface ControllerDeps {
   readonly tutorialSeen?: (cartridgeId: string) => boolean;
   /** Remembers that this game's tutorial was shown. */
   readonly markTutorialSeen?: (cartridgeId: string) => void;
+  /**
+   * The game was finished (its target reached): boot adds a new sticker to the album on this
+   * device and returns it (null when the album is full). Called once per finished run.
+   */
+  readonly earnSticker?: () => AnimalId | null;
 }
 
 /** The ways to play when boot gives none. */
@@ -164,12 +176,14 @@ export const DEFAULT_REPETITIONS = 10;
 /**
  * The repetition target a game starts with. The therapist's own length when they set one;
  * else the cartridge's default: a number, or 'alphabet' (the length of the alphabet in the
- * console language, when the game shows letters on its steps); else DEFAULT_REPETITIONS.
+ * console language when the game shows letters on its steps, every animal once when it shows
+ * animals); else DEFAULT_REPETITIONS.
  */
 export function repetitionTargetFor(settings: ConsoleSettings, manifest: Manifest | undefined): number {
   if (!settings.repetitionsAuto) return settings.repetitionTarget;
   const wanted = manifest?.defaultRepetitions;
   if (wanted === 'alphabet') {
+    if (settings.stepReveal === 'animals') return ANIMAL_IDS.length;
     if (settings.stepReveal !== 'letters') return DEFAULT_REPETITIONS;
     return (settings.language === 'pl' ? PL_ALPHABET : EN_ALPHABET).length;
   }
@@ -267,6 +281,9 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
   let gameMounted = false;
   let gameState: unknown = null;
   let tracker: SessionTrackerState = createSessionTracker();
+  // The sticker album: a finished run earns one sticker, once (`earnSticker`).
+  let runFinished = false;
+  let runSticker: AnimalId | null = null;
 
   // ----- the instructions (the tutorial) ------------------------------------------
   let tutorialMode: TutorialMode = 'first';
@@ -344,7 +361,7 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
     const index = scanning() ? ((pickedIndex(completionScanner, 2) ?? 0) as 0 | 1) : null;
     if (index === shownCompletion) return;
     shownCompletion = index;
-    view.setCompletion({ summary: currentSummary(), choiceIndex: index, targetReached: true });
+    view.setCompletion({ summary: currentSummary(), choiceIndex: index, targetReached: true, sticker: runSticker });
   }
 
   function syncSummary(): void {
@@ -440,6 +457,8 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
     if (loaded === null) return;
     gameState = loaded.logic.create(gameSettingsForPlay());
     tracker = createSessionTracker();
+    runFinished = false;
+    runSticker = null;
     completionScanner = null;
     shownCompletion = undefined;
     tutorialMode = mode;
@@ -472,6 +491,11 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
     gameState = loaded.logic.update(before, events, deltaMs);
     tracker = updateSessionTracker(tracker, trackedEvents(loaded.logic, before, events, gameState), deltaMs);
     tutorialElapsedMs += deltaMs;
+    // The target is reached: the run earns its sticker now, once (the ending may still play).
+    if (!runFinished && loaded.logic.isComplete(gameState)) {
+      runFinished = true;
+      runSticker = deps.earnSticker?.() ?? null;
+    }
     // The completion view waits for the game's ending; until then the game keeps stepping.
     if (completionScanner === null && readyForSummary(loaded.logic, gameState)) {
       completionScanner = createScanner();

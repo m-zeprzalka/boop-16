@@ -20,8 +20,9 @@
  *
  * Letters to say: with `settings.promptLetters` (the voice is the signal) the
  * scene shows a big letter card for each pumpkin, the next letter of the
- * run's alphabet after each catch (`promptLetter`). The counting never depends
- * on it.
+ * run's alphabet after each catch (`promptLetter`); an animal to name instead
+ * when the plates show animals (`stepReveal: 'animals'`). The counting never
+ * depends on it.
  *
  * Always completable with one signal, for any filters: the press is judged
  * where the pumpkin was when the signal started (the acceptance delay is taken
@@ -38,7 +39,7 @@
  *
  * _Requirements: pumpkin-catch 1.1-1.6, 2.1-2.7, 3.1-3.4, 4.1, 5.1-5.3, 6.3, 6.4_
  */
-import { revealAt } from '../../skeleton/src/index';
+import { revealAt, revealWords } from '../../skeleton/src/index';
 import type { GameLogic, GameSettings, PhraseNote, SignalEvent } from '../../skeleton/src/index';
 
 export const MIN_TARGET = 1;
@@ -105,6 +106,8 @@ export interface PumpkinCatchState {
   readonly language: 'en' | 'pl';
   /** Show the letter to say for each pumpkin (the voice is the signal), fixed at create. */
   readonly promptLetters: boolean;
+  /** With the voice prompt: an animal to name instead of a letter (the plates show animals), fixed at create. */
+  readonly promptAnimals: boolean;
 }
 
 function clampTarget(value: number): number {
@@ -212,11 +215,14 @@ function roll(pos: number, lapMs: number, dt: number, waiting: boolean, half: nu
 /**
  * The letter the child says for the pumpkin rolling now: the alphabet of the
  * run's language from A, the next letter after each catch (wrapping after the
- * last letter), or '' when the run shows no letters or every pumpkin is caught.
+ * last letter); an animal reveal instead with `promptAnimals`; or '' when the
+ * run shows no letters or every pumpkin is caught.
  */
-export function promptLetter(state: Pick<PumpkinCatchState, 'promptLetters' | 'language' | 'caught' | 'target'>): string {
+export function promptLetter(
+  state: Pick<PumpkinCatchState, 'promptLetters' | 'language' | 'caught' | 'target'> & Partial<Pick<PumpkinCatchState, 'promptAnimals'>>,
+): string {
   if (!state.promptLetters || state.caught >= state.target) return '';
-  return revealAt('letters', state.language, state.caught + 1);
+  return revealAt(state.promptAnimals === true ? 'animals' : 'letters', state.language, state.caught + 1);
 }
 
 export function createPumpkinCatch(settings: GameSettings): PumpkinCatchState {
@@ -239,6 +245,7 @@ export function createPumpkinCatch(settings: GameSettings): PumpkinCatchState {
     jingleDue: false,
     language: settings.language === 'pl' ? 'pl' : 'en',
     promptLetters: settings.promptLetters === true,
+    promptAnimals: settings.stepReveal === 'animals',
   };
 }
 
@@ -325,9 +332,9 @@ export const logic: GameLogic<PumpkinCatchState> = {
     return state.caught;
   },
 
-  /** The letter to say for the pumpkin rolling now (with the voice), for the read-aloud key. */
+  /** The letter to say for the pumpkin rolling now (with the voice), or the animal's name to say, for the read-aloud key. */
   sayPrompt(state: PumpkinCatchState): string {
-    return promptLetter(state);
+    return revealWords(promptLetter(state), state.language);
   },
 };
 

@@ -43,6 +43,19 @@ describe('sayPrompt', () => {
     expect(sayOf(ghostGlide, glide)).toBe(glide.lantern === null ? '' : lanternLabel(glide, glide.lantern.index));
   });
 
+  it('says the animal\'s name when the plates show animals (sticker-album 2.7)', () => {
+    const animals = (language: 'en' | 'pl'): GameSettings => ({ ...settings(true, language), stepReveal: 'animals' });
+    expect(sayOf(musicBox, musicBox.create(animals('en')))).toBe('Cat');
+    expect(sayOf(musicBox, musicBox.create(animals('pl')))).toBe('Kot');
+    const catchState = pumpkinCatch.create(animals('pl'));
+    expect(sayOf(pumpkinCatch, { ...catchState, caught: 1 })).toBe('Pies');
+    const glide = ghostGlide.create(animals('en'));
+    if (glide.lantern !== null) expect(sayOf(ghostGlide, glide)).not.toMatch(/animal:/);
+    expect(sayOf(ghostGlide, glide)).toBe(glide.lantern === null ? '' : 'Cat');
+    // A tap or a key: nothing to say, with animals too.
+    expect(sayOf(musicBox, musicBox.create({ ...animals('en'), promptLetters: false }))).toBe('');
+  });
+
   it('is left out by the games that show nothing to say', () => {
     expect(ghostHop.sayPrompt).toBeUndefined();
     expect(candleKeeper.sayPrompt).toBeUndefined();

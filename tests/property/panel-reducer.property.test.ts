@@ -54,7 +54,7 @@ const settingChanged: fc.Arbitrary<PanelEvent> = fc.oneof(
   fc.record({
     type: fc.constant('settingChanged' as const),
     field: fc.constant('stepReveal'),
-    value: fc.constantFrom('none', 'numbers', 'letters', 'words'),
+    value: fc.constantFrom('none', 'numbers', 'letters', 'animals', 'words'),
   }),
 ) as fc.Arbitrary<PanelEvent>;
 
@@ -127,7 +127,7 @@ describe('Property 3: settings stay in range', () => {
           expect(inRange(s.sensitivity, 0, 100)).toBe(true);
           expect(['press', 'sound']).toContain(s.signalSource);
           expect(['en', 'pl']).toContain(s.language);
-          expect(['none', 'numbers', 'letters']).toContain(s.stepReveal);
+          expect(['none', 'numbers', 'letters', 'animals']).toContain(s.stepReveal);
           expect(typeof s.highContrast).toBe('boolean');
           expect(typeof s.reducedMotion).toBe('boolean');
         }
