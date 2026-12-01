@@ -1902,8 +1902,9 @@ export class ConsoleScene extends Phaser.Scene {
     const stack = (scale: number, ghost: number): number => Math.max(sizeAt(scale), HD_GHOST_PX * ghost) + SPACE.s + words;
     // Stacked with a big sticker where the box is tall enough; else the words beside a 2x sticker; else small.
     const wordsW = Math.max(...title.lines.map((l) => l.w), ...name.lines.map((l) => l.w));
+    // Beside the sticker the words keep a wide gap, so its sparkle never touches them.
     const besideW = (scale: number, ghost: number): number =>
-      HD_GHOST_PX * ghost + (ghost > 0 ? SPACE.m : 0) + sizeAt(scale) + SPACE.m + wordsW;
+      HD_GHOST_PX * ghost + (ghost > 0 ? SPACE.m : 0) + sizeAt(scale) + SPACE.xl + wordsW;
     const fitsBeside = (scale: number, ghost: number): boolean =>
       Math.max(sizeAt(scale), HD_GHOST_PX * ghost, words) <= d.h && besideW(scale, ghost) <= d.w;
     let place: { scale: number; ghost: number; beside: boolean } | null = null;
@@ -1938,13 +1939,13 @@ export class ConsoleScene extends Phaser.Scene {
       this.stampText(layer, name, d.x, wordsTop + title.h + SPACE.xxs, hc ? 'cream' : 'gold');
     } else {
       // A short box: the ghost, the sticker, then the words beside them, all on one line.
-      const rowW = ghostPx + ghostGap + px + SPACE.m + wordsW;
+      const rowW = ghostPx + ghostGap + px + SPACE.xl + wordsW;
       const left = d.x + Math.max(0, Math.floor((d.w - rowW) / 2));
       const mid = d.y + Math.floor(d.h / 2);
       if (ghostPx > 0) this.tvGhost(layer, left, mid - Math.floor(ghostPx / 2), place.ghost);
       stickerX = left + ghostPx + ghostGap;
       stickerY = mid - Math.floor(px / 2);
-      const wx = stickerX + px + SPACE.m;
+      const wx = stickerX + px + SPACE.xl;
       const wy = mid - Math.floor(words / 2);
       const t2 = this.setType(this.tr('album.new'), 'title', this.tvTitle2, d.x + d.w - wx, 'left', 2, true);
       const n2 = this.setType(this.tr(animalNameKey(id)), 'heading', this.glyph, d.x + d.w - wx, 'left', 1);
