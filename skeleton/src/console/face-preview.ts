@@ -48,6 +48,12 @@ export interface FacePreviewHost {
   onStatusChange?(): void;
 }
 
+/**
+ * When a game first finds the face, the status says "Get ready…" this long before the game's
+ * own sentence: a calm moment while the face settles (the face gate counts nothing then).
+ */
+export const FACE_READY_MS = 1000;
+
 /** The status says "Move into the camera view" only once no face was seen for this long. */
 export const FACE_LOST_MS = 700;
 /** The lit look changes at most this often: a whole on and off cycle at most MAX_FLASH_HZ times a second. */
@@ -60,6 +66,8 @@ export class FacePreview {
   private plan: FacePreviewPlan | null = null;
   private reading: FaceReading | null = null;
   private lastFaceAt = Number.NEGATIVE_INFINITY;
+  /** When this game first found the face (for "Get ready…"). */
+  private firstFaceAt: number | null = null;
   private lit = false;
   private litAt = Number.NEGATIVE_INFINITY;
   private texture: Phaser.Textures.CanvasTexture | null = null;
@@ -82,6 +90,7 @@ export class FacePreview {
     if (feed === null || this.feed?.video !== feed.video) {
       this.reading = null;
       this.lastFaceAt = Number.NEGATIVE_INFINITY;
+      this.firstFaceAt = null;
       this.lit = false;
       this.litAt = Number.NEGATIVE_INFINITY;
     }
@@ -119,7 +128,10 @@ export class FacePreview {
   /** One more reading of the face model: the picture, the meter and the status follow it. */
   push(reading: FaceReading, nowMs: number): void {
     this.reading = reading;
-    if (reading.face) this.lastFaceAt = nowMs;
+    if (reading.face) {
+      this.lastFaceAt = nowMs;
+      this.firstFaceAt ??= nowMs;
+    }
     if (reading.on !== this.lit && nowMs - this.litAt >= FACE_LIT_MIN_MS) {
       this.lit = reading.on;
       this.litAt = nowMs;
@@ -144,7 +156,9 @@ export class FacePreview {
     if (status === 'loading') return 'face.status.loading';
     // The model is ready but has not read a frame yet: still getting ready.
     if (this.reading === null) return 'face.status.loading';
-    return nowMs - this.lastFaceAt < FACE_LOST_MS ? 'face.status.found' : 'face.status.searching';
+    if (!(nowMs - this.lastFaceAt < FACE_LOST_MS)) return 'face.status.searching';
+    // The first second with the face in this game: "Get ready…", then the game's sentence.
+    return this.firstFaceAt !== null && nowMs - this.firstFaceAt < FACE_READY_MS ? 'face.status.ready' : 'face.status.found';
   }
 
   /** Forgets the texture (the scene is going away). */

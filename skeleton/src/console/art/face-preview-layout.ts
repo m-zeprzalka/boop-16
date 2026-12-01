@@ -46,6 +46,7 @@ export const FACE_STATUS_KEYS: readonly string[] = Object.freeze([
   'face.status.starting',
   'face.status.loading',
   'face.status.searching',
+  'face.status.ready',
   'face.status.found',
 ]);
 /** A strip or a band keeps at least this share of its width for the instructions. */

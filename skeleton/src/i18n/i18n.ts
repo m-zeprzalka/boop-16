@@ -437,6 +437,7 @@ const STRINGS = {
   'face.status.starting': { en: 'Starting the camera…', pl: 'Włączam kamerę…' },
   'face.status.loading': { en: 'Getting ready…', pl: 'Zaraz zaczynamy…' },
   'face.status.searching': { en: 'Move into the camera view', pl: 'Ustaw się przed kamerą' },
+  'face.status.ready': { en: 'Get ready…', pl: 'Przygotuj się…' },
   'face.status.found': { en: 'Face found', pl: 'Widzę twarz' },
   'face.panel.info': {
     en: 'The camera is on only during a game played with the face. The face is read on this device; the picture is never stored or sent.',
