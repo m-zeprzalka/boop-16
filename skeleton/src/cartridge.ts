@@ -96,6 +96,12 @@ export interface GameLogic<GameState> {
    * from the Session_Tracker.
    */
   repetitions?(state: GameState): number;
+  /**
+   * Optional: the letter or word the game shows the child to say now (with `promptLetters`, the
+   * voice as the signal), or '' when it shows none. The read-aloud key on the instructions adds
+   * "Say A!" after the sentence. A logic without it never adds one.
+   */
+  sayPrompt?(state: GameState): string;
 }
 
 /** The console view modes a Game_Scene reads every frame (live, no restart). */

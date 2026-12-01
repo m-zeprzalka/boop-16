@@ -154,6 +154,8 @@ export interface ConsoleController {
   readonly gameSummary: SessionSummary;
   /** True unless a game is running (a menu, the insert, a summary or the completion choice is shown). */
   readonly menuShown: boolean;
+  /** The letter or word the running game shows the child to say now (its `sayPrompt`), else ''. */
+  readonly sayPrompt: string;
 }
 
 /** The console's repetition target when neither the therapist nor the cartridge sets one. */
@@ -864,6 +866,15 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
     },
     get menuShown(): boolean {
       return !(shell.screen === 'playing' && gameMounted && completionScanner === null);
+    },
+    get sayPrompt(): string {
+      if (loaded === null || !gameMounted || shell.screen !== 'playing' || completionScanner !== null) return '';
+      try {
+        const say = loaded.logic.sayPrompt?.(gameState);
+        return typeof say === 'string' ? say : '';
+      } catch {
+        return '';
+      }
     },
   };
 }

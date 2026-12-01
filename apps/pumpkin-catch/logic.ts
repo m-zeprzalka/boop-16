@@ -324,6 +324,11 @@ export const logic: GameLogic<PumpkinCatchState> = {
   repetitions(state: PumpkinCatchState): number {
     return state.caught;
   },
+
+  /** The letter to say for the pumpkin rolling now (with the voice), for the read-aloud key. */
+  sayPrompt(state: PumpkinCatchState): string {
+    return promptLetter(state);
+  },
 };
 
 // ---------------------------------------------------------------------------

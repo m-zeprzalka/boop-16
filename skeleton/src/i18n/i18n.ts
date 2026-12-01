@@ -50,6 +50,19 @@ const STRINGS = {
   'tutorial.voice': { en: 'Make a sound to play!', pl: 'Wydaj dźwięk, aby grać!' },
   'tutorial.motion': { en: 'Tilt the phone, then bring it back!', pl: 'Przechyl telefon i wróć do startu!' },
 
+  // The read-aloud key on the instructions (the browser's own speech, only on a click)
+  'read.aloud': { en: 'Read the instructions aloud', pl: 'Przeczytaj polecenie na głos' },
+  'read.stop': { en: 'Stop reading aloud', pl: 'Przestań czytać na głos' },
+  'read.noVoice': {
+    en: 'Reading aloud is off: this device has no voice for this language.',
+    pl: 'Czytanie na głos jest wyłączone: to urządzenie nie ma głosu w tym języku.',
+  },
+  'read.soundOff': {
+    en: 'Reading aloud is off: the volume is 0 (Settings).',
+    pl: 'Czytanie na głos jest wyłączone: głośność to 0 (Ustawienia).',
+  },
+  'read.say': { en: 'Say: {what}!', pl: 'Powiedz: {what}!' },
+
   // Summary labels
   'summary.title': { en: 'Well played!', pl: 'Dobra zabawa!' },
   'summary.repetitions': { en: 'Repetitions', pl: 'Powtórzenia' },
