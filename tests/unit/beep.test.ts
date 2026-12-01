@@ -73,8 +73,9 @@ describe('plain beep', () => {
     expect(rig.intervals).toEqual([{ startMs: 500, durationMs: 80 }]);
   });
 
-  it('is quiet by design: one voice peaks at 0.1 or less', () => {
-    expect(PEAK_GAIN).toBeLessThanOrEqual(0.1);
+  it('is quiet by design: one voice peaks at 0.065 or less, leaving room for a child\'s voice', () => {
+    expect(PEAK_GAIN).toBeLessThanOrEqual(0.065);
+    expect(PEAK_GAIN).toBeGreaterThan(0);
   });
 
   it('scales the peak with the relative gain and plays nothing at gain 0', () => {

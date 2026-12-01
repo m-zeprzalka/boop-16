@@ -2942,8 +2942,8 @@ export class ConsoleScene extends Phaser.Scene {
   private clickIn(): void {
     if (!this.clickPending) return;
     this.clickPending = false;
-    // A soft, low "tok" (not a sharp click): a short sine drop at half loudness.
-    getSharedBeepPlayer().beep({ frequency: 520, endFrequency: 300, durationMs: 50, type: 'sine', gain: 0.5 });
+    // A soft, low "tok" (not a sharp click): a short sine drop, well under half loudness.
+    getSharedBeepPlayer().beep({ frequency: 520, endFrequency: 300, durationMs: 50, type: 'sine', gain: 0.35 });
     const nav = globalThis.navigator as (Navigator & { vibrate?: (ms: number) => boolean }) | undefined;
     try {
       nav?.vibrate?.(CLICK_VIBRATE_MS);
@@ -2963,18 +2963,18 @@ export class ConsoleScene extends Phaser.Scene {
   private warmHum(): void {
     if (!this.humPending) return;
     this.humPending = false;
-    getSharedBeepPlayer().beep({ frequency: 220, endFrequency: 330, durationMs: 350, type: 'sine', gain: 0.25 });
+    getSharedBeepPlayer().beep({ frequency: 220, endFrequency: 330, durationMs: 350, type: 'sine', gain: 0.15 });
   }
 
   /** The title shows: the soft two-note chime, once. */
   private titleChime(): void {
     if (!this.chimePending) return;
     this.chimePending = false;
-    // Two short, soft sine notes through the shared limiter (volume and mic mute included).
+    // Two short, soft sine notes through the shared limiter (the volume and the voice gate included).
     const beeps = getSharedBeepPlayer();
-    beeps.beep({ frequency: CHIME_NOTES[0], durationMs: 110, type: 'sine', gain: 0.7 });
+    beeps.beep({ frequency: CHIME_NOTES[0], durationMs: 110, type: 'sine', gain: 0.5 });
     this.time.delayedCall(CHIME_GAP_MS, () =>
-      beeps.beep({ frequency: CHIME_NOTES[1], durationMs: 140, type: 'sine', gain: 0.7 }),
+      beeps.beep({ frequency: CHIME_NOTES[1], durationMs: 140, type: 'sine', gain: 0.5 }),
     );
   }
 
