@@ -127,8 +127,8 @@ Krój pisma też jest nasz: **Olinek Pixel**, proporcjonalny font pikselowy w od
 
 Skeleton Key powstał na Kiroween 2026, od 2026-11-25, przy użyciu **Kiro we współpracy z Claude Opus 5.5** (Anthropic).
 
-- **Kiro** (CLI) dał projektowi szkielet oparty na specyfikacjach: specy, steering, hooki, własnych agentów, skill `new-cartridge` i konfigurację MCP w `.kiro/`, a także pierwsze wersje silnika sygnału, konsoli, panelu terapeuty, systemu graficznego i pierwszych gier. Zobacz `KIRO_USAGE.md`.
-- **Claude Opus 5.5** pracował na tych samych specach i steeringu: kod, grafika pikselowa, testy, przeglądy i redakcja tekstów po angielsku. Przejął większość kodowania, gdy 2026-11-28 skończyły się nam kredyty Kiro.
+- **Kiro** (CLI) dał projektowi szkielet oparty na specyfikacjach: specy, steering, hooki, własnych agentów, skill `new-cartridge` i konfigurację MCP w `.kiro/`, a także pierwsze wersje silnika sygnału, konsoli, panelu terapeuty, systemu graficznego i pierwszych gier. Specy `signal-engine`, `console-shell`, `therapist-panel`, `retro-redesign`, `ghost-hop` i `candle-keeper` powstały w Kiro. Zobacz `KIRO_USAGE.md`.
+- **Claude Opus 5.5** pracował na tych samych specach i steeringu: kod, grafika pikselowa, testy, przeglądy i redakcja tekstów po angielsku. Od 2026-11-28, gdy skończyły się nam kredyty Kiro, kodował: pozostałe zadania ze speców, późniejsze wymagania i specy kolejnych funkcji w tym samym formacie `.kiro/specs`, trzymając się steeringu i kontroli, które uruchamiają hooki Kiro (typecheck, testy, niezmienniki).
 - Cała grafika jest rysowana w kodzie, a cały dźwięk syntezowany w Web Audio: bez cudzych postaci, muzyki i obrazów. Biblioteki są wymienione wyżej. W samej aplikacji nie działa żadna AI poza modelem twarzy na urządzeniu, używanym tylko w grze twarzą; nic nie opuszcza urządzenia.
 
 ## Licencja

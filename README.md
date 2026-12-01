@@ -131,8 +131,8 @@ The type is ours too: **Olinek Pixel**, a proportional pixel font with a regular
 
 Skeleton Key was built for Kiroween 2026, starting on 2026-11-25, with **Kiro in collaboration with Claude Opus 5.5** (Anthropic).
 
-- **Kiro** (CLI) gave the project its spec-driven backbone: the specs, steering, hooks, custom agents, the `new-cartridge` skill and the MCP setup in `.kiro/`, and the first versions of the signal engine, the console, the therapist panel, the design system and the first games. See `KIRO_USAGE.md`.
-- **Claude Opus 5.5** worked from the same specs and steering: code, pixel art, tests, reviews and English editing. It took over most of the coding after our Kiro credits ran out on 2026-11-28.
+- **Kiro** (CLI) gave the project its spec-driven backbone: the specs, steering, hooks, custom agents, the `new-cartridge` skill and the MCP setup in `.kiro/`, and the first versions of the signal engine, the console, the therapist panel, the design system and the first games. The specs `signal-engine`, `console-shell`, `therapist-panel`, `retro-redesign`, `ghost-hop` and `candle-keeper` were made in Kiro. See `KIRO_USAGE.md`.
+- **Claude Opus 5.5** worked from the same specs and steering: code, pixel art, tests, reviews and English editing. From 2026-11-28, when our Kiro credits ran out, it did the coding: the remaining spec tasks, the later requirements, and the specs for the later features in the same `.kiro/specs` format, keeping to the steering and to the checks the Kiro hooks run (typecheck, tests, invariants).
 - All art is drawn in code and all sound is synthesized in Web Audio: no third-party characters, music or images. The libraries are listed above. No AI runs inside the app except an on-device face model, used only when a child plays with the face; nothing leaves the device.
 
 ## License
