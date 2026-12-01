@@ -1,7 +1,7 @@
 /**
  * ConsoleScene: the Phaser scene that draws the console (Home screen with the
  * games menu on the TV, the shelf, "How do you want to play?", the game's
- * instructions beside, above or under the TV, End, the options key, the
+ * instructions beside or under the TV, End, the options key, the
  * completion and the summary). It renders
  * state and reports user actions. It holds no flow rules: Shell_Flow, the menus,
  * Session_Tracker and the signal pipeline live in pure modules and are driven by
@@ -122,7 +122,7 @@ import {
 import { HD_GHOST, HD_GHOST_ANIM_SPECS, hdGhostSprite } from '../art/ghost';
 import { CONTROL_ICONS, controlIconFor, controlIconFrames, controlIconSize, type ControlIconName } from './art/control-icons';
 import { planControlChoice, planTvMenu, tvTitleScale } from './art/tv-menu-layout';
-import { planInstruction, planNamePlaque, type InstructionPlan } from './art/instruction-layout';
+import { instructionStyle, planInstruction, planNamePlaque, type InstructionPlan } from './art/instruction-layout';
 import { spriteTextureData } from './art/sprites';
 import type { ControlChoiceView, TutorialView } from './console-controller';
 import { tutorialText } from './tutorial';
@@ -1449,9 +1449,10 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   /**
-   * The game's instructions in `region` (beside or above the TV, or the caption plaque): the
+   * The game's instructions in `region` (under or beside the TV, or the caption plaque): the
    * icon of the way to play on its dark plate and the game's sentence for it, set by
-   * `planInstruction` (the largest bold role that fits, >= 20 CSS px). Lively at the start:
+   * `planInstruction` (compact on the big screen's strip and on a phone: body text and a 1x
+   * icon; else the largest bold role that fits, >= 20 CSS px). Lively at the start:
    * cream paper and a calm animated icon (its frames keep their colours; frame 0 under reduced
    * motion). Then quiet: the same sentence on lavender paper with a still icon.
    */
@@ -1459,7 +1460,10 @@ export class ConsoleScene extends Phaser.Scene {
     const entry = this.entryById(tutorial.cartridgeId);
     const sentence = tutorialText(entry?.manifest, tutorial.source, this.settings.language);
     const iconName = controlIconFor(tutorial.source);
-    const plan = planInstruction(region, sentence, this.lay.cssPerArt, controlIconSize(iconName));
+    const plan = planInstruction(region, sentence, this.lay.cssPerArt, controlIconSize(iconName), {
+      style: instructionStyle(this.lay),
+      readKey: false,
+    });
     const quiet = !tutorial.lively;
     const g = this.gfx(layer);
     this.drawPlaquePaper(g, plan.plaque, quiet);
@@ -1486,7 +1490,7 @@ export class ConsoleScene extends Phaser.Scene {
   }
 
   /**
-   * The big screen's instruction region (a band above the TV or a column beside it): the
+   * The big screen's instruction region (a strip under the TV or a column beside it): the
    * instructions while the game runs, the game's name before it starts and once it is complete.
    */
   private drawTheatreInstructions(): void {

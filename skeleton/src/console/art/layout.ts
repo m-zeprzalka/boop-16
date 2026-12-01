@@ -74,12 +74,12 @@ export type RegionId =
   | 'instructions';
 
 /**
- * Where the game's instructions (the how-to sentence and its icon) go: never on the TV
- * picture. `caption` (the room): on the caption plaque. `above`: a band above the TV
- * (portrait phones and tablets, 4:3 landscape tablets). `beside`: a column left of the TV
- * (16:9 desktops, landscape phones and other wide windows).
+ * Where the game's instructions (the how-to sentence, its icon and the read-aloud key) go:
+ * never on the TV picture. `caption` (the room): on the caption plaque. `below`: a compact
+ * strip under the TV (portrait phones and tablets, 4:3 landscape tablets). `beside`: a
+ * column left of the TV (16:9 desktops, landscape phones and other wide windows).
  */
-export type InstructionPlace = 'caption' | 'above' | 'beside';
+export type InstructionPlace = 'caption' | 'below' | 'beside';
 
 /** How many wrapped lines each text region may hold. */
 export interface TextLineBudget {
@@ -136,8 +136,8 @@ export interface Layout {
    */
   readonly theatre: boolean;
   /**
-   * Where `regions.instructions` lies: the caption plaque in the room, a band above the TV
-   * or a column beside it on the big screen. Fixed for a layout, so a game never jumps.
+   * Where `regions.instructions` lies: the caption plaque in the room, a compact strip under
+   * the TV or a column beside it on the big screen. Fixed for a layout, so a game never jumps.
    */
   readonly instructionsAt: InstructionPlace;
   /** A phone-sized window (its short side under 600 CSS px): the room leaves out the window and the lamp in portrait. */
@@ -254,7 +254,7 @@ const SLOT_W = 52;
 /** Gap between stacked parts of the room. */
 const GAP = 6;
 
-/** The instruction sentence is at least this many CSS px (its em), like the earlier banner. */
+/** The instruction sentence in a column is at least this many CSS px (its em), like the earlier banner. */
 const INSTRUCTION_TEXT_MIN_CSS = 20;
 /** The instruction plaque's paper: padding at the sides and at the top and bottom, and its 2-px shadow. */
 const INSTRUCTION_PAD_X = 8;
@@ -262,10 +262,30 @@ const INSTRUCTION_PAD_Y = 6;
 const INSTRUCTION_SHADOW = 2;
 /** Art px between the instruction region and the TV cabinet. */
 const INSTRUCTION_GAP = 4;
-/** A band above the TV holds at least this many lines at the instruction scale, and grows into free height up to... */
-const BAND_LINES_MIN = 3;
-/** ...this many lines (the scene then sets the sentence larger). */
-const BAND_LINES_MAX = 8;
+/** Art px between the parts inside the plaque (the icon plate, the text, the read-aloud key). */
+const PLAQUE_GAP = 8;
+/** Art px between the icon plate and the read-aloud key stacked under it. */
+const PLAQUE_STACK_GAP = 4;
+/** Art px of plate round the icon (`ICON_PLATE_PAD` in instruction-layout.ts). */
+const ICON_PLATE_PAD = 4;
+/**
+ * The widest and the tallest ways-to-play icon at 1x, art px (the Voice microphone is 32
+ * wide, the hand 26 tall). The strip under the TV keeps room for any of them; a unit test
+ * keeps every icon within these.
+ */
+export const INSTRUCTION_ICON_MAX_W = 32;
+export const INSTRUCTION_ICON_MAX_H = 26;
+/** The read-aloud key is never smaller than this many art px (room for its speaker), nor than 44 CSS px. */
+export const READ_KEY_MIN_ART = 20;
+/**
+ * Font px of body text the strip under the TV holds over its lines: the widest shipped
+ * sentence (304 font px in the regular cut) and room to wrap whole words.
+ */
+export const STRIP_TEXT_BUDGET = 330;
+/** The strip under the TV holds this many lines of body text at least... */
+const STRIP_LINES_MIN = 2;
+/** ...and at most this many (a narrow phone). */
+const STRIP_LINES_MAX = 4;
 /** A column beside the TV is at least this many font px of text wide at the instruction scale... */
 const COLUMN_TEXT_MIN = 72;
 /** ...and grows into free width up to this many (short lines read well). */
@@ -279,6 +299,50 @@ function instructionScale(cssPerArt: number): number {
   const c = isFinitePositive(cssPerArt) ? cssPerArt : 1;
   const base = clamp(Math.ceil(16 / (FONT_EM * c)), 1, 8);
   return Math.max(base, Math.ceil(INSTRUCTION_TEXT_MIN_CSS / (FONT_EM * c)));
+}
+
+/** The side of the read-aloud key at `cssPerArt`: at least 44 CSS px and READ_KEY_MIN_ART art px. */
+export function readKeySide(cssPerArt: number): number {
+  const c = isFinitePositive(cssPerArt) ? cssPerArt : 1;
+  return Math.max(READ_KEY_MIN_ART, Math.ceil(MIN_TARGET_CSS / c));
+}
+
+/** How the compact strip under the TV holds its parts. */
+export interface InstructionStrip {
+  /** Lines of body text the strip keeps room for. */
+  readonly lines: number;
+  /**
+   * True: the icon plate and the read-aloud key stand one over the other at the left (a
+   * narrow phone, where that leaves the text the most room). False: the icon at the left
+   * end, the key at the right end.
+   */
+  readonly stacked: boolean;
+  /** The content's height inside the plaque's padding, art px. */
+  readonly innerH: number;
+}
+
+/**
+ * The compact strip under the TV for a region `regionW` art px wide, body text at font scale
+ * `scale` and `cssPerArt`: room for STRIP_TEXT_BUDGET font px of text over 2 to 4 lines, the
+ * icon plate (1x) and the read-aloud key; of the two arrangements the lower one (the icon and
+ * the key at the two ends on a tie). Pure; the layout and the plaque plan share it.
+ */
+export function instructionStrip(regionW: number, scale: number, cssPerArt: number): InstructionStrip {
+  const s = Number.isFinite(scale) && scale >= 1 ? Math.floor(scale) : 1;
+  const key = readKeySide(cssPerArt);
+  const plateW = INSTRUCTION_ICON_MAX_W + 2 * ICON_PLATE_PAD;
+  const plateH = INSTRUCTION_ICON_MAX_H + 2 * ICON_PLATE_PAD;
+  const innerW = Math.max(1, (Number.isFinite(regionW) ? regionW : 0) - INSTRUCTION_SHADOW - 2 * INSTRUCTION_PAD_X);
+  const option = (stacked: boolean): InstructionStrip => {
+    const sideW = stacked ? Math.max(plateW, key) + PLAQUE_GAP : plateW + key + 2 * PLAQUE_GAP;
+    const textW = Math.max(1, innerW - sideW);
+    const lines = clamp(Math.ceil((STRIP_TEXT_BUDGET * s) / textW), STRIP_LINES_MIN, STRIP_LINES_MAX);
+    const sideH = stacked ? plateH + PLAQUE_STACK_GAP + key : Math.max(plateH, key);
+    return { lines, stacked, innerH: Math.max(lines * TEXT_LINE * s, sideH) };
+  };
+  const ends = option(false);
+  const stacked = option(true);
+  return stacked.innerH < ends.innerH ? stacked : ends;
 }
 
 // ---------------------------------------------------------------------------
@@ -930,33 +994,37 @@ function roomFor(viewport: Viewport, scaling: Scaling): { w: number; h: number }
   return { w: Math.floor(deviceW / per), h: Math.floor(deviceH / per) };
 }
 
-/** The instruction region's size across the TV (a band's height or a column's width) at instruction scale `s`. */
-function instructionExtent(place: 'above' | 'beside', s: number): { min: number; max: number } {
-  const frame = place === 'above' ? 2 * INSTRUCTION_PAD_Y + INSTRUCTION_SHADOW : 2 * INSTRUCTION_PAD_X + INSTRUCTION_SHADOW;
-  if (place === 'above') {
-    return { min: BAND_LINES_MIN * TEXT_LINE * s + frame, max: BAND_LINES_MAX * TEXT_LINE * s + frame };
-  }
+/** The width range of a column beside the TV at instruction scale `s`. */
+function columnExtent(s: number): { min: number; max: number } {
+  const frame = 2 * INSTRUCTION_PAD_X + INSTRUCTION_SHADOW;
   return { min: COLUMN_TEXT_MIN * s + frame, max: COLUMN_TEXT_MAX * s + frame };
+}
+
+/** The height of the compact strip under a TV cabinet `cabW` art px wide at `cssPerArt` (body text at the base scale). */
+function stripExtent(cabW: number, cssPerArt: number): number {
+  const s = clamp(Math.ceil(16 / (FONT_EM * cssPerArt)), 1, 8);
+  return instructionStrip(cabW, s, cssPerArt).innerH + 2 * INSTRUCTION_PAD_Y + INSTRUCTION_SHADOW;
 }
 
 interface TheatreFit {
   readonly scaling: Scaling;
   /** The control keys' side, art px. */
   readonly side: number;
-  /** The instruction band's height (above) or column's width (beside), art px. */
+  /** The instruction strip's height (below) or column's width (beside), art px. */
   readonly extent: number;
 }
 
 /**
  * The big-screen layout: the TV cabinet (a slim bezel) as large as the window
  * allows, with a slim control strip beside it (landscape, a column) or below it
- * (portrait, a row), and the instruction region outside the TV picture: a band
- * above the TV (portrait; a 4:3 landscape window) or a column on its left (a wider
- * landscape window), whichever leaves the TV larger. The strip holds three keys of
- * one height: big screen (back to the whole console), End and options. The key side
- * follows the scale (>= 50 CSS where it can), the instruction region holds the
- * sentence at >= 20 CSS px and grows into the window's free space, so the art size is
- * found in a few rounds.
+ * (portrait, a row), and the instruction region outside the TV picture: a compact
+ * strip right under the TV (portrait; a 4:3 landscape window) or a column on its left
+ * (a wider landscape window), whichever leaves the TV larger. The strip holds a few
+ * lines of body text, the small icon and the read-aloud key, so the game stays the
+ * biggest thing on the screen; the column holds the sentence at >= 20 CSS px and grows
+ * into the window's free width. The control strip holds three keys of one height: big
+ * screen (back to the whole console), End and options. The key side follows the scale
+ * (>= 50 CSS where it can), so the art size is found in a few rounds.
  */
 function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
   const landscape =
@@ -974,30 +1042,35 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
     : Math.floor((cabW - 2 * pad - 2 * THEATRE_GAP) / 3);
   const gap = INSTRUCTION_GAP;
   /** The art size for a key side and an instruction extent (0: none). */
-  const artSize = (place: 'above' | 'beside', side: number, extent: number): [number, number] => {
+  const artSize = (place: 'below' | 'beside', side: number, extent: number): [number, number] => {
     const strip = side + 2 * pad;
     const beside = place === 'beside' && extent > 0 ? extent + gap : 0;
-    const above = place === 'above' && extent > 0 ? extent + gap : 0;
+    const below = place === 'below' && extent > 0 ? gap + extent : 0;
     return landscape
-      ? [m + beside + cabW + m + strip + m, m + above + cabH + m]
-      : [m + cabW + m, m + above + cabH + m + strip + m];
+      ? [m + beside + cabW + m + strip + m, m + cabH + below + m]
+      : [m + cabW + m, m + cabH + below + m + strip + m];
   };
 
-  const fit = (place: 'above' | 'beside'): TheatreFit => {
+  const fit = (place: 'below' | 'beside'): TheatreFit => {
     let side = THEATRE_BUTTON_MIN;
     let s = 1;
-    let extent = instructionExtent(place, s).min;
+    let extent = place === 'beside' ? columnExtent(s).min : 0;
     let scaling = fitArt(viewport, ...artSize(place, side, extent));
     for (let round = 0; round < 8; round++) {
       const c = scaling.cssPerArt;
       const wantSide = Math.max(side, clamp(minArt(THEATRE_BUTTON_CSS, c), THEATRE_BUTTON_MIN, sideMax));
       const wantS = Math.max(s, instructionScale(c));
-      const range = instructionExtent(place, wantS);
-      // The free art px across the TV at this scale: the region grows into it (never past its max).
-      const room = roomFor(viewport, scaling);
-      const [baseW, baseH] = artSize(place, wantSide, 0);
-      const free = (place === 'beside' ? room.w - baseW : room.h - baseH) - gap;
-      const wantExtent = clamp(free, range.min, range.max);
+      let wantExtent: number;
+      if (place === 'below') {
+        // The strip has the height its text, icon and key need; it never grows into free space.
+        wantExtent = Math.max(extent, stripExtent(cabW, c));
+      } else {
+        // The free art px beside the TV at this scale: the column grows into it (never past its max).
+        const range = columnExtent(wantS);
+        const room = roomFor(viewport, scaling);
+        const [baseW] = artSize(place, wantSide, 0);
+        wantExtent = clamp(room.w - baseW - gap, range.min, range.max);
+      }
       if (wantSide === side && wantS === s && wantExtent === extent) break;
       side = wantSide;
       s = wantS;
@@ -1007,9 +1080,9 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
     return { scaling, side, extent };
   };
 
-  // Portrait: always the band above. Landscape: the place that leaves the TV larger (beside on a tie).
-  let place: 'above' | 'beside' = 'above';
-  let chosen = fit('above');
+  // Portrait: always the strip under the TV. Landscape: the place that leaves the TV larger (beside on a tie).
+  let place: 'below' | 'beside' = 'below';
+  let chosen = fit('below');
   if (landscape) {
     const beside = fit('beside');
     if (beside.scaling.cssPerArt >= chosen.scaling.cssPerArt) {
@@ -1022,13 +1095,12 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
 
   // The content is centred on the art grid: every part sits at its offset from the top-left.
   const offX = place === 'beside' ? extent + gap : 0;
-  const offY = place === 'above' ? extent + gap : 0;
   const cabX = m + offX;
-  const cabY = m + offY;
+  const cabY = m;
   const tvCabinet = rect(cabX, cabY, cabW, cabH);
   const tvScreen = rect(cabX + border, cabY + border, TV_SCREEN_W, TV_SCREEN_H);
   const instructions =
-    place === 'beside' ? rect(m, cabY, extent, cabH) : rect(cabX, m, cabW, extent);
+    place === 'beside' ? rect(m, cabY, extent, cabH) : rect(cabX, cabY + cabH + gap, cabW, extent);
   let consoleBody: Rect;
   let bigScreen: Rect;
   let eject: Rect;
@@ -1040,7 +1112,8 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
     eject = rect(x + pad, cabY + pad + side + THEATRE_GAP, side, side);
     hatch = rect(x + pad, cabY + cabH - pad - side, side, side);
   } else {
-    const y = cabY + cabH + m;
+    // Under the TV the instruction strip, then the console's key row.
+    const y = instructions.y + instructions.h + m;
     consoleBody = rect(cabX, y, cabW, side + 2 * pad);
     // End keeps its word where the row has room for it, else it is the house icon.
     const label = EJECT_LABEL_FONT_W * glyphScale + 2 * EJECT_LABEL_PAD_X;
