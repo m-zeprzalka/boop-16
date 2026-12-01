@@ -1,14 +1,8 @@
 import { SONG_IDS, type ConsoleSettings } from '../settings/console-settings';
 import type { SoundAdapterErrorReason } from '../adapters/sound-adapter';
 import { isInAppBrowser, micHelpKeys, micPlatform } from './mic-help';
-import {
-  PERCENT_MAX,
-  PERCENT_MIN,
-  REPETITION_TARGET_MAX,
-  REPETITION_TARGET_MIN,
-  SCAN_INTERVAL_MAX_MS,
-  SCAN_INTERVAL_MIN_MS,
-} from '../settings/console-settings';
+import { STEPPER_LADDERS, canStep, stepValue, type StepDirection, type StepperField } from './panel-stepper';
+import { recordChange, undoneSettings, undoVisible, type PanelUndo } from './panel-undo';
 import { repetitionsCountKey, t, type Lang } from '../i18n/i18n';
 import { PALETTE, paletteCssVariables, type PaletteToken } from './art/palette';
 import { GHOST, spriteTextureData, type Sprite } from './art/sprites';
@@ -24,6 +18,12 @@ import type { PanelEvent, PanelState } from './panel-reducer';
  * "Reset to default settings" (with a confirmation). Everything else waits in a
  * collapsed "Advanced settings (for therapists)" section, closed every time the
  * panel opens, so nothing changes by accident; with the defaults it is never needed.
+ *
+ * Nothing changes by accident: every number is set with a stepper (a big "-" and
+ * a big "+" button around the value, `panel-stepper.ts`), never with a slider, so
+ * a finger that drags or scrolls the panel cannot change a value; and after any
+ * change an "Undo" button shows in the header for a few seconds and puts the
+ * previous value back (`panel-undo.ts`).
  * It owns no state: it reads `getState()`, sends `PanelEvent`s through
  * `dispatch`, and redraws only the nodes whose bound value changed.
  * It knows nothing about boot wiring, storage or the microphone.
@@ -87,27 +87,13 @@ export interface TherapistPanelView {
   destroy(): void;
 }
 
-type NumericField =
-  | 'acceptanceDelayMs'
-  | 'ignoreRepeatMs'
-  | 'holdThresholdMs'
-  | 'repetitionTarget'
-  | 'scanIntervalMs'
-  | 'volume'
-  | 'sensitivity'
-  | 'motionAngle'
-  | 'timingWindow'
-  | 'gameSpeed';
-
 type ToggleField = 'highContrast' | 'reducedMotion' | 'bigScreen' | 'repetitionsAuto' | 'scanning' | 'motionControl';
 
-interface SliderSpec {
-  readonly field: NumericField;
+/** A number setting changed with a stepper: its label, its description and how its value reads. */
+interface StepperSpec {
+  readonly field: StepperField;
   readonly labelKey: string;
   readonly descKey?: string;
-  readonly min: number;
-  readonly max: number;
-  readonly step: number;
   readonly format: (value: number, lang: Lang) => string;
 }
 
@@ -115,49 +101,27 @@ const ms = (v: number, lang: Lang): string => t('unit.ms', lang, { value: v });
 const percent = (v: number, lang: Lang): string => t('unit.percent', lang, { value: v });
 const degrees = (v: number, lang: Lang): string => t('unit.degrees', lang, { value: v });
 
-const SLIDERS: Readonly<Record<NumericField, SliderSpec>> = {
-  timingWindow: {
-    field: 'timingWindow', labelKey: 'control.timingWindow', descKey: 'control.timingWindow.desc',
-    min: 20, max: 100, step: 10, format: percent,
-  },
-  gameSpeed: {
-    field: 'gameSpeed', labelKey: 'control.gameSpeed', descKey: 'control.gameSpeed.desc',
-    min: 40, max: 160, step: 10, format: percent,
-  },
-  motionAngle: {
-    field: 'motionAngle', labelKey: 'control.motionAngle', descKey: 'control.motionAngle.desc',
-    min: 5, max: 90, step: 1, format: degrees,
-  },
+const STEPPERS: Readonly<Record<StepperField, StepperSpec>> = {
+  timingWindow: { field: 'timingWindow', labelKey: 'control.timingWindow', descKey: 'control.timingWindow.desc', format: percent },
+  gameSpeed: { field: 'gameSpeed', labelKey: 'control.gameSpeed', descKey: 'control.gameSpeed.desc', format: percent },
+  motionAngle: { field: 'motionAngle', labelKey: 'control.motionAngle', descKey: 'control.motionAngle.desc', format: degrees },
   acceptanceDelayMs: {
-    field: 'acceptanceDelayMs', labelKey: 'control.acceptanceDelay', descKey: 'control.acceptanceDelay.desc',
-    min: 0, max: 2000, step: 50, format: ms,
+    field: 'acceptanceDelayMs', labelKey: 'control.acceptanceDelay', descKey: 'control.acceptanceDelay.desc', format: ms,
   },
-  ignoreRepeatMs: {
-    field: 'ignoreRepeatMs', labelKey: 'control.ignoreRepeat', descKey: 'control.ignoreRepeat.desc',
-    min: 0, max: 3000, step: 50, format: ms,
-  },
+  ignoreRepeatMs: { field: 'ignoreRepeatMs', labelKey: 'control.ignoreRepeat', descKey: 'control.ignoreRepeat.desc', format: ms },
   holdThresholdMs: {
-    field: 'holdThresholdMs', labelKey: 'control.holdThreshold', descKey: 'control.holdThreshold.desc',
-    min: 300, max: 5000, step: 100, format: ms,
+    field: 'holdThresholdMs', labelKey: 'control.holdThreshold', descKey: 'control.holdThreshold.desc', format: ms,
   },
   repetitionTarget: {
     field: 'repetitionTarget', labelKey: 'control.repetitionTarget', descKey: 'control.repetitionTarget.desc',
-    min: REPETITION_TARGET_MIN, max: REPETITION_TARGET_MAX, step: 1,
     format: (v, lang) => t(repetitionsCountKey(v, lang), lang, { count: v }),
   },
   scanIntervalMs: {
     field: 'scanIntervalMs', labelKey: 'control.scanInterval', descKey: 'control.scanInterval.desc',
-    min: SCAN_INTERVAL_MIN_MS, max: SCAN_INTERVAL_MAX_MS, step: 100,
-    format: (v, lang) => t('unit.seconds', lang, { value: (v / 1000).toFixed(1) }),
+    format: (v, lang) => t('unit.seconds', lang, { value: (v / 1000).toFixed(v % 100 === 0 ? 1 : 2) }),
   },
-  volume: {
-    field: 'volume', labelKey: 'control.volume',
-    min: PERCENT_MIN, max: PERCENT_MAX, step: 5, format: percent,
-  },
-  sensitivity: {
-    field: 'sensitivity', labelKey: 'control.sensitivity', descKey: 'control.sensitivity.desc',
-    min: PERCENT_MIN, max: PERCENT_MAX, step: 1, format: percent,
-  },
+  volume: { field: 'volume', labelKey: 'control.volume', format: percent },
+  sensitivity: { field: 'sensitivity', labelKey: 'control.sensitivity', descKey: 'control.sensitivity.desc', format: percent },
 };
 
 const STYLE_ID = 'sk-therapist-panel-style';
@@ -181,6 +145,26 @@ function pixelIconShadow(rows: readonly string[], colour: string): string {
   return parts.join(',');
 }
 
+/**
+ * As `pixelIconShadow`, for an icon whose top-left pixel is empty: every set pixel,
+ * the top-left one too, is a shadow, and the pseudo-element itself stays transparent.
+ */
+function pixelIconShadowAll(rows: readonly string[], colour: string): string {
+  const parts: string[] = [];
+  rows.forEach((row, y) => {
+    [...row].forEach((ch, x) => {
+      if (ch !== '.') parts.push(`${x * ART_PX}px ${y * ART_PX}px 0 0 ${colour}`);
+    });
+  });
+  return parts.join(',');
+}
+
+/** The stepper's "-" and "+", 8x8 art px with 2-px strokes. */
+const MINUS_ICON = ['........', '........', '........', 'kkkkkkkk', 'kkkkkkkk', '........', '........', '........'];
+const PLUS_ICON = ['...kk...', '...kk...', '...kk...', 'kkkkkkkk', 'kkkkkkkk', '...kk...', '...kk...', '...kk...'];
+/** Undo: an arrow that turns back to the left, 9x8 art px. */
+const UNDO_ICON = ['..k......', '.kk......', 'kkkkkkk..', '.kk....k.', '..k.....k', '........k', '.......k.', '.kkkkkk..'];
+
 /** Close icon, 7x7 art px. */
 const CLOSE_ICON = ['k.....k', 'kk...kk', '.kk.kk.', '..kkk..', '.kk.kk.', 'kk...kk', 'k.....k'];
 /** Menu cursor marking the chosen segment, 4x7 art px. */
@@ -190,19 +174,6 @@ const CURSOR_ICON = ['k...', 'kk..', 'kkk.', 'kkkk', 'kkk.', 'kk..', 'k...'];
 const NOTCHED = (c: string): string => `0 -2px 0 0 ${c},0 2px 0 0 ${c},-2px 0 0 0 ${c},2px 0 0 0 ${c}`;
 /** Hard 1-art-px `ink` drop shadow of a notched box, no blur. */
 const DROP = '4px 2px 0 0 var(--sk-ink),2px 4px 0 0 var(--sk-ink)';
-/** Slider fill end: the knob centre (knob 28 px, travel = track width - knob). */
-const FILL_END = 'calc(14px + (100% - 28px) * var(--sk-p,0))';
-const TRACK_BG =
-  `linear-gradient(to right,var(--sk-ember) 0 ${FILL_END},transparent 0) 0 100%/100% 2px no-repeat,` +
-  `linear-gradient(to right,transparent 0 ${FILL_END},var(--sk-ink) 0) 0 0/100% 2px no-repeat,` +
-  `linear-gradient(to right,var(--sk-gold) 0 ${FILL_END},var(--sk-indigo) 0)`;
-const KNOB =
-  'box-sizing:border-box;width:28px;height:28px;border:2px solid var(--sk-edge);border-radius:0;cursor:pointer;' +
-  'background:linear-gradient(to right,transparent 0 8px,var(--sk-ember) 8px 10px,transparent 10px 14px,' +
-  'var(--sk-ember) 14px 16px,transparent 16px) 0 50%/100% 12px no-repeat,var(--sk-pumpkin);' +
-  'box-shadow:inset 2px 2px 0 0 var(--sk-gold),inset -2px -2px 0 0 var(--sk-ember)';
-const KNOB_HC = 'background:var(--sk-cream);box-shadow:inset 0 0 0 2px #000';
-const TRACK = `box-sizing:border-box;height:16px;border:2px solid var(--sk-edge);border-radius:0;background:${TRACK_BG}`;
 /** Switch track and knob as background layers (knob: ink square with a light face), knob on `side`. */
 const SWITCH_BG = (face: string, track: string, side: 'left' | 'right'): string => {
   const at = (inset: number): string => `${side} ${inset}px top ${inset}px`;
@@ -280,8 +251,8 @@ const CSS = `
   ${NOTCHED('var(--sk-edge)')},${DROP}}
 .sk-panel button:active{transform:translate(2px,2px);
   box-shadow:inset 2px 2px 0 0 var(--sk-ink),inset -2px -2px 0 0 var(--sk-lilac),${NOTCHED('var(--sk-edge)')}}
-.sk-panel button:disabled{cursor:default;color:var(--sk-lilac);background:var(--sk-indigo-deep);transform:none;
-  box-shadow:inset 2px 2px 0 0 var(--sk-ink),${NOTCHED('var(--sk-dusk)')}}
+.sk-panel button:disabled,.sk-panel button[aria-disabled=true]{--sk-icon:var(--sk-lilac);cursor:default;color:var(--sk-lilac);
+  background:var(--sk-indigo-deep);transform:none;box-shadow:inset 2px 2px 0 0 var(--sk-ink),${NOTCHED('var(--sk-dusk)')}}
 .sk-panel .sk-t{overflow-wrap:anywhere}
 
 .sk-panel .sk-choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px;padding:2px;
@@ -311,13 +282,17 @@ const CSS = `
 .sk-panel .sk-toggle input:checked{background:${SWITCH_BG('var(--sk-cream)', 'var(--sk-gold)', 'right')};
   box-shadow:inset 0 -2px 0 0 var(--sk-ember)}
 
-.sk-panel input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;
-  background:transparent;cursor:pointer}
-.sk-panel input[type=range]::-webkit-slider-runnable-track{${TRACK}}
-.sk-panel input[type=range]::-moz-range-track{${TRACK}}
-.sk-panel input[type=range]::-moz-range-progress{background:transparent}
-.sk-panel input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;margin-top:-8px;${KNOB}}
-.sk-panel input[type=range]::-moz-range-thumb{${KNOB}}
+.sk-panel .sk-stepper{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px;max-width:416px}
+.sk-panel .sk-step{--sk-icon:var(--sk-cream);min-width:64px;padding:8px}
+.sk-panel .sk-step::before{content:"";flex:none;width:2px;height:2px;margin:0 14px 14px 0;background:transparent}
+.sk-panel .sk-less::before{box-shadow:${pixelIconShadowAll(MINUS_ICON, 'var(--sk-icon)')}}
+.sk-panel .sk-more::before{box-shadow:${pixelIconShadowAll(PLUS_ICON, 'var(--sk-icon)')}}
+.sk-panel .sk-stepper .sk-value{display:flex;align-items:center;justify-content:center;min-width:0;min-height:48px;padding:4px 8px;
+  text-align:center;white-space:normal;background:var(--sk-ink);box-shadow:inset 0 0 0 2px var(--sk-plum)}
+.sk-panel .sk-undo{--sk-icon:var(--sk-gold);margin-left:auto}
+.sk-panel .sk-undo::before{content:"";flex:none;width:2px;height:2px;margin:0 16px 14px 0;background:transparent;
+  box-shadow:${pixelIconShadowAll(UNDO_ICON, 'var(--sk-icon)')}}
+.sk-panel .sk-undo:not([hidden]) + .sk-close{margin-left:0}
 
 .sk-panel :focus-visible{outline:4px solid var(--sk-periwinkle);outline-offset:2px}
 .sk-panel .sk-choice label:has(:focus-visible),.sk-panel .sk-toggle:has(:focus-visible){
@@ -357,13 +332,17 @@ const CSS = `
 .sk-panel.sk-contrast .sk-choice label.sk-on{box-shadow:inset 0 0 0 4px #ff0}
 .sk-panel.sk-contrast .sk-choice label:hover{background:#000}
 .sk-panel.sk-contrast button{background:#000;box-shadow:inset 0 0 0 2px #fff}
-.sk-panel.sk-contrast input[type=range]::-webkit-slider-thumb{${KNOB_HC}}
-.sk-panel.sk-contrast input[type=range]::-moz-range-thumb{${KNOB_HC}}
+.sk-panel.sk-contrast .sk-step,.sk-panel.sk-contrast .sk-undo{--sk-icon:#fff}
+.sk-panel.sk-contrast button[aria-disabled=true]{--sk-icon:#fff;box-shadow:none;border:2px dashed #fff}
+.sk-panel.sk-contrast .sk-stepper .sk-value{background:#000;box-shadow:inset 0 0 0 2px #fff}
 .sk-panel.sk-contrast :focus-visible,.sk-panel.sk-contrast .sk-choice label:has(:focus-visible),
 .sk-panel.sk-contrast .sk-toggle:has(:focus-visible){outline:4px solid #ff0;outline-offset:2px}
 
 @media (max-width:679.98px){
   .sk-panel .sk-close .sk-t{display:none}
+  /* While Undo shows, the title is read but not drawn, so the header keeps its one row. */
+  .sk-panel header.sk-undoing h2 > .sk-t{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;
+    clip-path:inset(50%);white-space:nowrap}
   .sk-panel .sk-close{padding:8px 14px}
   .sk-panel .sk-close::before{margin:0 12px 12px 0}
 }
@@ -539,8 +518,24 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   closeButton.type = 'button';
   pixelWords(closeButton, 'button.closePanel');
   bindText(closeButton, 'a11y.closePanel', 'aria-label');
-  header.append(title, closeButton);
+  // "Undo": shows for a few seconds after any change in the panel (`panel-undo.ts`).
+  const undoButton = el('button', 'sk-undo');
+  undoButton.type = 'button';
+  undoButton.hidden = true;
+  pixelWords(undoButton, 'panel.undo', 'gold');
+  header.append(title, undoButton, closeButton);
   sheet.appendChild(header);
+
+  // One polite status line for screen readers: the new value after a step, "Undone" after Undo.
+  const announcer = el('p', 'sk-sr');
+  announcer.setAttribute('role', 'status');
+  announcer.setAttribute('aria-live', 'polite');
+  sheet.appendChild(announcer);
+  const announce = (text: string): void => {
+    // Cleared first, so the same words twice in a row are read again.
+    announcer.textContent = '';
+    announcer.textContent = text;
+  };
 
   const status = el('p', 'sk-error');
   status.setAttribute('role', 'alert');
@@ -636,6 +631,83 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     close();
   };
 
+  // ---- undo ----------------------------------------------------------------
+  let undo: PanelUndo | null = null;
+  /** The control the pending Undo belongs to (it gets the focus back after a keyboard Undo). */
+  let undoFocus: HTMLElement | null = null;
+  let undoTimer: ReturnType<typeof setTimeout> | null = null;
+  const now = (): number => (typeof performance === 'undefined' ? Date.now() : performance.now());
+  /** Undo shows while its time runs, and also while it has the keyboard focus (so the focus is never lost). */
+  const undoShown = (): boolean => undo !== null && (undoVisible(undo, now()) || document.activeElement === undoButton);
+  const clearUndoTimer = (): void => {
+    if (undoTimer !== null) clearTimeout(undoTimer);
+    undoTimer = null;
+  };
+  const dropUndo = (): void => {
+    clearUndoTimer();
+    undo = null;
+    undoFocus = null;
+  };
+  /** Redraws once the Undo's time is up (it then hides). */
+  const armUndoTimer = (): void => {
+    clearUndoTimer();
+    if (undo === null) return;
+    undoTimer = setTimeout(() => {
+      undoTimer = null;
+      render(props.getState());
+    }, Math.max(0, undo.untilMs - now()) + 20);
+  };
+  /**
+   * A change made in the panel with `control` (the label key of the stepper, choice or
+   * switch, or `panel.reset`): sends it and offers Undo for it.
+   */
+  const change = (control: string, event: PanelEvent, focusAfterUndo: HTMLElement): void => {
+    const before = props.getState().settings;
+    props.dispatch(event);
+    const after = props.getState().settings;
+    const next = recordChange(undo, control, before, after, now());
+    if (next !== undo) {
+      undo = next;
+      undoFocus = focusAfterUndo;
+      armUndoTimer();
+    }
+    render(props.getState());
+  };
+  bind(
+    (s) => `${undoShown()}|${undo?.control ?? ''}|${lang(s)}`,
+    (s) => {
+      const shown = undoShown();
+      undoButton.hidden = !shown;
+      header.classList.toggle('sk-undoing', shown);
+      if (undo === null) return;
+      undoButton.setAttribute(
+        'aria-label',
+        undo.control === 'panel.reset'
+          ? t('a11y.undo.reset', lang(s))
+          : t('a11y.undo', lang(s), { setting: t(undo.control, lang(s)) }),
+      );
+    },
+  );
+  undoButton.addEventListener('click', (event) => {
+    if (undo === null) return;
+    const pending = undo;
+    const target = undoFocus;
+    dropUndo();
+    props.dispatch({ type: 'settingsUndone', settings: undoneSettings(pending, props.getState().settings) });
+    render(props.getState());
+    const s = props.getState();
+    announce(
+      pending.control === 'panel.reset'
+        ? t('a11y.undo.reset', lang(s))
+        : t('a11y.undone', lang(s), { setting: t(pending.control, lang(s)) }),
+    );
+    // The button is gone: the focus goes back to the control that made the change
+    // (scrolled into view only after a keyboard Undo; a click leaves the page where it is).
+    const fallback = target !== null && target.closest('[hidden]') === null && target.getClientRects().length > 0 ? target : closeButton;
+    fallback.focus({ preventScroll: event.detail !== 0 });
+  });
+  undoButton.addEventListener('blur', () => render(props.getState()));
+
   // ---- control builders --------------------------------------------------
   const descFor = (row: HTMLElement, descKey: string | undefined): string | undefined => {
     if (descKey === undefined) return undefined;
@@ -671,7 +743,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
       input.value = String(opt.value);
       input.addEventListener('change', () => {
         if (!input.checked) return;
-        send({ type: 'settingChanged', field, value: opt.value });
+        change(labelKey, { type: 'settingChanged', field, value: opt.value }, input);
         onChosen?.(opt.value);
       });
       const text = el('span');
@@ -697,44 +769,52 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     return row;
   };
 
-  const buildSlider = (parent: HTMLElement, spec: SliderSpec): HTMLElement => {
+  /**
+   * A number setting as a stepper: its label, then a big "-" button, the value and a
+   * big "+" button, then its description. A press moves one step of the setting's
+   * ladder; at an end that button is disabled (it keeps the focus). No slider: a drag
+   * or a scroll never changes a value.
+   */
+  const buildStepper = (parent: HTMLElement, spec: StepperSpec): HTMLElement => {
+    const ladder = STEPPER_LADDERS[spec.field];
     const row = el('div', 'sk-row');
     row.id = `${id}-${spec.field}`;
-    const head = el('div', 'sk-head');
-    const label = el('label');
-    label.htmlFor = `${row.id}-input`;
+    const label = el('span', 'sk-label');
+    label.id = `${row.id}-label`;
     pixelWords(label, spec.labelKey);
-    const value = el('output', 'sk-value');
-    value.htmlFor = `${row.id}-input`;
-    head.append(label, value);
-    const input = el('input');
-    input.type = 'range';
-    input.id = `${row.id}-input`;
-    input.min = String(spec.min);
-    input.max = String(spec.max);
-    input.step = String(spec.step);
-    row.append(head, input);
+    const stepper = el('div', 'sk-stepper');
+    stepper.setAttribute('role', 'group');
+    stepper.setAttribute('aria-labelledby', label.id);
+    const less = el('button', 'sk-step sk-less');
+    less.type = 'button';
+    const value = el('span', 'sk-value');
+    value.id = `${row.id}-value`;
+    const more = el('button', 'sk-step sk-more');
+    more.type = 'button';
+    stepper.append(less, value, more);
+    row.append(label, stepper);
     const descId = descFor(row, spec.descKey);
-    if (descId !== undefined) input.setAttribute('aria-describedby', descId);
-    input.addEventListener('input', () => {
-      send({ type: 'settingChanged', field: spec.field, value: Number(input.value) });
-    });
-    bind(
-      (s) => String(s.settings[spec.field]),
-      (s) => {
-        const v = s.settings[spec.field];
-        if (Number(input.value) !== v) input.value = String(v);
-        // Gold fill of the pixel track up to the knob centre (0..1 of the range).
-        const p = Math.min(1, Math.max(0, (v - spec.min) / (spec.max - spec.min)));
-        input.style.setProperty('--sk-p', String(p));
-      },
-    );
+    const steps: ReadonlyArray<readonly [HTMLButtonElement, StepDirection]> = [[less, -1], [more, 1]];
+    for (const [button, direction] of steps) {
+      button.setAttribute('aria-describedby', descId === undefined ? value.id : `${value.id} ${descId}`);
+      button.addEventListener('click', () => {
+        const current = props.getState().settings[spec.field];
+        if (!canStep(ladder, current, direction)) return;
+        change(spec.labelKey, { type: 'settingChanged', field: spec.field, value: stepValue(ladder, current, direction) }, button);
+        const s = props.getState();
+        announce(t('a11y.settingValue', lang(s), { setting: t(spec.labelKey, lang(s)), value: spec.format(s.settings[spec.field], lang(s)) }));
+      });
+    }
     bind(
       (s) => `${s.settings[spec.field]}|${lang(s)}`,
       (s) => {
-        const text = spec.format(s.settings[spec.field], lang(s));
-        value.textContent = text;
-        input.setAttribute('aria-valuetext', text);
+        const v = s.settings[spec.field];
+        const setting = t(spec.labelKey, lang(s));
+        value.textContent = spec.format(v, lang(s));
+        less.setAttribute('aria-label', t('a11y.stepper.less', lang(s), { setting }));
+        more.setAttribute('aria-label', t('a11y.stepper.more', lang(s), { setting }));
+        less.setAttribute('aria-disabled', String(!canStep(ladder, v, -1)));
+        more.setAttribute('aria-disabled', String(!canStep(ladder, v, 1)));
       },
     );
     parent.appendChild(row);
@@ -755,7 +835,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     control.append(state, input);
     label.append(text, control);
     input.addEventListener('change', () => {
-      send({ type: 'settingChanged', field, value: input.checked });
+      change(labelKey, { type: 'settingChanged', field, value: input.checked }, input);
     });
     bind(
       (s) => `${s.settings[field]}|${lang(s)}`,
@@ -795,7 +875,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     { value: 'night', labelKey: 'control.theme.night' },
     { value: 'day', labelKey: 'control.theme.day' },
   ]);
-  buildSlider(top, SLIDERS.volume);
+  buildStepper(top, STEPPERS.volume);
   buildToggle(top, 'highContrast', 'control.highContrast', 'control.highContrast.desc');
 
   // "Reset to default settings", with a confirmation, so it never happens by accident.
@@ -823,8 +903,8 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   resetNo.addEventListener('click', () => showResetConfirm(false));
   resetYes.addEventListener('click', () => {
     const defaults = props.getDefaults?.();
-    if (defaults !== undefined) send({ type: 'settingsReset', defaults });
     showResetConfirm(false);
+    if (defaults !== undefined) change('panel.reset', { type: 'settingsReset', defaults }, resetButton);
   });
 
   // Advanced settings (for therapists): collapsed, and closed again every time the panel opens.
@@ -840,15 +920,15 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   sheet.appendChild(advanced);
 
   const voiceSection = section('panel.group.voice', advancedBody);
-  buildSlider(voiceSection, SLIDERS.sensitivity);
+  buildStepper(voiceSection, STEPPERS.sensitivity);
   const calibrationSlot = el('div', 'sk-slot');
   calibrationSlot.id = `${id}-calibration`;
   voiceSection.appendChild(calibrationSlot);
 
   const filterSection = section('panel.group.filters', advancedBody);
-  buildSlider(filterSection, SLIDERS.acceptanceDelayMs);
-  buildSlider(filterSection, SLIDERS.ignoreRepeatMs);
-  buildSlider(filterSection, SLIDERS.holdThresholdMs);
+  buildStepper(filterSection, STEPPERS.acceptanceDelayMs);
+  buildStepper(filterSection, STEPPERS.ignoreRepeatMs);
+  buildStepper(filterSection, STEPPERS.holdThresholdMs);
 
   const testSection = section('panel.group.test', advancedBody);
   const testSlot = el('div', 'sk-slot');
@@ -857,14 +937,14 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
 
   const gameSection = section('panel.group.game', advancedBody);
   buildToggle(gameSection, 'repetitionsAuto', 'control.repetitionsAuto');
-  buildSlider(gameSection, SLIDERS.repetitionTarget);
+  buildStepper(gameSection, STEPPERS.repetitionTarget);
   buildChoice(gameSection, 'stepReveal', 'control.stepReveal', 'control.stepReveal.desc', [
     { value: 'none', labelKey: 'control.stepReveal.none' },
     { value: 'numbers', labelKey: 'control.stepReveal.numbers' },
     { value: 'letters', labelKey: 'control.stepReveal.letters' },
   ]);
-  buildSlider(gameSection, SLIDERS.timingWindow);
-  buildSlider(gameSection, SLIDERS.gameSpeed);
+  buildStepper(gameSection, STEPPERS.timingWindow);
+  buildStepper(gameSection, STEPPERS.gameSpeed);
   buildChoice(
     gameSection,
     'song',
@@ -875,7 +955,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
 
   const scanningSection = section('panel.group.scanning', advancedBody);
   buildToggle(scanningSection, 'scanning', 'control.scanning', 'control.scanning.desc');
-  const scanSpeedRow = buildSlider(scanningSection, SLIDERS.scanIntervalMs);
+  const scanSpeedRow = buildStepper(scanningSection, STEPPERS.scanIntervalMs);
   bind(
     (s) => String(s.settings.scanning),
     (s) => {
@@ -885,7 +965,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
 
   const motionSection = section('panel.group.motion', advancedBody);
   buildToggle(motionSection, 'motionControl', 'control.motionControl', 'control.motionControl.desc');
-  const motionAngleRow = buildSlider(motionSection, SLIDERS.motionAngle);
+  const motionAngleRow = buildStepper(motionSection, STEPPERS.motionAngle);
   const motionSlot = el('div', 'sk-slot');
   motionSlot.id = `${id}-motion`;
   motionSection.appendChild(motionSlot);
@@ -974,6 +1054,9 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     advanced.open = false;
     resetConfirm.hidden = true;
     resetButton.hidden = false;
+    dropUndo();
+    undoButton.hidden = true;
+    header.classList.remove('sk-undoing');
     root.addEventListener('keydown', onKeyDown);
     document.addEventListener('focusin', onFocusIn);
     focusables()[0]?.focus();
@@ -983,6 +1066,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     if (destroyed || !opened) return;
     opened = false;
     lastScreen = 'closed';
+    dropUndo();
     root.classList.remove('sk-open');
     root.removeEventListener('keydown', onKeyDown);
     document.removeEventListener('focusin', onFocusIn);
@@ -1017,6 +1101,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     },
     destroy(): void {
       if (destroyed) return;
+      dropUndo();
       document.removeEventListener('focusin', onFocusIn);
       root.removeEventListener('keydown', onKeyDown);
       destroyed = true;

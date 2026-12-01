@@ -90,6 +90,8 @@ const STRINGS = {
   },
   'panel.reset.yes': { en: 'Yes, reset', pl: 'Tak, przywróć' },
   'panel.reset.no': { en: 'Cancel', pl: 'Anuluj' },
+  // Shown for a few seconds after any change in the panel; puts the previous value back.
+  'panel.undo': { en: 'Undo', pl: 'Cofnij' },
   'panel.advanced': { en: 'Advanced settings (for therapists)', pl: 'Ustawienia zaawansowane (dla terapeuty)' },
   'panel.advanced.desc': {
     en: 'Fine-tuning of the signal and the games. You do not need it to play.',
@@ -392,6 +394,13 @@ const STRINGS = {
   'a11y.choose.press': { en: 'Tap: tap the screen or press a key', pl: 'Klikanie: stukaj w ekran lub naciśnij klawisz' },
   'a11y.choose.sound': { en: 'Voice: make a sound', pl: 'Głos: wydaj dźwięk' },
   'a11y.choose.motion': { en: 'Move: tilt the phone', pl: 'Ruch: przechyl telefon' },
+  // The settings panel's steppers and its Undo button
+  'a11y.stepper.less': { en: '{setting}: less', pl: '{setting}: mniej' },
+  'a11y.stepper.more': { en: '{setting}: more', pl: '{setting}: więcej' },
+  'a11y.settingValue': { en: '{setting}: {value}', pl: '{setting}: {value}' },
+  'a11y.undo': { en: 'Undo the change to {setting}', pl: 'Cofnij zmianę: {setting}' },
+  'a11y.undo.reset': { en: 'Undo the reset to default settings', pl: 'Cofnij przywrócenie ustawień domyślnych' },
+  'a11y.undone': { en: 'Undone: {setting}', pl: 'Cofnięto: {setting}' },
 } as const satisfies Record<string, Entry>;
 
 const TABLE: Readonly<Record<string, Entry>> = STRINGS;
