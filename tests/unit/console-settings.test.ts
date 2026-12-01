@@ -78,12 +78,16 @@ describe('Settings_Codec', () => {
       'v=1&lang=en&reducedMotion=0&reveal=none',
     );
     expect(encodeConsoleSettings({ ...base, stepReveal: 'letters' })).not.toContain('reveal');
+    expect(encodeConsoleSettings({ ...DEFAULT_CONSOLE_SETTINGS, stepReveal: 'animals' })).toBe(
+      'v=1&lang=en&reducedMotion=0&reveal=animals',
+    );
   });
 
   it('decodes a missing or invalid reveal as letters, the default', () => {
     expect(decodeConsoleSettings('v=1&reveal=numbers', ctx).stepReveal).toBe('numbers');
     expect(decodeConsoleSettings('v=1&reveal=none', ctx).stepReveal).toBe('none');
-    for (const q of ['v=1', 'v=1&reveal=foo', 'reveal=', 'reveal=NUMBERS', 'reveal=letters%20', 'reveal', 'reveal=%zz']) {
+    expect(decodeConsoleSettings('v=1&reveal=animals', ctx).stepReveal).toBe('animals');
+    for (const q of ['v=1', 'v=1&reveal=foo', 'reveal=', 'reveal=NUMBERS', 'reveal=letters%20', 'reveal=animal', 'reveal', 'reveal=%zz']) {
       expect(decodeConsoleSettings(q, ctx).stepReveal).toBe('letters');
     }
   });

@@ -145,7 +145,9 @@ export {
   clampConsoleSettings,
   decodeConsoleSettings,
   encodeConsoleSettings,
+  STEP_REVEAL_VALUES,
   isSignalSource,
+  isStepReveal,
   usesMicrophone,
 } from './settings/console-settings';
 export type { ConsoleSettings, DecodeContext, SignalSource } from './settings/console-settings';
@@ -153,10 +155,13 @@ export type { ConsoleSettings, DecodeContext, SignalSource } from './settings/co
 // Settings store and resolver
 export {
   SETTINGS_STORAGE_KEY,
+  STICKERS_STORAGE_KEY,
   TUTORIALS_STORAGE_KEY,
   readSeenTutorialsText,
+  readStickerAlbumText,
   readStoredSettingsText,
   writeSeenTutorialsText,
+  writeStickerAlbumText,
   writeStoredSettingsText,
 } from './settings/settings-store';
 export type { StorageLike } from './settings/settings-store';
@@ -544,6 +549,47 @@ export {
 export type { IngredientInkBox, MagicPotIngredient, MagicPotTiles, PotionColour } from './art/index';
 // The Letter_Card: the big letter a child says when the voice is the signal (pure, Phaser-free)
 export { LETTER_CARD, letterCardSprite } from './art/index';
+
+// The animal stickers and the animal reveals on the plates (pure, Phaser-free)
+export {
+  ANIMAL_IDS,
+  ANIMAL_REVEAL_PREFIX,
+  ANIMAL_SIZE,
+  PLATE_ANIMAL_SCALE,
+  STICKER_BORDER,
+  STICKER_SIZE,
+  STICKER_SPRITE_PALETTE,
+  STICKER_TONES,
+  animalAt,
+  animalInkBox,
+  animalNameKey,
+  animalOfReveal,
+  animalReveal,
+  animalSilhouetteSprite,
+  animalSprite,
+  isAnimalId,
+  plateAnimal,
+  scaleSprite,
+  stickerSprite,
+} from './art/index';
+export type { AnimalId, PlateAnimal, StickerToneToken } from './art/index';
+
+// The sticker album: earned stickers, kept on this device (pure)
+export {
+  EMPTY_ALBUM,
+  albumPage,
+  albumPageCount,
+  albumPageOf,
+  animalName,
+  earnSticker,
+  formatStickerAlbum,
+  hasSticker,
+  isAlbumFull,
+  missingStickers,
+  parseStickerAlbum,
+  revealWords,
+} from './session/sticker-album';
+export type { AlbumSlot, StickerAlbum, StickerEarned } from './session/sticker-album';
 
 // Insert transition path (pure)
 export { slidePath } from './console/transition';

@@ -578,7 +578,7 @@ class MagicPotScene extends Phaser.Scene {
 
   private cardTex(text: string): string {
     const name = `card:${text}`;
-    this.regLooks(name, () => labelCardSprite(text));
+    this.regLooks(name, (look) => labelCardSprite(text, look === 'highContrast'));
     return this.tex(name);
   }
 

@@ -46,6 +46,8 @@ import type { Rect } from '../console/art/layout';
 import type { Sprite } from '../console/art/sprites';
 import type { GameTheme } from './game-palette';
 import { inkRows, revealInk } from './night-world';
+import { PLATE_ANIMAL_SCALE, animalOfReveal } from './scene-layout';
+import { plateAnimal } from './stickers';
 import { measureText, type FontCut } from '../console/art/font';
 
 const TRANSPARENT = '.';
@@ -459,6 +461,7 @@ export const TAG_REVEAL_SCALE = 4;
  * regular cut at 3: the same rule as GHOST HOP's clouds.
  */
 export function tagRevealStyle(text: string): { readonly scale: number; readonly cut: FontCut } {
+  if (animalOfReveal(text) !== null) return { scale: TAG_REVEAL_SCALE, cut: 'bold' };
   for (const [scale, cut] of [[TAG_REVEAL_SCALE, 'bold'], [3, 'bold'], [3, 'regular'], [2, 'bold']] as const) {
     if (measureText(text, cut) * scale + 2 * TAG_SIDE <= TAG_MAX_W) return { scale, cut };
   }
@@ -477,13 +480,15 @@ export function tagRevealScale(text: string): number {
  * tag it becomes, so lighting changes colours and the text only.
  */
 export function lanternTagWidth(text: string): number {
-  if (text === '') return TAG_MIN_W;
+  // An animal (32 px at 2x) has the tag of one letter.
+  if (text === '' || animalOfReveal(text) !== null) return TAG_MIN_W;
   const { scale, cut } = tagRevealStyle(text);
   return Math.max(TAG_MIN_W, Math.min(TAG_MAX_W, measureText(text, cut) * scale + 2 * TAG_SIDE));
 }
 
 /** Ink pixels of `text` at its tag scale (bold), centred on its ink on a tag `w` px wide (marks and ogonek included). */
 function tagRevealInk(text: string, w: number): ReadonlyArray<readonly [number, number]> {
+  if (animalOfReveal(text) !== null) return [];
   const { scale, cut } = tagRevealStyle(text);
   const { pixels, width } = revealInk(text, scale, cut);
   const rows = inkRows(text, scale, cut);
@@ -510,9 +515,31 @@ function tagRevealInk(text: string, w: number): ReadonlyArray<readonly [number, 
  * High contrast, lit or unlit: a solid `ink` plate (hcBg) framed by a 1-px
  * `cream` edge (hcInk) that keeps black pixels clear round the widest
  * reveal, and the reveal in `cream` glyphs, white on black (21:1).
+ *
+ * An animal reveal (`animal:<id>`): a lit tag shows the animal at 2x (32 art
+ * px), centred on its ink, on the warmed plank (grain and nails kept clear of
+ * it); in high contrast the white animal with a white edge on the black plate.
  */
 export function lanternTagSprite(text: string, lit: boolean, highContrast: boolean): Sprite {
   const w = lanternTagWidth(text);
+  const animal = lit ? animalOfReveal(text) : null;
+  if (animal !== null) {
+    const pic = plateAnimal(animal, PLATE_ANIMAL_SCALE, highContrast, highContrast);
+    const ox = Math.floor((w - pic.w) / 2);
+    const oy = Math.floor((TAG_H - pic.h) / 2);
+    const g = highContrast
+      ? tagPlank('k', w)
+      : tagGrid(TAG_LANTERN_LIT, w, (x, y) => x < ox - 2 || x >= ox + pic.w + 2 || y < oy - 2 || y >= oy + pic.h + 2);
+    if (highContrast) {
+      g.forEach((row, y) =>
+        row.forEach((ch, x) => {
+          if (ch === 'k' && touchesTransparent(g, x, y)) set(g, x, y, 'c');
+        }),
+      );
+    }
+    for (const [x, y, ch] of pic.pixels) set(g, ox + x, oy + y, ch);
+    return toSprite(g);
+  }
   const glyph = !lit || text === '' ? [] : tagRevealInk(text, w);
   if (highContrast) {
     // A black plate framed by a 1-px `cream` edge, so it reads on the black sky; the reveal in `cream`.

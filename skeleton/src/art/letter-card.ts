@@ -1,6 +1,7 @@
 /**
  * The Letter_Card: the big letter a child says for a repetition when the
- * signal is the voice (`GameSettings.promptLetters`, speech practice). One
+ * signal is the voice (`GameSettings.promptLetters`, speech practice), or the
+ * animal a child names when the plates show animals (`stepReveal: 'animals'`). One
  * letter of the console language's alphabet in the bold cut of Olinek Pixel at
  * font scale 4 (28 art px of cap height, 8-px stems, the biggest text in any
  * game), `ink` on a paper card,
@@ -25,6 +26,8 @@
 
 import type { Sprite } from '../console/art/sprites';
 import { inkRows, revealInk } from './night-world';
+import { PLATE_ANIMAL_SCALE, animalOfReveal } from './scene-layout';
+import { plateAnimal } from './stickers';
 
 const T = '.';
 type Grid = string[][];
@@ -104,6 +107,8 @@ function depthInBody(x: number, y: number): number {
  * digit), `LETTER_CARD.w` x `LETTER_CARD.h`, in the `rest` or `lit` look. The
  * letter is centred on its ink across and down the body, so a capital's acute
  * or dot and its ogonek all stay on the paper. An empty letter gives the bare card.
+ * An animal reveal (`animal:<id>`, an animal to name) puts the animal on the
+ * card at 2x (32 art px), centred on its ink; the white animal in high contrast.
  */
 export function letterCardSprite(letter: string, look: 'rest' | 'lit', highContrast = false): Sprite {
   const g = blank(LETTER_CARD.w, LETTER_CARD.h);
@@ -166,6 +171,15 @@ export function letterCardSprite(letter: string, look: 'rest' | 'lit', highContr
       set(g, ox + px, oy + py + 1, 'g');
       set(g, ox + px + 1, oy + py + 1, highContrast ? 'g' : 'o');
     }
+  }
+  // An animal to name: at 2x (32 art px), centred on its ink.
+  const animal = animalOfReveal(letter);
+  if (animal !== null) {
+    const pic = plateAnimal(animal, PLATE_ANIMAL_SCALE, highContrast);
+    const x0 = ox + Math.floor((BODY_W - pic.w) / 2);
+    const y0 = oy + Math.floor((BODY_H - pic.h) / 2);
+    for (const [x, y, ch] of pic.pixels) set(g, x0 + x, y0 + y, ch);
+    return toSprite(g);
   }
   // The letter, in ink, centred on its ink both ways (its acute, dot or ogonek included).
   const text = [...letter].slice(0, 1).join('');

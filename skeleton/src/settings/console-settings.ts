@@ -20,12 +20,12 @@ export function usesMicrophone(source: SignalSource): boolean {
   return source === 'sound';
 }
 
-/** The Step_Reveal values a settings link may carry; `none` is the default. */
-export const STEP_REVEAL_VALUES: readonly StepReveal[] = ['none', 'numbers', 'letters'];
+/** The Step_Reveal values a settings link may carry; `letters` is the default. */
+export const STEP_REVEAL_VALUES: readonly StepReveal[] = ['none', 'numbers', 'letters', 'animals'];
 
 /** True iff `value` is one of the Step_Reveal values. */
 export function isStepReveal(value: unknown): value is StepReveal {
-  return value === 'none' || value === 'numbers' || value === 'letters';
+  return value === 'none' || value === 'numbers' || value === 'letters' || value === 'animals';
 }
 
 /** Console settings that travel in the URL. Pure module: no DOM, no storage, no cookies. */
@@ -50,7 +50,7 @@ export interface ConsoleSettings {
   readonly holdThresholdMs: number; // 300..5000
   readonly volume: number; // 0..100
   readonly sensitivity: number; // 0..100
-  readonly stepReveal: StepReveal; // none | numbers | letters
+  readonly stepReveal: StepReveal; // none | numbers | letters | animals (an animal picture on each plate)
   readonly motionAngle: number; // 10..90 degrees from the start position (motion source)
   readonly timingWindow: number; // 20..100 percent: the window of a timing game (PUMPKIN CATCH)
   readonly bigScreen: boolean; // while a game is on, the TV fills the window and the shelf hides

@@ -80,7 +80,9 @@ describe('music-box logic properties', () => {
           const before = s;
           s = logic.update(s, events, elapsedMs);
           const done = s.turns >= s.target;
-          expect(promptLetter(s)).toBe(done ? '' : revealAt('letters', s.language, s.turns + 1));
+          // The animal to name instead of the letter when the plates show animals.
+          const kind = settings.stepReveal === 'animals' ? 'animals' : 'letters';
+          expect(promptLetter(s)).toBe(done ? '' : revealAt(kind, s.language, s.turns + 1));
           // A repetition while a phrase plays moves the card in the same update and leaves that phrase playing.
           if (s.turns > before.turns && before.playing && !before.finaleStarted && !done) {
             expect(promptLetter(s)).not.toBe(promptLetter(before));

@@ -942,6 +942,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     { value: 'none', labelKey: 'control.stepReveal.none' },
     { value: 'numbers', labelKey: 'control.stepReveal.numbers' },
     { value: 'letters', labelKey: 'control.stepReveal.letters' },
+    { value: 'animals', labelKey: 'control.stepReveal.animals' },
   ]);
   buildStepper(gameSection, STEPPERS.timingWindow);
   buildStepper(gameSection, STEPPERS.gameSpeed);

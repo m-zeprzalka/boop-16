@@ -20,7 +20,18 @@
  *
  * _Requirements: ghost-glide 4.3, 7.3, 7.4, 7.5, 7.6_
  */
-import { CAP_HEIGHT, CAP_TOP, GLYPH_H, inkRows, measureText, revealInk, tightTextSprite, type FontCut } from '../../skeleton/src/index';
+import {
+  CAP_HEIGHT,
+  CAP_TOP,
+  GLYPH_H,
+  animalOfReveal,
+  inkRows,
+  measureText,
+  plateAnimal,
+  revealInk,
+  tightTextSprite,
+  type FontCut,
+} from '../../skeleton/src/index';
 import type { Sprite } from '../../skeleton/src/index';
 
 const T = '.';
@@ -210,10 +221,19 @@ export function lanternLabelScale(label: string): number {
  * The label painted on the lantern, in `ink`, in its `lanternLabelStyle`. The
  * whole glyph cell is kept, so an acute or a dot above a capital and an ogonek
  * below it stay on the paper. An empty label gives a 1 x 1 transparent sprite
- * (the face is on the lantern itself).
+ * (the face is on the lantern itself). An animal reveal gives the animal at 1x
+ * (cut to its ink), the white high-contrast animal with `highContrast`.
  */
-export function lanternLabelSprite(label: string): Sprite {
+export function lanternLabelSprite(label: string, highContrast = false): Sprite {
   if (label === '') return Object.freeze({ rows: Object.freeze([T]) });
+  const animal = animalOfReveal(label);
+  if (animal !== null) {
+    // An animal at 1x (16 art px) on the lit paper; the high-contrast lantern's paper is white.
+    const pic = plateAnimal(animal, 1, highContrast);
+    const g = blank(pic.w, pic.h);
+    for (const [x, y, ch] of pic.pixels) set(g, x, y, ch);
+    return toSprite(g);
+  }
   const { cut, scale } = lanternLabelStyle(label);
   return tightTextSprite(label, 'k', scale, cut);
 }
@@ -224,6 +244,11 @@ export function lanternLabelSprite(label: string): Sprite {
  * ogonek stay on the paper).
  */
 export function lanternLabelOffset(label: string): { readonly x: number; readonly y: number } {
+  const animal = animalOfReveal(label);
+  if (animal !== null) {
+    const pic = plateAnimal(animal, 1);
+    return { x: -Math.floor(pic.w / 2), y: -(LANTERN_CENTRE.y - LABEL_CENTRE_Y) - Math.floor(pic.h / 2) };
+  }
   const { cut, scale } = lanternLabelStyle(label);
   const w = Math.max(1, measureText(label, cut) * scale);
   const rows = inkRows(label, scale, cut);

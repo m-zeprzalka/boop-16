@@ -253,17 +253,83 @@ export function gameContrastRatio(
   return contrastRatio(gameHexOf(fg, highContrast, theme), gameHexOf(bg, highContrast, theme));
 }
 
+// ---------------------------------------------------------------------------
+// Sticker tones: the few colours the animal stickers need beyond the game palette
+// ---------------------------------------------------------------------------
+
+/**
+ * The sticker tones: a pink ramp (a pig, a rabbit's ears, a blush), a cherry
+ * red (a ladybug), a leaf-green ramp (a frog, a turtle) and an ash grey (a
+ * mouse). Only the animal stickers (`stickers.ts`) use them. They are the same
+ * by day and at night, so a sticker looks the same in both; high contrast never
+ * shows them (a sticker has its own high-contrast drawing in white, yellow,
+ * orange and black) and maps them to white, or orange for the cherry, in case.
+ */
+export type StickerToneToken =
+  | 'roseDeep'
+  | 'rose'
+  | 'roseLight'
+  | 'cherry'
+  | 'leafDeep'
+  | 'leaf'
+  | 'leafLight'
+  | 'ashDeep'
+  | 'ash';
+
+/** Hex strings "#rrggbb" of the sticker tones, in every look but high contrast. */
+export const STICKER_TONES: Readonly<Record<StickerToneToken, string>> = Object.freeze({
+  roseDeep: '#d65a7c', // a pig's snout, a nose
+  rose: '#f497b2', // a pig, a blush
+  roseLight: '#ffd0dd', // inside an ear, a pig's light
+  cherry: '#e3343c', // a ladybug
+  leafDeep: '#2c7445', // a frog's and a turtle's shade
+  leaf: '#5bb55a', // a frog, a turtle's shell
+  leafLight: '#a9df78', // a frog's light, a turtle's belly
+  ashDeep: '#7a7494', // a mouse's shade
+  ash: '#b5b0c9', // a mouse
+});
+
+/** The sticker tones in high contrast: white, and the cherry orange (`hcWarn`). */
+export const STICKER_TONES_HIGH_CONTRAST: Readonly<Record<StickerToneToken, string>> = Object.freeze({
+  roseDeep: HC_COLOURS.hcInk,
+  rose: HC_COLOURS.hcInk,
+  roseLight: HC_COLOURS.hcInk,
+  cherry: HC_COLOURS.hcWarn,
+  leafDeep: HC_COLOURS.hcInk,
+  leaf: HC_COLOURS.hcInk,
+  leafLight: HC_COLOURS.hcInk,
+  ashDeep: HC_COLOURS.hcInk,
+  ash: HC_COLOURS.hcInk,
+});
+
+/** Char -> sticker tone: capital letters, so they never clash with a game character. */
+export const STICKER_SPRITE_PALETTE: Readonly<Record<string, StickerToneToken>> = Object.freeze({
+  R: 'roseDeep',
+  P: 'rose',
+  Q: 'roseLight',
+  C: 'cherry',
+  F: 'leafDeep',
+  G: 'leaf',
+  H: 'leafLight',
+  B: 'ashDeep',
+  A: 'ash',
+});
+
 /**
  * Turn a game sprite into data for `scene.textures.generate(key, { data,
  * palette, pixelWidth: 1 })`, the same shape as `spriteTextureData`. Every
  * game character maps to its token's hex in the current mode (high contrast
  * wins over the theme, default night); `.` and space stay transparent. The
- * palette carries all 32 characters.
+ * palette carries all 32 characters and the sticker tones' characters, so a
+ * plate (a cloud, a tag, a card) can carry its animal.
  */
 export function gameTextureData(sprite: Sprite, highContrast: boolean, theme: GameTheme = 'night'): TextureData {
   const palette: Record<string, string> = {};
   for (const [char, token] of Object.entries(GAME_SPRITE_PALETTE)) {
     palette[char] = gameHexOf(token, highContrast, theme);
+  }
+  for (const [char, tone] of Object.entries(STICKER_SPRITE_PALETTE)) {
+    palette[char] = highContrast ? STICKER_TONES_HIGH_CONTRAST[tone] : STICKER_TONES[tone];
   }
   return { data: [...sprite.rows], palette };
 }

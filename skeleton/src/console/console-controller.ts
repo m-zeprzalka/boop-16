@@ -18,6 +18,7 @@
  */
 import type { GameLogic, GameSettings, Manifest } from '../cartridge';
 import { EN_ALPHABET, PL_ALPHABET } from '../art/scene-layout';
+import { ANIMAL_IDS } from '../art/stickers';
 import type { SignalEngine, SignalEvent } from '../engine/signal-engine';
 import { createSessionTracker, updateSessionTracker, type SessionSummary, type SessionTrackerState } from '../session/session-tracker';
 import type { ConsoleSettings, SignalSource } from '../settings/console-settings';
@@ -162,12 +163,14 @@ export const DEFAULT_REPETITIONS = 10;
 /**
  * The repetition target a game starts with. The therapist's own length when they set one;
  * else the cartridge's default: a number, or 'alphabet' (the length of the alphabet in the
- * console language, when the game shows letters on its steps); else DEFAULT_REPETITIONS.
+ * console language when the game shows letters on its steps, every animal once when it shows
+ * animals); else DEFAULT_REPETITIONS.
  */
 export function repetitionTargetFor(settings: ConsoleSettings, manifest: Manifest | undefined): number {
   if (!settings.repetitionsAuto) return settings.repetitionTarget;
   const wanted = manifest?.defaultRepetitions;
   if (wanted === 'alphabet') {
+    if (settings.stepReveal === 'animals') return ANIMAL_IDS.length;
     if (settings.stepReveal !== 'letters') return DEFAULT_REPETITIONS;
     return (settings.language === 'pl' ? PL_ALPHABET : EN_ALPHABET).length;
   }

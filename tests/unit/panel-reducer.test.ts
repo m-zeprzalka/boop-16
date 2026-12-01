@@ -44,12 +44,12 @@ describe('panel reducer', () => {
     expect(t.settings.language).toBe('pl');
   });
 
-  it('settingChanged accepts the three stepReveal values and rejects others', () => {
-    for (const value of ['numbers', 'letters', 'none'] as const) {
+  it('settingChanged accepts the four stepReveal values and rejects others', () => {
+    for (const value of ['numbers', 'letters', 'animals', 'none'] as const) {
       expect(run(opened(), { type: 'settingChanged', field: 'stepReveal', value }).settings.stepReveal).toBe(value);
     }
     const lettered = run(opened(), { type: 'settingChanged', field: 'stepReveal', value: 'letters' });
-    for (const value of ['words', '', 'NUMBERS', 1, true, null] as unknown[]) {
+    for (const value of ['words', '', 'NUMBERS', 'animal', 1, true, null] as unknown[]) {
       const next = run(lettered, { type: 'settingChanged', field: 'stepReveal', value } as PanelEvent);
       expect(next).toBe(lettered);
     }

@@ -856,10 +856,10 @@ class GhostHopScene extends Phaser.Scene {
     reg('meterFull', SPRITES.progressCellFull);
   }
 
-  /** The texture of the Reveal_Cloud for `text`, generated on first use (white with black text in HC). */
+  /** The texture of the Reveal_Cloud for `text` (a letter, a number or an animal), generated on first use (white with black text in HC). */
   private cloudTex(text: string): string {
     const name = `cloud:${text}`;
-    this.regLooks(name, () => revealCloud(text));
+    this.regLooks(name, (look) => revealCloud(text, true, look === 'highContrast'));
     return this.tex(name);
   }
 

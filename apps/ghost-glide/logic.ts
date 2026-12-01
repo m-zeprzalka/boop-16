@@ -237,9 +237,13 @@ export function isLifting(state: Pick<GhostGlideState, 'pressOpen' | 'liftTo'>):
   return state.pressOpen || state.liftTo !== null;
 }
 
-/** The label on lantern `index`: its letter with the voice prompt, else the step reveal ('' shows a face). */
+/**
+ * The label on lantern `index`: with the voice prompt its letter to say (its animal to name when the
+ * reveal is animals), else the step reveal ('' shows a face).
+ */
 export function lanternLabel(state: Pick<GhostGlideState, 'reveal' | 'promptLetters' | 'language'>, index: number): string {
-  return revealAt(state.promptLetters ? 'letters' : state.reveal, state.language, index);
+  const kind = state.promptLetters ? (state.reveal === 'animals' ? 'animals' : 'letters') : state.reveal;
+  return revealAt(kind, state.language, index);
 }
 
 function spawn(index: number): Lantern {
@@ -329,7 +333,9 @@ function tick(s: Mutable<GhostGlideState>, stepMs: number): void {
 
 export function createGhostGlide(settings: GameSettings): GhostGlideState {
   const reveal: StepReveal =
-    settings.stepReveal === 'numbers' || settings.stepReveal === 'letters' ? settings.stepReveal : 'none';
+    settings.stepReveal === 'numbers' || settings.stepReveal === 'letters' || settings.stepReveal === 'animals'
+      ? settings.stepReveal
+      : 'none';
   return {
     target: clampTarget(settings.repetitionTarget),
     caught: 0,

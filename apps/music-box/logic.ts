@@ -38,7 +38,9 @@
  * Letters to say: with `settings.promptLetters` (the console sets it when the
  * signal is the child's voice) the scene shows a big letter card, the letter
  * of repetition `turns + 1` in the alphabet of the run's language
- * (`promptLetter`), lit during the music too. The counting never depends on it.
+ * (`promptLetter`), lit during the music too; when the plates show animals
+ * (`stepReveal: 'animals'`) the card shows an animal to name instead (the cat,
+ * then the dog, ...). The counting never depends on it.
  *
  * _Requirements: music-box 1.1-1.5, 2.1-2.8, 3.1-3.5, 4.1-4.6, 5.1-5.3, 6.6, 8.1, 8.2, 12.1, 12.4, 12.5_
  */
@@ -84,6 +86,8 @@ export interface MusicBoxState {
   readonly language: 'en' | 'pl';
   /** Show the letter to say for each repetition (the voice is the signal), fixed at create. */
   readonly promptLetters: boolean;
+  /** With the voice prompt: an animal to name instead of a letter (the plates show animals), fixed at create. */
+  readonly promptAnimals: boolean;
 }
 
 let melodyTurn = 0;
@@ -122,17 +126,21 @@ export function createMusicBox(settings: GameSettings, melodyIndex: number): Mus
     phraseDue: null,
     language: settings.language === 'pl' ? 'pl' : 'en',
     promptLetters: settings.promptLetters === true,
+    promptAnimals: settings.stepReveal === 'animals',
   };
 }
 
 /**
  * The letter the child says for the next repetition: the alphabet of the run's
- * language from A, one letter per repetition (wrapping after the last letter),
+ * language from A, one letter per repetition (wrapping after the last letter);
+ * an animal reveal instead with `promptAnimals` (the animals in their order);
  * or '' when the run shows no letters or every repetition is done.
  */
-export function promptLetter(state: Pick<MusicBoxState, 'promptLetters' | 'language' | 'turns' | 'target'>): string {
+export function promptLetter(
+  state: Pick<MusicBoxState, 'promptLetters' | 'language' | 'turns' | 'target'> & Partial<Pick<MusicBoxState, 'promptAnimals'>>,
+): string {
   if (!state.promptLetters || state.turns >= state.target) return '';
-  return revealAt('letters', state.language, state.turns + 1);
+  return revealAt(state.promptAnimals === true ? 'animals' : 'letters', state.language, state.turns + 1);
 }
 
 /** The phrases waiting behind the playing one, 0..MAX_QUEUED_PHRASES. */
@@ -256,6 +264,7 @@ export const logic: GameLogic<MusicBoxState> = {
       phraseDue,
       language: state.language,
       promptLetters: state.promptLetters,
+      promptAnimals: state.promptAnimals,
     };
   },
 

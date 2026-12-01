@@ -143,7 +143,9 @@ export function candlePose(state: CandleKeeperState): CandlePose {
 export const logic: GameLogic<CandleKeeperState> = {
   create(settings: GameSettings): CandleKeeperState {
     const reveal: StepReveal =
-      settings.stepReveal === 'numbers' || settings.stepReveal === 'letters' ? settings.stepReveal : 'none';
+      settings.stepReveal === 'numbers' || settings.stepReveal === 'letters' || settings.stepReveal === 'animals'
+      ? settings.stepReveal
+      : 'none';
     return {
       lanternCount: clampLanterns(settings.repetitionTarget),
       holdThresholdMs: clampHoldThreshold(settings.holdThresholdMs),

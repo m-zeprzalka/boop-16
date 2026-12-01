@@ -5,6 +5,7 @@ import {
   GAME_RAMPS,
   GAME_SPRITE_PALETTE,
   GAME_TOKENS,
+  STICKER_SPRITE_PALETTE,
   gameContrastRatio,
   gameHexOf,
   gameTextureData,
@@ -125,7 +126,7 @@ describe('game palette', () => {
     const sprite: Sprite = { rows: [chars, `.${chars.slice(1)}`] };
     const normal = gameTextureData(sprite, false);
     const hc = gameTextureData(sprite, true);
-    expect(Object.keys(hc.palette).sort()).toEqual(Object.keys(GAME_SPRITE_PALETTE).sort());
+    expect(Object.keys(hc.palette).sort()).toEqual([...Object.keys(GAME_SPRITE_PALETTE), ...Object.keys(STICKER_SPRITE_PALETTE)].sort());
     for (const [ch, token] of Object.entries(GAME_SPRITE_PALETTE)) {
       expect(normal.palette[ch]).toBe(GAME_PALETTE[token]);
       expect(hc.palette[ch]).toBe(GAME_HIGH_CONTRAST[token]);

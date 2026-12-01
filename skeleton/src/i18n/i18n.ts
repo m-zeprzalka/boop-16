@@ -106,6 +106,64 @@ const STRINGS = {
   'panel.group.display': { en: 'Screen', pl: 'Ekran' },
   'panel.group.link': { en: 'Link for the parent', pl: 'Link dla rodzica' },
   'panel.guide': { en: 'Guide for therapists and parents', pl: 'Instrukcja dla terapeuty i rodzica' },
+  'panel.group.album': { en: 'Sticker album', pl: 'Album z naklejkami' },
+  'panel.album.count': {
+    en: 'Stickers collected on this device: {count} of {total}.',
+    pl: 'Naklejki zebrane na tym urządzeniu: {count} z {total}.',
+  },
+  'panel.album.desc': {
+    en: 'Each finished game gives a new sticker. The album is kept on this device only.',
+    pl: 'Każda ukończona gra daje nową naklejkę. Album jest tylko na tym urządzeniu.',
+  },
+  'panel.album.clear': { en: 'Clear the sticker album', pl: 'Wyczyść album z naklejkami' },
+  'panel.album.clear.confirm': {
+    en: 'Take every sticker out of the album on this device?',
+    pl: 'Usunąć wszystkie naklejki z albumu na tym urządzeniu?',
+  },
+  'panel.album.clear.yes': { en: 'Yes, clear', pl: 'Tak, wyczyść' },
+  'panel.album.clear.no': { en: 'Cancel', pl: 'Anuluj' },
+  'panel.album.cleared': { en: 'The sticker album is empty now.', pl: 'Album z naklejkami jest teraz pusty.' },
+
+  // The sticker album on the TV and the new sticker on the completion
+  'album.title': { en: 'Sticker album', pl: 'Album z naklejkami' },
+  'album.empty': { en: 'Finish a game to get a sticker!', pl: 'Ukończ grę, a dostaniesz naklejkę!' },
+  'album.page': { en: '{page} / {pages}', pl: '{page} / {pages}' },
+  'album.close': { en: 'Close', pl: 'Zamknij' },
+  'album.new': { en: 'New sticker!', pl: 'Nowa naklejka!' },
+  'a11y.album.open': {
+    en: 'Sticker album: {count} of {total} stickers',
+    pl: 'Album z naklejkami: {count} z {total} naklejek',
+  },
+  'a11y.album.close': { en: 'Close the sticker album', pl: 'Zamknij album z naklejkami' },
+  'a11y.album.next': { en: 'Next page of the album', pl: 'Następna strona albumu' },
+  'a11y.album.previous': { en: 'Previous page of the album', pl: 'Poprzednia strona albumu' },
+  'a11y.album.new': { en: 'New sticker: {name}', pl: 'Nowa naklejka: {name}' },
+
+  // The animals of the stickers and of the plates
+  'animal.cat': { en: 'Cat', pl: 'Kot' },
+  'animal.dog': { en: 'Dog', pl: 'Pies' },
+  'animal.owl': { en: 'Owl', pl: 'Sowa' },
+  'animal.bat': { en: 'Bat', pl: 'Nietoperz' },
+  'animal.fox': { en: 'Fox', pl: 'Lis' },
+  'animal.hedgehog': { en: 'Hedgehog', pl: 'Jeż' },
+  'animal.frog': { en: 'Frog', pl: 'Żaba' },
+  'animal.rabbit': { en: 'Rabbit', pl: 'Królik' },
+  'animal.bear': { en: 'Bear', pl: 'Miś' },
+  'animal.squirrel': { en: 'Squirrel', pl: 'Wiewiórka' },
+  'animal.mouse': { en: 'Mouse', pl: 'Mysz' },
+  'animal.duck': { en: 'Duck', pl: 'Kaczka' },
+  'animal.fish': { en: 'Fish', pl: 'Rybka' },
+  'animal.turtle': { en: 'Turtle', pl: 'Żółw' },
+  'animal.snail': { en: 'Snail', pl: 'Ślimak' },
+  'animal.ladybug': { en: 'Ladybug', pl: 'Biedronka' },
+  'animal.butterfly': { en: 'Butterfly', pl: 'Motyl' },
+  'animal.bee': { en: 'Bee', pl: 'Pszczoła' },
+  'animal.pig': { en: 'Pig', pl: 'Świnka' },
+  'animal.cow': { en: 'Cow', pl: 'Krowa' },
+  'animal.sheep': { en: 'Sheep', pl: 'Owca' },
+  'animal.chick': { en: 'Chick', pl: 'Kurczak' },
+  'animal.horse': { en: 'Horse', pl: 'Koń' },
+  'animal.deer': { en: 'Deer', pl: 'Jelonek' },
 
   // Controls: labels
   'control.motionControl': { en: 'Phone movement as a way to play', pl: 'Ruch telefonu jako sposób gry' },
@@ -165,10 +223,11 @@ const STRINGS = {
   'a11y.options': { en: 'Settings', pl: 'Ustawienia' },
   'control.volume': { en: 'Volume', pl: 'Głośność' },
   'control.sensitivity': { en: 'Microphone sensitivity', pl: 'Czułość mikrofonu' },
-  'control.stepReveal': { en: 'Letters or numbers on the steps', pl: 'Litery lub liczby na krokach' },
+  'control.stepReveal': { en: 'Letters, numbers or animals on the steps', pl: 'Litery, liczby lub zwierzęta na krokach' },
   'control.stepReveal.none': { en: 'Nothing', pl: 'Nic' },
   'control.stepReveal.numbers': { en: 'Numbers', pl: 'Liczby' },
   'control.stepReveal.letters': { en: 'Letters', pl: 'Litery' },
+  'control.stepReveal.animals': { en: 'Animals', pl: 'Zwierzęta' },
 
   // Controls: one-sentence descriptions
   'control.highContrast.desc': {
@@ -208,8 +267,8 @@ const STRINGS = {
     pl: 'Wyżej: liczą się też cichsze dźwięki.',
   },
   'control.stepReveal.desc': {
-    en: 'Shows a number or a letter on each step the child reaches.',
-    pl: 'Pokazuje liczbę lub literę na każdym kroku, do którego dojdzie dziecko.',
+    en: 'Shows a number, a letter or an animal on each step the child reaches (with the voice, the letter to say or the animal to name).',
+    pl: 'Pokazuje liczbę, literę lub zwierzątko na każdym kroku, do którego dojdzie dziecko (przy grze głosem literę do powiedzenia lub zwierzątko do nazwania).',
   },
 
   // Units and value text

@@ -21,7 +21,7 @@
  *
  * _Requirements: magic-pot 1.1-1.8, 2.1-2.3, 3.1-3.4, 4.2-4.6, 5.1-5.3, 8.1_
  */
-import { MAGIC_POT_INGREDIENTS } from '../../skeleton/src/index';
+import { MAGIC_POT_INGREDIENTS, revealAt } from '../../skeleton/src/index';
 import type { GameLogic, GameSettings, MagicPotIngredient, PhraseNote, SignalEvent, StepReveal } from '../../skeleton/src/index';
 
 export const MIN_TARGET = 1;
@@ -196,12 +196,16 @@ export function litAt(state: Pick<MagicPotState, 'trail'>, atMs: number): number
   return slot;
 }
 
-/** The label of `slot`'s card: its ingredient's first letter, its number from 1, or '' (no labels). */
+/**
+ * The label of `slot`'s card: its ingredient's first letter, its number from 1, the animal of
+ * its place (an animal reveal: the first cubby the cat, the second the dog, ...), or '' (no labels).
+ */
 export function tagFor(state: Pick<MagicPotState, 'reveal' | 'language' | 'shelf'>, slot: number): string {
   const kind = state.shelf[slot];
   if (kind === undefined) return '';
   if (state.reveal === 'letters') return ingredientInitial(kind, state.language);
   if (state.reveal === 'numbers') return String(slot + 1);
+  if (state.reveal === 'animals') return revealAt('animals', state.language, slot + 1);
   return '';
 }
 
@@ -219,7 +223,10 @@ export function wishOf(state: Pick<MagicPotState, 'shelf' | 'wanted'>): MagicPot
 export function createMagicPot(settings: GameSettings): MagicPotState {
   const language = settings.language === 'pl' ? 'pl' : 'en';
   const { shelf, wanted } = roundSetup(0, language);
-  const reveal: StepReveal = settings.stepReveal === 'numbers' || settings.stepReveal === 'letters' ? settings.stepReveal : 'none';
+  const reveal: StepReveal =
+    settings.stepReveal === 'numbers' || settings.stepReveal === 'letters' || settings.stepReveal === 'animals'
+      ? settings.stepReveal
+      : 'none';
   return {
     target: clampTarget(settings.repetitionTarget),
     brewed: 0,

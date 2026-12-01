@@ -29,6 +29,8 @@
 import type { AnimSpec } from '../console/art/motion';
 import type { Sprite } from '../console/art/sprites';
 import { tightTextSprite } from './night-world';
+import { animalOfReveal } from './scene-layout';
+import { plateAnimal } from './stickers';
 
 const T = '.';
 type Grid = string[][];
@@ -1009,9 +1011,27 @@ export function cubbyDimSprite(): Sprite {
  * A cream label card for a drawer: `text` (a letter or a number) in `ink`,
  * bold at font scale 2, centred on its ink, on a card 22 px tall
  * with a `lavender` shade on its lower and right edge and one `ink` outline.
- * Ink on cream is at least 7:1; in high contrast black on white.
+ * Ink on cream is at least 7:1; in high contrast black on white. An animal
+ * reveal (`animal:<id>`) puts the animal on the card at 1x (16 art px), centred
+ * on its ink; `highContrast` draws the white high-contrast animal.
  */
-export function labelCardSprite(text: string): Sprite {
+export function labelCardSprite(text: string, highContrast = false): Sprite {
+  const animal = animalOfReveal(text);
+  if (animal !== null) {
+    const pic = plateAnimal(animal, 1, highContrast);
+    const w = Math.max(20, pic.w + 8);
+    const g = blank(w, CARD_H);
+    for (let y = 0; y < CARD_H; y++) {
+      for (let x = 0; x < w; x++) {
+        const edge = x === 0 || y === 0 || x === w - 1 || y === CARD_H - 1;
+        set(g, x, y, edge ? 'k' : x === w - 2 || y === CARD_H - 2 ? 'v' : 'c');
+      }
+    }
+    const ox = Math.floor((w - pic.w) / 2);
+    const oy = Math.floor((CARD_H - pic.h) / 2);
+    for (const [x, y, ch] of pic.pixels) set(g, ox + x, oy + y, ch);
+    return toSprite(g);
+  }
   const glyphs = tightTextSprite(text, 'k', 2);
   let left = Infinity;
   let right = -1;

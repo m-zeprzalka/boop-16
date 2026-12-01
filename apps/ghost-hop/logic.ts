@@ -78,7 +78,9 @@ export function idleWaveAt(idleMs: number, position: number, steps: number): boo
 export const logic: GameLogic<GhostHopState> = {
   create(settings: GameSettings): GhostHopState {
     const reveal: StepReveal =
-      settings.stepReveal === 'numbers' || settings.stepReveal === 'letters' ? settings.stepReveal : 'none';
+      settings.stepReveal === 'numbers' || settings.stepReveal === 'letters' || settings.stepReveal === 'animals'
+      ? settings.stepReveal
+      : 'none';
     return {
       steps: clampSteps(settings.repetitionTarget),
       position: 0,

@@ -29,6 +29,7 @@ import type { StepReveal } from '../cartridge';
 import { ASCENT, CAP_HEIGHT, CAP_TOP, layoutLine, measureText, type FontCut } from '../console/art/font';
 import type { Rect } from '../console/art/layout';
 import { SPRITES } from '../console/art/sprites';
+import { ANIMAL_IDS, isAnimalId, type AnimalId } from './stickers';
 
 /** The game view: the TV screen grid. */
 export const GAME_VIEW_W = 320;
@@ -100,11 +101,34 @@ export const EN_ALPHABET: readonly string[] = Object.freeze([...'ABCDEFGHIJKLMNO
 /** The 32 letters of the Polish alphabet. */
 export const PL_ALPHABET: readonly string[] = Object.freeze([...'AĄBCĆDEĘFGHIJKLŁMNŃOÓPRSŚTUWYZŹŻ']);
 
+/** An animal reveal is written `animal:<id>` (`animalReveal`); a plate draws the animal, never the words. */
+export const ANIMAL_REVEAL_PREFIX = 'animal:';
+
+/** The reveal that shows animal `id` on a plate. */
+export function animalReveal(id: AnimalId): string {
+  return `${ANIMAL_REVEAL_PREFIX}${id}`;
+}
+
+/** The animal a reveal shows, or null when it is a letter, a number or nothing. */
+export function animalOfReveal(text: string): AnimalId | null {
+  if (typeof text !== 'string' || !text.startsWith(ANIMAL_REVEAL_PREFIX)) return null;
+  const id = text.slice(ANIMAL_REVEAL_PREFIX.length);
+  return isAnimalId(id) ? id : null;
+}
+
+/** The animal of step `index` (1-based): the animals in their order, round and round (step 1 is the cat). */
+export function animalAt(index: number): AnimalId {
+  const i = Number.isSafeInteger(index) && index >= 1 ? index - 1 : 0;
+  return ANIMAL_IDS[i % ANIMAL_IDS.length] ?? ANIMAL_IDS[0];
+}
+
 /**
  * The Reveal for step `index` (1-based): `''` for `none`, the decimal
  * digits for `numbers`, the alphabet letter at `(index - 1) mod length` for
- * `letters` (wrapping past the end). Any index that is not a whole number >= 1
- * gives `''`. Only characters Olinek Pixel covers.
+ * `letters` (wrapping past the end), the animal reveal of `animalAt(index)`
+ * for `animals` (`animal:cat`, ...; the language does not change the animal).
+ * Any index that is not a whole number >= 1 gives `''`. Every text reveal uses
+ * only characters Olinek Pixel covers.
  */
 export function revealAt(kind: StepReveal, language: 'en' | 'pl', index: number): string {
   if (!Number.isSafeInteger(index) || index < 1) return '';
@@ -113,8 +137,12 @@ export function revealAt(kind: StepReveal, language: 'en' | 'pl', index: number)
     const alphabet = language === 'pl' ? PL_ALPHABET : EN_ALPHABET;
     return alphabet[(index - 1) % alphabet.length] ?? '';
   }
+  if (kind === 'animals') return animalReveal(animalAt(index));
   return '';
 }
+
+/** How big an animal is drawn on a big plate (a cloud, a tag, a letter card): 2x, 32 art px. */
+export const PLATE_ANIMAL_SCALE = 2;
 
 // ---------------------------------------------------------------------------
 // Game text: Olinek Pixel in the bold cut (the `GAME_TYPE` roles)
@@ -190,6 +218,7 @@ export const REVEAL_CLOUD = Object.freeze({
  * for bold at 3, in the regular cut at 3 (still a 21-px digit, with 3-px strokes).
  */
 export function revealStyleOf(text: string): { readonly scale: number; readonly cut: FontCut } {
+  if (animalOfReveal(text) !== null) return { scale: ROW_METRICS.revealScale, cut: GAME_TEXT_CUT };
   const fits = (scale: number, cut: FontCut): boolean =>
     measureText(text, cut) * scale + 2 * REVEAL_CLOUD.margin <= REVEAL_CLOUD.maxWidth;
   for (const [scale, cut] of [[ROW_METRICS.revealScale, GAME_TEXT_CUT], [3, GAME_TEXT_CUT], [3, 'regular'], [2, GAME_TEXT_CUT]] as const) {
@@ -206,6 +235,8 @@ export function revealScaleOf(text: string): number {
 /** Width of the Reveal_Cloud for `text`; 0 for an empty text. Never more than `REVEAL_CLOUD.maxWidth`. */
 export function revealCloudWidth(text: string): number {
   if (text.trim() === '') return 0;
+  // An animal (32 px at 2x) has the cloud of one letter.
+  if (animalOfReveal(text) !== null) return REVEAL_CLOUD.minWidth;
   const { scale, cut } = revealStyleOf(text);
   const ink = measureText(text, cut) * scale;
   return Math.min(REVEAL_CLOUD.maxWidth, Math.max(REVEAL_CLOUD.minWidth, ink + 2 * REVEAL_CLOUD.margin));
@@ -214,7 +245,7 @@ export function revealCloudWidth(text: string): number {
 /** The widest Reveal_Cloud any kind or language can show on step `index`. */
 function widestRevealWidth(index: number): number {
   let widest = 0;
-  for (const kind of ['numbers', 'letters'] as const) {
+  for (const kind of ['numbers', 'letters', 'animals'] as const) {
     for (const language of ['en', 'pl'] as const) {
       widest = Math.max(widest, revealCloudWidth(revealAt(kind, language, index)));
     }

@@ -588,7 +588,7 @@ class GhostGlideScene extends Phaser.Scene {
 
   private labelTex(text: string): string {
     const name = `label:${text}`;
-    this.regLooks(name, () => lanternLabelSprite(text));
+    this.regLooks(name, (look) => lanternLabelSprite(text, look === 'highContrast'));
     return this.tex(name);
   }
 

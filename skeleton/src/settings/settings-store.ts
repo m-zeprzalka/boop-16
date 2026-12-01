@@ -1,7 +1,8 @@
 /**
  * Settings store: reads and writes the stored settings text (the settings
- * query string) and the list of games whose tutorial was already shown on this
- * device (game ids only), through an injected storage object. Nothing else is stored.
+ * query string), the list of games whose tutorial was already shown on this
+ * device (game ids only) and the sticker album (animal ids only), through an
+ * injected storage object. Nothing else is stored.
  *
  * Pure TypeScript. No DOM imports. The storage object is passed in by the
  * caller (the console boot code), so tests can pass an in-memory fake.
@@ -59,5 +60,32 @@ export function writeSeenTutorialsText(storage: StorageLike | undefined, text: s
     storage.setItem(TUTORIALS_STORAGE_KEY, text);
   } catch {
     // Private browsing, quota or disabled storage: the tutorial simply shows in full again.
+  }
+}
+
+/**
+ * The key under which the sticker album is kept: the ids of the animal stickers the child
+ * earned on this device, separated by commas (`sticker-album.ts`). Nothing personal.
+ */
+export const STICKERS_STORAGE_KEY = 'skeleton-key.stickers';
+
+/** The stored sticker album, as text; null when missing or unreadable. */
+export function readStickerAlbumText(storage: StorageLike | undefined): string | null {
+  if (storage === undefined || storage === null) return null;
+  try {
+    const value = storage.getItem(STICKERS_STORAGE_KEY);
+    return typeof value === 'string' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Writes the sticker album ('' clears it). Does nothing when storage is missing or throws. */
+export function writeStickerAlbumText(storage: StorageLike | undefined, text: string): void {
+  if (storage === undefined || storage === null) return;
+  try {
+    storage.setItem(STICKERS_STORAGE_KEY, text);
+  } catch {
+    // Private browsing, quota or disabled storage: the album lasts until the page closes.
   }
 }

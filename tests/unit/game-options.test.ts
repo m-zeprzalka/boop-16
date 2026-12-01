@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ANIMAL_IDS } from '../../skeleton/src/art/stickers';
 import type { Manifest } from '../../skeleton/src/cartridge';
 import { DEFAULT_REPETITIONS, repetitionTargetFor, toGameSettings } from '../../skeleton/src/console/console-controller';
 import { validateManifest } from '../../skeleton/src/console/manifest-validator';
@@ -21,6 +22,10 @@ describe('game options: automatic length, speed, song and letter prompts', () =>
     expect(repetitionTargetFor({ ...DEFAULT_CONSOLE_SETTINGS, language: 'pl' }, manifest)).toBe(32);
     // No letters on the steps: the console default.
     expect(repetitionTargetFor({ ...DEFAULT_CONSOLE_SETTINGS, stepReveal: 'numbers' }, manifest)).toBe(DEFAULT_REPETITIONS);
+    // Animals on the steps: every animal once, in either language.
+    for (const language of ['en', 'pl'] as const) {
+      expect(repetitionTargetFor({ ...DEFAULT_CONSOLE_SETTINGS, language, stepReveal: 'animals' }, manifest)).toBe(ANIMAL_IDS.length);
+    }
     // The therapist's own length always wins.
     expect(repetitionTargetFor({ ...DEFAULT_CONSOLE_SETTINGS, repetitionsAuto: false, repetitionTarget: 7 }, manifest)).toBe(7);
   });
