@@ -2,6 +2,18 @@
 
 A map from each Kiro feature to the real files in this repo. Every path below exists.
 
+## How I worked with Kiro
+
+**The Kiro CLI only.** I used Kiro only in the terminal (`kiro-cli`), not the IDE or the web. As a developer I prefer working directly in the CLI: it gives me full control over the project and room for manual fixes between Kiro's steps.
+
+**Spec-driven, not vibe coding.** For each part of the app I built with Kiro, it first wrote a plan: requirements, a design and an ordered list of tasks. The plans were very precise, so every stage was done carefully and kept to the project's rules in the steering (above all the one-signal rule). The task lists broke the work into stages in the right order, showed the progress, and made it clear how much work was left. Small adjustments in between I made by hand, outside a spec.
+
+A concrete example is `ghost-hop`, one of the specs made in Kiro (`.config.kiro`: a requirements-first feature spec). Kiro wrote `requirements.md`, then `design.md`, then `tasks.md`, and worked through the tasks in order; its own record of each task run and of the property tests' results is `.kiro/specs/ghost-hop/tasks.meta.json`.
+
+**What helped most.** Planning first and writing down the rules mattered most. It let me meet every goal of the MVP and have a working demo in a short time. For me Kiro's main advantage is the order it brings: precise, thought-out plans and processes for every step of the implementation, which make the work orderly and make it easy to find your way around the project.
+
+**Powers.** Not used: no Kiro Powers (add-ons installed with `kiro-cli powers install`) were installed for this project.
+
 ## Steering (`.kiro/steering/`)
 
 | File | Inclusion | What it holds |
@@ -33,6 +45,8 @@ A map from each Kiro feature to the real files in this repo. Every path below ex
 | `magic-pot` | Feature, design-first (the `new-cartridge` skill's flow) | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
 | `blow-adapter` | Quick spec; withdrawn on 2026-11-30 (blowing hard can make a child dizzy), the detector kept as an unused module | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `pwa-offline` | Quick spec | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
+
+Made in Kiro (each with Kiro's own `.config.kiro` and `tasks.meta.json`): `signal-engine`, `console-shell`, `therapist-panel`, `retro-redesign`, `ghost-hop`, `candle-keeper`. The other specs (also `face-adapter` and `sticker-album`) were written later in the same format by Claude Opus 5.5, after our Kiro credits ran out (see the README Disclosure).
 
 Each spec's correctness properties are property-based tests tagged `// Feature: <spec>, Property N: <title>`.
 
