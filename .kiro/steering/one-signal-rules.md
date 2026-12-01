@@ -20,6 +20,7 @@ Apply to every feature, game and screen.
 - One game = one mechanic = one therapy goal.
 - No losing, no penalties, no fail states. Stopping early is a rest, not a failure.
 - Progress never goes down.
+- A reward never becomes a rule: a finished game earns a sticker for the album, but no game needs one, nothing is ever taken away, and a run ended early just earns nothing.
 - Repetition count in the summary equals the number of accepted signals: accepted presses, or accepted holds in a hold game, or catches in a timing game (a press outside the window is a try).
 - Timing games use wide, adjustable windows (the therapist's Timing window), judge where the target was when the signal started, and help after misses, so every run can be completed. The window the child sees is exactly the window the game judges: help may widen it a little or make the target wait inside it, never catch from outside it.
 - Cute and friendly, never scary for small children. No graves, gravestones, skulls or cemeteries.
@@ -34,7 +35,7 @@ Apply to every feature, game and screen.
 - Audio is never recorded, stored or sent. Only a level is read.
 - While the app plays its own sound, plus 150 ms, the voice gate is raised (the music never counts, a child's voice over it does). No background music in sound mode.
 - No accounts. No data leaves the device. No LLM or AI at runtime.
-- Settings travel in the URL. The last settings, and the ids of the games whose tutorial was already shown, may also be kept in localStorage on this device only, by the settings store module alone. Never store audio, calibration levels or personal data.
+- Settings travel in the URL. The last settings, the ids of the games whose tutorial was already shown and the sticker album (the ids of the animal stickers earned) may also be kept in localStorage on this device only, by the settings store module alone. Never store audio, calibration levels or personal data.
 - Not a medical device. No medical claims. Say "supports exercises set by a therapist".
 
 ## Content

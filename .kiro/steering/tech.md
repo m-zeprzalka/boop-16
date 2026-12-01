@@ -81,6 +81,8 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 8. Every cartridge on the shelf can be chosen with one signal at any scanning speed. Every valid `cartridge.json` appears on the shelf.
 9. With one-switch scanning off no signal and no time picks a game or moves a highlight; the microphone and the motion sensor never listen on the games list.
 10. The big-screen layout keeps the TV at 320 x 240, its keys apart and at least 44 CSS px, and the TV at least as large as in the whole-console layout.
-11. The three console keys are one height, the day/night and language keys are at least 44 CSS px and apart from every other key, and the zoom into the TV ends exactly on the big screen's TV, dimming once.
+11. The three console keys are one height, the three wall keys (day/night, language, sticker album) are one size, at least 44 CSS px and apart from every other key, and the zoom into the TV ends exactly on the big screen's TV, dimming once.
 12. The game's instructions never lie on the TV picture, and every shipped sentence fits its region with its icon at 20 CSS px or more.
 13. While the app plays its own sound the voice must be at least 2.5 times the gate and 0.06 above it to count.
+14. A finished game adds exactly one new sticker to the album until it is full; the album never holds an animal twice and reads back what it wrote; its pages show every animal once.
+15. An animal on a plate keeps the plate's size, lands wholly on it, and step i shows animal (i - 1) mod 24 in both languages.
