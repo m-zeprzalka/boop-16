@@ -12,6 +12,7 @@ Scope notes:
 - The full therapist settings module, the full session summary module and the full i18n catalogue are later specs. This feature defines only the minimal pieces listed in Requirements 12, 13 and 14.
 - The real games (GHOST HOP, CANDLE KEEPER, MUSIC BOX) are later specs. This feature ships placeholders.
 - Requirements 29-34 (added after a therapist's test) make the console simple and fool-proof: nothing starts on its own, the TV shows a games menu, the way to play is chosen at the start of every game, each game has a tutorial, EJECT becomes End, and blowing is withdrawn. Where they differ from an earlier requirement (for example the scanning of Requirements 3 and 10, now an Advanced option), Requirements 29-34 apply.
+- Requirements 36-42 (added before the first tests with children) polish the console: another game straight after a session, the instructions beside or above the TV and never on the game, settings that never change by accident (steppers and Undo), the games in one order, English first, the voice over the app's own sound, and a clear microphone icon for the voice. Where they differ from an earlier requirement (2.6, 12.7, 15.9, 33.3, 33.4), Requirements 36-42 apply.
 
 ## Glossary
 
@@ -77,7 +78,7 @@ Scope notes:
 3. FOR ALL sets of valid Manifests with distinct ids, THE Discovery SHALL produce a Shelf that contains exactly one entry per Manifest (every valid `cartridge.json` appears on the shelf).
 4. IF a Manifest fails the Manifest_Validator, THEN THE Discovery SHALL skip that Manifest and write one warning to the browser console that names the folder and lists the validation errors.
 5. IF two valid Manifests have the same `id`, THEN THE Discovery SHALL keep the first Manifest in folder-name order and write a warning that names the duplicate folder.
-6. THE Discovery SHALL order Shelf entries by folder name, so that the same set of Manifests always gives the same Shelf order.
+6. THE Discovery SHALL order Shelf entries by folder name, so that the same set of Manifests always gives the same Shelf order (since Requirement 39: by the Manifest's `order` first).
 7. THE Manifest_Validator SHALL accept a Manifest only when `id` is a non-empty kebab-case string, `title` and `therapyGoal` each have non-empty `en` and `pl` strings, `bestSignals` is a non-empty list of `press`, `sound`, `motion`, `labelColors` has `background`, `accent` and `text` as `#rrggbb` strings, and `labelArt` is, when present, a string naming a label art key.
 8. WHEN the Manifest has no `labelArt` field, THE Discovery SHALL use a default label art for that Shelf entry.
 9. THE Discovery SHALL load Game_Logic and Game_Scene of a Cartridge only after the Shell_Flow leaves the Home state for that Cartridge.
@@ -231,7 +232,7 @@ Scope notes:
 4. THE Settings_Codec SHALL use the query parameters `v`, `src`, `scan`, `reps`, `lang`, `contrast`, `reducedMotion`, `delay`, `repeat`, `hold`, `vol` and `sens`, in that fixed order. THE Settings_Codec SHALL always write `v=1`, `lang` and `reducedMotion`, and SHALL write each other parameter only WHEN its value differs from the default.
 5. WHEN the page loads, THE Settings_Codec SHALL read Console_Settings from the URL query string.
 6. IF a query parameter has an unknown name, a value of the wrong type, or a value out of range, THEN THE Settings_Codec SHALL use the clamped value for numbers out of range, use the default for other invalid values, and ignore unknown names.
-7. IF the URL has no `lang` parameter, THEN THE Settings_Codec SHALL set `language` to `pl` WHEN the browser language starts with `pl`, and to `en` otherwise.
+7. IF the URL has no `lang` parameter, THEN THE Settings_Codec SHALL set `language` to `en` (Requirement 40: the browser language is never read).
 8. FOR ALL valid Console_Settings, decoding the encoding of the settings SHALL produce settings equal to the input (round trip).
 9. FOR ALL query strings, decoding SHALL produce Console_Settings that are all within the allowed ranges.
 10. THE Settings_Codec SHALL be a pure module with no DOM imports, taking the query string as input.
@@ -529,8 +530,8 @@ Scope notes:
 
 1. THE Manifest SHALL have `howTo`: one short, friendly sentence for tapping (`press`) and one for the voice (`voice`), each in EN and PL, each at most 80 characters, checked by the Manifest_Validator; every shipped game SHALL have one.
 2. ON the first run of a game on this device, THE Console SHALL show the tutorial banner for the first 3 repetitions; the game id SHALL then be remembered in this browser (key `skeleton-key.tutorials-seen`, written by the Settings_Store module only).
-3. ON every later run, THE Console SHALL show the banner as a short reminder until the first repetition or for about 4 s, whichever comes first; once hidden it SHALL stay hidden for that run.
-4. THE banner SHALL lie over the bottom of the TV, at most half of it (over the top instead WHEN the Manifest's optional `tutorialAt` is `top`, for a game whose action is near the bottom: Ghost Hop, Ghost Glide, Potion Pot), with the sentence for the way of playing (a general sentence for phone movement or a game without `howTo`) in the heading role (bold) at least 20 CSS px and a calm animated icon: a tapping finger, a sound wave or a tilting phone.
+3. ON every later run, THE Console SHALL show the banner as a short reminder until the first repetition or for about 4 s, whichever comes first; once hidden it SHALL stay hidden for that run. (Since Requirement 37 the sentence stays for the whole game: these times end its lively look, not the sentence.)
+4. THE banner SHALL lie over the bottom of the TV, at most half of it, with the sentence for the way of playing (a general sentence for phone movement or a game without `howTo`) in the heading role (bold) at least 20 CSS px and a calm animated icon: a tapping finger, a sound wave or a tilting phone. (Replaced by Requirement 37: the instructions never lie on the TV picture, and the manifest's `tutorialAt` is withdrawn.)
 5. THE banner SHALL have a high-contrast version (black, white border, white text) and SHALL rest on its first icon frame under Reduced_Motion_Mode; its icon SHALL change at most 3 times per second and keep its colours.
 
 ### Requirement 34: Blowing withdrawn; phone movement only in Advanced
@@ -556,4 +557,75 @@ Scope notes:
 4. THE type scale (`typography.ts`) SHALL have the roles display, title, heading, body and caption (a cut, a step over the base font scale, a line advance); the base scale SHALL be the smallest whole number that makes text at least 16 CSS px, and no text SHALL be smaller.
 5. Spacing SHALL use one scale (1, 2, 4, 8, 12, 16, 24 art px; twice that in CSS px in the DOM); buttons, keys, tiles, plaques, cards, dialogs, notices and the panel SHALL each have one look, documented in the design-system steering file with do and don't rules.
 6. THE big letters and numbers for the children SHALL be bold at font scale 4 (a capital 28 art px tall) wherever they fit their cloud, tag or card, with their marks and ogonek on it.
+
+### Requirement 36: Another game straight after a session
+
+**User Story:** As a child or a therapist at the end of a game, I want a click on another cartridge to start that game, so that I do not have to go back to the games list first and my click is never ignored.
+
+#### Acceptance Criteria
+
+1. WHILE the completion choice or the Summary is shown, a click or a tap on another cartridge on the Shelf (or on the TV's games menu where it is shown) SHALL start that game: the cartridge in the console goes back to the Shelf and the clicked one goes in with the insert animation, then "How do you want to play?" (the Shell_Flow event `switchGame`, from `summary` or `playing` to `inserting`).
+2. THE old session's summary SHALL be discarded as on "Back to the games".
+3. WHILE a game is running, the insert plays or "How do you want to play?" is shown, a click on a cartridge SHALL do nothing.
+
+### Requirement 37: The instructions beside the game
+
+**User Story:** As a child, I want the sentence that tells me what to do to stand beside the game, never on it, so that I can always see what to pick or where the ghost is.
+
+#### Acceptance Criteria
+
+1. THE game's instructions (the icon of the way to play and the sentence from Requirement 33) SHALL never lie on the 320 x 240 TV picture; the layout SHALL give them a region of their own (`regions.instructions`): on the big screen a band above the TV on portrait phones and tablets and on 4:3 landscape tablets (the TV a little smaller), and a column beside the TV on wider landscape windows (16:9 desktops, landscape phones), whichever leaves the TV larger; in the room (big screen off) the caption plaque, which shows the instructions while a game runs.
+2. THE region SHALL lie inside the art, apart from the TV, the keys and every button; the TV SHALL stay 320 x 240 and at least as large as in the room; every key SHALL stay at least 44 CSS px.
+3. THE sentence SHALL be set in the largest bold role that fits the region (display, title, heading; body as the last step), never under 20 CSS px, balanced, with no word cut; every shipped sentence SHALL fit with its icon on every supported window.
+4. THE region SHALL be fixed for the whole game (no layout jump). On the first run of a game the plaque SHALL be lively (cream paper and the calm animated icon) for the first 3 repetitions; on later runs for the reminder of Requirement 33.3; then the same sentence SHALL stay, quieter (lavender paper, a still icon), until the game ends.
+5. ON the big screen before the game starts and once it is complete, the region SHALL show the game's name and its therapy goal.
+6. THE plaque SHALL have a high-contrast version (black, a white border, white text) and SHALL be at least 7:1 in every look; THE Manifest's `tutorialAt` SHALL be withdrawn (ignored).
+
+### Requirement 38: Settings that never change by accident
+
+**User Story:** As a therapist holding a phone, I want the settings to change only when I mean it, so that scrolling the panel never moves the volume or a timing.
+
+#### Acceptance Criteria
+
+1. EVERY number in the settings panel SHALL be a stepper: a big "−" and "+" button (at least 44 CSS px) round its value, with a sensible step for each setting; the ends SHALL clamp and the button at an end SHALL be disabled. No range slider and no wheel handler SHALL be left in the panel, so dragging or scrolling never changes a value.
+2. AFTER any change in the panel (a stepper, a choice, a switch, Reset), THE panel SHALL show "Undo" / "Cofnij" for a few seconds (8 s) in its header; it SHALL restore the settings from before that change (presses in a row on one control are one change); a change on another control replaces it.
+3. THE steppers and Undo SHALL have clear accessible names (the setting and the direction; what Undo restores), and the value SHALL be announced when it changes.
+
+### Requirement 39: The games in one order
+
+**User Story:** As a therapist, I want the games always in the same, sensible order, so that I find them at once.
+
+#### Acceptance Criteria
+
+1. THE Manifest SHALL have an optional `order`: a whole number from 1 to 999, checked by the Manifest_Validator.
+2. THE Discovery SHALL order the Shelf (and so the TV's games menu) by `order`, lower first, games without one after every numbered game, then by folder name.
+3. THE shipped games SHALL stand in this order: Candle Keeper, Pumpkin Catch, Ghost Hop, Ghost Glide, Magic Pot, Music Box.
+
+### Requirement 40: English first
+
+**User Story:** As a contest judge, I want the console to open in English on any computer, so that I can try it at once.
+
+#### Acceptance Criteria
+
+1. THE console SHALL open in English unless the link (`lang=pl`), the stored settings, the EN/PL key or the panel says Polish; THE browser's language SHALL never be read.
+
+### Requirement 41: The voice over the app's own sound
+
+**User Story:** As a child playing the Music Box with my voice, I want to be heard while the music plays, so that I do not have to wait for each phrase to end.
+
+#### Acceptance Criteria
+
+1. WHEN the voice is the way to play, THE Console SHALL ask for the microphone with echo cancellation on (noise suppression and automatic gain control stay off).
+2. WHILE the app plays its own sound (plus 150 ms), THE Console SHALL raise the voice gate instead of ignoring the microphone: the voice SHALL count only above `max(gate * 2.5, gate + 0.06)`, with the release threshold raised the same way and never under the normal gate; outside that time the normal gate SHALL apply. The tap and the key SHALL be unchanged.
+3. THE default gate (before calibration) SHALL be 0.05 with a margin of 0.018.
+4. EVERY sound SHALL be softer: one voice peaks at a gain of 0.065 at full volume; the insert click, the warm-up hum and the title chime are quieter still.
+
+### Requirement 42: A clear icon for the voice
+
+**User Story:** As a child, I want the Voice button to show a microphone, so that I know at once that I play by speaking.
+
+#### Acceptance Criteria
+
+1. THE Voice icon SHALL be a retro microphone (a grille capsule with a gold band in a U yoke on a round stand) with sound waves on both sides that travel outward (3 calm frames, the same colours), in the design system's pixel style.
+2. IN high contrast the microphone SHALL be one whole white shape with black grille lines and yellow waves on the black plate.
 

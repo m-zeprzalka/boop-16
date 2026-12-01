@@ -276,6 +276,21 @@ Steering rules that apply to every task:
     - _Requirements: 35.1, 35.4, 35.5_
   - [x] 16.5 The games: game text in the bold cut, the big letters bold at 4 on the clouds, tags and cards, the HUD set by the cap height
     - _Requirements: 35.6_
+- [x] 17. Polish before the children's tests (Requirements 36-42)
+  - [x] 17.1 Update requirements.md (Requirements 36-42, notes in 2.6, 12.7 and 33), design.md (the section, Properties 2, 9, 16, 25 and 29 updated, Properties 33-39) and this task list; the design-system, tech and one-signal steering files
+  - [x] 17.2 `shell-flow.ts` (`switchGame`), `console-controller.ts` (`pick` after a session), `console-scene.ts` (the shelf cartridges are buttons on the completion choice and the summary); Property 9 and controller unit tests
+    - _Requirements: 36.1, 36.2, 36.3_
+  - [x] 17.3 `art/layout.ts` (the `instructions` region, `instructionsAt`, the band and the column of the big screen), `art/instruction-layout.ts` (`planInstruction`, `planNamePlaque`), `tutorial.ts` (`tutorialLively`), `console-controller.ts` (the instructions for the whole game, lively then quiet), `console-scene.ts` (the plaque beside, above or under the TV; nothing over the game), `tutorialAt` withdrawn; Properties 25, 35, 36 and 37 in `tests/property/tutorial.property.test.ts` and `tests/property/instruction-layout.property.test.ts`
+    - _Requirements: 33.3, 33.4, 37.1-37.6_
+  - [x] 17.4 `panel-stepper.ts` and `panel-undo.ts` (pure), `panel-reducer.ts` (`settingsUndone`), `therapist-panel-view.ts` (steppers with "−" and "+" instead of sliders, Undo in the header), `boot.ts` (settings applied after every panel event that changed them), `i18n.ts`; Properties 38 and 39 in `tests/property/panel-stepper.property.test.ts` and `tests/property/panel-undo.property.test.ts`, unit tests
+    - _Requirements: 38.1, 38.2, 38.3_
+  - [x] 17.5 `manifest-validator.ts` and `cartridge.ts` (`order`), `discovery.ts` (`compareShelfEntries`), the six manifests; Property 2 and the validator property; `console-settings.ts` and `boot.ts` (English unless the settings say Polish); Property 16
+    - _Requirements: 39.1, 39.2, 39.3, 40.1_
+  - [x] 17.6 `sound-adapter.ts` (echo cancellation, `duck`), `level-gate.ts` (the ducked gate), `boot.ts` (a raised gate instead of a mute during the app's own sound), the default gate 0.05, `beep.ts` (peak 0.065) and the console's softer insert sounds; Properties 33 and 34 in `tests/property/voice-ducking.property.test.ts`, unit tests
+    - _Requirements: 41.1, 41.2, 41.3, 41.4_
+  - [x] 17.7 `art/control-icons.ts`: the microphone with waves, its high-contrast frames (`controlIconFrames`); `tests/unit/control-icons.test.ts`
+    - _Requirements: 42.1, 42.2_
+  - [x] 17.8 README (EN and PL) and `guide.html`: the instructions beside the game, the steppers with Undo, English by default, the games' order, another game after a session; screenshots of every change
 
 ## Notes
 

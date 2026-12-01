@@ -197,12 +197,12 @@ export interface ConsoleSettings {
 export const DEFAULT_CONSOLE_SETTINGS: ConsoleSettings;
 
 export function encodeConsoleSettings(settings: ConsoleSettings): string; // query string; always writes v=1, lang, reducedMotion; other defaults omitted
-export function decodeConsoleSettings(query: string, context: { browserLanguageStartsWithPl: boolean; prefersReducedMotion: boolean }): ConsoleSettings;
+export function decodeConsoleSettings(query: string, context: { prefersReducedMotion: boolean }): ConsoleSettings;
 ```
 
 Query parameters, in this fixed order: `v`, `src`, `scan`, `reps`, `lang`, `contrast`, `reducedMotion`, `delay`, `repeat`, `hold`, `vol`, `sens` (Requirement 12.4). `v=1`, `lang` and `reducedMotion` are always written, so the round trip holds on any browser whose language or motion setting differs from the encoder's. A missing `lang` or `reducedMotion` on decode still falls back to the context flags.
 
-Pure (Requirement 12.10): the only non-pure inputs (`navigator.language`, `matchMedia`) are read by the caller (`boot.ts`) and passed in as plain booleans, not read inside the codec. Clamping reuses `clampFilterSettings` from the existing `signal-engine.ts` for the three filter fields, and a local `clamp` for `scanIntervalMs`/`repetitionTarget`.
+Pure (Requirement 12.10): the only non-pure input (`matchMedia`) is read by the caller (`boot.ts`) and passed in as a plain boolean, not read inside the codec. The browser's language is never read (Requirement 40): a missing `lang` is English. Clamping reuses `clampFilterSettings` from the existing `signal-engine.ts` for the three filter fields, and a local `clamp` for `scanIntervalMs`/`repetitionTarget`.
 
 ### `skeleton/src/session/session-tracker.ts`
 
@@ -323,11 +323,11 @@ For any list of `ManifestSource` values with distinct folder names, where each s
 
 **Validates: Requirements 2.2, 2.3, 2.4**
 
-### Property 2: Shelf order follows folder name
+### Property 2: Shelf order follows the manifest order, then the folder name
 
-For any list of valid `ManifestSource` values with distinct ids and distinct folder names, the Shelf entries returned by `buildShelf` SHALL appear in ascending folder-name order.
+For any list of valid `ManifestSource` values with distinct ids and distinct folder names, the Shelf entries returned by `buildShelf` SHALL appear in ascending `order` (a game without one after every numbered game), ties in ascending folder-name order, whatever the input order.
 
-**Validates: Requirements 2.6**
+**Validates: Requirements 2.6, 39.2**
 
 ### Property 3: Duplicate ids keep the folder-name-first manifest
 
@@ -367,9 +367,9 @@ For any Scanner state and Shelf size greater than zero, moving the Scanner in a 
 
 ### Property 9: Shell_Flow is a total, single-state function
 
-For any `ShellState` and any `ShellEvent` not defined for that state in the transition table, `reduceShellFlow` SHALL return a state deeply equal to the input state. For any sequence of `ShellEvent` values applied in order starting from `createShellFlow()`, after every step the resulting state SHALL be in exactly one of the five screens (`home`, `inserting`, `choosing`, `playing`, `summary`), `cartridgeId` SHALL be non-null if and only if the screen is not `home`, and the state SHALL enter `playing` only through `controlChosen` (or `replay` from a summary).
+For any `ShellState` and any `ShellEvent` not defined for that state in the transition table, `reduceShellFlow` SHALL return a state deeply equal to the input state. For any sequence of `ShellEvent` values applied in order starting from `createShellFlow()`, after every step the resulting state SHALL be in exactly one of the five screens (`home`, `inserting`, `choosing`, `playing`, `summary`), `cartridgeId` SHALL be non-null if and only if the screen is not `home`, and the state SHALL enter `playing` only through `controlChosen` (or `replay` from a summary). `switchGame` leads from `summary` or `playing` to `inserting` for another cartridge and is a no-op elsewhere.
 
-**Validates: Requirements 5.9, 5.10, 31.1**
+**Validates: Requirements 5.9, 5.10, 31.1, 36.1**
 
 ### Property 10: Shell_Flow returns to Home after a full cycle
 
@@ -407,11 +407,11 @@ For any string used as a query string (including empty, malformed, or containing
 
 **Validates: Requirements 12.6, 12.9**
 
-### Property 16: Settings decode falls back to the supplied context
+### Property 16: Without a lang value the console is in English; reduced motion falls back to the context
 
-For any query string with no `lang` parameter and any boolean `browserLanguageStartsWithPl`, the decoded `language` SHALL be `pl` exactly when that boolean is true and `en` otherwise. For any query string with no `reducedMotion` parameter and any boolean `prefersReducedMotion`, the decoded `reducedMotion` SHALL equal that boolean.
+For any query string with no `lang` parameter, the decoded `language` SHALL be `en` (the browser's language is not an input). For any query string with no `reducedMotion` parameter and any boolean `prefersReducedMotion`, the decoded `reducedMotion` SHALL equal that boolean.
 
-**Validates: Requirements 12.7, 12.12**
+**Validates: Requirements 12.7, 12.12, 40.1**
 
 ### Property 17: Session tracker counts, accumulates and bounds correctly
 
@@ -507,12 +507,12 @@ inserting / choosing --eject (End)--> home
 - Choosing: `enterChoosing` reads the offered ways from `deps.controlOptions` and starts `choiceScanner` on the way played last (`preselectedControl`), so with scanning on one signal plays that way again. `chooseControl(source)` calls `deps.onControlChosen` (boot keeps the choice and starts its source inside the user's gesture), then `controlChosen` and `startGame`.
 - The completion choice and the summary: their scanners advance only with scanning on; the view gets `choiceIndex: null` otherwise, so no button is marked or focused. The summary's scanner starts on "Back to the games". `playAgain` on the summary replays (`replay`, the cartridge modules are cached) with the same way of playing; `backToGames` on the completion choice goes home.
 - `menuShown` is true unless a game is running; boot uses it to keep navigation keys out of the signal path.
-- The tutorial banner: `startGame` asks `deps.tutorialSeen(id)` for the mode (`first` or `reminder`) and calls `deps.markTutorialSeen(id)` on a first run; every game step adds the elapsed time and `syncTutorial` sends `view.setTutorial({ cartridgeId, source, mode })` or `null` when `tutorialVisible` changes. "Play again" is a reminder run.
+- The instructions: `startGame` asks `deps.tutorialSeen(id)` for the mode (`first` or `reminder`) and calls `deps.markTutorialSeen(id)` on a first run; every game step adds the elapsed time and `syncTutorial` sends `view.setTutorial({ cartridgeId, source, mode, lively })` for the whole running game (lively while `tutorialLively`, then quiet) and `null` when no game runs or the completion choice shows. "Play again" is a reminder run.
 
 ### Pure helpers
 
 - `control-choice.ts`: `controlOptions(env)` gives `press`, `sound` and, when `motionAvailable(env)` (phone movement on, a touch screen, a motion sensor), `motion`; `preselectedControl(options, last)`; `activeSignalSource(screen, settings)` is the source that listens: the chosen way only while `playing` (and on the `summary` with scanning on), else `press`; `isNavigationKey(code)` for arrows, Tab, Shift, Home and End.
-- `tutorial.ts`: `tutorialVisible(mode, repetitions, elapsedMs)` (first: fewer than `TUTORIAL_FIRST_REPETITIONS` = 3 repetitions; reminder: no repetition yet and less than `TUTORIAL_REMINDER_MS` = 4000 ms), `tutorialModeFor`, the memory helpers `parseSeenTutorials`, `addSeenTutorial` (game ids only, at most 64) and `formatSeenTutorials`, and `tutorialText(manifest, source, lang)` (the manifest's `howTo`, a general sentence for phone movement or a game without one).
+- `tutorial.ts`: `tutorialLively(mode, repetitions, elapsedMs)` (first: fewer than `TUTORIAL_FIRST_REPETITIONS` = 3 repetitions; reminder: no repetition yet and less than `TUTORIAL_REMINDER_MS` = 4000 ms), `tutorialModeFor`, the memory helpers `parseSeenTutorials`, `addSeenTutorial` (game ids only, at most 64) and `formatSeenTutorials`, and `tutorialText(manifest, source, lang)` (the manifest's `howTo`, a general sentence for phone movement or a game without one).
 - `settings-store.ts` keeps the seen games under `skeleton-key.tutorials-seen`, with the storage passed in (still the only module that stores anything).
 - `console-settings.ts`: `scanning` (`scanning=1`) and `motionControl` (`motion=1`); `SignalSource` is `press | sound | motion`; `src=blow` decodes to `sound`; a motion source without `motionControl` clamps to `press`; an older `src=motion` link without `motion` turns `motionControl` on.
 - `manifest-validator.ts` checks the optional `howTo` (`press` and `voice`, each `en` and `pl`, non-empty, at most `HOW_TO_MAX_LENGTH` = 80 characters) and no longer accepts `blow`.
@@ -527,11 +527,11 @@ inserting / choosing --eject (End)--> home
 
 ### On screen (`console-scene.ts` and the pure art)
 
-- `art/tv-menu-layout.ts` (pure): `planTvMenu(tv, count, cssPerArt)` gives the logo band, the title band and one cell per game (`menuGrid`: one row up to 3, then 2x2, 3x2, 4x2, 3x3, 4x3; cells at most 150 x 120, centred; a short last row centred) and the font scales (`titleScale` from `tvTitleScale`, `nameScale` the base scale, at least 16 CSS px); `planControlChoice(tv, count, cssPerArt, title)` gives the title band (one or two lines of the title role) and the buttons side by side; `bannerFontScale(cssPerArt)` (at least 20 CSS px) and `bannerRect(tv, contentH, at)` (over the bottom of the TV, at most half of it; over the top when the manifest's `tutorialAt` is `top`, so the banner never hides a game's action: the ghost on its stump and the pumpkins, the resting glider, the ingredient cupboard).
+- `art/tv-menu-layout.ts` (pure): `planTvMenu(tv, count, cssPerArt)` gives the logo band, the title band and one cell per game (`menuGrid`: one row up to 3, then 2x2, 3x2, 4x2, 3x3, 4x3; cells at most 150 x 120, centred; a short last row centred) and the font scales (`titleScale` from `tvTitleScale`, `nameScale` the base scale, at least 16 CSS px); `planControlChoice(tv, count, cssPerArt, title)` gives the title band (one or two lines of the title role) and the buttons side by side; `bannerFontScale(cssPerArt)` (at least 20 CSS px). (`bannerRect`, the banner over the TV, is gone since Requirement 37.)
 - The games menu: the painted sky of `tv-home-art.ts`, the logo at glyph scale 1, the title, and per game a dark plate (indigoDeep, a lit bevel; plum inside a gold frame when highlighted) with the cartridge and the name; the tallest name sets one cartridge size for all (twice the shelf size where every cell has room). Each cell is a DOM button `game:<id>` with `onFocus` (the highlight follows the keyboard). The flying ghost of the start screen is gone.
 - How do you want to play?: big buttons drawn like the TV's pixel buttons, each with its icon on a dark plate, its name (display, else title, else heading) and a hint (body); the marked one has the gold face. The DOM buttons `ctl:<source>` take Space with scanning off (`spaceActivates`: the keyup after a keydown on the same button), and the preselected one gets focus once the zoom has ended (`wantFocus`, retried in `setControlsHidden(false)`).
 - `art/control-icons.ts` (pure): `TAP_ICON` (2 frames), `VOICE_ICON` (3) and `TILT_ICON` (2) with `TAP_HINT_ANIM` (2 frames at 1.5/s), `VOICE_HINT_ANIM` (3 at 2/s) and `TILT_HINT_ANIM` (2 at 1/s), all idle loops in `ANIMATIONS`; frames share their colours.
-- The tutorial banner: a cream paper plaque (black with a white border in high contrast), the icon on its plate, the sentence in the heading role (balanced, up to three lines); drawn over the game while the TV is a hole.
+- The tutorial banner: a cream paper plaque (black with a white border in high contrast), the icon on its plate, the sentence in the heading role (balanced, up to three lines); drawn over the game while the TV is a hole. (Since Requirement 37 it is the instruction plaque beside or above the TV.)
 - End: `EJECT_LABEL_FONT_W` is 46 font px (bold "Zakończ"), so the key holds the word at the base scale where the row has room; otherwise (the big-screen strip) a little house. It rests dimmed (lavender) when there is nothing to end. On a narrow phone the wider key leaves no room for the brand plate in the key row, so `planFront` puts it on the deck right of the slot instead of the vent grille. The theatre notice moved to the top of the TV, the banner has the bottom.
 - The arrow keys move the focus over the TV's buttons on the other menus too.
 
@@ -545,9 +545,9 @@ The panel's top level holds language, day or night, volume, high contrast and "R
 
 **Validates: Requirements 29.1, 34.1, 34.2** (tests/property/console-settings.property.test.ts)
 
-### Property 25: The tutorial banner policy
+### Property 25: The instruction plaque policy
 
-*For any* run where repetitions and time only grow, the banner shows on a first run exactly while fewer than 3 repetitions are done, on a later run exactly while no repetition is done and less than 4 s have passed, and once hidden it stays hidden; the memory of seen games round-trips, holds no duplicates and stays small.
+*For any* run where repetitions and time only grow, the plaque is lively (`tutorialLively`) on a first run exactly while fewer than 3 repetitions are done, on a later run exactly while no repetition is done and less than 4 s have passed, and once quiet it stays quiet (the sentence itself stays for the whole game, Requirement 37.4); the memory of seen games round-trips, holds no duplicates and stays small.
 
 **Validates: Requirements 33.2, 33.3** (tests/property/tutorial.property.test.ts)
 
@@ -569,9 +569,9 @@ The panel's top level holds language, day or night, volume, high contrast and "R
 
 **Validates: Requirements 30.2, 30.3** (tests/property/tv-menu-layout.property.test.ts)
 
-### Property 29: The ways-to-play buttons and the banner
+### Property 29: The ways-to-play buttons
 
-*For any* supported window and two or three ways, the buttons lie inside the TV under the title, apart, and at least 80 CSS px on both sides, with hints of at least 16 CSS px; the banner lies over the bottom of the TV (or its top, when the game asks), at most half of it, with text of at least 20 CSS px.
+*For any* supported window and two or three ways, the buttons lie inside the TV under the title, apart, and at least 80 CSS px on both sides, with hints of at least 16 CSS px. (The banner over the TV is gone: see Properties 35-37.)
 
 **Validates: Requirements 31.2, 33.4** (tests/property/tv-menu-layout.property.test.ts)
 
@@ -600,6 +600,84 @@ The panel's top level holds language, day or night, volume, high contrast and "R
 *For any* glyph of either cut, the TrueType file maps its character to a glyph whose advance is the pixel advance and whose contours, rasterised at the pixel grid with the nonzero rule, are exactly its pixels; every table checksum and the file checksum are right; every UI string is covered.
 
 **Validates: Requirements 35.2, 35.3** (tests/unit/font-ttf.test.ts, tests/unit/font-outline.test.ts, tests/property/font-coverage.property.test.ts)
+
+## Polish before the children's tests (Requirements 36-42)
+
+### Another game straight after a session (Requirement 36)
+
+- `shell-flow.ts`: `switchGame(cartridgeId)` goes from `summary`, or from `playing`, to `inserting` with the other cartridge; it is a no-op for the same cartridge and on any other screen.
+- `console-controller.ts`: `pick(id)` on the games list as before; while the completion choice or the summary shows it unmounts the game, drops the old summary and tracker (as "Back to the games"), sends `switchGame` and loads the clicked cartridge. A click during a game, the insert or the choice does nothing.
+- `console-scene.ts`: the shelf cartridges are DOM buttons again on the completion choice and the summary; the scene starts the insert of the clicked cartridge and draws the old one back on the shelf at once.
+
+### The instructions beside the game (Requirement 37)
+
+- `art/layout.ts`: a region `instructions` and `Layout.instructionsAt` (`caption`, `above` or `beside`). The room: the caption plaque (the same rect). The big screen (`buildTheatre`): two candidates, a band above the TV (`BAND_LINES_MIN` 3 to `BAND_LINES_MAX` 8 lines of the instruction scale) and, in landscape, a column on the TV's left (`COLUMN_TEXT_MIN` 72 to `COLUMN_TEXT_MAX` 120 font px of text); each is fitted in a few rounds (the key side, the instruction scale and the region's extent depend on the scale; the region grows into the window's free space and never past its maximum); landscape takes the one with the larger TV, beside on a tie; portrait always the band. The art grid is exactly the content (`fitArt`), so the canvas centring centres it.
+- `art/instruction-layout.ts` (pure): `planInstruction(region, sentence, cssPerArt, icon)` sets the plaque (the region less its 2-px shadow), the icon plate (left of the text in a wide region, above it in a tall one), the icon scale (about two lines of text, 1x-3x) and the sentence in the largest role that fits (display, title, heading, then body; never under `bannerFontScale`), balanced, with no word cut (`wordsFit`); the icon gives way first, the text alone is the last resort. `planNamePlaque(region, name, goal, cssPerArt)` sets the game's name and its goal for the big screen before and after a game.
+- `console-scene.ts`: nothing is drawn over the TV picture while a game runs. `drawInstructionPlaque` draws the plan: lively (cream paper, a lavender rule, gold pins, the animated icon) or quiet (lavender paper, a lilac rule, the icon on frame 0); high contrast black with a 2-px (lively) or 1-px (quiet) white border. In the room the caption plaque shows it while the TV is a hole; on the big screen `drawTheatreInstructions` draws it, or the name plaque before and after the game. `TEXT_PAIRS` gains ink on lavender (7.2:1).
+- `cartridge.ts` and `manifest-validator.ts`: `tutorialAt` is gone (an old manifest that still has it is valid; the field is ignored).
+
+### Settings that never change by accident (Requirement 38)
+
+- `panel-stepper.ts` (pure): the values of each number setting (volume 0-100 by 10; sensitivity by 5; the waits, pauses and hold lengths, repetitions, catch window, game speed, scanning speed and tilt angle on lists that reach every useful value in a few presses, every default on its list), the next value up or down (a value from a link that is not on the list moves to the next listed value) and the disabled ends.
+- `panel-undo.ts` (pure, explicit timestamps): after a change the settings from before it and the control that made it; presses in a row on one control are one change; another control replaces it; it shows for `UNDO_SHOW_MS` (8 s). `panel-reducer.ts` has the event `settingsUndone`; boot applies the settings after every panel event that changed them.
+- `therapist-panel-view.ts`: no range input and no wheel handler; each number is a "−" and a "+" secondary button (64 x 48 CSS px, pixel icons) round its value in a dark box; the button at an end has `aria-disabled` and keeps focus. "Undo" / "Cofnij" stands in the sticky header beside Close (the title hides on a narrow screen meanwhile, so nothing moves); after a keyboard Undo the focus goes back to the control. Accessible names: "{setting}: less" / "more", one polite status line for the new value, "Undo the change to {setting}".
+
+### The games in one order and English first (Requirements 39, 40)
+
+- `manifest-validator.ts`: an optional `order`, a whole number from `ORDER_MIN` 1 to `ORDER_MAX` 999. `discovery.ts`: duplicates are still settled in folder-name order; the shelf is then sorted by `compareShelfEntries` (`order`, missing last, then the folder). The six manifests carry 1 to 6.
+- `console-settings.ts`: `DecodeContext` is `{ prefersReducedMotion }`; a missing or invalid `lang` decodes to `en`. `boot.ts` no longer reads `navigator.language`.
+
+### The voice over the app's own sound (Requirement 41)
+
+- `sound-adapter.ts`: the microphone constraints have `echoCancellation: true` (`noiseSuppression` and `autoGainControl` false). `level-gate.ts` (pure): `DUCK_FACTOR` 2.5, `DUCK_MIN_LIFT` 0.06, `duckedGate(g) = max(g * 2.5, g + 0.06)`, `duckedGateSettings` (the margin grows by the same ratio but the release never falls under the normal gate), `addDuckWindow` (merges overlapping windows, drops ended ones), `isDucked`, `gateSettingsAt`. `SoundAdapter.duck(startMs, endMs)` applies the ducked settings in its hysteresis inside the windows.
+- `boot.ts`: `beeps.onSound` calls `sound.duck(start, start + duration + OWN_SOUND_MARGIN_MS)` instead of `ctl.mute`; the latest window is kept, so a microphone that starts during a sound is ducked too. Both clocks are `performance.now()`. The engine's `mute` stays (tested) but boot no longer calls it.
+- `DEFAULT_GATE_SETTINGS` is `{ gate: 0.05, hysteresisMargin: 0.018 }`; `beep.ts` `PEAK_GAIN` is 0.065; the insert click, hum and title chime are quieter (0.35, 0.15 and 0.5 of a full beep).
+
+### A clear icon for the voice (Requirement 42)
+
+- `art/control-icons.ts`: `VOICE_ICON` is a 32 x 26 retro microphone with waves on both sides (inner, both, outer); `controlIconFrames(name, highContrast)` gives the Voice icon's high-contrast frames (lilac and plum drawn lavender, ember pumpkin), so the microphone stays one white shape on the black plate.
+
+### Property 33: The ducked gate is clearly above the gate
+
+*For any* gate, the ducked gate is at least 2.5 times the gate and at least 0.06 above it; the ducked release threshold lies between the normal gate and the ducked gate; outside every window the gate settings are the normal ones.
+
+**Validates: Requirements 41.2** (tests/property/voice-ducking.property.test.ts)
+
+### Property 34: The app's own sound does not count, a voice over it does
+
+*For any* level timeline fed to the sound adapter during an own-sound window, a level under the ducked gate never turns the signal on and a level at or over it does; after the window the normal gate applies again.
+
+**Validates: Requirements 41.1, 41.2** (tests/property/voice-ducking.property.test.ts)
+
+### Property 35: The instructions never lie on the TV picture
+
+*For any* supported window, in the room and on the big screen, the instruction region lies inside the art, apart from the TV cabinet, the TV picture, the keys, the console body and every cartridge cell; on the big screen it is a band above or a column beside the TV, in the room the caption plaque.
+
+**Validates: Requirements 33.4, 37.1, 37.2** (tests/property/instruction-layout.property.test.ts)
+
+### Property 36: Every instruction sentence fits its region
+
+*For any* supported window, layout and shipped sentence (every game's two sentences in both languages, and the general ones), the plan fits: the icon is shown, the plate and every line lie inside the plaque's padding and apart, and the text is at least the instruction scale (20 CSS px or more).
+
+**Validates: Requirements 33.4, 37.3** (tests/property/instruction-layout.property.test.ts)
+
+### Property 37: The big screen places the instructions by its space and keeps the TV large
+
+*For any* supported window, a portrait window gets the band above; the band is as wide as the TV and above it, a column as tall as the TV and left of it; the TV stays 320 x 240 and at least as large as in the room.
+
+**Validates: Requirements 21.1, 37.1, 37.2** (tests/property/instruction-layout.property.test.ts)
+
+### Property 38: A stepper press moves the value one ladder step toward its end and never leaves the range
+
+*For any* setting and any sequence of "−" and "+" presses from any value in range, each press moves the value to the next value on the setting's list in that direction (or keeps it at the end, where that button is disabled), and the value never leaves the range.
+
+**Validates: Requirements 38.1** (tests/property/panel-stepper.property.test.ts, tests/unit/panel-stepper.test.ts)
+
+### Property 39: Undo puts back the settings from before the last run of changes on one control, and only while it shows
+
+*For any* sequence of panel changes and times, Undo is offered only within `UNDO_SHOW_MS` of the last change, and applying it gives exactly the settings from before the last run of changes on that one control.
+
+**Validates: Requirements 38.2** (tests/property/panel-undo.property.test.ts, tests/unit/panel-undo.test.ts)
 
 ## Error Handling
 
