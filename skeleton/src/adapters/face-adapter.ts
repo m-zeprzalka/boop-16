@@ -22,6 +22,7 @@
 import type { Adapter, RawSignalCallback } from './adapter';
 import {
   FACE_GATE_IDLE,
+  faceCountdownLeft,
   faceGateParams,
   gestureScore,
   stepFaceGate,
@@ -114,6 +115,8 @@ export interface FaceReading {
   readonly on: boolean;
   /** The thresholds in force. */
   readonly params: FaceGateParams;
+  /** The start countdown's time left (ms) while it runs (the face in view, nothing counts yet), else null. */
+  readonly countdownMs: number | null;
 }
 
 export interface FaceAdapterOptions {
@@ -331,6 +334,13 @@ export class FaceAdapter implements Adapter {
     this.state = next;
     if (next.on !== before.on) this.callback?.(next.lastTimestamp, next.on);
     this.setStatus(next.face ? 'found' : 'searching');
-    this.options.onReading?.({ timestamp: next.lastTimestamp, face: next.face, level: next.level, on: next.on, params });
+    this.options.onReading?.({
+      timestamp: next.lastTimestamp,
+      face: next.face,
+      level: next.level,
+      on: next.on,
+      params,
+      countdownMs: faceCountdownLeft(next, params),
+    });
   }
 }

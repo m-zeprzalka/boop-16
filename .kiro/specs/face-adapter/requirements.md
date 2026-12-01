@@ -28,6 +28,7 @@ A fourth signal source for the signal engine, for a child who can neither tap no
 7. THE Face_Adapter SHALL carry no source identity: games see only press, release and hold.
 8. THE signal SHALL turn on only once the face has been seen steadily for the settle time (600 ms): when a game starts, when the face comes back after more than 500 ms away, and after frames stopped coming for more than 500 ms (a phone that froze for a moment). The first readings of a face just found jump while the camera sets its light and the model finds the face; on a slow phone they made the ghost hop by itself.
 9. THE hold SHALL need at least three frames over the on line besides the hold time, so two frames far apart are never a hold.
+10. WHEN a game starts with the face (and when the page comes back), nothing SHALL count until the face has stayed in view for a countdown of 3 seconds: the Face_Preview SHALL show a big 3, 2, 1 on the dimmed camera picture and the status "Get ready… 3"; the countdown SHALL start again when the face is away for more than 500 ms before it is over. A real phone's readings jump wildly in the camera's first seconds, and the settle time alone (1.8) did not stop the first false hop.
 
 ### Requirement 2: Camera, model and fallback
 

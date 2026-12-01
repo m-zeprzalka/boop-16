@@ -31,3 +31,5 @@
   - _Requirements: 2.8, 2.9_
 - [x] 16. A phone's report: at the first face game the reader "loaded several times" and the ghost hopped by itself. The gate settles first (600 ms of a steady face, again after 500 ms away or without frames) and a hold needs three frames; "Getting ready…" while the model moves to the CPU; the note `skeleton-key.face-cpu` starts the next game on the CPU
   - _Requirements: 1.8, 1.9, 2.8_
+- [x] 17. The same phone: the first hop still came by itself. A start countdown: the face in view for 3 s (3, 2, 1 on the camera picture, "Get ready…") before anything counts, again when the page comes back or the face was away before it was over
+  - _Requirements: 1.10, 3.2_
