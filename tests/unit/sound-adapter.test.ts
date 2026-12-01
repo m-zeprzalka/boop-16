@@ -12,10 +12,10 @@ import {
 import { FakeClock, FakeMic, startSoundAdapter } from '../helpers/sound-fakes';
 
 describe('SoundAdapter', () => {
-  it('requests the microphone with echo cancellation, noise suppression and auto gain all false', async () => {
+  it('requests the microphone with echo cancellation on, noise suppression and auto gain off', async () => {
     const { mic } = await startSoundAdapter();
     expect(mic.constraints).toEqual({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
     });
   });
 
@@ -152,8 +152,9 @@ describe('SoundAdapter release hangover', () => {
     expect(raw[1]!.timestamp - 160).toBe(SOUND_RELEASE_MS);
   });
 
-  it('the default gate lets a quiet voice through', () => {
-    expect(DEFAULT_GATE_SETTINGS.gate).toBeLessThanOrEqual(0.05);
+  it('the default gate lets a quiet voice through, a little over the hum of a quiet room', () => {
+    expect(DEFAULT_GATE_SETTINGS).toEqual({ gate: 0.05, hysteresisMargin: 0.018 });
+    expect(DEFAULT_GATE_SETTINGS.hysteresisMargin).toBeLessThan(DEFAULT_GATE_SETTINGS.gate);
   });
 });
 
@@ -184,7 +185,7 @@ describe('SoundAdapter microphone errors', () => {
     const adapter = new SoundAdapter(mic.options(clock, { onError: (e) => errors.push(e) }));
     await adapter.start(() => undefined);
     expect(mic.requests).toEqual([
-      { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } },
+      { audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } },
       { audio: true },
     ]);
     expect(errors).toEqual([]);

@@ -69,9 +69,10 @@ const MAX_DURATION_MS = 5000;
 /**
  * Peak gain of one voice at volume 100. Kept low on purpose: children with
  * sensory sensitivities play these games, so every sound is soft, round and
- * well under the limiter (which then only guards against stacked notes).
+ * well under the limiter (which then only guards against stacked notes); and
+ * a soft sound leaves room for a child's voice when the voice is the signal.
  */
-export const PEAK_GAIN = 0.09;
+export const PEAK_GAIN = 0.065;
 const ATTACK_S = 0.005;
 const RELEASE_S = 0.02;
 
@@ -308,7 +309,7 @@ let sharedPlayer: BeepPlayer | null = null;
 
 /**
  * The one beep player of the page. The console listens to its `onSound` to
- * mute the signal engine while the app plays its own sound (Requirement 15.9),
+ * raise the voice gate while the app plays its own sound (Requirement 15.9),
  * so Game_Scenes should play their sounds through it. Created on first use.
  */
 export function getSharedBeepPlayer(): BeepPlayer {

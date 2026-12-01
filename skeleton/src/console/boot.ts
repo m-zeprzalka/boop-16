@@ -347,11 +347,19 @@ export async function startConsole(
   });
   controller = ctl;
 
-  // Own sound mutes the engine in sound mode (15.9). No background music is played at all (15.7).
+  // The app's own sound and the voice (15.9): the microphone runs with echo cancellation, and
+  // while the app plays a sound (plus OWN_SOUND_MARGIN_MS) the voice gate is raised (ducking,
+  // `duckedGateSettings`) instead of muting the engine, so a child can speak over the Music Box
+  // while the music itself does not count. The engine is never muted for a tap or a key.
+  // No background music is played at all (15.7).
   const beeps = getSharedBeepPlayer();
   beeps.setVolume(settings.volume / 100);
+  /** The latest own-sound window, so a microphone that starts during a sound is ducked too. */
+  let ownSound: { start: number; end: number } | null = null;
   const unsubscribeSound = beeps.onSound(({ startMs, durationMs }) => {
-    if (usesMicrophone(signalMode)) ctl.mute(startMs, startMs + durationMs + OWN_SOUND_MARGIN_MS);
+    const end = startMs + durationMs + OWN_SOUND_MARGIN_MS;
+    ownSound = ownSound !== null && startMs <= ownSound.end ? { start: Math.min(ownSound.start, startMs), end: Math.max(ownSound.end, end) } : { start: startMs, end };
+    sound?.duck(startMs, end);
   });
 
   // Signal source (15.1 - 15.4). In motion mode the press adapter stays active too: the engine
@@ -464,6 +472,7 @@ export async function startConsole(
     });
     sound = adapter;
     const starting = adapter.start(onSoundRaw);
+    if (ownSound !== null) adapter.duck(ownSound.start, ownSound.end);
     soundStarting = sound === adapter ? starting : null; // an immediate error already dropped the adapter
     return starting;
   }
