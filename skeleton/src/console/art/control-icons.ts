@@ -1,9 +1,10 @@
 /**
- * The ways-to-play icons, drawn in code: a tapping hand (Tap), a face making a
- * sound (Voice) and a tilting phone (Move). They mark the buttons of "How do you
- * want to play?" and animate calmly on the tutorial banner (`TAP_HINT_ANIM`,
+ * The ways-to-play icons, drawn in code: a tapping hand (Tap), a retro microphone
+ * with sound waves (Voice) and a tilting phone (Move). They mark the buttons of "How
+ * do you want to play?" and animate calmly on the instruction plaque (`TAP_HINT_ANIM`,
  * `VOICE_HINT_ANIM`, `TILT_HINT_ANIM` in motion.ts): every frame keeps the same
  * colours, so nothing flashes, and frame 0 is the resting look for reduced motion.
+ * In high contrast the microphone is one whole white shape (`controlIconFrames`).
  *
  * Pure: no Phaser, no DOM. Sprite chars are `SPRITE_PALETTE` keys. The icons are
  * drawn on a dark plate (`indigoDeep`), so the cream hand and the gold waves read
@@ -75,77 +76,100 @@ export const TAP_ICON: readonly Sprite[] = Object.freeze([
   },
 ]);
 
+/**
+ * Voice: a retro studio microphone (a grille capsule with a gold band in a U yoke on a
+ * round stand) with sound waves on both sides that travel outward: the inner waves, both,
+ * then the outer ones. The lit side is cream, the body lavender, the shade lilac.
+ */
 export const VOICE_ICON: readonly Sprite[] = Object.freeze([
   {
     rows: [
-      '............................',
-      '............................',
-      '.....kkkkkk.................',
-      '...kkcccccckk...............',
-      '..kkcccccccckk..............',
-      '.kkcccccccccckk.............',
-      '.kcccccccckkcck.............',
-      'kccccccccckkccck...k........',
-      'kcccccccccccccck..gkk.......',
-      'kcccccccccccccck...gk.......',
-      'kccccccccccccckkk..gk.......',
-      'kcccccccccccckkkk..gk.......',
-      'kcccccccooccvkeek..gk.......',
-      '.kcccccccccvvvkkk..gk.......',
-      '.kkcccccccvvvkk...gkk.......',
-      '..kkcccccvvvkk.....k........',
-      '...kkcccvvvkk...............',
-      '.....kkkkkk.................',
-      '............................',
-      '............................',
+      '................................',
+      '.............kkkkkk.............',
+      '............kccvvvlk............',
+      '...........kccvvvvvlk...........',
+      '....kg.....kckkkkkklk.....gk....',
+      '...kg......kccvvvvvlk......gk...',
+      '...kg...k..kckkkkkklk..k...gk...',
+      '...kg..kvk.kccvvvvvlk.kvk..gk...',
+      '...kg..kgkkkckkkkkklkkkgk..gk...',
+      '...kg..kvk.kccvvvvvlk.kvk..gk...',
+      '....kg.kvk.kckkkkkklk.kvk.gk....',
+      '.......kvk.kcvvvvvvlk.kvk.......',
+      '.......kvk.kggggggggk.kvk.......',
+      '.......kvk.koooooooek.kvk.......',
+      '.......kvk..kvvvvvlk..kvk.......',
+      '.......kvk...kkkkkk...kvk.......',
+      '.......kvvk..........kvvk.......',
+      '........kvvkkkkkkkkkkvvk........',
+      '.........kvvvvvvvvvvvvk.........',
+      '..........kkkkkvvkkkkk..........',
+      '..............kvvk..............',
+      '..............kvlk..............',
+      '..........kkcccvvvvlkk..........',
+      '.........kcvvvvvvvvvvlk.........',
+      '.........kllllllllllllk.........',
+      '..........kkkkkkkkkkkk..........',
     ],
   },
   {
     rows: [
-      '............................',
-      '............................',
-      '.....kkkkkk.................',
-      '...kkcccccckk...............',
-      '..kkcccccccckk........k.....',
-      '.kkcccccccccckk......gk.....',
-      '.kcccccccckkcck.......gk....',
-      'kccccccccckkccck...k..ggk...',
-      'kcccccccccccccck..gkk..gk...',
-      'kcccccccccccccck...gk..gk...',
-      'kccccccccccccckkk..gk..gk...',
-      'kcccccccccccckkkk..gk..gk...',
-      'kcccccccooccvkeek..gk..gk...',
-      '.kcccccccccvvvkkk..gk..gk...',
-      '.kkcccccccvvvkk...gkk..gk...',
-      '..kkcccccvvvkk.....k..ggk...',
-      '...kkcccvvvkk.........gk....',
-      '.....kkkkkk..........gk.....',
-      '......................k.....',
-      '............................',
+      '................................',
+      '.............kkkkkk.............',
+      '.kg.........kccvvvlk.........gk.',
+      'kg.........kccvvvvvlk.........gk',
+      'kg..kg.....kckkkkkklk.....gk..gk',
+      'kg.kg......kccvvvvvlk......gk.gk',
+      'kg.kg...k..kckkkkkklk..k...gk.gk',
+      'kg.kg..kvk.kccvvvvvlk.kvk..gk.gk',
+      'kg.kg..kgkkkckkkkkklkkkgk..gk.gk',
+      'kg.kg..kvk.kccvvvvvlk.kvk..gk.gk',
+      'kg..kg.kvk.kckkkkkklk.kvk.gk..gk',
+      'kg.....kvk.kcvvvvvvlk.kvk.....gk',
+      '.kg....kvk.kggggggggk.kvk....gk.',
+      '.......kvk.koooooooek.kvk.......',
+      '.......kvk..kvvvvvlk..kvk.......',
+      '.......kvk...kkkkkk...kvk.......',
+      '.......kvvk..........kvvk.......',
+      '........kvvkkkkkkkkkkvvk........',
+      '.........kvvvvvvvvvvvvk.........',
+      '..........kkkkkvvkkkkk..........',
+      '..............kvvk..............',
+      '..............kvlk..............',
+      '..........kkcccvvvvlkk..........',
+      '.........kcvvvvvvvvvvlk.........',
+      '.........kllllllllllllk.........',
+      '..........kkkkkkkkkkkk..........',
     ],
   },
   {
     rows: [
-      '............................',
-      '............................',
-      '.....kkkkkk.............gk..',
-      '...kkcccccckk...........ggk.',
-      '..kkcccccccckk........k..gkk',
-      '.kkcccccccccckk......gk...gk',
-      '.kcccccccckkcck.......gk..gk',
-      'kccccccccckkccck...k..ggk..g',
-      'kcccccccccccccck..gkk..gk..g',
-      'kcccccccccccccck...gk..gk..g',
-      'kccccccccccccckkk..gk..gk..g',
-      'kcccccccccccckkkk..gk..gk..g',
-      'kcccccccooccvkeek..gk..gk..g',
-      '.kcccccccccvvvkkk..gk..gk..g',
-      '.kkcccccccvvvkk...gkk..gk..g',
-      '..kkcccccvvvkk.....k..ggk..g',
-      '...kkcccvvvkk.........gk..gk',
-      '.....kkkkkk..........gk...gk',
-      '......................k..gkk',
-      '........................ggk.',
+      '................................',
+      '.............kkkkkk.............',
+      '.kg.........kccvvvlk.........gk.',
+      'kg.........kccvvvvvlk.........gk',
+      'kg.........kckkkkkklk.........gk',
+      'kg.........kccvvvvvlk.........gk',
+      'kg......k..kckkkkkklk..k......gk',
+      'kg.....kvk.kccvvvvvlk.kvk.....gk',
+      'kg.....kgkkkckkkkkklkkkgk.....gk',
+      'kg.....kvk.kccvvvvvlk.kvk.....gk',
+      'kg.....kvk.kckkkkkklk.kvk.....gk',
+      'kg.....kvk.kcvvvvvvlk.kvk.....gk',
+      '.kg....kvk.kggggggggk.kvk....gk.',
+      '.......kvk.koooooooek.kvk.......',
+      '.......kvk..kvvvvvlk..kvk.......',
+      '.......kvk...kkkkkk...kvk.......',
+      '.......kvvk..........kvvk.......',
+      '........kvvkkkkkkkkkkvvk........',
+      '.........kvvvvvvvvvvvvk.........',
+      '..........kkkkkvvkkkkk..........',
+      '..............kvvk..............',
+      '..............kvlk..............',
+      '..........kkcccvvvvlkk..........',
+      '.........kcvvvvvvvvvvlk.........',
+      '.........kllllllllllllk.........',
+      '..........kkkkkkkkkkkk..........',
     ],
   },
 ]);
@@ -214,6 +238,19 @@ export const CONTROL_ICONS: Readonly<Record<ControlIconName, { readonly frames: 
     voice: { frames: VOICE_ICON, anim: VOICE_HINT_ANIM },
     tilt: { frames: TILT_ICON, anim: TILT_HINT_ANIM },
   });
+
+/**
+ * The frames to draw in a mode. In high contrast lilac and plum collapse to black, which
+ * would cut the microphone's shade side and its stand out of the white shape on the black
+ * plate, so the Voice icon draws them lavender there (white), and the band's ember shade
+ * pumpkin: one whole white microphone with black grille lines, a yellow and orange band
+ * and yellow waves.
+ */
+export function controlIconFrames(name: ControlIconName, highContrast: boolean): readonly Sprite[] {
+  const frames = CONTROL_ICONS[name].frames;
+  if (!highContrast || name !== 'voice') return frames;
+  return frames.map((frame) => ({ rows: frame.rows.map((row) => row.replace(/[lq]/g, 'v').replace(/e/g, 'o')) }));
+}
 
 /** The icon of a way to play. */
 export function controlIconFor(source: 'press' | 'sound' | 'motion'): ControlIconName {

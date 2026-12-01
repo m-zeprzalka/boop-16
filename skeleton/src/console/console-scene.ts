@@ -118,7 +118,7 @@ import {
   labelPictureSprite,
 } from './art/cartridge-art';
 import { HD_GHOST, HD_GHOST_ANIM_SPECS, hdGhostSprite } from '../art/ghost';
-import { CONTROL_ICONS, controlIconFor, controlIconSize, type ControlIconName } from './art/control-icons';
+import { CONTROL_ICONS, controlIconFor, controlIconFrames, controlIconSize, type ControlIconName } from './art/control-icons';
 import { bannerFontScale, bannerRect, BANNER_MARGIN, BANNER_PAD, planControlChoice, planTvMenu, tvTitleScale } from './art/tv-menu-layout';
 import { spriteTextureData } from './art/sprites';
 import type { ControlChoiceView, TutorialView } from './console-controller';
@@ -878,7 +878,7 @@ export class ConsoleScene extends Phaser.Scene {
   /** Texture key of a ways-to-play icon frame in the current mode (generated once). */
   private iconKey(name: ControlIconName, frame: number): string {
     const hc = this.settings.highContrast;
-    const frames = CONTROL_ICONS[name].frames;
+    const frames = controlIconFrames(name, hc);
     const index = Math.max(0, Math.min(frames.length - 1, Math.floor(frame)));
     const key = `icon:${name}:${index}${hc ? ':hc' : ''}`;
     if (!this.textures.exists(key)) {
