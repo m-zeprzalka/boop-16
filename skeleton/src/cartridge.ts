@@ -10,7 +10,7 @@ export type SignalSourceKind = 'press' | 'sound' | 'motion';
 
 /**
  * What to do, in one short friendly sentence per way of playing, for the instruction
- * plaque beside or above the TV: `press` for a tap or a key ("Tap to make the ghost
+ * plaque under or beside the TV: `press` for a tap or a key ("Tap to make the ghost
  * hop!"), `voice` for the voice ("Make a sound to make the ghost hop!").
  */
 export interface HowTo {

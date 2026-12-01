@@ -43,7 +43,7 @@ export interface ControlChoiceView {
 }
 
 /**
- * The game's instructions beside, above or under the TV (never on the game): which game and
+ * The game's instructions under or beside the TV (never on the game): which game and
  * which way of playing (they pick the sentence), and whether the plaque is still lively.
  */
 export interface TutorialView {

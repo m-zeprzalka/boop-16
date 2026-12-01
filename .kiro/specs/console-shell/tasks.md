@@ -292,6 +292,16 @@ Steering rules that apply to every task:
     - _Requirements: 42.1, 42.2_
   - [x] 17.8 README (EN and PL) and `guide.html`: the instructions beside the game, the steppers with Undo, English by default, the games' order, another game after a session; screenshots of every change
 
+- [x] 18. The game first (Requirements 43-45)
+  - [x] 18.1 Update requirements.md (Requirements 43-45, notes in 37.1 and 37.3), design.md (the section, Properties 35-37 updated, Property 40) and this task list; the design-system, tech and structure steering files
+  - [x] 18.2 `art/layout.ts` (`instructionsAt` `below`, `instructionStrip`, `readKeySide`, the strip under the TV in `buildTheatre`), `art/instruction-layout.ts` (`instructionStyle`, the compact plan, the read-aloud key's place); Properties 35-37 and 40 in `tests/property/instruction-layout.property.test.ts`
+    - _Requirements: 43.1, 43.2, 43.3_
+  - [x] 18.3 `read-aloud.ts` (the voice, the text, the reader), `art/read-key.ts`, `cartridge.ts` (`sayPrompt`) and the four letter games, `console-controller.ts` (`sayPrompt`), `console-scene.ts` (the key, `setReadAloud`), `boot.ts` (reading, the note, the engine mute while the app speaks), `i18n.ts`; `tests/unit/read-aloud.test.ts`, `tests/unit/say-prompt.test.ts`
+    - _Requirements: 44.1, 44.2, 44.3, 44.4, 44.5_
+  - [x] 18.4 `qr-code.ts` (the encoder), `panel-link-view.ts` (the QR beside the copy button), `i18n.ts`; `tests/unit/qr-code.test.ts`, `tests/unit/panel-link.test.ts`
+    - _Requirements: 45.1, 45.2, 45.3_
+  - [x] 18.5 README (EN and PL) and `guide.html`: the strip under the TV, the read-aloud key, the QR code; screenshots on phones, tablets and desktops in every look
+
 ## Notes
 
 - All test tasks are required so that the properties in the steering file are proven.

@@ -45,6 +45,7 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 - Output limiter on all sound.
 - With the voice: no background music. While the app plays its own sound, plus 150 ms, the voice gate is raised (`duckedGate`: at least 2.5 times the gate and at least 0.06 above it), so the app's music does not count but a child speaking over it does (the Music Box).
 - Soft by design: one voice peaks at a gain of 0.065 at full volume, no square or saw waves, default volume 50.
+- Reading the instructions aloud: the browser's own `speechSynthesis`, only on a click on the read-aloud key, with a voice of the console language (`en` or `pl`) that runs on the device (`localService`, so the sentence never leaves it and it works offline); with the voice as the signal, the engine is muted while the app speaks (`read-aloud.ts`, `boot.ts`).
 
 ## Device and input safety
 - In a game Space is always a signal (assistive switches send it), never a console-button action; Enter is the keyboard's menu key.
@@ -82,5 +83,5 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 9. With one-switch scanning off no signal and no time picks a game or moves a highlight; the microphone and the motion sensor never listen on the games list.
 10. The big-screen layout keeps the TV at 320 x 240, its keys apart and at least 44 CSS px, and the TV at least as large as in the whole-console layout.
 11. The three console keys are one height, the day/night and language keys are at least 44 CSS px and apart from every other key, and the zoom into the TV ends exactly on the big screen's TV, dimming once.
-12. The game's instructions never lie on the TV picture, and every shipped sentence fits its region with its icon at 20 CSS px or more.
+12. The game's instructions never lie on the TV picture, the strip under the TV stays compact, and every shipped sentence fits its region with its icon and the read-aloud key at 16 CSS px or more (20 where the region is not compact).
 13. While the app plays its own sound the voice must be at least 2.5 times the gate and 0.06 above it to count.

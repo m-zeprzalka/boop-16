@@ -12,7 +12,7 @@ export type ManifestValidationResult =
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 const SIGNAL_KINDS: readonly SignalSourceKind[] = ['press', 'sound', 'motion'];
-/** The longest how-to sentence: it must fit the instruction plaque beside or above the TV. */
+/** The longest how-to sentence: it must fit the instruction plaque under or beside the TV. */
 export const HOW_TO_MAX_LENGTH = 80;
 /** The place on the games list a manifest may ask for: a whole number in this range (1 comes first). */
 export const ORDER_MIN = 1;
