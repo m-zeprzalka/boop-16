@@ -26,14 +26,14 @@ signal source -> adapter -> SignalEngine -> press / release / hold
                        soundCues(prev, next)  v
                          getSharedBeepPlayer(): beep(KEY_CLICK), playPhrase(phraseNotes(melody, k))
                                               |
-                       onSound -> console mutes the engine in sound mode (+150 ms)
+                       onSound -> the console knows the box plays (with the voice it keeps listening)
 ```
 
 ### Decisions
 
 1. **One mechanic, the same for every source.** A `press` is one repetition. `release` and `hold` do nothing. The logic never knows the source.
 2. **Every press counts at once; at most one phrase waits.** A press while a phrase plays is counted at once (key notch, click, lit note, counter, summary) and, if no phrase waits yet, the next phrase waits behind the playing one (`MAX_QUEUED_PHRASES` = 1). Further presses during the same phrase only count: they queue no more music. So in press and motion mode quick repetitions are never lost, and the box falls quiet at most one phrase after the child stops: the music follows the movement ("I move, so it plays") instead of playing on long after it. Each phrase the box starts is the melody's next one, so the tune is never skipped; a run of quick repetitions simply hears fewer phrases than it has turns. (The first version queued one phrase per press, so fast repetitions piled up music for long after the child stopped.)
-3. **Sound mode needs nothing special in the game.** The scene plays every phrase through the shared beep player, which reports the sound interval; the console mutes the signal engine for it plus 150 ms. So in sound mode the next press can only come after the phrase ends plus 150 ms, and the box's own melody never triggers a phrase.
+3. **Sound mode needs nothing special in the game, and the game never blocks speaking.** The scene plays every phrase through the shared beep player, which reports the sound interval through `onSound`. The console keeps listening during the music (echo cancellation and a gate raised while the app plays its own sound, so the box's own melody never adds a repetition: the console's concern). So the child may say the next letter while a phrase plays: like any press it counts at once (the key, the click, the note slot, the next letter on the card) and its phrase waits behind the playing one, at most one (Decision 2). (The first version relied on a mute of the microphone for each phrase plus 150 ms, and the card rested during the music; both are gone.)
 4. **The therapist's song, or a new one each game.** When `settings.song` names a melody, `logic.create` plays it; with `auto` it takes the next of the nine melodies in turn (module state, the only impurity, documented). `createMusicBox(settings, melodyIndex)` is the pure form for tests. When the target is longer than the melody, the phrases loop.
 5. **The Finale is the whole melody, phrase by phrase.** After the last repetition, the phrase playing and the one waiting (if any), the box plays every phrase of the melody once while the dancer turns and sparkles fall, then waits `FINALE_TAIL_MS` (600 ms) and is ready for the summary. Playing it phrase by phrase means a press during the celebration (which ends it at once, as in the other games) stops the music after the current phrase. The same press also drops the waiting phrase: once the run is ready for the summary, no queued phrase starts.
 6. **Instant feedback.** The key turns, the click plays and the next note of the row lights in the same render as the press. The phrase starts in that render too when nothing is playing.
@@ -125,7 +125,7 @@ Reads `getState()` and `getViewSettings()` every frame, reads no input. Layout o
 ## Song plaque, letter card and the moon on top
 
 - The Song_Plaque (`songPlaqueSprite(title)`, 28 px tall plus a 2-px shadow) sits centred under the note row at the foot of the screen and names the run's melody in its language for the whole run. The note row moved up 4 px to make room.
-- The Letter_Card (`letterCardSprite(letter, look, hc)`, shared with PUMPKIN CATCH, 54 x 62 with its glow margin) stands beside the window on the right, its body at (206, 24). It shows `promptLetter(state)`; it is `rest` while a phrase plays and `lit` when the box is quiet (the console listens again), and goes when every repetition is done. No card without `promptLetters`.
+- The Letter_Card (`letterCardSprite(letter, look, hc)`, shared with PUMPKIN CATCH, 54 x 62 with its glow margin) stands beside the window on the right, its body at (206, 24). It shows `promptLetter(state)` and is `lit` for the whole run, during the music too (the console keeps listening while the box plays); its letter moves on in the render of each repetition, and it goes when every repetition is done. No card without `promptLetters`.
 - The Sky_Body (`stageSkyBodySprite(theme)`: a 17-px sleepy moon or a 19-px smiling sun with eight rays, outlined) is drawn over the window, the notes and the Finale's sparkles, centred on `MUSIC_BOX_METRICS.window.skyBody` in the upper-right pane; the window keeps no stars or cloud near it, and the note lanes moved left so the notes rise beside it.
 
 ## Day and night
@@ -140,6 +140,7 @@ The scene turns `getViewSettings()` into a look every frame (`gameLook`: high co
 4. **Always completable with one signal.** For any filter settings in the allowed ranges, any target and melody, an on/off timeline through the SignalEngine completes the run with `turns = target = pressCount` and reaches the summary.
 5. **The Finale plays the whole melody once, in order** when nothing interrupts it.
 6. **The box falls quiet soon after the child stops.** For any stream that leaves the run going, after the last press the box starts at most `MAX_QUEUED_PHRASES` more phrases and is quiet (nothing playing, nothing waiting) within `(1 + MAX_QUEUED_PHRASES)` longest phrases.
+7. **The card asks for the next letter at once, during the music too.** With `promptLetters`, after every update the card's letter is letter `turns + 1` (none once every repetition is done); a repetition while a phrase plays moves it in that same update, the phrase plays on, and at most one phrase waits.
 
 The generic invariant suite (`tests/invariants/`) also covers this cartridge with every other one.
 
@@ -153,7 +154,7 @@ The generic invariant suite (`tests/invariants/`) also covers this cartridge wit
 
 - `tests/unit/music-box-melodies.test.ts`: the tunes, register, phrase lengths, looping, `phraseNotes`.
 - `tests/unit/music-box-logic.test.ts`: key notch, the one-phrase queue, falling quiet, Finale after the queued phrase, celebration press, cues.
-- `tests/property/music-box-logic.property.test.ts`: properties 1 to 6 with fast-check (100 runs, 60 for the engine-driven ones).
+- `tests/property/music-box-logic.property.test.ts`: properties 1 to 7 with fast-check (100 runs, 60 for the engine-driven ones).
 - The generic invariant suite bounds every cartridge's ending by one constant (30 s): MUSIC BOX finishes its phrase and at most one waiting phrase, then its melody, whatever the target.
 - `tests/unit/music-box-tiles.test.ts`: palette, outlines, high-contrast visibility, metrics, flash limit, the Sky_Body's clear pane, the Song_Plaque's width for every song.
 - `tests/unit/letter-card.test.ts`: one card size, every EN and PL letter at glyph scale 4 inside the paper, 7:1, the two looks.

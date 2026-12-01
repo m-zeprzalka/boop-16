@@ -18,10 +18,12 @@
  * completion to ready) makes it ready at once and is not a repetition; the box
  * then finishes the phrase it is playing and starts no other.
  *
- * In sound mode the console mutes the signal engine while the box plays (each
- * phrase is reported to the shared beep player's `onSound`) plus 150 ms, so
- * the next press is accepted only after the phrase ends. The logic itself
- * never knows the signal source: it treats every accepted press the same way.
+ * With the voice the console keeps listening while the box plays (each phrase
+ * is reported to the shared beep player's `onSound`, and the console keeps
+ * the box's own music from counting), so the child may say the next letter
+ * during a phrase: it counts at once, like any press, and its phrase waits
+ * behind the playing one (at most one waits). The logic itself never knows
+ * the signal source: it treats every accepted press the same way.
  *
  * Each update first adds the elapsed time to the clocks (finishing phrases and
  * starting queued ones), then applies the events in order, then starts the
@@ -35,10 +37,10 @@
  *
  * Letters to say: with `settings.promptLetters` (the console sets it when the
  * signal is the child's voice) the scene shows a big letter card, the letter
- * of repetition `turns` in the alphabet of the run's language (`promptLetter`).
- * The counting never depends on it.
+ * of repetition `turns + 1` in the alphabet of the run's language
+ * (`promptLetter`), lit during the music too. The counting never depends on it.
  *
- * _Requirements: music-box 1.1-1.5, 2.1-2.8, 3.1-3.5, 4.1-4.6, 5.1-5.3, 6.6, 8.1, 8.2_
+ * _Requirements: music-box 1.1-1.5, 2.1-2.8, 3.1-3.5, 4.1-4.6, 5.1-5.3, 6.6, 8.1, 8.2, 12.1, 12.4, 12.5_
  */
 import { revealAt } from '../../skeleton/src/index';
 import type { GameLogic, GameSettings, PhraseNote, SignalEvent } from '../../skeleton/src/index';

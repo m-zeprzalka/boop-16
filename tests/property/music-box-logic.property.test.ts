@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { MAX_QUEUED_PHRASES, createMusicBox, logic, queuedPhrases, type MusicBoxState } from '../../apps/music-box/logic';
+import { MAX_QUEUED_PHRASES, createMusicBox, logic, promptLetter, queuedPhrases, type MusicBoxState } from '../../apps/music-box/logic';
+import { revealAt } from '../../skeleton/src/index';
 import { MELODIES, melodyAt, melodyDurationMs, phraseDurationMs } from '../../apps/music-box/melodies';
 import { SignalEngine, type SignalEvent } from '../../skeleton/src/engine';
 import { NUM_RUNS, eventArb, elapsedArb, filtersArb, settingsArb, targetArb } from '../helpers/candle-keeper-arbs';
@@ -65,6 +66,28 @@ describe('music-box logic properties', () => {
           expect(s.queued).toBe(queuedPhrases(s));
         }
         expect(s.turns).toBe(Math.min(s.target, presses));
+      }),
+      NUM_RUNS,
+    );
+  });
+
+  // Feature: music-box, Property 7: with the voice, the card asks for the next letter at once, during the music too
+  it('Property 7: with the letters, the card shows letter turns + 1 after every update, also while a phrase plays, and the music stays at most one phrase behind', () => {
+    fc.assert(
+      fc.property(settingsArb(), melodyArb, fc.array(frameStepArb, { maxLength: 80 }), (settings, melody, steps) => {
+        let s = createMusicBox({ ...settings, promptLetters: true }, melody);
+        for (const { events, elapsedMs } of steps) {
+          const before = s;
+          s = logic.update(s, events, elapsedMs);
+          const done = s.turns >= s.target;
+          expect(promptLetter(s)).toBe(done ? '' : revealAt('letters', s.language, s.turns + 1));
+          // A repetition while a phrase plays moves the card in the same update and leaves that phrase playing.
+          if (s.turns > before.turns && before.playing && !before.finaleStarted && !done) {
+            expect(promptLetter(s)).not.toBe(promptLetter(before));
+            expect(s.playing).toBe(true);
+          }
+          expect(queuedPhrases(s)).toBeLessThanOrEqual(MAX_QUEUED_PHRASES);
+        }
       }),
       NUM_RUNS,
     );
