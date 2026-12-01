@@ -4,7 +4,7 @@
 
 [English version](README.md)
 
-Skeleton Key to przyjazna konsola retro w przeglądarce, **OLINEK-16BIT**, z małymi halloweenowymi grami dla dzieci z trudnościami ruchowymi lub mowy. W każdą grę gra się **jednym sygnałem włącz/wyłącz**: klikaniem (dowolny klawisz, stuknięcie w ekran albo przełącznik wspomagający działający jak klawisz), głosem dziecka albo, na telefonie lub tablecie, ruchem telefonu. Sposób gry wybierasz na ekranie telewizora na początku każdej gry. Terapeuta może dostroić czasy i liczbę powtórzeń, a potem wysłać rodzicowi link, żeby dziecko mogło zagrać w to samo ćwiczenie w domu. Wspiera ćwiczenia zadane przez terapeutę.
+Skeleton Key to przyjazna konsola retro w przeglądarce, **OLINEK-16BIT**, z małymi halloweenowymi grami dla dzieci z trudnościami ruchowymi lub mowy. W każdą grę gra się **jednym sygnałem włącz/wyłącz**: klikaniem (dowolny klawisz, stuknięcie w ekran albo przełącznik wspomagający działający jak klawisz), głosem dziecka, ruchem twarzy widzianym przez przednią kamerę (otwarcie buzi albo szerokie otwarcie oczu: dla dziecka, które nie może ani stuknąć, ani mówić) albo, na telefonie lub tablecie, ruchem telefonu. Sposób gry wybierasz na ekranie telewizora na początku każdej gry. Terapeuta może dostroić czasy i liczbę powtórzeń, a potem wysłać rodzicowi link, żeby dziecko mogło zagrać w to samo ćwiczenie w domu. Wspiera ćwiczenia zadane przez terapeutę.
 
 To także szablon: konsola, silnik sygnału, panel ustawień i wspólna grafika są w `skeleton/`, a każda gra to osobna aplikacja w `apps/`. Nowy folder z poprawnym `cartridge.json` sam pojawia się na półce.
 
@@ -15,13 +15,13 @@ To także szablon: konsola, silnik sygnału, panel ustawień i wspólna grafika 
 Nic nie rusza samo. Każdy krok to kliknięcie albo stuknięcie:
 
 1. **Wybierz grę** na ekranie telewizora (albo kliknij kartridż na półce). Kartridż wsuwa się do konsoli, a obraz przybliża się do telewizora.
-2. **Jak chcesz grać?** Stuknij **Klikanie** (stukaj w ekran lub naciśnij dowolny klawisz) albo **Głos** (wydaj dźwięk; przeglądarka zapyta o mikrofon dopiero teraz).
+2. **Jak chcesz grać?** Stuknij **Klikanie** (stukaj w ekran lub naciśnij dowolny klawisz), **Głos** (wydaj dźwięk; przeglądarka zapyta o mikrofon dopiero teraz) albo, gdy jest kamera, **Twarz** (otwórz buzię; przeglądarka zapyta o kamerę dopiero teraz). Przy grze twarzą obok gry, nigdy na niej, widać mały lustrzany obraz z kamery z miernikiem i napisem „Widzę twarz".
 3. **Przeczytaj instrukcję obok telewizora** (nad nim na telefonie lub tablecie trzymanym pionowo i na tablecie 4:3; na tabliczce przy półce, gdy duży ekran jest wyłączony). Mówi, co robić, np. „Stuknij, a duszek skoczy!", i nigdy nie zasłania gry. Za pierwszym razem spokojna animowana ikonka pokazuje, jak grać, przez kilka pierwszych powtórzeń; potem to samo zdanie zostaje, ciszej.
 4. **Zakończ** (pomarańczowy klawisz; domek na pasku dużego ekranu) kończy grę i pokazuje podsumowanie z przyciskami **Zagraj jeszcze raz** i **Wróć do gier**.
 
 - Na ścianie: przełącznik **słońce/księżyc** (wygląd dzienny lub nocny konsoli i wszystkich gier) oraz mały klawisz **EN/PL**. Konsola startuje po angielsku; polski włącza tylko ten klawisz, ustawienia albo link z `lang=pl` (język przeglądarki nie ma znaczenia).
 - Na telewizorze i na półce gry stoją w stałej kolejności: Strażnik Świecy, Łap Dynię, Skok Duszka, Lot Duszka, Magiczny Kociołek, Pozytywka. Po grze (na ekranie końca gry albo w podsumowaniu) kliknięcie innego kartridża od razu go uruchamia: ten z konsoli wraca na półkę.
-- Klawisz z **zębatką** otwiera ustawienia: język, dzień czy noc, głośność, wysoki kontrast i „Przywróć ustawienia domyślne". Liczby zmienia się tylko dużymi przyciskami **−** i **+** (bez suwaków, więc palec przewijający panel niczego nie zmieni), a po każdej zmianie przez kilka sekund widać **Cofnij**. Reszta czeka w zwiniętej sekcji **Ustawienia zaawansowane (dla terapeuty)**: kalibracja i czułość mikrofonu, filtry czasowe, pole testowe, powtórzenia, litery lub liczby na krokach, okno złapania, tempo gry, melodia pozytywki, **skanowanie jednym przyciskiem** (podświetlenie przesuwa się samo, a jeden sygnał wybiera), **ruch telefonu** (telefony i tablety), duży ekran, mniej ruchu, link dla rodzica i instrukcja. Przy ustawieniach domyślnych nie są potrzebne.
+- Klawisz z **zębatką** otwiera ustawienia: język, dzień czy noc, głośność, wysoki kontrast i „Przywróć ustawienia domyślne". Liczby zmienia się tylko dużymi przyciskami **−** i **+** (bez suwaków, więc palec przewijający panel niczego nie zmieni), a po każdej zmianie przez kilka sekund widać **Cofnij**. Reszta czeka w zwiniętej sekcji **Ustawienia zaawansowane (dla terapeuty)**: kalibracja i czułość mikrofonu, filtry czasowe, pole testowe, powtórzenia, litery lub liczby na krokach, okno złapania, tempo gry, melodia pozytywki, **skanowanie jednym przyciskiem** (podświetlenie przesuwa się samo, a jeden sygnał wybiera), **ruch telefonu** (telefony i tablety), **ruch twarzy** (otwarta buzia albo szeroko otwarte oczy) i jego czułość, duży ekran, mniej ruchu, link dla rodzica i instrukcja. Przy ustawieniach domyślnych nie są potrzebne.
 - Każda gra działa też na własnej stronie, np. `apps/music-box/`. `debug.html` pokazuje na żywo poziom mikrofonu, próg i każde zdarzenie sygnału.
 
 **Instrukcja dla terapeuty i rodzica** (jedna strona, EN i PL): [`guide.html`](https://m-zeprzalka.github.io/kiroween-2026/guide.html#pl).
@@ -30,9 +30,10 @@ Nic nie rusza samo. Każdy krok to kliknięcie albo stuknięcie:
 
 ## Co nowego
 
+- **Gra twarzą** (dla dziecka, które nie może ani stuknąć, ani mówić). Wybierz **Twarz**, a dziecko otwiera buzię (albo, w ustawieniach zaawansowanych, szeroko otwiera oczy): przednia kamera i mały model twarzy działający na urządzeniu zamieniają to w ten sam jeden sygnał, więc działa z nim każda z sześciu gier. Obok gry widać lustrzany obraz z kamery z miernikiem i napisem „Widzę twarz"; ruch trzeba chwilę przytrzymać, więc mówienie czy spojrzenie się nie liczą, a bez twarzy nic się nie liczy. Nic nie opuszcza urządzenia: model pochodzi z tej strony i pobiera się dopiero przy pierwszej grze twarzą.
 - **Czytelniej w czasie gry** (po pierwszych testach z dziećmi). Instrukcja gry zeszła z obrazu telewizora, obok niego albo nad niego, więc nigdy nie zasłania gry. Ustawienia zmienia się tylko dużymi przyciskami − i +, a po każdej zmianie jest Cofnij. Dziecko może mówić w czasie muzyki pozytywki: mikrofon działa z redukcją echa, a gdy konsola gra własny dźwięk, głos musi być wyraźnie głośniejszy od progu, zamiast być pomijany. Cichsze dźwięki, odrobinę wyższy próg głosu (mniej szumu z pokoju), kliknięcie innego kartridża po grze od razu go uruchamia, domyślnie angielski, gry w stałej kolejności i czytelna ikonka mikrofonu dla głosu.
 - **Prosto i bez pomyłek** (po wypróbowaniu przez terapeutę). Nic się nie rusza, nie startuje i nie słucha, dopóki nie klikniesz: podświetlenie nie wędruje już po kartridżach, przypadkowy sygnał nie uruchamia gry, mikrofon działa tylko w czasie gry na głos, a ustawienia nigdy nie otwierają się same. Telewizor pokazuje gry z nazwami, sposób gry wybiera się na początku każdej gry, każda gra mówi dziecku, co robić, EJECT to teraz **Zakończ**, a ustawienia pokazują pięć rzeczy, resztę chowając dla terapeuty. Skanowanie jednym przyciskiem zostało jako opcja zaawansowana. Dmuchanie wycofaliśmy jako sygnał: dziecku, które mocno dmucha w mikrofon, może się zakręcić w głowie.
-- **Jeden sygnał, trzy sposoby.** Klawisz lub przełącznik, głos i przechylenie telefonu dają tę samą oś czasu włącz/wyłącz. Jeden czysty silnik sygnału zamienia ją na `press`, `release` i `hold`, więc każda gra działa z każdym źródłem, a gra nigdy nie wie, skąd przyszedł sygnał.
+- **Jeden sygnał, cztery sposoby.** Klawisz lub przełącznik, głos, ruch twarzy i przechylenie telefonu dają tę samą oś czasu włącz/wyłącz. Jeden czysty silnik sygnału zamienia ją na `press`, `release` i `hold`, więc każda gra działa z każdym źródłem, a gra nigdy nie wie, skąd przyszedł sygnał.
 - **Czasy terapeuty w każdej grze.** Opóźnienie akceptacji (drżenie, przypadkowy dotyk), okno ignorowania powtórzeń (podwójne uderzenia) i próg przytrzymania są stosowane raz, w silniku, zanim gra zobaczy sygnał.
 - **Jeden link zamiast konta.** Wszystkie ustawienia są w adresie URL. Terapeuta kopiuje jeden link dla rodzica; nic nie jest zapisywane na serwerze, bo go nie ma.
 - **Da się przejść jednym sygnałem i to jest udowodnione.** Testy property-based i niezmienniki same znajdują każdy kartridż i dowodzą, że da się go ukończyć jednym sygnałem przy dowolnych ustawieniach filtrów, że postęp nigdy nie spada, a podsumowanie liczy każdy przyjęty sygnał.
@@ -58,9 +59,9 @@ Każda sesja kończy się podsumowaniem: powtórzenia, czas sesji i najdłuższe
 źródło sygnału -> adapter -> silnik sygnału (filtry terapeuty) -> press / release / hold -> gra
 ```
 
-- **Adaptery** (`skeleton/src/adapters/`) zamieniają źródło na oś czasu włącz/wyłącz: naciśnięcie (klawisze, wskaźnik, dotyk), dźwięk (poziom mikrofonu nad skalibrowanym progiem, z histerezą) i ruch (pochylenie telefonu względem pozycji startowej, z wektora grawitacji, z histerezą).
+- **Adaptery** (`skeleton/src/adapters/`) zamieniają źródło na oś czasu włącz/wyłącz: naciśnięcie (klawisze, wskaźnik, dotyk), dźwięk (poziom mikrofonu nad skalibrowanym progiem, z histerezą) ruch (pochylenie telefonu względem pozycji startowej, z wektora grawitacji, z histerezą) i twarz (ruch twarzy z przedniej kamery: wynik `jawOpen` albo `eyeWide` z modelu twarzy działającego na urządzeniu, wygładzony, z histerezą, z krótkim przytrzymaniem, żeby naturalny ruch się nie liczył, i nigdy włączony bez twarzy; czyste reguły są w `face-gate.ts`).
 - **Silnik sygnału** (`skeleton/src/engine/`) to czysty TypeScript bez DOM i bez zegara: stosuje opóźnienie akceptacji, ignorowanie powtórzeń i próg przytrzymania, a wysyła tylko `press`, `release` i `hold`. Dlatego każde źródło działa w każdej grze, a gra nigdy nie wie, skąd przyszedł sygnał.
-- **Konsola** (`skeleton/src/console/`) znajduje kartridże, pokazuje je na telewizorze i na półce, odtwarza animację wkładania, pyta o sposób gry, uruchamia grę na ekranie telewizora z instrukcją obok lub nad nim (nigdy na grze) i pokazuje ustawienia oraz podsumowanie. Mikrofon i czujnik ruchu słuchają tylko w czasie gry. Wszystkie ustawienia są w adresie URL.
+- **Konsola** (`skeleton/src/console/`) znajduje kartridże, pokazuje je na telewizorze i na półce, odtwarza animację wkładania, pyta o sposób gry, uruchamia grę na ekranie telewizora z instrukcją obok lub nad nim (nigdy na grze) i pokazuje ustawienia oraz podsumowanie. Mikrofon, czujnik ruchu i kamera działają tylko w czasie gry. Wszystkie ustawienia są w adresie URL.
 - **Gra** to kartridż: `cartridge.json` (id, tytuły i cel terapii po angielsku i polsku, najlepsze sygnały, kolory i grafika naklejki, `howTo`: jedno krótkie zdanie dla klikania i jedno dla głosu, do instrukcji, oraz opcjonalne `order`, miejsce gry na liście gier), `logic.ts` (czysta logika: `create`, `update(state, events, elapsedMs)`, `progress`, `isComplete`), `scene.ts` (scena Phasera, która tylko rysuje stan i nigdy nie czyta wejścia), `index.html` i `main.ts`. Aplikacje importują tylko z `skeleton/src/index.ts` i nigdy z siebie nawzajem.
 
 ### Dodaj nowy kartridż
@@ -88,13 +89,13 @@ npm run build        # statyczny build dla GitHub Pages w dist/
 
 Hosting: GitHub Pages serwuje stronę pod `/kiroween-2026/` (domyślna ścieżka bazowa). Vercel serwuje ją od korzenia domeny: `vercel.json` buduje z `BASE_PATH=/`, a każdy inny hosting od korzenia może zrobić to samo.
 
-Mikrofon i czujnik ruchu wymagają HTTPS (albo localhost). Ruch telefonu jest dostępny na telefonach i tabletach, gdy włączysz go w ustawieniach zaawansowanych; na iPhonie prosi o zgodę, gdy stukniesz **Ruch**.
+Mikrofon, kamera i czujnik ruchu wymagają HTTPS (albo localhost). Ruch telefonu jest dostępny na telefonach i tabletach, gdy włączysz go w ustawieniach zaawansowanych; na iPhonie prosi o zgodę, gdy stukniesz **Ruch**. **Twarz** jest dostępna wszędzie, gdzie przeglądarka widzi kamerę. Pliki modelu twarzy (około 15 MB: środowisko WebAssembly MediaPipe i `skeleton/face/face_landmarker.task`) serwuje sama strona z folderu `face/` i pobierają się dopiero przy pierwszej grze twarzą; potem trzyma je pamięć offline, a nikt inny ich nie pobiera.
 
 ## Prywatność
 
 Bez kont. Nic nie jest nagrywane ani wysyłane. Wszystko działa na Twoim urządzeniu.
 
-Z mikrofonu brany jest tylko poziom głośności, który nigdy nie jest zapisywany, a mikrofon działa tylko w czasie gry na głos. Ostatnie ustawienia i to, które gry pokazały już instrukcję na pierwszy raz, są w pamięci lokalnej tej przeglądarki, tylko na tym urządzeniu. Aplikacja nie używa AI ani LLM podczas działania.
+Z mikrofonu brany jest tylko poziom głośności, który nigdy nie jest zapisywany, a mikrofon działa tylko w czasie gry na głos. Kamera działa tylko w czasie gry twarzą: jej obraz trafia do modelu twarzy działającego na tym urządzeniu (MediaPipe Face Landmarker, w przeglądarce), który zwraca tylko kilka liczb (jak szeroko otwarte są buzia albo oczy); żaden obraz nie jest zapisywany, nagrywany ani wysyłany, a pliki modelu pochodzą z tej strony, nie z usługi w chmurze. Ostatnie ustawienia i to, które gry pokazały już instrukcję na pierwszy raz, są w pamięci lokalnej tej przeglądarki, tylko na tym urządzeniu. Aplikacja nie używa podczas działania żadnego LLM ani AI w chmurze; jedyny model uczenia maszynowego to ten mały model twarzy na urządzeniu, i tylko w grze twarzą.
 
 ## To nie jest wyrób medyczny
 
@@ -110,6 +111,8 @@ To nie jest wyrób medyczny. Wspiera ćwiczenia zadane przez terapeutę.
 | [Vitest](https://vitest.dev) | Testy | MIT |
 | [fast-check](https://fast-check.dev) | Testy property-based | MIT |
 | @types/node | Typy Node do testów | MIT |
+| [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js) (`@mediapipe/tasks-vision`) 0.10.35 | Środowisko modelu twarzy (WebAssembly), na urządzeniu, ładowane tylko do gry twarzą; ta wersja nie zbiera statystyk użycia | Apache-2.0 |
+| [Model MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) (`face_landmarker.task`, float16, wersja 1) | Wyniki ruchów twarzy (`jawOpen`, `eyeWide`) do gry twarzą; trzymany w `skeleton/face/` | Apache-2.0 |
 
 Cała grafika jest rysowana w kodzie jako tablice pikseli (także ikony aplikacji, tworzone podczas budowania), a cały dźwięk syntezowany w Web Audio: bez plików graficznych i dźwiękowych, bez cudzych postaci i muzyki. Kołysanki to tradycyjne melodie z domeny publicznej we własnej aranżacji.
 
