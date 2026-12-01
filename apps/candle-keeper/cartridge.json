@@ -3,6 +3,7 @@
   "title": { "en": "Candle Keeper", "pl": "Strażnik Świecy" },
   "therapyGoal": { "en": "Long holds", "pl": "Długie przytrzymanie" },
   "bestSignals": ["sound", "press"],
+  "order": 1,
   "labelColors": { "background": "#261b52", "accent": "#ffd54f", "text": "#fff3cf" },
   "defaultRepetitions": "alphabet",
   "labelArt": "candle",

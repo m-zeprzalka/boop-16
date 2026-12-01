@@ -14,6 +14,9 @@ const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 const SIGNAL_KINDS: readonly SignalSourceKind[] = ['press', 'sound', 'motion'];
 /** The longest how-to sentence: it must fit the instruction plaque beside or above the TV. */
 export const HOW_TO_MAX_LENGTH = 80;
+/** The place on the games list a manifest may ask for: a whole number in this range (1 comes first). */
+export const ORDER_MIN = 1;
+export const ORDER_MAX = 999;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -125,6 +128,16 @@ export function validateManifest(data: unknown): ManifestValidationResult {
     }
   }
 
+  let order: number | undefined;
+  if (data.order !== undefined) {
+    const value = data.order;
+    if (typeof value === 'number' && Number.isInteger(value) && value >= ORDER_MIN && value <= ORDER_MAX) {
+      order = value;
+    } else {
+      errors.push(`order: when present, must be a whole number from ${ORDER_MIN} to ${ORDER_MAX}`);
+    }
+  }
+
   if (errors.length > 0 || id === null || title === null || therapyGoal === null ||
       bestSignals === null || labelColors === null) {
     return { ok: false, errors };
@@ -139,6 +152,7 @@ export function validateManifest(data: unknown): ManifestValidationResult {
     ...(labelArt === undefined ? {} : { labelArt }),
     ...(defaultRepetitions === undefined ? {} : { defaultRepetitions }),
     ...(howTo === undefined ? {} : { howTo }),
+    ...(order === undefined ? {} : { order }),
   };
   return { ok: true, manifest };
 }

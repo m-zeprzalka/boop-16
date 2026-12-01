@@ -48,6 +48,21 @@ describe('Manifest_Validator', () => {
     expect(validateManifest(without).ok).toBe(true);
   });
 
+  it('keeps a whole-number order from 1 to 999 and rejects anything else', () => {
+    const json = JSON.parse(readFileSync(join(appsDir, 'ghost-glide', 'cartridge.json'), 'utf8'));
+    const ok = validateManifest(json);
+    expect(ok.ok && ok.manifest.order).toBe(4);
+    for (const order of [0, -1, 1000, 2.5, '3', null, Number.NaN]) {
+      const bad = validateManifest({ ...json, order });
+      expect(bad.ok, String(order)).toBe(false);
+      if (!bad.ok) expect(bad.errors).toContain('order: when present, must be a whole number from 1 to 999');
+    }
+    const without = { ...json };
+    delete without.order;
+    const plain = validateManifest(without);
+    expect(plain.ok && plain.manifest.order).toBeUndefined();
+  });
+
   it('ignores the withdrawn tutorialAt field (the instructions are never on the TV picture)', () => {
     const json = JSON.parse(readFileSync(join(appsDir, 'ghost-hop', 'cartridge.json'), 'utf8'));
     const result = validateManifest({ ...json, tutorialAt: 'top' });
@@ -55,6 +70,19 @@ describe('Manifest_Validator', () => {
     if (result.ok) expect('tutorialAt' in result.manifest).toBe(false);
   });
 
+  it('puts the six games in the agreed order', () => {
+    const order = (folder: string): number | undefined => {
+      const result = validateManifest(JSON.parse(readFileSync(join(appsDir, folder, 'cartridge.json'), 'utf8')));
+      return result.ok ? result.manifest.order : undefined;
+    };
+    const titles = readdirSync(appsDir)
+      .filter((folder) => existsSync(join(appsDir, folder, 'cartridge.json')))
+      .sort((a, b) => (order(a) ?? 1000) - (order(b) ?? 1000))
+      .map((folder) => JSON.parse(readFileSync(join(appsDir, folder, 'cartridge.json'), 'utf8')).id as string);
+    expect(titles.slice(0, 4)).toEqual(['candle-keeper', 'pumpkin-catch', 'ghost-hop', 'ghost-glide']);
+    expect(titles.at(-1)).toBe('music-box');
+    expect(titles).toHaveLength(6);
+  });
 
   it('no longer accepts blowing as a best signal (withdrawn)', () => {
     const json = JSON.parse(readFileSync(join(appsDir, 'ghost-hop', 'cartridge.json'), 'utf8'));

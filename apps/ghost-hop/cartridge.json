@@ -3,6 +3,7 @@
   "title": { "en": "Ghost Hop", "pl": "Skok Duszka" },
   "therapyGoal": { "en": "Cause and effect", "pl": "Przyczyna i skutek" },
   "bestSignals": ["press", "sound"],
+  "order": 3,
   "labelColors": { "background": "#261b52", "accent": "#ff8f2e", "text": "#fff3cf" },
   "defaultRepetitions": "alphabet",
   "labelArt": "ghost",

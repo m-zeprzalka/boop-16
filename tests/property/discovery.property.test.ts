@@ -20,7 +20,11 @@ const validWithId = (id: string): fc.Arbitrary<Record<string, unknown>> =>
     bestSignals: fc.subarray(['press', 'sound', 'motion'], { minLength: 1 }),
     labelColors: fc.record({ background: hex, accent: hex, text: hex }),
     labelArt: fc.option(text, { nil: undefined }),
-  }).map((m) => (m.labelArt === undefined ? (({ labelArt: _l, ...rest }) => rest)(m) : m));
+    order: fc.option(fc.integer({ min: 1, max: 6 }), { nil: undefined }),
+  }).map((m) => {
+    const { labelArt, order, ...rest } = m;
+    return { ...rest, ...(labelArt === undefined ? {} : { labelArt }), ...(order === undefined ? {} : { order }) };
+  });
 
 // Structurally invalid data, broken in one known way.
 const invalidArb: fc.Arbitrary<unknown> = fc.oneof(
@@ -94,14 +98,21 @@ describe('Discovery properties', () => {
     );
   });
 
-  // Feature: console-shell, Property 2: Shelf order follows folder name
-  // Validates: Requirements 2.6
-  it('Property 2: Shelf order follows folder name', () => {
+  // Feature: console-shell, Property 2: Shelf order follows the manifest order, then the folder name
+  // Validates: Requirements 2.6, 39.2
+  it('Property 2: Shelf order follows the manifest order, then the folder name', () => {
+    const rank = (s: ManifestSource): number => (s.data as { order?: number }).order ?? Number.POSITIVE_INFINITY;
     fc.assert(
       fc.property(validSourcesArb, (sources) => {
         const { shelf } = buildShelf(sources);
         const folders = shelf.map((e) => e.folder);
-        expect(folders).toEqual([...sources.map((s) => s.folder)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+        const expected = [...sources]
+          .sort((a, b) => (rank(a) !== rank(b) ? (rank(a) < rank(b) ? -1 : 1) : a.folder < b.folder ? -1 : a.folder > b.folder ? 1 : 0))
+          .map((s) => s.folder);
+        expect(folders).toEqual(expected);
+        // Every numbered game comes before every game without a number.
+        const firstPlain = shelf.findIndex((e) => e.manifest.order === undefined);
+        if (firstPlain >= 0) expect(shelf.slice(firstPlain).every((e) => e.manifest.order === undefined)).toBe(true);
         // Input order does not change the shelf.
         const reversed = buildShelf([...sources].reverse()).shelf.map((e) => e.folder);
         expect(reversed).toEqual(folders);

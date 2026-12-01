@@ -3,6 +3,7 @@
   "title": { "en": "Potion Pot", "pl": "Magiczny Kociołek" },
   "therapyGoal": { "en": "Choosing", "pl": "Wybieranie" },
   "bestSignals": ["press", "sound", "motion"],
+  "order": 5,
   "labelColors": { "background": "#1c3438", "accent": "#a3f2d4", "text": "#fff3cf" },
   "labelArt": "potion",
   "howTo": {

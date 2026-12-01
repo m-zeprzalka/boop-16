@@ -39,6 +39,11 @@ export interface Manifest {
   readonly defaultRepetitions?: number | 'alphabet';
   /** The instruction sentence for each way of playing (see `HowTo`). Missing: a general sentence. */
   readonly howTo?: HowTo;
+  /**
+   * The game's place on the games list (the TV menu and the shelf): a whole number from 1
+   * to 999, lower first. Games without one follow, in folder-name order.
+   */
+  readonly order?: number;
 }
 
 /** What a game may reveal on each reached step: nothing, the step number, or a letter. */

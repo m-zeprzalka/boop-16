@@ -1,4 +1,4 @@
-// Pure Discovery list builder (Requirements 2.2-2.6, 2.8, 19.2).
+// Pure Discovery list builder (Requirements 2.2-2.6, 2.8, 19.2, 39).
 // No DOM, no Phaser, no import.meta.glob (that lives in boot.ts).
 
 import type { Manifest } from '../cartridge';
@@ -19,6 +19,14 @@ export const DEFAULT_LABEL_ART = 'default';
 
 function compareFolders(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Shelf order: the manifest's `order` (lower first; none after every numbered game), then the folder name. */
+export function compareShelfEntries(a: ShelfEntry, b: ShelfEntry): number {
+  const ao = a.manifest.order ?? Number.POSITIVE_INFINITY;
+  const bo = b.manifest.order ?? Number.POSITIVE_INFINITY;
+  if (ao !== bo) return ao < bo ? -1 : 1;
+  return compareFolders(a.folder, b.folder);
 }
 
 export function buildShelf(sources: readonly ManifestSource[]): {
@@ -55,5 +63,6 @@ export function buildShelf(sources: readonly ManifestSource[]): {
     });
   }
 
-  return { shelf, warnings };
+  // Duplicates were settled in folder-name order above; the games list follows `order`.
+  return { shelf: shelf.sort(compareShelfEntries), warnings };
 }

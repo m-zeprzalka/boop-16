@@ -90,6 +90,17 @@ const howToField: fc.Arbitrary<Field> = fc.oneof(
   fc.constantFrom<unknown>('Tap!', 5, null, [], { press: { en: 'a', pl: 'b' } }).map((value) => ({ value, valid: false })),
 );
 
+/** The games-list order: valid when absent or a whole number from 1 to 999. */
+const orderField: fc.Arbitrary<Field> = fc.oneof(
+  fc.constant({ value: undefined, valid: true }),
+  fc.integer({ min: 1, max: 999 }).map((value) => ({ value, valid: true })),
+  fc.oneof(
+    fc.integer({ min: -1000, max: 0 }),
+    fc.integer({ min: 1000, max: 100000 }),
+    fc.double({ min: 1.01, max: 998.99, noNaN: true }).filter((n) => !Number.isInteger(n)),
+    fc.constantFrom<unknown>('3', null, true, [], Number.NaN, Number.POSITIVE_INFINITY),
+  ).map((value) => ({ value, valid: false })),
+);
 
 describe('Manifest_Validator property tests', () => {
   // Feature: console-shell, Property 4: Manifest validator agrees with the structural predicate
@@ -104,7 +115,8 @@ describe('Manifest_Validator property tests', () => {
         colorsField,
         artField,
         howToField,
-        (id, title, goal, signals, colors, art, howTo) => {
+        orderField,
+        (id, title, goal, signals, colors, art, howTo, order) => {
           const data: Record<string, unknown> = {
             id: id.value,
             title: title.value,
@@ -114,7 +126,8 @@ describe('Manifest_Validator property tests', () => {
           };
           if (art.value !== undefined) data.labelArt = art.value;
           if (howTo.value !== undefined) data.howTo = howTo.value;
-          const expected = [id, title, goal, signals, colors, art, howTo].every((f) => f.valid);
+          if (order.value !== undefined) data.order = order.value;
+          const expected = [id, title, goal, signals, colors, art, howTo, order].every((f) => f.valid);
           expect(validateManifest(data).ok).toBe(expected);
         },
       ),
