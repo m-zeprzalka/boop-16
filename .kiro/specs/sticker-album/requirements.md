@@ -34,7 +34,7 @@ The owner asked for it in these words: "the sticker album I would definitely add
 4. An animal SHALL never change a plate's size: the cloud and the tag of one letter, the Letter_Card, a cubby card no wider than a letter's, the row's and the path's reserved slots unchanged.
 5. WHILE the voice is the signal (`promptLetters`) and the reveal is `animals`, the Music Box and Pumpkin Catch cards and Ghost Glide's lanterns SHALL show the animal to name instead of the letter to say; with any other reveal, the letter as before.
 6. An alphabet game (`defaultRepetitions: 'alphabet'`) with the automatic length SHALL show every animal once (24 steps).
-7. WHAT a reveal says (`revealWords`) SHALL be the animal's name for an animal reveal and the text itself otherwise, so a hint or a read-aloud can say it.
+7. WHAT a reveal says (`revealWords`) SHALL be the animal's name for an animal reveal and the text itself otherwise; the Music Box, Pumpkin Catch and Ghost Glide `sayPrompt` SHALL give it, so the read-aloud key says "Say Fox!" / "Powiedz Lis!", never the reveal's code.
 8. THE games' rules SHALL not change: every game SHALL still be completable with one signal for any filters, with animals too.
 
 ### Requirement 3: Earning a sticker

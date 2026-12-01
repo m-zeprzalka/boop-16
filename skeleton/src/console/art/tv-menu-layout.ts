@@ -26,7 +26,7 @@ export const TV_MENU_CELL_MAX_W = 150;
 export const TV_MENU_CELL_MAX_H = 120;
 /** A game's name on the menu: at least this many CSS px (the em). */
 export const MENU_NAME_MIN_CSS = 16;
-/** The instruction sentence (beside or above the TV): at least this many CSS px (its em). */
+/** The instruction sentence in a full plaque (the desktop column, the caption plaque): at least this many CSS px (its em). */
 export const BANNER_TEXT_MIN_CSS = 20;
 /** The smallest interactive rect, in CSS px. */
 export const MENU_TARGET_MIN_CSS = 44;
@@ -123,7 +123,8 @@ export interface ControlChoicePlan {
 }
 
 /**
- * "How do you want to play?" on the TV picture `tv` with `count` (2 or 3) buttons.
+ * "How do you want to play?" on the TV picture `tv` with `count` buttons: two or three side
+ * by side; four (Tap, Voice, Move and Face) in two rows of two, so every name stays whole.
  * The title band holds `titleText` (one line, or two where it wraps) at the title scale.
  */
 export function planControlChoice(tv: Rect, count: number, cssPerArt: number, titleText = ''): ControlChoicePlan {
@@ -136,12 +137,14 @@ export function planControlChoice(tv: Rect, count: number, cssPerArt: number, ti
   const n = Math.max(0, Math.min(4, Math.floor(finite(count, 0))));
   const top = title.y + title.h + 4;
   const bottom = tv.y + tv.h - g;
-  const h = Math.max(1, bottom - top);
-  const w = n === 0 ? 0 : Math.max(1, Math.floor((tv.w - (n + 1) * g) / n));
-  const used = n * w + (n - 1) * g;
+  const cols = n === 4 ? 2 : n;
+  const rows = n === 4 ? 2 : 1;
+  const h = Math.max(1, Math.floor((bottom - top - (rows - 1) * g) / rows));
+  const w = n === 0 ? 0 : Math.max(1, Math.floor((tv.w - (cols + 1) * g) / cols));
+  const used = cols * w + (cols - 1) * g;
   const x0 = tv.x + Math.floor((tv.w - used) / 2);
   const buttons: Rect[] = [];
-  for (let i = 0; i < n; i++) buttons.push({ x: x0 + i * (w + g), y: top, w, h });
+  for (let i = 0; i < n; i++) buttons.push({ x: x0 + (i % cols) * (w + g), y: top + Math.floor(i / cols) * (h + g), w, h });
   return { title, buttons, titleScale, hintScale: baseFontScale(cssPerArt) };
 }
 

@@ -1,0 +1,81 @@
+/**
+ * The face model (browser only, loaded lazily): MediaPipe Tasks Vision Face Landmarker
+ * in VIDEO mode with blendshapes, run on the device.
+ *
+ * boot.ts imports this module with a dynamic `import()` only when a child plays with the
+ * face, so the library, its WebAssembly runtime and the model are fetched only then, and
+ * never by anyone who does not choose Face. They are served by this site itself, from
+ * `<base>/face/` (`skeleton/face/vite-plugin.ts` copies them into the build): no CDN.
+ * The service worker does not precache them; it keeps them after the first use, so the
+ * face also works offline from then on.
+ *
+ * Frames go from the video element into the model in the page's memory and nowhere else.
+ * This version of the library has no usage logging (a test checks it), so nothing is sent.
+ *
+ * _Requirements: face-adapter 2.3, 2.4, 2.5, 5.1-5.3_
+ */
+import { FaceLandmarker, FilesetResolver, type FaceLandmarkerOptions } from '@mediapipe/tasks-vision';
+import type { FaceDetector } from '../adapters/face-adapter';
+import type { FaceCategory } from '../adapters/face-gate';
+
+/** The model file in the face folder (float16, from MediaPipe's model card; Apache-2.0). */
+export const FACE_MODEL_FILE = 'face_landmarker.task';
+
+let loading: Promise<FaceDetector> | null = null;
+
+function options(dir: string, delegate: 'GPU' | 'CPU'): FaceLandmarkerOptions {
+  return {
+    baseOptions: { modelAssetPath: `${dir}/${FACE_MODEL_FILE}`, delegate },
+    runningMode: 'VIDEO',
+    numFaces: 1,
+    outputFaceBlendshapes: true,
+    outputFacialTransformationMatrixes: false,
+  };
+}
+
+async function create(dir: string): Promise<FaceDetector> {
+  const fileset = await FilesetResolver.forVisionTasks(dir);
+  let landmarker: FaceLandmarker;
+  try {
+    landmarker = await FaceLandmarker.createFromOptions(fileset, options(dir, 'GPU'));
+  } catch {
+    // No usable WebGL here: the CPU runs the same model a little slower.
+    landmarker = await FaceLandmarker.createFromOptions(fileset, options(dir, 'CPU'));
+  }
+  let lastVideo: HTMLVideoElement | null = null;
+  let lastVideoTime = -1;
+  let lastTimestamp = 0;
+  return {
+    detect(frame: unknown, timestamp: number): readonly FaceCategory[] | null | undefined {
+      const video = frame as HTMLVideoElement;
+      if (video === null || typeof video !== 'object' || !(video.readyState >= 2) || !(video.videoWidth > 0)) return undefined;
+      // Only a new camera frame is read.
+      if (video === lastVideo && video.currentTime === lastVideoTime) return undefined;
+      lastVideo = video;
+      lastVideoTime = video.currentTime;
+      // The model needs a strictly growing time, across games too (it is loaded once).
+      const at = Math.max(lastTimestamp + 1, Math.round(Number.isFinite(timestamp) ? timestamp : 0));
+      lastTimestamp = at;
+      const result = landmarker.detectForVideo(video, at);
+      const face = result.faceBlendshapes?.[0];
+      if (result.faceLandmarks.length === 0 || face === undefined) return null;
+      return face.categories;
+    },
+  };
+}
+
+/**
+ * The face model, loaded once and kept for the next game. `dir` is the folder with the
+ * WebAssembly files and the model, without a trailing slash (`<base>face`). A failed load
+ * is forgotten, so "Try the camera again" loads it again.
+ */
+export function loadFaceLandmarker(dir: string): Promise<FaceDetector> {
+  const clean = dir.replace(/\/+$/, '');
+  if (loading === null) {
+    loading = create(clean).catch((error: unknown) => {
+      loading = null;
+      throw error;
+    });
+  }
+  return loading;
+}

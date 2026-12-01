@@ -33,7 +33,7 @@
  *
  * _Requirements: ghost-glide 1.1-1.6, 2.1-2.6, 3.1-3.5, 4.1, 4.2, 5.1, 5.2, 6.1, 6.2_
  */
-import { revealAt } from '../../skeleton/src/index';
+import { revealAt, revealWords } from '../../skeleton/src/index';
 import type { GameLogic, GameSettings, PhraseNote, SignalEvent, StepReveal } from '../../skeleton/src/index';
 
 export const MIN_TARGET = 1;
@@ -426,6 +426,11 @@ export const logic: GameLogic<GhostGlideState> = {
   /** The summary counts the caught lanterns: a lantern that passed is a try, not a repetition. */
   repetitions(state: GhostGlideState): number {
     return state.caught;
+  },
+
+  /** The letter on the lantern coming now (with the voice), or its animal's name, for the read-aloud key. */
+  sayPrompt(state: GhostGlideState): string {
+    return state.promptLetters && state.lantern !== null ? revealWords(lanternLabel(state, state.lantern.index), state.language) : '';
   },
 };
 

@@ -10,13 +10,15 @@
  * The settings panel (DOM views) opens from the options key. While it is open, console-controller.ts
  * keeps every signal away from the game path (signal-gate.ts).
  *
- * Nothing starts on its own: the panel never opens by itself, and the microphone and the
- * motion sensor listen only while a game is played with them (`activeSignalSource`); on the
- * games list a tap or a key is the only signal. The way to play is chosen on the TV at the
- * start of every game, and that click starts its source (the microphone needs the gesture).
+ * Nothing starts on its own: the panel never opens by itself, and the microphone, the
+ * motion sensor and the camera listen only while a game is played with them
+ * (`activeSignalSource`); on the games list a tap or a key is the only signal. The way to
+ * play is chosen on the TV at the start of every game, and that click starts its source
+ * (the microphone and the camera need the gesture). The face model is loaded only then.
  *
  * Requirements: 2.1, 2.4, 2.9, 2.10, 5.x, 6.4, 8.x, 12.5, 12.12, 12.13, 15.x, 16.2, 16.7; therapist-panel 1, 2, 3.20-3.24, 4.10, 4.13, 8.1, 8.9, 8.10, 13.
  */
+import { FaceAdapter, type FaceAdapterError, type FaceStatus } from '../adapters/face-adapter';
 import { MotionAdapter, requestMotionPermission, type MotionPermissionApi } from '../adapters/motion-adapter';
 import { PressAdapter } from '../adapters/press-adapter';
 import type { PressEventListener, PressEventLike, PressEventTarget } from '../adapters/press-adapter';
@@ -49,7 +51,17 @@ import { loadCartridgeModules, type ModuleLoaders } from './cartridge-loader';
 import { createConsoleController, type ConsoleController, type ControllerView } from './console-controller';
 import { computeGateForSensitivity, soundErrorKey } from './calibration-wizard';
 import { activeSignalSource, controlOptions, isNavigationKey } from './control-choice';
-import { addSeenTutorial, formatSeenTutorials, parseSeenTutorials } from './tutorial';
+import { addSeenTutorial, formatSeenTutorials, parseSeenTutorials, tutorialText } from './tutorial';
+import {
+  READ_ALOUD_LABEL,
+  SPEECH_MUTE_AHEAD_MS,
+  createReadAloud,
+  readAloudState,
+  readAloudText,
+  type ReadAloudState,
+  type SpeechSynthesisLike,
+  type UtteranceLike,
+} from './read-aloud';
 import { buildShelf } from './discovery';
 import { createMotionRest } from './motion-rest';
 import { isOwnControl } from './own-control';
@@ -59,6 +71,8 @@ import { keepScreenAwake, type WakeLockEnv } from './wake-lock';
 import { createPanelCalibrationView, type PanelCalibrationViewHandle } from './panel-calibration-view';
 import { createPanelLinkView, type PanelLinkViewHandle } from './panel-link-view';
 import { createPanelMotionView, type MotionStatus, type PanelMotionViewHandle } from './panel-motion-view';
+import { createPanelFaceView, type PanelFaceViewHandle } from './panel-face-view';
+import { cameraMayExist, openFaceCamera, watchCameras, type FaceVideoCamera } from './face-camera';
 import { acceptsGameSignals, createPanelState, reducePanel, type PanelEvent, type PanelState } from './panel-reducer';
 import { createTherapistPanelView, type TherapistPanelView } from './therapist-panel-view';
 
@@ -259,6 +273,7 @@ export async function startConsole(
   let shellScreen: ShellScreen = 'home';
   let onShellScreen = (_screen: ShellScreen): void => undefined;
   let toggleBigScreen = (): void => undefined;
+  let readAloudKey = (): void => undefined;
 
   const host = createPhaserHost({
     parent,
@@ -275,6 +290,7 @@ export async function startConsole(
         bigScreen: settings.bigScreen,
         theme: settings.theme,
         scanning: settings.scanning,
+        faceGesture: settings.faceGesture,
       },
       onPickCartridge: (id) => controller?.pick(id),
       onPickHighlighted: () => controller?.pickHighlighted(),
@@ -287,6 +303,7 @@ export async function startConsole(
       onBackToGames: () => controller?.backToGames(),
       onHatchToggle: () => togglePanel(),
       onBigScreenToggle: () => toggleBigScreen(),
+      onReadAloud: () => readAloudKey(),
       onThemeToggle: () => {
         applySettings({ ...settings, theme: settings.theme === 'day' ? 'night' : 'day' });
         panelView?.render(panelState);
@@ -337,6 +354,15 @@ export async function startConsole(
   // Phone movement is offered only on a touch device with a motion sensor, when it is turned on.
   const touchDevice = typeof navigator !== 'undefined' && (navigator.maxTouchPoints ?? 0) > 0;
   const motionSensor = (globalThis as { DeviceMotionEvent?: unknown }).DeviceMotionEvent !== undefined;
+  // The face is offered where there is a camera (known a moment after load; a camera plugged in later counts too).
+  let cameraAvailable = false;
+  const checkCameras = (): void => {
+    void cameraMayExist().then((found) => {
+      cameraAvailable = found;
+    });
+  };
+  checkCameras();
+  const stopCameraWatch = watchCameras(checkCameras);
   const seenTutorials = (): readonly string[] => parseSeenTutorials(readSeenTutorialsText(storage));
 
   const ctl = createConsoleController({
@@ -349,7 +375,8 @@ export async function startConsole(
       host.mountGame({ scene: loaded.scene, getState, soundVolume: settings.volume / 100 }),
     unmountGame: () => host.unmountGame(),
     warn: (message) => console.warn(message),
-    controlOptions: () => controlOptions({ motionControl: settings.motionControl, touch: touchDevice, motionSensor }),
+    controlOptions: () =>
+      controlOptions({ motionControl: settings.motionControl, touch: touchDevice, motionSensor, camera: cameraAvailable }),
     // Inside the click (or key) that chose: the choice is kept for next time, and the
     // game's screen change then starts its source (syncSource) in the same gesture.
     onControlChosen: (source) => {
@@ -382,15 +409,68 @@ export async function startConsole(
     sound?.duck(startMs, end);
   });
 
-  // Signal source (15.1 - 15.4). In motion mode the press adapter stays active too: the engine
-  // hears the signal on while the key (or tap) or the tilt is on (motion-adapter 2.3).
+  // ----- reading the instructions aloud --------------------------------------------
+  // Only on a click on the read-aloud key, with a voice of the console's language that runs on
+  // the device (read-aloud.ts). While the app speaks (from the click to the utterance's end or
+  // error event) the voice signal is kept off: the engine is muted in voice mode, renewed while
+  // it speaks, then for OWN_SOUND_MARGIN_MS. The camera (the face) cannot hear the speech, so the
+  // face is never muted. Speech is louder than the soft game sounds and may
+  // not pass through the microphone's echo cancellation, so the gate is not just raised here.
+  const synth = (globalThis as { speechSynthesis?: SpeechSynthesisLike }).speechSynthesis;
+  const Utterance = (globalThis as { SpeechSynthesisUtterance?: new (text: string) => UtteranceLike }).SpeechSynthesisUtterance;
+  const muteForSpeech = (aheadMs: number): void => {
+    if (signalMode !== 'sound') return;
+    const now = performance.now();
+    ctl.mute(now, now + aheadMs);
+  };
+  let shownReadAloud: ReadAloudState | null = null;
+  let syncReadAloud = (): void => undefined;
+  const reader = createReadAloud({
+    synth: Utterance === undefined ? undefined : synth,
+    createUtterance: (text) => new (Utterance as new (text: string) => UtteranceLike)(text),
+    now: () => performance.now(),
+    onSpeakingChange: (speaking) => {
+      muteForSpeech(speaking ? SPEECH_MUTE_AHEAD_MS : OWN_SOUND_MARGIN_MS);
+      syncReadAloud();
+    },
+    onSpeakingTick: () => muteForSpeech(SPEECH_MUTE_AHEAD_MS),
+    onVoicesChange: () => syncReadAloud(),
+  });
+  syncReadAloud = () => {
+    const state = readAloudState(reader.hasVoice(settings.language), reader.speaking, settings.volume);
+    if (state === shownReadAloud) return;
+    shownReadAloud = state;
+    scene.setReadAloud(state);
+  };
+  /** How long the note of an unavailable read-aloud key stays. */
+  const READ_NOTE_MS = 5000;
+  readAloudKey = () => {
+    if (reader.speaking) {
+      reader.stop();
+      return;
+    }
+    const state = readAloudState(reader.hasVoice(settings.language), false, settings.volume);
+    if (state !== 'ready') {
+      showNotice(READ_ALOUD_LABEL[state], READ_NOTE_MS);
+      return;
+    }
+    const manifest = shelf.find((entry) => entry.manifest.id === ctl.shell.cartridgeId)?.manifest;
+    const sentence = tutorialText(manifest, settings.signalSource, settings.language, settings.faceGesture);
+    reader.speak(readAloudText(sentence, ctl.sayPrompt, settings.language), settings.language, settings.volume);
+  };
+  syncReadAloud();
+
+  // Signal source (15.1 - 15.4). In motion and face mode the press adapter stays active too: the
+  // engine hears the signal on while the key (or tap) or the tilt or the face gesture is on
+  // (motion-adapter 2.3, face-adapter 2.7).
   const press = new PressAdapter({ target: createPressTarget(() => ctl.menuShown) });
   let pressRunning = false;
   let pressOn = false;
   let motionOn = false;
+  let faceOn = false;
   const onRaw = (timestamp: number, on: boolean): void => {
     pressOn = on;
-    ctl.onRaw(timestamp, on || (signalMode === 'motion' && motionOn));
+    ctl.onRaw(timestamp, on || (signalMode === 'motion' && motionOn) || (signalMode === 'face' && faceOn));
   };
   let sound: SoundAdapter | null = null;
   let soundStarting: Promise<void> | null = null;
@@ -445,10 +525,10 @@ export async function startConsole(
     scene.setNotice(null);
   }
   /** Shows a short notice, then takes it away again (it never covers the game for long). */
-  function showNotice(key: string): void {
+  function showNotice(key: string, ms = NOTICE_MS): void {
     clearNotice();
     scene.setNotice(key);
-    noticeTimer = setTimeout(clearNotice, NOTICE_MS);
+    noticeTimer = setTimeout(clearNotice, ms);
   }
 
   // ----- sound source ------------------------------------------------------
@@ -586,12 +666,100 @@ export async function startConsole(
     setMotionStatus('waiting');
   }
 
+  // ----- face source (the front camera and the on-device face model) -----------
+  let face: FaceAdapter | null = null;
+  let faceCamera: FaceVideoCamera | null = null;
+  /** What the preview shows before the first reading: the camera opening, the model loading, running. */
+  let faceFeedStatus: FaceStatus | null = null;
+  let faceView: PanelFaceViewHandle | null = null;
+
+  const onFaceRaw = (timestamp: number, on: boolean): void => {
+    faceOn = on;
+    ctl.onRaw(timestamp, on || pressOn);
+  };
+
+  /** Tells the scene's face preview where the face stands (only on a real change: never once a frame). */
+  function pushFaceFeed(): void {
+    scene.setFaceView(face === null || faceFeedStatus === null ? null : { status: faceFeedStatus, video: faceCamera?.frame ?? null });
+  }
+
+  /** The face could not start: a short notice, the reason and its help in the settings, and back to tapping. */
+  function faceFailed(error: FaceAdapterError): void {
+    face = null;
+    faceOn = false;
+    faceCamera = null;
+    faceFeedStatus = null;
+    pushFaceFeed();
+    faceView?.reportError(error.reason, error.name);
+    if (settings.signalSource !== 'face') return;
+    if (panelView === null || !panelView.isOpen()) showNotice('face.error.short');
+    // The same path as a change in the settings: the press adapter alone, persisted.
+    dispatchPanel({ type: 'settingChanged', field: 'signalSource', value: 'press' });
+    panelView?.render(panelState);
+  }
+
+  /**
+   * Opens the camera (inside the click that chose Face: the browser's prompt needs the gesture)
+   * and loads the face model at the same time, the first time from this site's `face/` folder.
+   */
+  function ensureFaceStarted(): void {
+    if (face !== null) return;
+    faceView?.clearError();
+    const adapter = new FaceAdapter({
+      openCamera: () =>
+        openFaceCamera().then((camera) => {
+          if (face === adapter) faceCamera = camera;
+          return camera;
+        }),
+      loadDetector: () =>
+        import('./face-landmarker').then((module) => module.loadFaceLandmarker(`${import.meta.env.BASE_URL}face`)),
+      getGesture: () => settings.faceGesture,
+      getSensitivity: () => settings.faceSensitivity,
+      onStatus: (status) => {
+        if (face !== adapter) return;
+        // Found or not changes with every frame: the preview follows that from the readings.
+        const next: FaceStatus = status === 'found' ? 'searching' : status;
+        if (next === faceFeedStatus) return;
+        faceFeedStatus = next;
+        pushFaceFeed();
+      },
+      onReading: (reading) => {
+        if (face === adapter) scene.pushFaceReading(reading);
+      },
+      onError: (error) => {
+        if (face === adapter) faceFailed(error);
+      },
+    });
+    face = adapter;
+    faceFeedStatus = 'starting';
+    pushFaceFeed();
+    void adapter.start(onFaceRaw);
+  }
+
+  /** Turns the camera off (its light goes out); the model stays loaded for the next game. */
+  function stopFace(): void {
+    if (face === null) return;
+    const adapter = face;
+    face = null;
+    adapter.stop();
+    faceOn = false;
+    faceCamera = null;
+    faceFeedStatus = null;
+    pushFaceFeed();
+  }
+
+  // No camera frames come while the page is hidden: the face signal goes off then.
+  const onVisibility = (): void => {
+    if (document.visibilityState === 'hidden') face?.release(performance.now());
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+
   /**
    * Starts and stops the signal sources for the screen (`activeSignalSource`): the chosen way
-   * of playing during a game, a tap or a key everywhere else. The microphone and the motion
-   * sensor never run on the games list. While the settings are open the calibration and the
-   * motion test may keep them on; they stop when the settings close. The old source's signal
-   * is reported off.
+   * of playing during a game, a tap or a key everywhere else. The microphone, the motion
+   * sensor and the camera never run on the games list. While the settings are open the
+   * calibration and the motion test may keep them on; they stop when the settings close. The
+   * old source's signal is reported off.
    */
   function syncSource(): void {
     const mode = activeSignalSource(shellScreen, settings);
@@ -601,6 +769,7 @@ export async function startConsole(
       signalMode = mode;
       pressOn = false;
       motionOn = false;
+      faceOn = false;
       ctl.onRaw(performance.now(), false);
     }
     if (mode === 'sound') {
@@ -612,6 +781,8 @@ export async function startConsole(
     }
     if (mode === 'motion') ensureMotionStarted();
     else if (!tools) stopMotion();
+    if (mode === 'face') ensureFaceStarted();
+    else stopFace();
   }
 
   /**
@@ -633,8 +804,12 @@ export async function startConsole(
       });
     }
     if (change.volume) beeps.setVolume(next.volume / 100);
+    // A new language reads with another voice: what was being read stops.
+    if (change.language) reader.stop();
+    if (change.language || change.volume) syncReadAloud();
     if (change.signalSource || change.scanning) syncSource();
     if (change.theme) host.setViewSettings({ theme: next.theme });
+    if (change.face) host.setViewSettings({ faceGesture: next.faceGesture });
     if (change.scanning) host.setViewSettings({ scanning: next.scanning });
     if (change.bigScreen) {
       host.setViewSettings({ bigScreen: next.bigScreen });
@@ -683,6 +858,17 @@ export async function startConsole(
     onSetStart: () => motion?.setStartPosition(),
   });
 
+  faceView = createPanelFaceView({
+    view: panelView,
+    getState: () => panelState,
+    // "Try the camera again" (a click): the face is the way to play again; it starts once a game is on.
+    onRetry: () => {
+      dispatchPanel({ type: 'settingChanged', field: 'signalSource', value: 'face' });
+      panelView?.render(panelState);
+      syncSource();
+    },
+  });
+
   // ----- big screen -----------------------------------------------------------
   /** The TV fills the window from "How do you want to play?" to the end of the game, when the big-screen setting is on. */
   function syncTheatre(): void {
@@ -699,8 +885,11 @@ export async function startConsole(
 
   onShellScreen = (screen) => {
     syncTheatre();
-    // A microphone notice belongs to the game it happened in.
-    if (screen !== 'playing') clearNotice();
+    // A microphone notice belongs to the game it happened in, and so does reading its instructions.
+    if (screen !== 'playing') {
+      clearNotice();
+      reader.stop();
+    }
     syncSource();
     if (screen === 'playing' && signalMode === 'motion' && motion !== null && motion.hasReadings) {
       if (motionRest.gameStarted(performance.now(), motionOn)) motion.setStartPosition();
@@ -734,12 +923,17 @@ export async function startConsole(
     },
     destroy(): void {
       clearNotice();
+      reader.destroy();
       wakeLock.stop();
       stopMicWatch();
       removeTouchGuards();
       stopPress();
       sound?.stop();
       stopMotion();
+      stopFace();
+      stopCameraWatch();
+      document.removeEventListener('visibilitychange', onVisibility);
+      faceView?.destroy();
       motionView?.destroy();
       linkView?.destroy();
       calibrationView?.destroy();

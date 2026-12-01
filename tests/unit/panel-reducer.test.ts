@@ -119,6 +119,16 @@ describe('panel reducer', () => {
     expect(run(s, { type: 'settingChanged', field: 'signalSource', value: 'blow' as never }).settings).toBe(s.settings);
   });
 
+  it('chooses the face, its gesture and its sensitivity, clamped, and refuses an unknown gesture (face-adapter 3.4)', () => {
+    const s = run(opened(), { type: 'settingChanged', field: 'signalSource', value: 'face' });
+    expect(s.settings.signalSource).toBe('face');
+    const eyes = run(s, { type: 'settingChanged', field: 'faceGesture', value: 'eyes' });
+    expect(eyes.settings.faceGesture).toBe('eyes');
+    expect(run(eyes, { type: 'settingChanged', field: 'faceGesture', value: 'nose' as never }).settings).toBe(eyes.settings);
+    expect(run(eyes, { type: 'settingChanged', field: 'faceSensitivity', value: 140 }).settings.faceSensitivity).toBe(100);
+    expect(run(eyes, { type: 'settingChanged', field: 'faceSensitivity', value: 30 }).settings.faceSensitivity).toBe(30);
+  });
+
   it('"Reset to default settings" sets every setting to the given defaults, keeping the panel open', () => {
     const changed = run(
       opened(),

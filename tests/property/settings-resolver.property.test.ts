@@ -51,6 +51,8 @@ const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   repetitionsAuto: fc.boolean(),
   gameSpeed: fc.integer({ min: 40, max: 160 }),
   song: fc.constantFrom(...SONG_IDS),
+  faceGesture: fc.constantFrom('mouth' as const, 'eyes' as const),
+  faceSensitivity: fc.integer({ min: 0, max: 100 }),
 }).map((s) => clampConsoleSettings(s));
 
 const ctxArb = fc.record({

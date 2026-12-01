@@ -611,7 +611,7 @@ The panel's top level holds language, day or night, volume, high contrast and "R
 
 ### The instructions beside the game (Requirement 37)
 
-- `art/layout.ts`: a region `instructions` and `Layout.instructionsAt` (`caption`, `above` or `beside`). The room: the caption plaque (the same rect). The big screen (`buildTheatre`): two candidates, a band above the TV (`BAND_LINES_MIN` 3 to `BAND_LINES_MAX` 8 lines of the instruction scale) and, in landscape, a column on the TV's left (`COLUMN_TEXT_MIN` 72 to `COLUMN_TEXT_MAX` 120 font px of text); each is fitted in a few rounds (the key side, the instruction scale and the region's extent depend on the scale; the region grows into the window's free space and never past its maximum); landscape takes the one with the larger TV, beside on a tie; portrait always the band. The art grid is exactly the content (`fitArt`), so the canvas centring centres it.
+- `art/layout.ts`: a region `instructions` and `Layout.instructionsAt` (`caption`, `above` or `beside`). The room: the caption plaque (the same rect). The big screen (`buildTheatre`): two candidates, a band above the TV (`BAND_LINES_MIN` 3 to `BAND_LINES_MAX` 8 lines of the instruction scale) and, in landscape, a column on the TV's left (`COLUMN_TEXT_MIN` 72 to `COLUMN_TEXT_MAX` 120 font px of text); each is fitted in a few rounds (the key side, the instruction scale and the region's extent depend on the scale; the region grows into the window's free space and never past its maximum); landscape takes the one with the larger TV, beside on a tie; portrait always the band. The art grid is exactly the content (`fitArt`), so the canvas centring centres it. (Since Requirement 43 the band is a compact strip under the TV: see "The game first".)
 - `art/instruction-layout.ts` (pure): `planInstruction(region, sentence, cssPerArt, icon)` sets the plaque (the region less its 2-px shadow), the icon plate (left of the text in a wide region, above it in a tall one), the icon scale (about two lines of text, 1x-3x) and the sentence in the largest role that fits (display, title, heading, then body; never under `bannerFontScale`), balanced, with no word cut (`wordsFit`); the icon gives way first, the text alone is the last resort. `planNamePlaque(region, name, goal, cssPerArt)` sets the game's name and its goal for the big screen before and after a game.
 - `console-scene.ts`: nothing is drawn over the TV picture while a game runs. `drawInstructionPlaque` draws the plan: lively (cream paper, a lavender rule, gold pins, the animated icon) or quiet (lavender paper, a lilac rule, the icon on frame 0); high contrast black with a 2-px (lively) or 1-px (quiet) white border. In the room the caption plaque shows it while the TV is a hole; on the big screen `drawTheatreInstructions` draws it, or the name plaque before and after the game. `TEXT_PAIRS` gains ink on lavender (7.2:1).
 - `cartridge.ts` and `manifest-validator.ts`: `tutorialAt` is gone (an old manifest that still has it is valid; the field is ignored).
@@ -651,21 +651,21 @@ The panel's top level holds language, day or night, volume, high contrast and "R
 
 ### Property 35: The instructions never lie on the TV picture
 
-*For any* supported window, in the room and on the big screen, the instruction region lies inside the art, apart from the TV cabinet, the TV picture, the keys, the console body and every cartridge cell; on the big screen it is a band above or a column beside the TV, in the room the caption plaque.
+*For any* supported window, in the room and on the big screen, the instruction region lies inside the art, apart from the TV cabinet, the TV picture, the keys, the console body and every cartridge cell; on the big screen it is a strip under or a column beside the TV, in the room the caption plaque.
 
 **Validates: Requirements 33.4, 37.1, 37.2** (tests/property/instruction-layout.property.test.ts)
 
 ### Property 36: Every instruction sentence fits its region
 
-*For any* supported window, layout and shipped sentence (every game's two sentences in both languages, and the general ones), the plan fits: the icon is shown, the plate and every line lie inside the plaque's padding and apart, and the text is at least the instruction scale (20 CSS px or more).
+*For any* supported window, layout and shipped sentence (every game's two sentences in both languages, and the general ones), the plan fits: the icon and the read-aloud key (at least 44 CSS px) are shown, the plate, the key and every line lie inside the plaque's padding and apart; compact plans set the body at the base scale (16 CSS px or more) with a 1x icon, full plans at the instruction scale (20 CSS px or more).
 
-**Validates: Requirements 33.4, 37.3** (tests/property/instruction-layout.property.test.ts)
+**Validates: Requirements 33.4, 37.3, 43.2, 44.1** (tests/property/instruction-layout.property.test.ts)
 
 ### Property 37: The big screen places the instructions by its space and keeps the TV large
 
-*For any* supported window, a portrait window gets the band above; the band is as wide as the TV and above it, a column as tall as the TV and left of it; the TV stays 320 x 240 and at least as large as in the room.
+*For any* supported window, a portrait window gets the strip under the TV; the strip is as wide as the TV, under it and (in portrait) over the console's keys, a column as tall as the TV and left of it; the TV stays 320 x 240 and at least as large as in the room.
 
-**Validates: Requirements 21.1, 37.1, 37.2** (tests/property/instruction-layout.property.test.ts)
+**Validates: Requirements 21.1, 37.1, 37.2, 43.1** (tests/property/instruction-layout.property.test.ts)
 
 ### Property 38: A stepper press moves the value one ladder step toward its end and never leaves the range
 
@@ -678,6 +678,33 @@ The panel's top level holds language, day or night, volume, high contrast and "R
 *For any* sequence of panel changes and times, Undo is offered only within `UNDO_SHOW_MS` of the last change, and applying it gives exactly the settings from before the last run of changes on that one control.
 
 **Validates: Requirements 38.2** (tests/property/panel-undo.property.test.ts, tests/unit/panel-undo.test.ts)
+
+## The game first: compact instructions, reading aloud, the QR code (Requirements 43-45)
+
+### Compact instructions under the TV (Requirement 43)
+
+- `art/layout.ts`: `instructionsAt` is `caption`, `below` or `beside`. `buildTheatre` fits two candidates as before, but the band above is now a strip under the TV: in portrait the TV, the strip, then the console's key row; in landscape the strip under the TV and the key column beside it. Its height is fixed by `instructionStrip(regionW, scale, cssPerArt)` (pure, shared with the plan): room for `STRIP_TEXT_BUDGET` (330) font px of body text at the base scale over 2 to 4 lines, the icon plate (`INSTRUCTION_ICON_MAX_W` x `INSTRUCTION_ICON_MAX_H` at 1x, plus its pad) and the read-aloud key (`readKeySide`: at least 44 CSS px and `READ_KEY_MIN_ART` 20 art px); of the two arrangements (the icon and the key at the two ends, or stacked at the left) the lower one. It never grows into free space. The column keeps its 72-120 font px range.
+- `art/instruction-layout.ts`: `instructionStyle(layout)` is `compact` on the big screen's strip and on every big-screen region of a phone, else `full`. `planInstruction(region, sentence, cssPerArt, icon, { style, readKey })`: compact tries only the body at `baseFontScale` with a 1x icon; full keeps the roles of Requirement 37. Rows put the key at the right end or, where the strip says so (or, for a full plaque, where the ends leave too little room), under the icon at the left, the icon centred on a plate as wide as the key; columns put the icon and the key side by side over the text. A compact column is only as tall as what it holds, in the middle of its region. The plan returns `readKey`.
+
+### Reading the instructions aloud (Requirement 44)
+
+- `read-aloud.ts`: pure `voiceSpeaks`, `chooseVoice(voices, lang)` (local voices only; the default, then `en-GB`, `en-US` or `pl-PL`, then the browser's order), `readAloudText(sentence, say, lang)` (`read.say`: "Say: {what}!"), `speechVolume(volume)` (`min(1, volume / 50)`), `readAloudState(hasVoice, speaking, volume)` (`ready`, `speaking`, `noVoice`, `soundOff`; `READ_ALOUD_LABEL` gives each its i18n key). `createReadAloud(deps)` wraps a speech-synthesis-like object (boot passes `window.speechSynthesis` and `SpeechSynthesisUtterance`): `speak` cancels what was read, sets the voice, its language, the volume and `READ_ALOUD_RATE` (0.9), keeps the utterance referenced, reports speaking from the click (`onSpeakingChange(true)`) to its end or error event (`false`), calls `onSpeakingTick` every `SPEECH_MUTE_TICK_MS` (200), and takes a synthesizer idle for `SPEECH_IDLE_END_MS` (1000) after the first word as finished; late events of a replaced utterance change nothing.
+- `cartridge.ts`: `GameLogic.sayPrompt?(state)`; Music Box and Pumpkin Catch give `promptLetter`, Magic Pot the wish's word until the last brew, Ghost Glide the coming lantern's letter (all only with `promptLetters`). `console-controller.ts`: `sayPrompt` (the running game's, else '').
+- `art/read-key.ts`: `SPEAKER_GLYPH` and `SPEAKER_OFF_GLYPH` (11 x 9, one colour) and `glyphScale`. `console-scene.ts`: `drawReadKey` on the plaque (a lavender key cap, gold while reading, the crossed speaker in plum when unavailable; high contrast white on black, black on yellow), a DOM button `read` named by `READ_ALOUD_LABEL`; `setReadAloud(state)`, `onReadAloud`.
+- `boot.ts`: one reader for the page; `syncReadAloud` pushes the state on a voice list change, a language or volume change and a speaking change. The key reads (`tutorialText` plus the controller's `sayPrompt`), stops, or shows the note (`showNotice(key, 5000)`). While speaking with the voice as the signal, `ctl.mute(now, now + SPEECH_MUTE_AHEAD_MS)` is renewed on every tick and `ctl.mute(now, now + OWN_SOUND_MARGIN_MS)` follows the end: the engine mute (not the raised gate) because speech is louder than the soft game sounds and may not pass through the microphone's echo cancellation. Reading stops when the screen leaves `playing`, on a language change and on destroy.
+
+### The parent link as a QR code (Requirement 45)
+
+- `qr-code.ts` (pure, no dependency): `utf8Bytes`, the level-M tables (`ECC_PER_BLOCK_M`, `BLOCKS_M`), `rawDataModules`, `dataCodewords`, `byteCapacity`, `gfMultiply`, `rsGenerator`, `rsRemainder`, `formatBits`, `versionBits`, `alignmentPositions`, `maskFlips`, `interleavedCodewords`, `penaltyScore` (runs, 2 x 2 blocks, finder-like patterns, dark share) and `encodeQr(text, { mask?, minVersion? })` (the smallest version that holds the bytes; null over 2331 bytes); `qrPath(code)` gives one SVG rectangle per run of dark modules, offset by `QR_QUIET_ZONE` (4).
+- `panel-link-view.ts`: a row with the QR (an SVG, `shape-rendering: crispEdges`, `fill: var(--sk-ink)` on `var(--sk-cream)`, a 2-px edge, `qrModuleCss(size)` whole CSS px per module, 4 to 8, about `QR_TARGET_CSS` 240) and, beside it, the copy button over a hint (`link.qr.hint`); the field and the message below. It is redrawn only when the link changes.
+
+### Property 40: The strip under the TV is compact
+
+*For any* supported window whose big screen puts the instructions under the TV, the strip is at most half the TV picture tall and holds at most four lines of body text at the base scale.
+
+**Validates: Requirements 43.1, 43.2** (tests/property/instruction-layout.property.test.ts)
+
+Unit tests: `tests/unit/read-aloud.test.ts` (the voice choice, the text, the volume and state, the reader with a fake synthesizer: start, tick, end, stop, late events, the idle safety net, no voice, no synthesizer), `tests/unit/say-prompt.test.ts`, `tests/unit/qr-code.test.ts` (the ISO/IEC 18004 "01234567" and "HELLO WORLD" error correction, the format and version bits, the alignment centres and byte capacities from the standard's tables, two whole symbols from an independent encoder, the version choice, UTF-8), `tests/unit/panel-link.test.ts` (module size).
 
 ## Error Handling
 

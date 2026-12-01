@@ -64,6 +64,10 @@ export interface TherapistPanelSlots {
   readonly link: HTMLElement;
   /** Motion access, start position and the live angle meter. Shown while phone movement is turned on. */
   readonly motion: HTMLElement;
+  /** A camera error and the steps to turn the camera on, at the top of the settings (`panel-face-view.ts`). */
+  readonly camera: HTMLElement;
+  /** The note under the face gesture and its sensitivity, in the Advanced settings. */
+  readonly face: HTMLElement;
 }
 
 export interface TherapistPanelView {
@@ -126,6 +130,9 @@ const STEPPERS: Readonly<Record<StepperField, StepperSpec>> = {
   },
   volume: { field: 'volume', labelKey: 'control.volume', format: percent },
   sensitivity: { field: 'sensitivity', labelKey: 'control.sensitivity', descKey: 'control.sensitivity.desc', format: percent },
+  faceSensitivity: {
+    field: 'faceSensitivity', labelKey: 'control.faceSensitivity', descKey: 'control.faceSensitivity.desc', format: percent,
+  },
 };
 
 const STYLE_ID = 'sk-therapist-panel-style';
@@ -595,6 +602,12 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
   };
   micRetry.addEventListener('click', retryMicrophone);
 
+  // A camera error and its help (the face way to play) go here, filled by panel-face-view.ts.
+  const cameraSlot = el('div', 'sk-slot');
+  cameraSlot.id = `${id}-camera`;
+  cameraSlot.hidden = true;
+  sheet.appendChild(cameraSlot);
+
   const section = (groupKey: string, parent: HTMLElement = sheet): HTMLElement => {
     const sec = el('section');
     const heading = el('h3');
@@ -722,7 +735,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     return desc.id;
   };
 
-  const buildChoice = <F extends 'language' | 'stepReveal' | 'theme' | 'song'>(
+  const buildChoice = <F extends 'language' | 'stepReveal' | 'theme' | 'song' | 'faceGesture'>(
     parent: HTMLElement,
     field: F,
     labelKey: string,
@@ -982,6 +995,17 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     },
   );
 
+  // The face way to play: the gesture, how small a movement counts, and where the picture goes (nowhere).
+  const faceSection = section('panel.group.face', advancedBody);
+  buildChoice(faceSection, 'faceGesture', 'control.faceGesture', 'control.faceGesture.desc', [
+    { value: 'mouth', labelKey: 'control.faceGesture.mouth' },
+    { value: 'eyes', labelKey: 'control.faceGesture.eyes' },
+  ]);
+  buildStepper(faceSection, STEPPERS.faceSensitivity);
+  const faceSlot = el('div', 'sk-slot');
+  faceSlot.id = `${id}-face`;
+  faceSection.appendChild(faceSlot);
+
   const displaySection = section('panel.group.display', advancedBody);
   buildToggle(displaySection, 'reducedMotion', 'control.reducedMotion');
   buildToggle(displaySection, 'bigScreen', 'control.bigScreen');
@@ -1153,7 +1177,7 @@ export function createTherapistPanelView(props: TherapistPanelViewProps): Therap
     },
     isOpen: () => opened,
     root,
-    slots: { calibration: calibrationSlot, test: testSlot, link: linkSlot, motion: motionSlot },
+    slots: { calibration: calibrationSlot, test: testSlot, link: linkSlot, motion: motionSlot, camera: cameraSlot, face: faceSlot },
     addRenderHook(hook): () => void {
       hooks.add(hook);
       return () => {

@@ -404,6 +404,11 @@ export const logic: GameLogic<MagicPotState> = {
   repetitions(state: MagicPotState): number {
     return state.brewed;
   },
+
+  /** The name of what the ghost wants (with the voice), for the read-aloud key. */
+  sayPrompt(state: MagicPotState): string {
+    return state.brewed >= state.target ? '' : wishWord(state);
+  },
 };
 
 // ---------------------------------------------------------------------------

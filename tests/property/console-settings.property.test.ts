@@ -9,7 +9,7 @@ import {
 } from '../../skeleton/src/settings/console-settings';
 
 const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
-  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const),
+  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const, 'face' as const),
   scanning: fc.boolean(),
   motionControl: fc.boolean(),
   scanIntervalMs: fc.integer({ min: 500, max: 5000 }),
@@ -30,17 +30,19 @@ const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   repetitionsAuto: fc.boolean(),
   gameSpeed: fc.integer({ min: 40, max: 160 }),
   song: fc.constantFrom(...SONG_IDS),
+  faceGesture: fc.constantFrom('mouth' as const, 'eyes' as const),
+  faceSensitivity: fc.integer({ min: 0, max: 100 }),
 }).map((s) => clampConsoleSettings(s));
 
 const ctxArb = fc.record({
   prefersReducedMotion: fc.boolean(),
 });
 
-const KEYS = ['v', 'src', 'scanning', 'motion', 'scan', 'reps', 'contrast', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme', 'speed', 'song', 'foo', 'lang', 'reducedMotion'];
+const KEYS = ['v', 'src', 'scanning', 'motion', 'scan', 'reps', 'contrast', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme', 'speed', 'song', 'gesture', 'fsens', 'foo', 'lang', 'reducedMotion'];
 const valueArb = fc.oneof(
   fc.integer({ min: -100000, max: 100000 }).map(String),
   fc.constantFrom(
-    'press', 'sound', 'motion', 'blow', 'en', 'pl', '1', '0', 'true', 'false', '', 'abc', '1e9', 'NaN', 'Infinity', '%E0%A4%A', '-0.5',
+    'press', 'sound', 'motion', 'face', 'blow', 'mouth', 'eyes', 'en', 'pl', '1', '0', 'true', 'false', '', 'abc', '1e9', 'NaN', 'Infinity', '%E0%A4%A', '-0.5',
     'none', 'numbers', 'letters', 'NUMBERS', 'letters%20',
   ),
   fc.string(),
@@ -53,7 +55,7 @@ const pairsArb = (keys: string[]) =>
 function inRange(s: ConsoleSettings): boolean {
   const int = (n: number, lo: number, hi: number) => Number.isInteger(n) && n >= lo && n <= hi;
   return (
-    (s.signalSource === 'press' || s.signalSource === 'sound' || (s.signalSource === 'motion' && s.motionControl)) &&
+    (s.signalSource === 'press' || s.signalSource === 'sound' || s.signalSource === 'face' || (s.signalSource === 'motion' && s.motionControl)) &&
     typeof s.scanning === 'boolean' &&
     typeof s.motionControl === 'boolean' &&
     (s.language === 'en' || s.language === 'pl') &&
@@ -66,7 +68,9 @@ function inRange(s: ConsoleSettings): boolean {
     int(s.holdThresholdMs, 300, 5000) &&
     int(s.volume, 0, 100) &&
     int(s.sensitivity, 0, 100) &&
-    (s.stepReveal === 'none' || s.stepReveal === 'numbers' || s.stepReveal === 'letters' || s.stepReveal === 'animals')
+    (s.stepReveal === 'none' || s.stepReveal === 'numbers' || s.stepReveal === 'letters' || s.stepReveal === 'animals') &&
+    (s.faceGesture === 'mouth' || s.faceGesture === 'eyes') &&
+    int(s.faceSensitivity, 0, 100)
   );
 }
 
@@ -92,6 +96,8 @@ describe('Settings_Codec properties', () => {
           vol: 'volume',
           sens: 'sensitivity',
           reveal: 'stepReveal',
+          gesture: 'faceGesture',
+          fsens: 'faceSensitivity',
         };
         // The length is in the link exactly when the therapist set one (not automatic).
         expect(params.has('reps')).toBe(!settings.repetitionsAuto);
@@ -139,7 +145,7 @@ const rangeArb = (min: number, max: number) =>
   fc.oneof(fc.constant(min), fc.constant(max), fc.integer({ min, max }));
 
 const fullRangeSettingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
-  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const),
+  signalSource: fc.constantFrom('press' as const, 'sound' as const, 'motion' as const, 'face' as const),
   scanning: fc.boolean(),
   motionControl: fc.boolean(),
   scanIntervalMs: rangeArb(500, 5000),
@@ -160,9 +166,11 @@ const fullRangeSettingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
   repetitionsAuto: fc.boolean(),
   gameSpeed: fc.integer({ min: 40, max: 160 }),
   song: fc.constantFrom(...SONG_IDS),
+  faceGesture: fc.constantFrom('mouth' as const, 'eyes' as const),
+  faceSensitivity: rangeArb(0, 100),
 }).map((s) => clampConsoleSettings(s));
 
-const WRITE_ORDER = ['v', 'src', 'scanning', 'motion', 'scan', 'reps', 'lang', 'contrast', 'reducedMotion', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme', 'speed', 'song'];
+const WRITE_ORDER = ['v', 'src', 'scanning', 'motion', 'scan', 'reps', 'lang', 'contrast', 'reducedMotion', 'delay', 'repeat', 'hold', 'vol', 'sens', 'reveal', 'angle', 'win', 'big', 'theme', 'speed', 'song', 'gesture', 'fsens'];
 
 describe('Settings_Codec properties (therapist-panel)', () => {
   // Feature: therapist-panel, Property 7: Settings encode/decode round trip (extended fields)

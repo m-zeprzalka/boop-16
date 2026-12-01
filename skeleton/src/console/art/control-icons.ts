@@ -1,16 +1,18 @@
 /**
  * The ways-to-play icons, drawn in code: a tapping hand (Tap), a retro microphone
- * with sound waves (Voice) and a tilting phone (Move). They mark the buttons of "How
- * do you want to play?" and animate calmly on the instruction plaque (`TAP_HINT_ANIM`,
- * `VOICE_HINT_ANIM`, `TILT_HINT_ANIM` in motion.ts): every frame keeps the same
- * colours, so nothing flashes, and frame 0 is the resting look for reduced motion.
- * In high contrast the microphone is one whole white shape (`controlIconFrames`).
+ * with sound waves (Voice), a tilting phone (Move) and a friendly face in a camera's
+ * viewfinder (Face: the mouth opening, or the eyes opening wide). They mark the buttons
+ * of "How do you want to play?" and animate calmly on the instruction plaque
+ * (`TAP_HINT_ANIM`, `VOICE_HINT_ANIM`, `TILT_HINT_ANIM`, `FACE_HINT_ANIM` in motion.ts):
+ * every frame keeps the same colours, so nothing flashes, and frame 0 is the resting
+ * look for reduced motion. In high contrast the microphone and the face are one whole
+ * white shape (`controlIconFrames`).
  *
  * Pure: no Phaser, no DOM. Sprite chars are `SPRITE_PALETTE` keys. The icons are
  * drawn on a dark plate (`indigoDeep`), so the cream hand and the gold waves read
  * on any button or banner colour.
  */
-import { TAP_HINT_ANIM, TILT_HINT_ANIM, VOICE_HINT_ANIM, type AnimSpec } from './motion';
+import { FACE_HINT_ANIM, TAP_HINT_ANIM, TILT_HINT_ANIM, VOICE_HINT_ANIM, type AnimSpec } from './motion';
 import type { Sprite } from './sprites';
 
 export const TAP_ICON: readonly Sprite[] = Object.freeze([
@@ -229,7 +231,138 @@ export const TILT_ICON: readonly Sprite[] = Object.freeze([
   },
 ]);
 
-export type ControlIconName = 'tap' | 'voice' | 'tilt';
+/**
+ * Face (the mouth): a round friendly face in a camera's viewfinder (gold corner brackets),
+ * the mouth closed in a small smile, then open wide.
+ */
+export const FACE_ICON: readonly Sprite[] = Object.freeze([
+  {
+    rows: [
+      'ggggg................ggggg',
+      'ggggg................ggggg',
+      'gg......................gg',
+      'gg......................gg',
+      'gg........kkkkkk........gg',
+      '........kkcccccckk........',
+      '......kkcccccccccckk......',
+      '......kcccccccccccck......',
+      '.....kcccccccccccccck.....',
+      '....kcccccccccccccccck....',
+      '....kcccckkcccckkcccck....',
+      '....kcccckkcccckkcccck....',
+      '...kcccccccccccccccccvk...',
+      '...kccccccccccccccccvvk...',
+      '...kcccooccccccccoovvvk...',
+      '....kcccccccccccccvvvk....',
+      '....kccccckcccckcvvvvk....',
+      '....kcccccckeekcvvvvvk....',
+      '.....kcccccckkcvvvvvk.....',
+      '......kcccccccvvvvvk......',
+      '......kkcccccvvvvvkk......',
+      'gg......kkccvvvvkk......gg',
+      'gg........kkkkkk........gg',
+      'gg......................gg',
+      'ggggg................ggggg',
+      'ggggg................ggggg',
+    ],
+  },
+  {
+    rows: [
+      'ggggg................ggggg',
+      'ggggg................ggggg',
+      'gg......................gg',
+      'gg......................gg',
+      'gg........kkkkkk........gg',
+      '........kkcccccckk........',
+      '......kkcccccccccckk......',
+      '......kcccccccccccck......',
+      '.....kcccccccccccccck.....',
+      '....kcccccccccccccccck....',
+      '....kcccckkcccckkcccck....',
+      '....kcccckkcccckkcccck....',
+      '...kcccccccccccccccccvk...',
+      '...kccccccccccccccccvvk...',
+      '...kcccoocckkkkccoovvvk...',
+      '....kccccckeeeekccvvvk....',
+      '....kccccckeeeekcvvvvk....',
+      '....kccccckeoookvvvvvk....',
+      '.....kccccckkkkvvvvvk.....',
+      '......kcccccccvvvvvk......',
+      '......kkcccccvvvvvkk......',
+      'gg......kkccvvvvkk......gg',
+      'gg........kkkkkk........gg',
+      'gg......................gg',
+      'ggggg................ggggg',
+      'ggggg................ggggg',
+    ],
+  },
+]);
+
+/** Face (the eyes): the same face in the viewfinder, calm happy eyes, then the eyes open wide under raised brows. */
+export const FACE_EYES_ICON: readonly Sprite[] = Object.freeze([
+  {
+    rows: [
+      'ggggg................ggggg',
+      'ggggg................ggggg',
+      'gg......................gg',
+      'gg......................gg',
+      'gg........kkkkkk........gg',
+      '........kkcccccckk........',
+      '......kkcccccccccckk......',
+      '......kcccccccccccck......',
+      '.....kcccccccccccccck.....',
+      '....kccckkkcccckkkccck....',
+      '....kcccccccccccccccck....',
+      '....kccckckcccckckccck....',
+      '...kccccckcccccckccccvk...',
+      '...kccccccccccccccccvvk...',
+      '...kcccooccccccccoovvvk...',
+      '....kcccccccccccccvvvk....',
+      '....kccccccccccccvvvvk....',
+      '....kcccccckcckcvvvvvk....',
+      '.....kcccccceecvvvvvk.....',
+      '......kcccccccvvvvvk......',
+      '......kkcccccvvvvvkk......',
+      'gg......kkccvvvvkk......gg',
+      'gg........kkkkkk........gg',
+      'gg......................gg',
+      'ggggg................ggggg',
+      'ggggg................ggggg',
+    ],
+  },
+  {
+    rows: [
+      'ggggg................ggggg',
+      'ggggg................ggggg',
+      'gg......................gg',
+      'gg......................gg',
+      'gg........kkkkkk........gg',
+      '........kkcccccckk........',
+      '......kkckkcccckkckk......',
+      '......kckcckcckcckck......',
+      '.....kcccccccccccccck.....',
+      '....kcccckkcccckkcccck....',
+      '....kccckckkcckckkccck....',
+      '....kccckkkkcckkkkccck....',
+      '...kccccckkcccckkccccvk...',
+      '...kccccccccccccccccvvk...',
+      '...kcccooccccccccoovvvk...',
+      '....kcccccccccccccvvvk....',
+      '....kccccccccccccvvvvk....',
+      '....kcccccckcckcvvvvvk....',
+      '.....kcccccceecvvvvvk.....',
+      '......kcccccccvvvvvk......',
+      '......kkcccccvvvvvkk......',
+      'gg......kkccvvvvkk......gg',
+      'gg........kkkkkk........gg',
+      'gg......................gg',
+      'ggggg................ggggg',
+      'ggggg................ggggg',
+    ],
+  },
+]);
+
+export type ControlIconName = 'tap' | 'voice' | 'tilt' | 'face' | 'faceEyes';
 
 /** The frames and the animation of each icon. */
 export const CONTROL_ICONS: Readonly<Record<ControlIconName, { readonly frames: readonly Sprite[]; readonly anim: AnimSpec }>> =
@@ -237,6 +370,8 @@ export const CONTROL_ICONS: Readonly<Record<ControlIconName, { readonly frames: 
     tap: { frames: TAP_ICON, anim: TAP_HINT_ANIM },
     voice: { frames: VOICE_ICON, anim: VOICE_HINT_ANIM },
     tilt: { frames: TILT_ICON, anim: TILT_HINT_ANIM },
+    face: { frames: FACE_ICON, anim: FACE_HINT_ANIM },
+    faceEyes: { frames: FACE_EYES_ICON, anim: FACE_HINT_ANIM },
   });
 
 /**
@@ -252,8 +387,9 @@ export function controlIconFrames(name: ControlIconName, highContrast: boolean):
   return frames.map((frame) => ({ rows: frame.rows.map((row) => row.replace(/[lq]/g, 'v').replace(/e/g, 'o')) }));
 }
 
-/** The icon of a way to play. */
-export function controlIconFor(source: 'press' | 'sound' | 'motion'): ControlIconName {
+/** The icon of a way to play; the face shows its gesture (the mouth by default). */
+export function controlIconFor(source: 'press' | 'sound' | 'motion' | 'face', gesture: 'mouth' | 'eyes' = 'mouth'): ControlIconName {
+  if (source === 'face') return gesture === 'eyes' ? 'faceEyes' : 'face';
   return source === 'sound' ? 'voice' : source === 'motion' ? 'tilt' : 'tap';
 }
 

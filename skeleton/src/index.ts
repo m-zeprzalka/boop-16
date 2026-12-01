@@ -85,6 +85,42 @@ export type {
   Vec3,
 } from './adapters/motion-adapter';
 
+// Face gate and face adapter (a face gesture seen by the front camera; the model runs on the device)
+export {
+  FACE_GATE_IDLE,
+  FACE_GESTURES,
+  FACE_GESTURE_TUNING,
+  FACE_METER_ON_SHARE,
+  FACE_SENSITIVITY_DEFAULT,
+  FACE_SENSITIVITY_MAX,
+  FACE_SENSITIVITY_MIN,
+  clampFaceSensitivity,
+  faceGateParams,
+  faceMeterShare,
+  gestureScore,
+  isFaceGesture,
+  stepFaceGate,
+} from './adapters/face-gate';
+export type {
+  FaceCategory,
+  FaceFrame,
+  FaceGateParams,
+  FaceGateState,
+  FaceGesture,
+  FaceGestureTuning,
+} from './adapters/face-gate';
+export { FACE_FRAME_INTERVAL_MS, FACE_MAX_DETECT_FAILURES, FaceAdapter, classifyCameraError } from './adapters/face-adapter';
+export type {
+  FaceAdapterError,
+  FaceAdapterErrorReason,
+  FaceAdapterOptions,
+  FaceCamera,
+  FaceDetector,
+  FaceFrameScheduler,
+  FaceReading,
+  FaceStatus,
+} from './adapters/face-adapter';
+
 // Session
 export { pushLogEntry } from './session/event-log';
 export { createSessionTracker, updateSessionTracker } from './session/session-tracker';
@@ -113,6 +149,7 @@ export type { ShellEvent, ShellScreen, ShellState } from './console/shell-flow';
 export {
   activeSignalSource,
   controlOptions,
+  faceAvailable,
   isNavigationKey,
   motionAvailable,
   preselectedControl,
@@ -314,6 +351,7 @@ export {
   MAX_FLASH_HZ,
   POINTER_BOB_ANIM,
   PROGRESS_METER_ANIM,
+  FACE_HINT_ANIM,
   TAP_HINT_ANIM,
   TILT_HINT_ANIM,
   VOICE_HINT_ANIM,

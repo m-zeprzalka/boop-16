@@ -39,7 +39,7 @@
  *
  * _Requirements: pumpkin-catch 1.1-1.6, 2.1-2.7, 3.1-3.4, 4.1, 5.1-5.3, 6.3, 6.4_
  */
-import { revealAt } from '../../skeleton/src/index';
+import { revealAt, revealWords } from '../../skeleton/src/index';
 import type { GameLogic, GameSettings, PhraseNote, SignalEvent } from '../../skeleton/src/index';
 
 export const MIN_TARGET = 1;
@@ -330,6 +330,11 @@ export const logic: GameLogic<PumpkinCatchState> = {
   /** The summary counts the caught pumpkins: a miss is a try, not a repetition. */
   repetitions(state: PumpkinCatchState): number {
     return state.caught;
+  },
+
+  /** The letter to say for the pumpkin rolling now (with the voice), or the animal's name to say, for the read-aloud key. */
+  sayPrompt(state: PumpkinCatchState): string {
+    return revealWords(promptLetter(state), state.language);
   },
 };
 

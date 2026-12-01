@@ -44,7 +44,7 @@
  *
  * _Requirements: music-box 1.1-1.5, 2.1-2.8, 3.1-3.5, 4.1-4.6, 5.1-5.3, 6.6, 8.1, 8.2, 12.1, 12.4, 12.5_
  */
-import { revealAt } from '../../skeleton/src/index';
+import { revealAt, revealWords } from '../../skeleton/src/index';
 import type { GameLogic, GameSettings, PhraseNote, SignalEvent } from '../../skeleton/src/index';
 import { MELODIES, melodyAt, melodyDurationMs, melodyIndexForSong, phraseDurationMs } from './melodies';
 
@@ -279,6 +279,11 @@ export const logic: GameLogic<MusicBoxState> = {
 
   isReadyForSummary(state: MusicBoxState): boolean {
     return state.readyForSummary;
+  },
+
+  /** The letter to say for the next repetition (with the voice), or the animal's name to say, for the read-aloud key. */
+  sayPrompt(state: MusicBoxState): string {
+    return revealWords(promptLetter(state), state.language);
   },
 };
 

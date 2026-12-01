@@ -53,7 +53,7 @@ A reveal stays a string. `revealAt('animals', language, i)` returns `animal:<id>
 
 Game logic: Ghost Hop, Candle Keeper, Ghost Glide and Magic Pot keep `animals` as their run's reveal. Magic Pot labels each open cubby with the animal of its place (`tagFor`: the cat on the first, the dog on the second), as numbers label them 1 to 4. With the voice (`promptLetters`) Music Box and Pumpkin Catch fix `promptAnimals` at create (`settings.stepReveal === 'animals'`) and `promptLetter` gives the animal to name; Ghost Glide's `lanternLabel` gives the animal too. The rules, the counting and the one-signal invariants are unchanged (the shared arbitraries now include `animals`). An alphabet game shows every animal once (`repetitionTargetFor`: 24).
 
-`revealWords(reveal, lang)` (`sticker-album.ts`, with the names from I18n) is what a reveal says: "Fox" / "Lis" for an animal, the text itself for a letter or a number. A hint or a read-aloud uses it.
+`revealWords(reveal, lang)` (`sticker-album.ts`, with the names from I18n) is what a reveal says: "Fox" / "Lis" for an animal, the text itself for a letter or a number. The games' `sayPrompt` (Music Box, Pumpkin Catch, Ghost Glide) returns it, so the read-aloud key on the instructions says "Say Fox!" after the sentence; the voice sentences of the Music Box and Pumpkin Catch ask for "what is on the card", true for a letter and for an animal.
 
 ## The album
 
