@@ -18,7 +18,7 @@ export const SAMPLE_INTERVAL_MS = 20;
  * Gate used until a calibration succeeds: low, so a quiet child's voice counts
  * without shouting, yet a little over the hum of a quiet room. A calibration replaces it.
  */
-export const DEFAULT_GATE_SETTINGS: GateSettings = { gate: 0.05, hysteresisMargin: 0.018 };
+export const DEFAULT_GATE_SETTINGS: GateSettings = { gate: 0.045, hysteresisMargin: 0.016 };
 
 /**
  * A level below the off threshold turns the signal off only after this long,

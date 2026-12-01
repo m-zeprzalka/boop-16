@@ -153,7 +153,7 @@ describe('SoundAdapter release hangover', () => {
   });
 
   it('the default gate lets a quiet voice through, a little over the hum of a quiet room', () => {
-    expect(DEFAULT_GATE_SETTINGS).toEqual({ gate: 0.05, hysteresisMargin: 0.018 });
+    expect(DEFAULT_GATE_SETTINGS).toEqual({ gate: 0.045, hysteresisMargin: 0.016 });
     expect(DEFAULT_GATE_SETTINGS.hysteresisMargin).toBeLessThan(DEFAULT_GATE_SETTINGS.gate);
   });
 });

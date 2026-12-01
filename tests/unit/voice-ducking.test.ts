@@ -9,8 +9,8 @@ import { DEFAULT_GATE_SETTINGS } from '../../skeleton/src/adapters/sound-adapter
 import { startSoundAdapter } from '../helpers/sound-fakes';
 
 describe('voice ducking', () => {
-  it('raises the default gate 0.05 to 0.125 (2.5x), and a low gate by 0.06', () => {
-    expect(duckedGate(DEFAULT_GATE_SETTINGS.gate)).toBeCloseTo(0.125, 12);
+  it('raises the default gate 0.045 to 0.1125 (2.5x), and a low gate by 0.06', () => {
+    expect(duckedGate(DEFAULT_GATE_SETTINGS.gate)).toBeCloseTo(0.1125, 12);
     expect(duckedGate(0.02)).toBeCloseTo(0.08, 12);
     expect(duckedGate(0)).toBeCloseTo(0.06, 12);
     expect(duckedGate(Number.NaN)).toBeCloseTo(0.06, 12);
