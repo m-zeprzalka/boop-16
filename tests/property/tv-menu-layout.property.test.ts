@@ -2,11 +2,8 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { computeLayout, type Rect, type Viewport } from '../../skeleton/src/console/art/layout';
 import {
-  BANNER_TEXT_MIN_CSS,
   MENU_NAME_MIN_CSS,
   MENU_TARGET_MIN_CSS,
-  bannerFontScale,
-  bannerRect,
   menuGrid,
   planControlChoice,
   planTvMenu,
@@ -94,25 +91,6 @@ describe('"How do you want to play?"', () => {
           expect(Math.min(b.w, b.h) * layout.cssPerArt).toBeGreaterThanOrEqual(80);
           for (let j = i + 1; j < plan.buttons.length; j++) expect(overlaps(b, plan.buttons[j]!)).toBe(false);
         });
-      }),
-      { numRuns: 200 },
-    );
-  });
-});
-
-describe('the tutorial banner', () => {
-  // **Validates: Requirements 33.4**
-  it('sits over the bottom of the TV (or its top, when the game asks), at most half of it, with text >= 20 CSS px', () => {
-    fc.assert(
-      fc.property(supportedViewportArb, fc.integer({ min: 0, max: 400 }), fc.constantFrom<'top' | 'bottom' | undefined>('top', 'bottom', undefined), (vp, contentH, at) => {
-        const layout = computeLayout(vp, { theatre: true });
-        const tv = layout.regions.tvScreen;
-        const r = bannerRect(tv, contentH, at);
-        expect(inside(tv, r)).toBe(true);
-        expect(r.h).toBeLessThanOrEqual(tv.h / 2);
-        if (at === 'top') expect(r.y).toBeLessThan(tv.y + 10);
-        else expect(r.y + r.h).toBeGreaterThan(tv.y + tv.h - 10);
-        expect(EM * bannerFontScale(layout.cssPerArt) * layout.cssPerArt).toBeGreaterThanOrEqual(BANNER_TEXT_MIN_CSS);
       }),
       { numRuns: 200 },
     );

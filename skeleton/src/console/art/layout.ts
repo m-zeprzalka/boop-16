@@ -70,7 +70,16 @@ export type RegionId =
   | 'language'
   | 'bookcase'
   | 'caption'
-  | 'notice';
+  | 'notice'
+  | 'instructions';
+
+/**
+ * Where the game's instructions (the how-to sentence and its icon) go: never on the TV
+ * picture. `caption` (the room): on the caption plaque. `above`: a band above the TV
+ * (portrait phones and tablets, 4:3 landscape tablets). `beside`: a column left of the TV
+ * (16:9 desktops, landscape phones and other wide windows).
+ */
+export type InstructionPlace = 'caption' | 'above' | 'beside';
 
 /** How many wrapped lines each text region may hold. */
 export interface TextLineBudget {
@@ -126,6 +135,11 @@ export interface Layout {
    * day/night and language keys are empty rects (w = h = 0) and are not drawn.
    */
   readonly theatre: boolean;
+  /**
+   * Where `regions.instructions` lies: the caption plaque in the room, a band above the TV
+   * or a column beside it on the big screen. Fixed for a layout, so a game never jumps.
+   */
+  readonly instructionsAt: InstructionPlace;
   /** A phone-sized window (its short side under 600 CSS px): the room leaves out the window and the lamp in portrait. */
   readonly phone: boolean;
   /** Shelves on the bookcase: one for up to 6 cartridges, two for more. */
@@ -239,6 +253,33 @@ const SLOT_W = 52;
 
 /** Gap between stacked parts of the room. */
 const GAP = 6;
+
+/** The instruction sentence is at least this many CSS px (its em), like the earlier banner. */
+const INSTRUCTION_TEXT_MIN_CSS = 20;
+/** The instruction plaque's paper: padding at the sides and at the top and bottom, and its 2-px shadow. */
+const INSTRUCTION_PAD_X = 8;
+const INSTRUCTION_PAD_Y = 6;
+const INSTRUCTION_SHADOW = 2;
+/** Art px between the instruction region and the TV cabinet. */
+const INSTRUCTION_GAP = 4;
+/** A band above the TV holds at least this many lines at the instruction scale, and grows into free height up to... */
+const BAND_LINES_MIN = 3;
+/** ...this many lines (the scene then sets the sentence larger). */
+const BAND_LINES_MAX = 8;
+/** A column beside the TV is at least this many font px of text wide at the instruction scale... */
+const COLUMN_TEXT_MIN = 72;
+/** ...and grows into free width up to this many (short lines read well). */
+const COLUMN_TEXT_MAX = 120;
+
+/**
+ * The font scale of the instruction sentence for `cssPerArt`: the base scale F, more where
+ * it needs it for 20 CSS px (the same as `bannerFontScale` in tv-menu-layout.ts).
+ */
+function instructionScale(cssPerArt: number): number {
+  const c = isFinitePositive(cssPerArt) ? cssPerArt : 1;
+  const base = clamp(Math.ceil(16 / (FONT_EM * c)), 1, 8);
+  return Math.max(base, Math.ceil(INSTRUCTION_TEXT_MIN_CSS / (FONT_EM * c)));
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -404,6 +445,7 @@ interface Built {
   readonly summaryButton: Rect;
   readonly summaryRow: Rect;
   readonly bookcase: Bookcase;
+  readonly instructionsAt: InstructionPlace;
 }
 
 /** Minimum art px for a given CSS target at this cssPerArt. */
@@ -687,6 +729,8 @@ function buildLandscape(scaling: Scaling, rows: 1 | 2): Built {
     bookcase,
     caption,
     notice,
+    // While a game runs the caption plaque shows its instructions.
+    instructions: caption,
   };
 
   const tv = buildTvRects(tvScreen, cssPerArt, glyphScale);
@@ -697,6 +741,7 @@ function buildLandscape(scaling: Scaling, rows: 1 | 2): Built {
     summaryButton: tv.summaryButton,
     summaryRow: tv.summaryRow,
     bookcase: { origin: bookcase, cellW, cellH, rows },
+    instructionsAt: 'caption',
   };
 }
 
@@ -797,6 +842,7 @@ function buildPortrait(scaling: Scaling, rows: 1 | 2): Built {
     bookcase,
     caption,
     notice,
+    instructions: caption,
   };
 
   const tv = buildTvRects(tvScreen, cssPerArt, glyphScale);
@@ -807,6 +853,7 @@ function buildPortrait(scaling: Scaling, rows: 1 | 2): Built {
     summaryButton: tv.summaryButton,
     summaryRow: tv.summaryRow,
     bookcase: { origin: bookcase, cellW, cellH, rows },
+    instructionsAt: 'caption',
   };
 }
 
@@ -874,12 +921,42 @@ function fitArt(viewport: Viewport, artWidth: number, artHeight: number): Scalin
   };
 }
 
+/** The art px the window has room for at a scaling's display scale (device px over device px per art px). */
+function roomFor(viewport: Viewport, scaling: Scaling): { w: number; h: number } {
+  const { cssWidth, cssHeight, dpr } = sanitise(viewport);
+  const deviceW = Math.max(1, Math.floor(cssWidth * dpr));
+  const deviceH = Math.max(1, Math.floor(cssHeight * dpr));
+  const per = isFinitePositive(scaling.displayScale) ? scaling.displayScale : 1;
+  return { w: Math.floor(deviceW / per), h: Math.floor(deviceH / per) };
+}
+
+/** The instruction region's size across the TV (a band's height or a column's width) at instruction scale `s`. */
+function instructionExtent(place: 'above' | 'beside', s: number): { min: number; max: number } {
+  const frame = place === 'above' ? 2 * INSTRUCTION_PAD_Y + INSTRUCTION_SHADOW : 2 * INSTRUCTION_PAD_X + INSTRUCTION_SHADOW;
+  if (place === 'above') {
+    return { min: BAND_LINES_MIN * TEXT_LINE * s + frame, max: BAND_LINES_MAX * TEXT_LINE * s + frame };
+  }
+  return { min: COLUMN_TEXT_MIN * s + frame, max: COLUMN_TEXT_MAX * s + frame };
+}
+
+interface TheatreFit {
+  readonly scaling: Scaling;
+  /** The control keys' side, art px. */
+  readonly side: number;
+  /** The instruction band's height (above) or column's width (beside), art px. */
+  readonly extent: number;
+}
+
 /**
  * The big-screen layout: the TV cabinet (a slim bezel) as large as the window
  * allows, with a slim control strip beside it (landscape, a column) or below it
- * (portrait, a row). The strip holds three keys of one height: big screen (back
- * to the whole console), EJECT and options. The key side follows the scale
- * (>= 50 CSS where it can), so the art size is found in a few rounds; it only grows.
+ * (portrait, a row), and the instruction region outside the TV picture: a band
+ * above the TV (portrait; a 4:3 landscape window) or a column on its left (a wider
+ * landscape window), whichever leaves the TV larger. The strip holds three keys of
+ * one height: big screen (back to the whole console), End and options. The key side
+ * follows the scale (>= 50 CSS where it can), the instruction region holds the
+ * sentence at >= 20 CSS px and grows into the window's free space, so the art size is
+ * found in a few rounds.
  */
 function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
   const landscape =
@@ -895,42 +972,84 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
   const sideMax = landscape
     ? Math.floor((cabH - 2 * pad - 2 * THEATRE_GAP) / 3)
     : Math.floor((cabW - 2 * pad - 2 * THEATRE_GAP) / 3);
-  const artSize = (side: number): [number, number] =>
-    landscape ? [m + cabW + m + side + 2 * pad + m, m + cabH + m] : [m + cabW + m, m + cabH + m + side + 2 * pad + m];
+  const gap = INSTRUCTION_GAP;
+  /** The art size for a key side and an instruction extent (0: none). */
+  const artSize = (place: 'above' | 'beside', side: number, extent: number): [number, number] => {
+    const strip = side + 2 * pad;
+    const beside = place === 'beside' && extent > 0 ? extent + gap : 0;
+    const above = place === 'above' && extent > 0 ? extent + gap : 0;
+    return landscape
+      ? [m + beside + cabW + m + strip + m, m + above + cabH + m]
+      : [m + cabW + m, m + above + cabH + m + strip + m];
+  };
 
-  let side = THEATRE_BUTTON_MIN;
-  let scaling = fitArt(viewport, ...artSize(side));
-  for (let round = 0; round < 4; round++) {
-    const wanted = clamp(minArt(THEATRE_BUTTON_CSS, scaling.cssPerArt), THEATRE_BUTTON_MIN, sideMax);
-    if (wanted <= side) break;
-    side = wanted;
-    scaling = fitArt(viewport, ...artSize(side));
+  const fit = (place: 'above' | 'beside'): TheatreFit => {
+    let side = THEATRE_BUTTON_MIN;
+    let s = 1;
+    let extent = instructionExtent(place, s).min;
+    let scaling = fitArt(viewport, ...artSize(place, side, extent));
+    for (let round = 0; round < 8; round++) {
+      const c = scaling.cssPerArt;
+      const wantSide = Math.max(side, clamp(minArt(THEATRE_BUTTON_CSS, c), THEATRE_BUTTON_MIN, sideMax));
+      const wantS = Math.max(s, instructionScale(c));
+      const range = instructionExtent(place, wantS);
+      // The free art px across the TV at this scale: the region grows into it (never past its max).
+      const room = roomFor(viewport, scaling);
+      const [baseW, baseH] = artSize(place, wantSide, 0);
+      const free = (place === 'beside' ? room.w - baseW : room.h - baseH) - gap;
+      const wantExtent = clamp(free, range.min, range.max);
+      if (wantSide === side && wantS === s && wantExtent === extent) break;
+      side = wantSide;
+      s = wantS;
+      extent = wantExtent;
+      scaling = fitArt(viewport, ...artSize(place, side, extent));
+    }
+    return { scaling, side, extent };
+  };
+
+  // Portrait: always the band above. Landscape: the place that leaves the TV larger (beside on a tie).
+  let place: 'above' | 'beside' = 'above';
+  let chosen = fit('above');
+  if (landscape) {
+    const beside = fit('beside');
+    if (beside.scaling.cssPerArt >= chosen.scaling.cssPerArt) {
+      place = 'beside';
+      chosen = beside;
+    }
   }
+  const { scaling, side, extent } = chosen;
   const { artWidth, artHeight, cssPerArt, glyphScale } = scaling;
 
-  const tvCabinet = rect(m, m, cabW, cabH);
-  const tvScreen = rect(m + border, m + border, TV_SCREEN_W, TV_SCREEN_H);
+  // The content is centred on the art grid: every part sits at its offset from the top-left.
+  const offX = place === 'beside' ? extent + gap : 0;
+  const offY = place === 'above' ? extent + gap : 0;
+  const cabX = m + offX;
+  const cabY = m + offY;
+  const tvCabinet = rect(cabX, cabY, cabW, cabH);
+  const tvScreen = rect(cabX + border, cabY + border, TV_SCREEN_W, TV_SCREEN_H);
+  const instructions =
+    place === 'beside' ? rect(m, cabY, extent, cabH) : rect(cabX, m, cabW, extent);
   let consoleBody: Rect;
   let bigScreen: Rect;
   let eject: Rect;
   let hatch: Rect;
   if (landscape) {
-    const x = m + cabW + m;
-    consoleBody = rect(x, m, side + 2 * pad, cabH);
-    bigScreen = rect(x + pad, m + pad, side, side);
-    eject = rect(x + pad, m + pad + side + THEATRE_GAP, side, side);
-    hatch = rect(x + pad, m + cabH - pad - side, side, side);
+    const x = cabX + cabW + m;
+    consoleBody = rect(x, cabY, side + 2 * pad, cabH);
+    bigScreen = rect(x + pad, cabY + pad, side, side);
+    eject = rect(x + pad, cabY + pad + side + THEATRE_GAP, side, side);
+    hatch = rect(x + pad, cabY + cabH - pad - side, side, side);
   } else {
-    const y = m + cabH + m;
-    consoleBody = rect(m, y, cabW, side + 2 * pad);
-    // EJECT keeps its word where the row has room for it, else it is the eject icon.
+    const y = cabY + cabH + m;
+    consoleBody = rect(cabX, y, cabW, side + 2 * pad);
+    // End keeps its word where the row has room for it, else it is the house icon.
     const label = EJECT_LABEL_FONT_W * glyphScale + 2 * EJECT_LABEL_PAD_X;
     const ejectW = clamp(label, side, cabW - 2 * pad - 2 * side - 2 * THEATRE_GAP - 8);
-    eject = rect(m + pad, y + pad, ejectW, side);
-    hatch = rect(m + cabW - pad - side, y + pad, side, side);
+    eject = rect(cabX + pad, y + pad, ejectW, side);
+    hatch = rect(cabX + cabW - pad - side, y + pad, side, side);
     bigScreen = rect(hatch.x - THEATRE_GAP - side, y + pad, side, side);
   }
-  // A notice (e.g. a microphone error) shows over the top of the TV picture (the tutorial banner has the bottom).
+  // A notice (e.g. a microphone error) shows over the top of the TV picture for a moment.
   const notice = rect(tvScreen.x + 4, tvScreen.y + 4, tvScreen.w - 8, 14);
   const art = rect(0, 0, artWidth, artHeight);
 
@@ -951,6 +1070,7 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
     bookcase: NONE,
     caption: NONE,
     notice,
+    instructions,
   };
   const tv = buildTvRects(tvScreen, cssPerArt, glyphScale);
   return {
@@ -962,6 +1082,7 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
       summaryButton: tv.summaryButton,
       summaryRow: tv.summaryRow,
       bookcase: { origin: NONE, cellW: 0, cellH: 0, rows: 1 },
+      instructionsAt: place,
     },
   };
 }
@@ -1010,6 +1131,7 @@ export function computeLayout(viewport: Viewport, options: LayoutOptions = {}): 
   return {
     orientation: scaling.orientation,
     theatre,
+    instructionsAt: built.instructionsAt,
     phone: scaling.phone,
     shelfRows: bookcase.rows,
     artWidth: scaling.artWidth,

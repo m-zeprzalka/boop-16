@@ -90,10 +90,6 @@ const howToField: fc.Arbitrary<Field> = fc.oneof(
   fc.constantFrom<unknown>('Tap!', 5, null, [], { press: { en: 'a', pl: 'b' } }).map((value) => ({ value, valid: false })),
 );
 
-const tutorialAtField: fc.Arbitrary<Field> = fc.oneof(
-  fc.constantFrom<unknown>(undefined, 'top', 'bottom').map((value) => ({ value, valid: true })),
-  fc.constantFrom<unknown>('middle', 'TOP', '', 1, null).map((value) => ({ value, valid: false })),
-);
 
 describe('Manifest_Validator property tests', () => {
   // Feature: console-shell, Property 4: Manifest validator agrees with the structural predicate
@@ -108,8 +104,7 @@ describe('Manifest_Validator property tests', () => {
         colorsField,
         artField,
         howToField,
-        tutorialAtField,
-        (id, title, goal, signals, colors, art, howTo, at) => {
+        (id, title, goal, signals, colors, art, howTo) => {
           const data: Record<string, unknown> = {
             id: id.value,
             title: title.value,
@@ -119,8 +114,7 @@ describe('Manifest_Validator property tests', () => {
           };
           if (art.value !== undefined) data.labelArt = art.value;
           if (howTo.value !== undefined) data.howTo = howTo.value;
-          if (at.value !== undefined) data.tutorialAt = at.value;
-          const expected = [id, title, goal, signals, colors, art, howTo, at].every((f) => f.valid);
+          const expected = [id, title, goal, signals, colors, art, howTo].every((f) => f.valid);
           expect(validateManifest(data).ok).toBe(expected);
         },
       ),

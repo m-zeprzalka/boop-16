@@ -9,7 +9,7 @@ import {
   parseSeenTutorials,
   tutorialModeFor,
   tutorialText,
-  tutorialVisible,
+  tutorialLively,
   type TutorialMode,
 } from '../../skeleton/src/console/tutorial';
 import { t } from '../../skeleton/src/i18n/i18n';
@@ -21,10 +21,10 @@ const runArb = fc.array(fc.record({ reps: fc.integer({ min: 0, max: 3 }), ms: fc
   maxLength: 30,
 });
 
-describe('tutorial banner policy', () => {
-  // Feature: console-shell, Property 25: The tutorial banner shows for the first three repetitions of a first run, then a short reminder, and once hidden stays hidden
+describe('instruction plaque policy', () => {
+  // Feature: console-shell, Property 25: The instructions are lively for the first three repetitions of a first run, then for a short reminder, and once quiet stay quiet
   // **Validates: Requirements 33.2, 33.3**
-  it('Property 25: first runs show it for three repetitions; later runs until the first repetition or 4 s; never back once hidden', () => {
+  it('Property 25: first runs are lively for three repetitions; later runs until the first repetition or 4 s; never lively again once quiet', () => {
     fc.assert(
       fc.property(modeArb, runArb, (mode, steps) => {
         let reps = 0;
@@ -33,7 +33,7 @@ describe('tutorial banner policy', () => {
         for (const step of steps) {
           reps += step.reps;
           ms += step.ms;
-          const visible = tutorialVisible(mode, reps, ms);
+          const visible = tutorialLively(mode, reps, ms);
           if (hidden) expect(visible).toBe(false);
           if (!visible) hidden = true;
           if (mode === 'first') expect(visible).toBe(reps < TUTORIAL_FIRST_REPETITIONS);

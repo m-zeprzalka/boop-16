@@ -1,11 +1,13 @@
 /**
- * The tutorial banner: when it shows and what it says. Pure: no DOM, no Phaser.
+ * The game's instructions: what they say and how lively they are. Pure: no DOM, no Phaser.
  *
- * The first time a game is played on this device (remembered per game id), the
- * banner shows for the first `TUTORIAL_FIRST_REPETITIONS` repetitions. Every later
- * time it is a short reminder: it shows until the first repetition, or for
- * `TUTORIAL_REMINDER_MS`, whichever comes first. Once hidden it stays hidden for
- * that run (repetitions and time only grow).
+ * The instruction plaque (beside or above the TV, or on the caption plaque; never on the
+ * game) shows the sentence for the whole game. It is lively (its icon animates calmly, on
+ * cream paper) at the start: the first time a game is played on this device (remembered
+ * per game id) for the first `TUTORIAL_FIRST_REPETITIONS` repetitions; every later time
+ * as a short reminder, until the first repetition or for `TUTORIAL_REMINDER_MS`,
+ * whichever comes first. Then it is the same sentence, quieter (a still icon on lavender
+ * paper), and stays quiet for that run (repetitions and time only grow).
  */
 import type { Manifest } from '../cartridge';
 import { t, type Lang } from '../i18n/i18n';
@@ -13,9 +15,9 @@ import type { SignalSource } from '../settings/console-settings';
 
 export type TutorialMode = 'first' | 'reminder';
 
-/** Repetitions the banner stays for on a game's first run on this device. */
+/** Repetitions the plaque stays lively for on a game's first run on this device. */
 export const TUTORIAL_FIRST_REPETITIONS = 3;
-/** The longest a reminder shows on later runs (it also goes at the first repetition). */
+/** The longest the plaque is lively on later runs (it also quietens at the first repetition). */
 export const TUTORIAL_REMINDER_MS = 4000;
 /** The most game ids remembered (more than any shelf holds). */
 export const TUTORIAL_MEMORY_MAX = 64;
@@ -27,8 +29,8 @@ export function tutorialModeFor(seen: readonly string[], gameId: string): Tutori
   return seen.includes(gameId) ? 'reminder' : 'first';
 }
 
-/** True while the banner shows, after `repetitions` repetitions and `elapsedMs` of play. */
-export function tutorialVisible(mode: TutorialMode, repetitions: number, elapsedMs: number): boolean {
+/** True while the plaque is lively (not yet quiet), after `repetitions` repetitions and `elapsedMs` of play. */
+export function tutorialLively(mode: TutorialMode, repetitions: number, elapsedMs: number): boolean {
   const reps = Number.isFinite(repetitions) ? repetitions : 0;
   if (mode === 'first') return reps < TUTORIAL_FIRST_REPETITIONS;
   const elapsed = Number.isFinite(elapsedMs) ? elapsedMs : 0;
@@ -60,7 +62,7 @@ export function formatSeenTutorials(seen: readonly string[]): string {
 }
 
 /**
- * The banner's sentence for a game played with `source` in `lang`: the manifest's
+ * The instruction sentence for a game played with `source` in `lang`: the manifest's
  * `howTo` (the press sentence for a tap or a key, the voice sentence for the voice),
  * or a general sentence when the manifest has none. Phone movement has one sentence
  * for every game.

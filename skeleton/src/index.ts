@@ -109,7 +109,7 @@ export type { ScannerState } from './console/scanner';
 export { createShellFlow, reduceShellFlow } from './console/shell-flow';
 export type { ShellEvent, ShellScreen, ShellState } from './console/shell-flow';
 
-// The ways to play and the tutorial banner
+// The ways to play and the instructions (the tutorial)
 export {
   activeSignalSource,
   controlOptions,
@@ -127,7 +127,7 @@ export {
   parseSeenTutorials,
   tutorialModeFor,
   tutorialText,
-  tutorialVisible,
+  tutorialLively,
 } from './console/tutorial';
 export type { TutorialMode } from './console/tutorial';
 
@@ -280,14 +280,15 @@ export {
 } from './console/art/sprites';
 export type { GhostAnim, Sprite, SpriteName, TextureData } from './console/art/sprites';
 export { ART_GLYPH_H, ART_GLYPH_W, TEXT_LINE_BUDGET, computeLayout, toCssRect } from './console/art/layout';
-export type { Filtering, Layout, Orientation, Rect, RegionId, TextLineBudget, Viewport } from './console/art/layout';
+export type { Filtering, InstructionPlace, Layout, Orientation, Rect, RegionId, TextLineBudget, Viewport } from './console/art/layout';
+export { instructionIconScale, planInstruction } from './console/art/instruction-layout';
+export type { InstructionArrangement, InstructionPlan } from './console/art/instruction-layout';
 export {
   BANNER_TEXT_MIN_CSS,
   MENU_NAME_MIN_CSS,
   MENU_TARGET_MIN_CSS,
   artPxFor,
   bannerFontScale,
-  bannerRect,
   menuGrid,
   planControlChoice,
   planTvMenu,

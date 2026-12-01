@@ -47,9 +47,9 @@ describe('public API', () => {
       'computeGateForSensitivity', 'calibrationPhaseMessageKey', 'calibrationStatusKey',
       'showsRetry', 'showsStart',
       'controlOptions', 'preselectedControl', 'activeSignalSource', 'motionAvailable', 'isNavigationKey',
-      'tutorialModeFor', 'tutorialVisible', 'tutorialText', 'parseSeenTutorials', 'addSeenTutorial',
+      'tutorialModeFor', 'tutorialLively', 'tutorialText', 'parseSeenTutorials', 'addSeenTutorial',
       'readSeenTutorialsText', 'writeSeenTutorialsText', 'TUTORIALS_STORAGE_KEY',
-      'planTvMenu', 'planControlChoice', 'bannerRect', 'CONTROL_ICONS',
+      'planTvMenu', 'planControlChoice', 'planInstruction', 'CONTROL_ICONS',
       'createSignalGate', 'gateSignalEvents', 'gatePanelChange', 'gateRaw',
       'pluralKeyPl', 'repetitionsCountKey',
     ]) {

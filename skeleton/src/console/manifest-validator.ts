@@ -12,7 +12,7 @@ export type ManifestValidationResult =
 const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 const SIGNAL_KINDS: readonly SignalSourceKind[] = ['press', 'sound', 'motion'];
-/** The longest how-to sentence: it must fit the tutorial banner in two or three lines. */
+/** The longest how-to sentence: it must fit the instruction plaque beside or above the TV. */
 export const HOW_TO_MAX_LENGTH = 80;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -125,12 +125,6 @@ export function validateManifest(data: unknown): ManifestValidationResult {
     }
   }
 
-  let tutorialAt: 'top' | 'bottom' | undefined;
-  if (data.tutorialAt !== undefined) {
-    if (data.tutorialAt === 'top' || data.tutorialAt === 'bottom') tutorialAt = data.tutorialAt;
-    else errors.push('tutorialAt: when present, must be "top" or "bottom"');
-  }
-
   if (errors.length > 0 || id === null || title === null || therapyGoal === null ||
       bestSignals === null || labelColors === null) {
     return { ok: false, errors };
@@ -145,7 +139,6 @@ export function validateManifest(data: unknown): ManifestValidationResult {
     ...(labelArt === undefined ? {} : { labelArt }),
     ...(defaultRepetitions === undefined ? {} : { defaultRepetitions }),
     ...(howTo === undefined ? {} : { howTo }),
-    ...(tutorialAt === undefined ? {} : { tutorialAt }),
   };
   return { ok: true, manifest };
 }

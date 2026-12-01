@@ -28,7 +28,7 @@ import { createSignalGate, gatePanelChange, gateRaw, gateSignalEvents, type Sign
 import { advanceScanner, createScanner, moveScanner, pickedIndex, type ScannerState } from './scanner';
 import { createShellFlow, reduceShellFlow, type ShellEvent, type ShellState } from './shell-flow';
 import { preselectedControl } from './control-choice';
-import { tutorialVisible, type TutorialMode } from './tutorial';
+import { tutorialLively, type TutorialMode } from './tutorial';
 
 /** The "How do you want to play?" picture: its buttons and which one is marked. */
 export interface ControlChoiceView {
@@ -42,12 +42,17 @@ export interface ControlChoiceView {
   readonly scanning: boolean;
 }
 
-/** The tutorial banner over the game: which game and which way of playing (it picks the sentence). */
+/**
+ * The game's instructions beside, above or under the TV (never on the game): which game and
+ * which way of playing (they pick the sentence), and whether the plaque is still lively.
+ */
 export interface TutorialView {
   readonly cartridgeId: string;
   readonly source: SignalSource;
   /** `first` on the game's first run on this device, else `reminder`. */
   readonly mode: TutorialMode;
+  /** True at the start (the calm animated icon); then false: the same sentence, quieter. */
+  readonly lively: boolean;
 }
 
 /** What the controller needs from the console scene. ConsoleScene satisfies it. */
@@ -261,10 +266,11 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
   let gameState: unknown = null;
   let tracker: SessionTrackerState = createSessionTracker();
 
-  // ----- tutorial banner --------------------------------------------------------
+  // ----- the instructions (the tutorial) ------------------------------------------
   let tutorialMode: TutorialMode = 'first';
   let tutorialElapsedMs = 0;
-  let shownTutorial: boolean | undefined;
+  /** The instructions last shown: off, lively or quiet (undefined: show again). */
+  let shownTutorial: 'off' | 'lively' | 'quiet' | undefined;
 
   const scanning = (): boolean => settings.scanning === true;
 
@@ -355,22 +361,27 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
 
   // ----- tutorial -------------------------------------------------------------
 
+  /** The instructions stay for the whole running game: lively at the start, then quiet. */
   function syncTutorial(): void {
     const id = shell.cartridgeId;
-    const visible =
-      shell.screen === 'playing' &&
-      gameMounted &&
-      completionScanner === null &&
-      id !== null &&
-      tutorialVisible(tutorialMode, currentSummary().repetitions, tutorialElapsedMs);
-    if (visible === shownTutorial) return;
-    shownTutorial = visible;
-    view.setTutorial?.(visible && id !== null ? { cartridgeId: id, source: settings.signalSource, mode: tutorialMode } : null);
+    const shown = shell.screen === 'playing' && gameMounted && completionScanner === null && id !== null;
+    const next = !shown
+      ? 'off'
+      : tutorialLively(tutorialMode, currentSummary().repetitions, tutorialElapsedMs)
+        ? 'lively'
+        : 'quiet';
+    if (next === shownTutorial) return;
+    shownTutorial = next;
+    view.setTutorial?.(
+      next !== 'off' && id !== null
+        ? { cartridgeId: id, source: settings.signalSource, mode: tutorialMode, lively: next === 'lively' }
+        : null,
+    );
   }
 
   function hideTutorial(): void {
-    if (shownTutorial === false) return;
-    shownTutorial = false;
+    if (shownTutorial === 'off') return;
+    shownTutorial = 'off';
     view.setTutorial?.(null);
   }
 
