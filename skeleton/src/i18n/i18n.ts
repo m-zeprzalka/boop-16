@@ -438,9 +438,6 @@ const STRINGS = {
   'face.status.loading': { en: 'Getting ready…', pl: 'Zaraz zaczynamy…' },
   'face.status.searching': { en: 'Move into the camera view', pl: 'Ustaw się przed kamerą' },
   'face.status.found': { en: 'Face found', pl: 'Widzę twarz' },
-  'face.status.count3': { en: 'Get ready… 3', pl: 'Przygotuj się… 3' },
-  'face.status.count2': { en: 'Get ready… 2', pl: 'Przygotuj się… 2' },
-  'face.status.count1': { en: 'Get ready… 1', pl: 'Przygotuj się… 1' },
   'face.panel.info': {
     en: 'The camera is on only during a game played with the face. The face is read on this device; the picture is never stored or sent.',
     pl: 'Kamera działa tylko w czasie gry twarzą. Twarz jest odczytywana na tym urządzeniu; obraz nigdy nie jest zapisywany ani wysyłany.',

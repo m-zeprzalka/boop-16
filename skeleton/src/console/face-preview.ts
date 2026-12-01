@@ -12,16 +12,12 @@
  * after every reading: it stays in the page's memory and is never stored or sent.
  * In high contrast it is grey with more contrast, on black with a white border.
  *
- * The start countdown: when the face is first seen, a big 3, 2, 1 stands on the picture over a
- * dimmed camera image, and the status says "Get ready… 3"; nothing counts until it is over
- * (the face gate's `countdownMs`), because a phone camera's first seconds jump.
- *
  * Calm by design: the status follows the face with a little delay (`FACE_LOST_MS`), so
  * a frame the model misses never flickers the text; the lit look (the meter's mint fill
  * and the picture's mint frame while the signal is on) changes at most `FACE_LIT_MIN_MS`
  * apart, so it never changes more than 3 times a second.
  *
- * _Requirements: face-adapter 1.10, 3.2, 3.3, 3.6_
+ * _Requirements: face-adapter 3.2, 3.3, 3.6_
  */
 import type Phaser from 'phaser';
 import type { FaceReading, FaceStatus } from '../adapters/face-adapter';
@@ -59,37 +55,17 @@ export const FACE_LIT_MIN_MS = Math.ceil(1000 / (2 * MAX_FLASH_HZ));
 
 const TEXTURE_KEY = 'face:camera';
 
-/** The start countdown's status keys: index 0 is "… 1", the last one second. */
-export const FACE_COUNTDOWN_KEYS: readonly string[] = Object.freeze([
-  'face.status.count1',
-  'face.status.count2',
-  'face.status.count3',
-]);
-
-/** The countdown digit fills at most this share of the picture's height and width. */
-const COUNTDOWN_DIGIT_SHARE = 0.8;
-
-/** The countdown's whole seconds left (1..3) for a time left in ms, or null when it is over. */
-export function countdownSeconds(leftMs: number | null): number | null {
-  if (leftMs === null || !(leftMs > 0)) return null;
-  return Math.min(FACE_COUNTDOWN_KEYS.length, Math.max(1, Math.ceil(leftMs / 1000)));
-}
-
 export class FacePreview {
   private feed: FacePreviewFeed | null = null;
   private plan: FacePreviewPlan | null = null;
   private reading: FaceReading | null = null;
   private lastFaceAt = Number.NEGATIVE_INFINITY;
-  /** The start countdown's time left at the last reading with a face (null: over or not started). */
-  private countdownLeft: number | null = null;
   private lit = false;
   private litAt = Number.NEGATIVE_INFINITY;
   private texture: Phaser.Textures.CanvasTexture | null = null;
   private meter: Phaser.GameObjects.Graphics | null = null;
   private frame: Phaser.GameObjects.Graphics | null = null;
   private textLayer: Phaser.GameObjects.Container | null = null;
-  private countLayer: Phaser.GameObjects.Container | null = null;
-  private shownDigit: number | null = null;
   private shownKey: string | null = null;
   /** The status the scene last drew (the plaque's sentence when the preview has no status line). */
   private drawnKey: string | null = null;
@@ -106,7 +82,6 @@ export class FacePreview {
     if (feed === null || this.feed?.video !== feed.video) {
       this.reading = null;
       this.lastFaceAt = Number.NEGATIVE_INFINITY;
-      this.countdownLeft = null;
       this.lit = false;
       this.litAt = Number.NEGATIVE_INFINITY;
     }
@@ -136,9 +111,6 @@ export class FacePreview {
     layer.add(this.meter);
     this.textLayer = scene.add.container(0, 0);
     layer.add(this.textLayer);
-    this.countLayer = scene.add.container(0, 0);
-    layer.add(this.countLayer);
-    this.shownDigit = null;
     this.shownKey = null;
     this.drawnKey = this.statusKey(nowMs);
     this.refresh(nowMs);
@@ -147,11 +119,7 @@ export class FacePreview {
   /** One more reading of the face model: the picture, the meter and the status follow it. */
   push(reading: FaceReading, nowMs: number): void {
     this.reading = reading;
-    if (reading.face) {
-      this.lastFaceAt = nowMs;
-      // A frame the model misses never stops or restarts the countdown on screen.
-      this.countdownLeft = reading.countdownMs;
-    }
+    if (reading.face) this.lastFaceAt = nowMs;
     if (reading.on !== this.lit && nowMs - this.litAt >= FACE_LIT_MIN_MS) {
       this.lit = reading.on;
       this.litAt = nowMs;
@@ -176,9 +144,7 @@ export class FacePreview {
     if (status === 'loading') return 'face.status.loading';
     // The model is ready but has not read a frame yet: still getting ready.
     if (this.reading === null) return 'face.status.loading';
-    if (!(nowMs - this.lastFaceAt < FACE_LOST_MS)) return 'face.status.searching';
-    const seconds = countdownSeconds(this.countdownLeft);
-    return seconds === null ? 'face.status.found' : FACE_COUNTDOWN_KEYS[seconds - 1]!;
+    return nowMs - this.lastFaceAt < FACE_LOST_MS ? 'face.status.found' : 'face.status.searching';
   }
 
   /** Forgets the texture (the scene is going away). */
@@ -188,35 +154,6 @@ export class FacePreview {
     this.texture = null;
     this.feed = null;
     this.plan = null;
-  }
-
-  /** The start countdown's big digit on a dimmed picture (set again only when it changes). */
-  private drawCountdown(plan: FacePreviewPlan, nowMs: number, hc: boolean): void {
-    const layer = this.countLayer;
-    if (layer === null || !layer.active) return;
-    const found = nowMs - this.lastFaceAt < FACE_LOST_MS;
-    const digit = found ? countdownSeconds(this.countdownLeft) : null;
-    if (digit === this.shownDigit) return;
-    this.shownDigit = digit;
-    layer.removeAll(true);
-    if (digit === null) return;
-    const p = plan.picture;
-    const dim = this.host.scene.add.graphics();
-    dim.fillStyle(hc ? 0x000000 : this.host.colour('indigoDeep'), hc ? 0.7 : 0.55);
-    dim.fillRect(p.x, p.y, p.w, p.h);
-    layer.add(dim);
-    // A display digit as big as fits most of the picture (never under the text's own scale).
-    let block = setText(String(digit), { role: 'display', scale: plan.textScale, align: 'center' });
-    for (let scale = plan.textScale + 1; ; scale += 1) {
-      const bigger = setText(String(digit), { role: 'display', scale, align: 'center' });
-      if (bigger.h > p.h * COUNTDOWN_DIGIT_SHARE || bigger.w > p.w * COUNTDOWN_DIGIT_SHARE) break;
-      block = bigger;
-    }
-    const x = p.x + Math.round((p.w - block.w) / 2);
-    const y = centreBlockY(block, p.y, p.h);
-    const shadow = Math.max(1, Math.round(block.scale / 2));
-    if (!hc) this.host.stampText(layer, block, x + shadow, y + shadow, 'ink');
-    this.host.stampText(layer, block, x, y, hc ? 'gold' : 'cream');
   }
 
   /** Cream paper with one ink outline and a hard 2-px ink shadow; black with a white border in high contrast. */
@@ -315,7 +252,6 @@ export class FacePreview {
       meter.fillStyle(c('gold'), 1);
       meter.fillRect(m.x + 1 + Math.round(FACE_METER_ON_SHARE * (m.w - 2)), m.y, 1, m.h);
     }
-    this.drawCountdown(plan, nowMs, hc);
     // The status line: set again only when it changes (none in the compact hints).
     if (plan.text === null) return;
     const textRect = plan.text;

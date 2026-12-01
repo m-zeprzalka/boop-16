@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  FACE_COUNTDOWN_MS,
   FACE_GATE_IDLE,
   faceGateParams,
   stepFaceGate,
@@ -16,8 +15,6 @@ import { createFaceRig } from '../helpers/face-fakes';
 const FRAME_MS = 33;
 /** Frames per steady pose: long enough for the smoothing, the hold and the release of every gesture and sensitivity. */
 const SETTLE_FRAMES = 40;
-/** Calm frames first: the start countdown (the face in view before anything counts). */
-const COUNTDOWN_FRAMES = Math.ceil(FACE_COUNTDOWN_MS / FRAME_MS) + 2;
 
 class FakeKeys implements PressEventTarget {
   private readonly listeners = new Map<string, Set<PressEventListener>>();
@@ -71,7 +68,6 @@ describe('face adapter properties', () => {
           const pose = (score: (i: number) => number): void => {
             for (let i = 0; i < SETTLE_FRAMES; i++) rig.frame(FRAME_MS, score(i));
           };
-          for (let i = 0; i < COUNTDOWN_FRAMES; i++) rig.frame(FRAME_MS, under(p.off, 0));
           pose(() => under(p.off, 0));
           for (const g of gestures) {
             const top = over(p.on, g.peak);
@@ -105,7 +101,7 @@ describe('face adapter properties', () => {
           rig.sensitivity = sensitivity;
           await rig.start();
           const p = faceGateParams(gesture, sensitivity);
-          for (let i = 0; i < COUNTDOWN_FRAMES + SETTLE_FRAMES; i++) rig.frame(FRAME_MS, 0);
+          for (let i = 0; i < SETTLE_FRAMES; i++) rig.frame(FRAME_MS, 0);
           steps.forEach((frames, i) => {
             const score = i % 2 === 0 ? over(p.on, 0.5) : 0;
             for (let f = 0; f < frames; f++) rig.frame(FRAME_MS, score);

@@ -5,8 +5,6 @@ import {
   FACE_METER_ON_SHARE,
   FACE_SENSITIVITY_DEFAULT,
   FACE_SETTLE_MS,
-  FACE_COUNTDOWN_MS,
-  faceCountdownLeft,
   FACE_MAX_GAP_MS,
   FACE_MIN_FRAMES,
   clampFaceSensitivity,
@@ -23,11 +21,10 @@ import {
 
 const MOUTH = faceGateParams('mouth', FACE_SENSITIVITY_DEFAULT);
 
-/** A calm face in view before time 0, long enough for the start countdown and the settling. */
-const CALM_MS = Math.max(FACE_COUNTDOWN_MS, FACE_SETTLE_MS) + 100;
+/** A calm face in view before time 0, long enough to settle (FACE_SETTLE_MS). */
 const CALM: ReadonlyArray<readonly [number, number | null]> = Array.from(
-  { length: Math.ceil(CALM_MS / 50) + 1 },
-  (_, i) => [-Math.ceil(CALM_MS / 50) * 50 - 50 + i * 50, 0] as const,
+  { length: Math.ceil(FACE_SETTLE_MS / 50) + 1 },
+  (_, i) => [-FACE_SETTLE_MS - 50 + i * 50, 0] as const,
 );
 
 /** Runs frames (time, score or null) through the gate; returns every state. */
@@ -126,12 +123,11 @@ describe('face gate: frames', () => {
     for (let t = 0; t <= 1000; t += 40) held.push([t, 0.8]);
     const relaxed: Array<[number, number | null]> = [];
     for (let t = 1160; t <= 1600; t += 40) relaxed.push([t, 0]);
-    const states = run([...CALM, ...held, [1040, 0.05], [1080, 0.8], [1120, 0.8], ...relaxed]);
-    const k = CALM.length + held.length;
-    expect(states[k - 1]!.on).toBe(true);
+    const states = run([...held, [1040, 0.05], [1080, 0.8], [1120, 0.8], ...relaxed]);
+    expect(states[held.length - 1]!.on).toBe(true);
     // One frame low (40 ms < release 100 ms) changes nothing.
-    expect(states[k]!.on).toBe(true);
-    expect(states[k + 2]!.on).toBe(true);
+    expect(states[held.length]!.on).toBe(true);
+    expect(states[held.length + 2]!.on).toBe(true);
     expect(states[states.length - 1]!.on).toBe(false);
   });
 
@@ -142,7 +138,7 @@ describe('face gate: frames', () => {
     const frames: Array<[number, number]> = [];
     for (let t = 0; t <= 600; t += 30) frames.push([t, 0.9]);
     for (let t = 630; t <= 2000; t += 30) frames.push([t, between]);
-    const states = run([...CALM, ...frames]);
+    const states = run(frames);
     expect(states[states.length - 1]!.on).toBe(true);
   });
 
@@ -160,8 +156,8 @@ describe('face gate: frames', () => {
     const frames: Array<[number, number | null]> = [];
     for (let t = 0; t <= 600; t += 30) frames.push([t, 0.9]);
     frames.push([630, null], [660, null], [690, null], [720, null], [750, null]);
-    const states = run([...CALM, ...frames]);
-    const lost = CALM.length + frames.findIndex(([, s]) => s === null);
+    const states = run(frames);
+    const lost = frames.findIndex(([, s]) => s === null);
     expect(states[lost - 1]!.on).toBe(true);
     expect(states[lost]!.on).toBe(true);
     expect(states[lost]!.face).toBe(false);
@@ -191,38 +187,13 @@ describe('face gate: the meter', () => {
 });
 
 describe('face gate: settling (the first readings jump)', () => {
-  it('a gesture from the very first frames with a face counts only after the start countdown and the hold', () => {
+  it('a gesture from the very first frames with a face counts only once the face has settled', () => {
     const frames: Array<[number, number]> = [];
-    for (let t = 0; t <= FACE_COUNTDOWN_MS + 1000; t += 50) frames.push([t, 0.9]);
+    for (let t = 0; t <= 1000; t += 50) frames.push([t, 0.9]);
     const states = run(frames);
     const firstOn = states.findIndex((s) => s.on);
     expect(firstOn).toBeGreaterThan(0);
-    expect(states[firstOn]!.lastTimestamp).toBeGreaterThanOrEqual(FACE_COUNTDOWN_MS + MOUTH.holdMs);
-  });
-
-  it('wild readings during the whole start countdown never count', () => {
-    // A phone camera's first seconds: the mouth reads wide open, shut, open, every few frames.
-    const frames: Array<[number, number]> = [];
-    for (let t = 0; t < FACE_COUNTDOWN_MS; t += 40) frames.push([t, (t / 40) % 7 < 4 ? 0.95 : 0.05]);
-    for (let t = FACE_COUNTDOWN_MS; t <= FACE_COUNTDOWN_MS + 3000; t += 40) frames.push([t, 0.03]);
-    expect(run(frames).some((s) => s.on)).toBe(false);
-  });
-
-  it('the countdown runs while the face is in view, starts again after it was away, and is over for good once armed', () => {
-    const p = MOUTH;
-    const first = run([[0, 0]]);
-    expect(faceCountdownLeft(first[0]!, p)).toBe(FACE_COUNTDOWN_MS);
-    const half = run([[0, 0], [250, 0], [500, 0], [750, 0], [1000, 0], [1250, 0], [1500, 0]]);
-    expect(faceCountdownLeft(half[6]!, p)).toBe(FACE_COUNTDOWN_MS - 1500);
-    // Away for longer than the gap before it was over: it starts again.
-    const away = run([[0, 0], [400, 0], [800, 0], [800 + FACE_MAX_GAP_MS + 100, 0]]);
-    expect(faceCountdownLeft(away[3]!, p)).toBe(FACE_COUNTDOWN_MS);
-    // No face: not running.
-    expect(faceCountdownLeft(run([[0, null]])[0]!, p)).toBeNull();
-    // Over: armed, and a later absence does not bring it back (only the short settling).
-    const armed = run([...CALM, [5000, 0]]);
-    expect(armed[CALM.length - 1]!.armed).toBe(true);
-    expect(faceCountdownLeft(armed[CALM.length]!, p)).toBeNull();
+    expect(states[firstOn]!.lastTimestamp).toBeGreaterThanOrEqual(FACE_SETTLE_MS);
   });
 
   it('a jump in the first readings (a face just found) never counts', () => {
@@ -251,16 +222,3 @@ describe('face gate: settling (the first readings jump)', () => {
   });
 });
 
-
-describe('the countdown on the preview', () => {
-  it('shows whole seconds 3, 2, 1 and nothing once it is over', async () => {
-    const { countdownSeconds, FACE_COUNTDOWN_KEYS } = await import('../../skeleton/src/console/face-preview');
-    expect(countdownSeconds(FACE_COUNTDOWN_MS)).toBe(3);
-    expect(countdownSeconds(2001)).toBe(3);
-    expect(countdownSeconds(2000)).toBe(2);
-    expect(countdownSeconds(1)).toBe(1);
-    expect(countdownSeconds(0)).toBeNull();
-    expect(countdownSeconds(null)).toBeNull();
-    expect(countdownSeconds(99_999)).toBe(FACE_COUNTDOWN_KEYS.length);
-  });
-});

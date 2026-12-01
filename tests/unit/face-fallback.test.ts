@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FaceAdapter, FACE_MAX_DETECT_FAILURES, modelError, FACE_ERROR_MESSAGE_MAX } from '../../skeleton/src/adapters/face-adapter';
 import { GPU_FAILURES_BEFORE_CPU, withCpuFallback, type ClosableDetector } from '../../skeleton/src/adapters/face-fallback';
 import { FACE_CPU_STORAGE_KEY, readFaceCpu, writeFaceCpu } from '../../skeleton/src/settings/settings-store';
-import { FACE_COUNTDOWN_MS, type FaceCategory } from '../../skeleton/src/adapters/face-gate';
+import type { FaceCategory } from '../../skeleton/src/adapters/face-gate';
 
 const OPEN: readonly FaceCategory[] = [{ categoryName: 'jawOpen', score: 0.9 }];
 
@@ -110,8 +110,8 @@ describe('withCpuFallback', () => {
     });
     await adapter.start((timestamp, on) => changes.push([timestamp, on]));
     gpu.throws = true;
-    // Far more GPU failures than the adapter's limit, then long enough for the start countdown.
-    for (let i = 0; i < FACE_MAX_DETECT_FAILURES * 2 + Math.ceil(FACE_COUNTDOWN_MS / 50); i++) {
+    // Far more GPU failures than the adapter's limit would allow without the fallback.
+    for (let i = 0; i < FACE_MAX_DETECT_FAILURES * 2; i++) {
       now += 50;
       tick!();
       if (i === 5) await flush();

@@ -105,15 +105,6 @@ export const FACE_GESTURE_TUNING: Readonly<Record<FaceGesture, FaceGestureTuning
  */
 export const FACE_SETTLE_MS = 600;
 
-/**
- * When a game starts (and when the page comes back), the face must stay in view this long
- * before anything counts: a countdown (3, 2, 1) shown on the camera picture. A phone's front
- * camera is still setting its light and the model is still finding the face then, so the
- * readings jump wildly; on a real phone the ghost hopped by itself in those first seconds.
- * The countdown starts again when the face is away for longer than FACE_MAX_GAP_MS.
- */
-export const FACE_COUNTDOWN_MS = 3000;
-
 /** A face missing, or no frames at all, for longer than this starts the face afresh (it settles again). */
 export const FACE_MAX_GAP_MS = 500;
 
@@ -135,8 +126,6 @@ export interface FaceGateParams {
   readonly maxGapMs: number;
   /** FACE_MIN_FRAMES: frames over the on line needed for the hold. */
   readonly minFrames: number;
-  /** FACE_COUNTDOWN_MS: the face in view this long at the start before anything counts. */
-  readonly countdownMs: number;
 }
 
 /** The gate's numbers for a gesture at a face sensitivity (0..100, clamped). */
@@ -153,7 +142,6 @@ export function faceGateParams(gesture: FaceGesture, sensitivity: number): FaceG
     settleMs: FACE_SETTLE_MS,
     maxGapMs: FACE_MAX_GAP_MS,
     minFrames: FACE_MIN_FRAMES,
-    countdownMs: FACE_COUNTDOWN_MS,
   };
 }
 
@@ -200,8 +188,6 @@ export interface FaceGateState {
   readonly faceSince: number | null;
   /** The last frame with a face, else null. */
   readonly lastFaceAt: number | null;
-  /** The start countdown is over (the face stayed in view for `countdownMs`): gestures count. */
-  readonly armed: boolean;
   /** While on: since when the level has been under the off threshold, else null. */
   readonly belowSince: number | null;
   /** The last frame's time (never goes backwards). */
@@ -218,15 +204,13 @@ export const FACE_GATE_IDLE: FaceGateState = Object.freeze({
   belowSince: null,
   faceSince: null,
   lastFaceAt: null,
-  armed: false,
   lastTimestamp: Number.NEGATIVE_INFINITY,
 });
 
 /**
  * The gate after one more frame. Pure. A frame with no face (or no usable score) clears
  * the smoothing and never turns the signal on; a signal that was on goes off once the face
- * has been missing for `releaseMs`. Nothing counts until the start countdown is over (the
- * face in view for `countdownMs`, `armed`). The signal turns on only when the face has settled
+ * has been missing for `releaseMs`. The signal turns on only when the face has settled
  * (`settleMs` seen steadily) and the level has stayed over the on line for `holdMs` and at
  * least `minFrames` frames. A frame time that is not a number or goes backwards counts as
  * the last frame's time.
@@ -242,7 +226,7 @@ export function stepFaceGate(state: FaceGateState, frame: FaceFrame, params: Fac
       : 0;
   const score = frame.score;
   // How long the face has been seen steadily is kept through a short miss.
-  const seen = { faceSince: state.faceSince, lastFaceAt: state.lastFaceAt, armed: state.armed };
+  const seen = { faceSince: state.faceSince, lastFaceAt: state.lastFaceAt };
   if (score === null || !Number.isFinite(score)) {
     // No face: nothing builds up. A signal that was on goes off once the face has been
     // missing for the release time (a frame the model misses mid-hold does not break it).
@@ -260,9 +244,7 @@ export function stepFaceGate(state: FaceGateState, frame: FaceFrame, params: Fac
   // and nothing seen before the gap carries over.
   const fresh = state.lastFaceAt === null || !(at - state.lastFaceAt <= params.maxGapMs);
   const faceSince = fresh ? at : (state.faceSince ?? at);
-  // The start countdown: nothing builds up until the face has stayed in view for countdownMs.
-  const armed = state.armed || at - faceSince >= params.countdownMs;
-  const face = { faceSince, lastFaceAt: at, armed };
+  const face = { faceSince, lastFaceAt: at };
   let level: number;
   if (fresh || !state.face || !Number.isFinite(state.level)) {
     level = clamped;
@@ -272,7 +254,7 @@ export function stepFaceGate(state: FaceGateState, frame: FaceFrame, params: Fac
     level = state.level + (clamped - state.level) * alpha;
   }
   if (!state.on) {
-    if (level >= params.on && armed && state.armed) {
+    if (level >= params.on) {
       const continuing = !fresh && state.aboveSince !== null;
       const since = continuing ? (state.aboveSince as number) : at;
       const frames = continuing ? state.aboveFrames + 1 : 1;
@@ -292,15 +274,6 @@ export function stepFaceGate(state: FaceGateState, frame: FaceFrame, params: Fac
     return { on: true, face: true, level, aboveSince: null, aboveFrames: 0, belowSince: since, ...face, lastTimestamp: at };
   }
   return { on: true, face: true, level, aboveSince: null, aboveFrames: 0, belowSince: null, ...face, lastTimestamp: at };
-}
-
-/**
- * The start countdown's time left (ms) after this state, for the preview (3, 2, 1); null when
- * it is not running: over, or no face in view yet.
- */
-export function faceCountdownLeft(state: FaceGateState, params: Pick<FaceGateParams, 'countdownMs'>): number | null {
-  if (state.armed || !state.face || state.faceSince === null) return null;
-  return Math.max(0, params.countdownMs - (state.lastTimestamp - state.faceSince));
 }
 
 /**
