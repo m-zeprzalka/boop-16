@@ -78,20 +78,23 @@ describe('Property 22: console keys, wall keys and the short shelf', () => {
     );
   });
 
-  it('the day/night and language keys are on the wall: inside the art, >= 44 CSS, clear of every other key, hidden on the big screen', () => {
+  it('the day/night, language and sticker album keys are on the wall: one size, inside the art, >= 44 CSS, clear of every other key, hidden on the big screen', () => {
     fc.assert(
       fc.property(supportedArb, cartridgesArb, (vp, cartridges) => {
         const layout = computeLayout(vp, { cartridges });
-        const { theme, language, tvCabinet, consoleBody, bookcase, caption } = layout.regions;
+        const { theme, language, album, tvCabinet, consoleBody, bookcase, caption, window } = layout.regions;
         const at = describeViewport(vp);
-        for (const r of [theme, language]) {
+        for (const r of [theme, language, album]) {
           expect(inside(layout.regions.art, r), at).toBe(true);
           expect(minSideCss(r, layout), `${JSON.stringify(r)} at ${at}`).toBeGreaterThanOrEqual(44);
-          for (const other of [tvCabinet, consoleBody, bookcase, caption]) expect(overlaps(r, other), at).toBe(false);
+          for (const other of [tvCabinet, consoleBody, bookcase, caption, window]) expect(overlaps(r, other), at).toBe(false);
+          expect([r.w, r.h], at).toEqual([theme.w, theme.h]);
         }
+        expect(overlaps(album, theme) || overlaps(album, language) || overlaps(theme, language), at).toBe(false);
         const big = computeLayout(vp, { cartridges, theatre: true });
         expect(big.regions.theme.w * big.regions.theme.h).toBe(0);
         expect(big.regions.language.w * big.regions.language.h).toBe(0);
+        expect(big.regions.album.w * big.regions.album.h).toBe(0);
       }),
       { numRuns: 300, examples: DEVICES.map((v): [Viewport, number] => [v, 4]) },
     );

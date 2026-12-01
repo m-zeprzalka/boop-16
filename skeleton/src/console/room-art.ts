@@ -429,7 +429,7 @@ export function planRoom(layout: Layout): RoomPlan {
     const y = bookcase.y - 3 - LAMP_H;
     const clear = (x: number): boolean => {
       const r: Rect = { x: x - 2, y, w: LAMP_W + 4, h: LAMP_H };
-      return [layout.regions.theme, layout.regions.language, win ?? { x: 0, y: 0, w: 0, h: 0 }].every(
+      return [layout.regions.theme, layout.regions.language, layout.regions.album, win ?? { x: 0, y: 0, w: 0, h: 0 }].every(
         (o) => o.w === 0 || r.x + r.w <= o.x || o.x + o.w <= r.x || r.y + r.h <= o.y || o.y + o.h <= r.y,
       );
     };
@@ -452,13 +452,14 @@ export function planRoom(layout: Layout): RoomPlan {
     if (h >= 18) rug = rectOf(strip.x + Math.floor((strip.w - w) / 2), y, w, h);
   }
 
-  // Bunting where the wall above the TV is free: on a phone held upright between the two
-  // wall keys; on a tall landscape grid (a 4:3 tablet) across the wall above the TV, on two nails.
+  // Bunting where the wall above the TV is free: on a phone held upright between the
+  // wall keys (the language key on the left, the album and day/night keys on the right); on a
+  // tall landscape grid (a 4:3 tablet) across the wall above the TV, on two nails.
   let bunting: RoomPlan['bunting'] = null;
-  const { language, theme } = layout.regions;
+  const { language, theme, album } = layout.regions;
   if (!landscape && win === null && language.w > 0 && theme.w > 0) {
     const x0 = language.x + language.w + 3;
-    const x1 = theme.x - 4;
+    const x1 = (album.w > 0 ? Math.min(album.x, theme.x) : theme.x) - 4;
     const y = language.y + 6;
     const room = cab.y - 16 - (y + BUNTING_FLAG_H);
     const sag = Math.min(20, room);

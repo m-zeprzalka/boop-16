@@ -68,6 +68,7 @@ export type RegionId =
   | 'bigScreen'
   | 'theme'
   | 'language'
+  | 'album'
   | 'bookcase'
   | 'caption'
   | 'notice'
@@ -590,33 +591,41 @@ const TOGGLE_MIN_W = 30;
 const TOGGLE_MIN_H = 38;
 
 /**
- * Places the day/night key and the language key in `band` at its right end
- * (stacked when the band is tall enough, else side by side; shrunk only on
- * windows smaller than any phone). Returns the keys and the x where they start.
+ * Places the three wall keys of one size in `band`: the day/night key, the language key
+ * and the sticker album key. Landscape (`right`): at the band's right end, the day/night
+ * and language keys stacked with the album key left of the day/night key where the band is
+ * tall enough, else all three side by side. Portrait
+ * (`corners`): the language key in the top-left corner, the day/night key in the
+ * top-right with the album key left of it. Shrunk only on windows smaller than any
+ * phone. Returns the keys and the x where they start (`left`) and end (`right`, corners).
  */
 function placeToggles(
   band: Rect,
   size: { w: number; h: number },
   align: 'right' | 'corners',
-): { theme: Rect; language: Rect; left: number; right: number } {
-  const w = Math.min(size.w, Math.floor((band.w - GAP) / 2));
+): { theme: Rect; language: Rect; album: Rect; left: number; right: number } {
+  const w = Math.min(size.w, Math.floor((band.w - 2 * GAP) / 3));
   const h = Math.min(size.h, band.h);
-  if (w <= 0 || h <= 0) return { theme: NONE, language: NONE, left: band.x + band.w, right: band.x };
+  if (w <= 0 || h <= 0) return { theme: NONE, language: NONE, album: NONE, left: band.x + band.w, right: band.x };
   if (align === 'corners') {
-    // Portrait: the language key in the top-left corner, the day/night key in the top-right.
+    // Portrait: the language key in the top-left corner, the day/night key in the top-right, the album beside it.
     const language = rect(band.x, band.y, w, h);
     const theme = rect(band.x + band.w - w, band.y, w, h);
-    return { theme, language, left: theme.x, right: language.x + language.w };
+    const album = rect(theme.x - GAP - w, band.y, w, h);
+    return { theme, language, album, left: album.x, right: language.x + language.w };
   }
   const x = band.x + band.w - w;
+  // The album key goes left of the day/night key, so the lamp keeps its place under the language key.
   if (2 * h + GAP <= band.h) {
     const theme = rect(x, band.y, w, h);
     const language = rect(x, band.y + h + GAP, w, h);
-    return { theme, language, left: x, right: band.x };
+    const album = rect(x - GAP - w, band.y, w, h);
+    return { theme, language, album, left: album.x, right: band.x };
   }
+  const album = rect(x - 2 * (GAP + w), band.y, w, h);
   const theme = rect(x - GAP - w, band.y, w, h);
   const language = rect(x, band.y, w, h);
-  return { theme, language, left: theme.x, right: band.x };
+  return { theme, language, album, left: album.x, right: band.x };
 }
 
 /** The tallest window assembly (rod, curtains, frame, sill) the room draws, art px. */
@@ -726,6 +735,7 @@ function buildLandscape(scaling: Scaling, rows: 1 | 2): Built {
     bigScreen: strip.bigScreen,
     theme: keys.theme,
     language: keys.language,
+    album: keys.album,
     bookcase,
     caption,
     notice,
@@ -839,6 +849,7 @@ function buildPortrait(scaling: Scaling, rows: 1 | 2): Built {
     bigScreen: strip.bigScreen,
     theme: keys.theme,
     language: keys.language,
+    album: keys.album,
     bookcase,
     caption,
     notice,
@@ -1067,6 +1078,7 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
     bigScreen,
     theme: NONE,
     language: NONE,
+    album: NONE,
     bookcase: NONE,
     caption: NONE,
     notice,

@@ -126,7 +126,6 @@ const STRINGS = {
 
   // The sticker album on the TV and the new sticker on the completion
   'album.title': { en: 'Sticker album', pl: 'Album z naklejkami' },
-  'album.empty': { en: 'Finish a game to get a sticker!', pl: 'Ukończ grę, a dostaniesz naklejkę!' },
   'album.page': { en: '{page} / {pages}', pl: '{page} / {pages}' },
   'album.close': { en: 'Close', pl: 'Zamknij' },
   'album.new': { en: 'New sticker!', pl: 'Nowa naklejka!' },
