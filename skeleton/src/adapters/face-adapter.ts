@@ -43,6 +43,24 @@ export interface FaceAdapterError {
   readonly reason: FaceAdapterErrorReason;
   /** The browser's error name (e.g. NotAllowedError), for the therapist's report. */
   readonly name?: string;
+  /** For a model error: the start of the error's own message, for the report (it says what failed). */
+  readonly message?: string;
+}
+
+/** The longest message kept from a model error. */
+export const FACE_ERROR_MESSAGE_MAX = 120;
+
+/** A model error with the error's name and the start of its message (when it says more than the name). */
+export function modelError(error: unknown): FaceAdapterError {
+  const e = error as { name?: unknown; message?: unknown } | null;
+  const name = typeof e?.name === 'string' && e.name !== '' ? e.name : undefined;
+  const raw = typeof e?.message === 'string' ? e.message : typeof error === 'string' ? error : '';
+  const message = raw.replace(/\s+/g, ' ').trim().slice(0, FACE_ERROR_MESSAGE_MAX);
+  return {
+    reason: 'model',
+    ...(name === undefined ? {} : { name }),
+    ...(message === '' || message === name ? {} : { message }),
+  };
 }
 
 /** Sorts a camera (getUserMedia) error by what the person can do about it. */
@@ -219,8 +237,7 @@ export class FaceAdapter implements Adapter {
       detector = await detectorPromise;
     } catch (error) {
       if (generation === this.generation) {
-        const raw = (error as { name?: unknown } | null)?.name;
-        this.fail({ reason: 'model', ...(typeof raw === 'string' && raw !== '' ? { name: raw } : {}) });
+        this.fail(modelError(error));
       }
       return;
     }
@@ -294,8 +311,7 @@ export class FaceAdapter implements Adapter {
     } catch (error) {
       this.failures += 1;
       if (this.failures >= FACE_MAX_DETECT_FAILURES) {
-        const raw = (error as { name?: unknown } | null)?.name;
-        this.fail({ reason: 'model', ...(typeof raw === 'string' && raw !== '' ? { name: raw } : {}) });
+        this.fail(modelError(error));
         return;
       }
       categories = null;

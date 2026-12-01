@@ -25,7 +25,7 @@ front camera -> video element -> Face Landmarker (on the device) -> blendshapes 
 ## Browser parts
 
 - `skeleton/src/console/face-camera.ts`: `openFaceCamera()` (`facingMode: user`, ideal 640x480, no audio; a muted inline video kept in the page but never shown), `cameraMayExist()` (camera API, WebAssembly, a `videoinput`), `watchCameras()`.
-- `skeleton/src/console/face-landmarker.ts`: the only importer of `@mediapipe/tasks-vision`, imported by boot with `import()`. `FilesetResolver.forVisionTasks('<base>face')` picks the SIMD or no-SIMD runtime; `FaceLandmarker.createFromOptions` in VIDEO mode, one face, blendshapes, GPU with a CPU fallback; loaded once and kept for the next game. It passes strictly growing timestamps and skips a frame the camera has not changed.
+- `skeleton/src/console/face-landmarker.ts`: the only importer of `@mediapipe/tasks-vision`, imported by boot with `import()`. `FilesetResolver.forVisionTasks('<base>face')` picks the SIMD or no-SIMD runtime; `FaceLandmarker.createFromOptions` in VIDEO mode, one face, blendshapes, GPU with a CPU fallback (when the GPU does not start, and, through `skeleton/src/adapters/face-fallback.ts`, when it starts but fails on three frames in a row: the same model is made once on the CPU and the game goes on); loaded once and kept for the next game. It passes strictly growing timestamps and skips a frame the camera has not changed.
 - Version: 0.10.35. The 1.x releases add a usage logger that posts to a Google endpoint; that would break "nothing leaves the device", so the version is pinned and a test checks the bundle has no logger.
 
 ## Serving and caching (`skeleton/face/`, `skeleton/pwa/`)

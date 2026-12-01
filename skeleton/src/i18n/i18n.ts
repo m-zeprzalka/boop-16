@@ -446,6 +446,10 @@ const STRINGS = {
     en: 'The camera did not start, so you play by tapping. Help: Settings (the gear).',
     pl: 'Kamera się nie włączyła, więc grasz klikaniem. Pomoc: Ustawienia (zębatka).',
   },
+  'face.error.model.short': {
+    en: 'Face reading did not work on this device, so you play by tapping. Details: Settings (the gear).',
+    pl: 'Odczyt twarzy nie zadziałał na tym urządzeniu, więc grasz klikaniem. Szczegóły: Ustawienia (zębatka).',
+  },
   'face.error': {
     en: 'The camera is not available. You play by tapping now.',
     pl: 'Kamera jest niedostępna. Teraz grasz klikaniem.',

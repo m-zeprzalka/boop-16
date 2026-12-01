@@ -27,3 +27,5 @@
 - [x] 13. Docs: README and README.pl (ways to play, privacy, libraries), `guide.html`, the steering (tech, product, structure, one-signal rules, design system)
   - _Requirements: 5.1, 5.2_
 - [x] 14. Checkpoint: `npm run typecheck`, `npm test`, `npm run build`; Chromium with a fake camera (a face opening its mouth) plays Ghost Hop with the face, online and offline
+- [x] 15. A phone's report: the camera went on and off again. `face-fallback.ts` (pure, tested): a model that fails on the GPU on the frames moves to the CPU instead of stopping the face; the notice says "Face reading did not work" when the camera did start; the settings show the error's name and message (`modelError`)
+  - _Requirements: 2.8, 2.9_

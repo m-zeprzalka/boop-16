@@ -690,9 +690,12 @@ export async function startConsole(
     faceCamera = null;
     faceFeedStatus = null;
     pushFaceFeed();
-    faceView?.reportError(error.reason, error.name);
+    const detail = [error.name, error.message].filter((part) => part !== undefined).join(': ');
+    faceView?.reportError(error.reason, detail === '' ? undefined : detail);
+    console.warn('The face stopped:', error);
     if (settings.signalSource !== 'face') return;
-    if (panelView === null || !panelView.isOpen()) showNotice('face.error.short');
+    // The camera did start when the model fails: the notice says what really failed.
+    if (panelView === null || !panelView.isOpen()) showNotice(error.reason === 'model' ? 'face.error.model.short' : 'face.error.short');
     // The same path as a change in the settings: the press adapter alone, persisted.
     dispatchPanel({ type: 'settingChanged', field: 'signalSource', value: 'press' });
     panelView?.render(panelState);

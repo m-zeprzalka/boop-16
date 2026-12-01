@@ -38,6 +38,8 @@ A fourth signal source for the signal engine, for a child who can neither tap no
 5. THE library SHALL contain no usage logging or other sender.
 6. WHEN the camera or the Face_Model cannot start (no camera API, access denied, camera busy, no camera, the model), THE console SHALL show a short notice, play on with tapping, and show the reason and the steps to turn the camera on in the settings, with "Try the camera again", like the microphone's.
 7. WHILE the source is the face, a tap or a key SHALL still count.
+8. WHEN the Face_Model, started on the GPU, fails on three frames in a row, THE console SHALL make the same model on the CPU once and go on with it (frames are skipped while it is made); only a failure on the CPU SHALL stop the face. Some phones start the model on the GPU and then cannot read the camera picture with it.
+9. THE short notice SHALL name what failed: the camera, or the face reading when the camera worked but the Face_Model did not; the settings SHALL show the error's name and the start of its message, so a parent can report it.
 
 ### Requirement 3: How do you want to play?, the preview and the settings
 

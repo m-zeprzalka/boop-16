@@ -12,10 +12,13 @@
  * Frames go from the video element into the model in the page's memory and nowhere else.
  * This version of the library has no usage logging (a test checks it), so nothing is sent.
  *
- * _Requirements: face-adapter 2.3, 2.4, 2.5, 5.1-5.3_
+ * A model that starts on the GPU but fails on the frames moves to the CPU (`face-fallback.ts`).
+ *
+ * _Requirements: face-adapter 2.3, 2.4, 2.5, 2.8, 5.1-5.3_
  */
 import { FaceLandmarker, FilesetResolver, type FaceLandmarkerOptions } from '@mediapipe/tasks-vision';
 import type { FaceDetector } from '../adapters/face-adapter';
+import { withCpuFallback, type ClosableDetector } from '../adapters/face-fallback';
 import type { FaceCategory } from '../adapters/face-gate';
 
 /** The model file in the face folder (float16, from MediaPipe's model card; Apache-2.0). */
@@ -33,18 +36,12 @@ function options(dir: string, delegate: 'GPU' | 'CPU'): FaceLandmarkerOptions {
   };
 }
 
-async function create(dir: string): Promise<FaceDetector> {
-  const fileset = await FilesetResolver.forVisionTasks(dir);
-  let landmarker: FaceLandmarker;
-  try {
-    landmarker = await FaceLandmarker.createFromOptions(fileset, options(dir, 'GPU'));
-  } catch {
-    // No usable WebGL here: the CPU runs the same model a little slower.
-    landmarker = await FaceLandmarker.createFromOptions(fileset, options(dir, 'CPU'));
-  }
+/** Reads the model on new camera frames only; the time given to the model grows across models and games. */
+let lastTimestamp = 0;
+
+function frameReader(landmarker: FaceLandmarker): ClosableDetector {
   let lastVideo: HTMLVideoElement | null = null;
   let lastVideoTime = -1;
-  let lastTimestamp = 0;
   return {
     detect(frame: unknown, timestamp: number): readonly FaceCategory[] | null | undefined {
       const video = frame as HTMLVideoElement;
@@ -61,7 +58,30 @@ async function create(dir: string): Promise<FaceDetector> {
       if (result.faceLandmarks.length === 0 || face === undefined) return null;
       return face.categories;
     },
+    close(): void {
+      landmarker.close();
+    },
   };
+}
+
+async function create(dir: string): Promise<FaceDetector> {
+  const fileset = await FilesetResolver.forVisionTasks(dir);
+  const onCpu = async (): Promise<ClosableDetector> =>
+    frameReader(await FaceLandmarker.createFromOptions(fileset, options(dir, 'CPU')));
+  let gpu: FaceLandmarker;
+  try {
+    gpu = await FaceLandmarker.createFromOptions(fileset, options(dir, 'GPU'));
+  } catch (error) {
+    // No usable WebGL here: the CPU runs the same model a little slower.
+    console.warn('Face reader: the GPU did not start, using the CPU.', error);
+    return onCpu();
+  }
+  // A GPU that starts but then fails on the frames (some phones) moves the model to the CPU.
+  return withCpuFallback(frameReader(gpu), {
+    delegate: 'GPU',
+    makeCpu: onCpu,
+    onMove: (error) => console.warn('Face reader: the GPU failed on the frames, moving to the CPU.', error),
+  });
 }
 
 /**

@@ -139,7 +139,7 @@ describe('face adapter', () => {
     rig.frame(50, 0.9);
     expect(rig.errors).toEqual([]);
     for (let i = 1; i < FACE_MAX_DETECT_FAILURES; i++) rig.frame(50, 0.9);
-    expect(rig.errors).toEqual([{ reason: 'model', name: 'GpuError' }]);
+    expect(rig.errors).toEqual([{ reason: 'model', name: 'GpuError', message: 'lost context' }]);
     expect(rig.changes.at(-1)![1]).toBe(false);
     expect(rig.camera.stopped).toBe(1);
   });
