@@ -103,7 +103,7 @@ import {
 } from './art/layout';
 import { POINTER_BOB_ANIM, frameAt } from './art/motion';
 import { hexOf, toInt, type PaletteToken, type RoomTheme } from './art/palette';
-import { CAP_HEIGHT, CELL_H, rasterizeText } from './art/font';
+import { CAP_HEIGHT, CELL_H, measureText, rasterizeText } from './art/font';
 import { SPACE, TYPE_SCALE, centreBlockY, setText, type TextAlign, type TextBlock, type TypeRole } from './art/typography';
 import { SPRITES, SPRITE_PALETTE, type SpriteName } from './art/sprites';
 import {
@@ -1692,9 +1692,10 @@ export class ConsoleScene extends Phaser.Scene {
    * Summary: one tall dialog with the heading (title, gold), a row per value (the label
    * in body cream, the value in heading gold on the right), the friendly message (body),
    * and the two large buttons "Play again" and "Back to the games" (the scanning choice
-   * marked, none without scanning). Picks the richest arrangement that fits: every value
-   * beside its label first, then the heading, then the icons. No minus signs, scores or
-   * failure words: the values come from buildSummaryLines.
+   * marked, none without scanning). Picks the richest arrangement that fits: the message
+   * first, then every value beside its label (its words whole), the heading, rows one
+   * scale larger, then the icons. No minus signs, scores or failure words: the values
+   * come from buildSummaryLines.
    */
   private drawSummaryPicture(tv: Rect, summary: SessionSummary, targetReached: boolean): void {
     const layer = this.layerScreen;
@@ -1726,48 +1727,73 @@ export class ConsoleScene extends Phaser.Scene {
     interface Plan {
       readonly title: TextBlock | null;
       readonly icons: boolean;
+      /** Font scale of the rows and the message: one step over the base where the dialog has room. */
+      readonly scale: number;
       readonly rows: readonly RowPlan[];
-      readonly message: TextBlock;
+      /** The friendly message, left out only where nothing else fits (it is on the completion screen too). */
+      readonly message: TextBlock | null;
       readonly h: number;
     }
-    const iconW = 10 * F + SPACE.xs;
-    const message = this.setType(lines.message, 'body', F, box.w, 'center', undefined, true);
-    const planRow = (label: string, valueText: string, icon: boolean): RowPlan => {
-      const avail = rowsBox.w - (icon ? iconW : 0);
-      const value = this.setType(valueText, 'heading', F);
-      // Beside the value when the label fits next to it within the budget, else the value on a line below.
-      const near = this.setType(label, 'body', F, avail - value.w - SPACE.s, 'left');
-      if (near.lines.length > 0 && near.lines.length <= budget && !near.lines.some((l) => l.w > avail - value.w - SPACE.s)) {
+    const iconWAt = (S: number): number => 10 * S + SPACE.xs;
+    // The repetitions value may drop its word ("32 powtórzenia" -> "32") to stay beside its label, as on the value strip.
+    const count = String(Math.max(0, Math.floor(Number.isFinite(summary.repetitions) ? summary.repetitions : 0)));
+    const planRow = (label: string, valueText: string, icon: boolean, S: number, short?: string): RowPlan => {
+      const full = planRowAs(label, valueText, icon, S);
+      if (full.beside || short === undefined) return full;
+      const bare = planRowAs(label, short, icon, S);
+      return bare.beside ? bare : full;
+    };
+    const planRowAs = (label: string, valueText: string, icon: boolean, S: number): RowPlan => {
+      const avail = rowsBox.w - (icon ? iconWAt(S) : 0);
+      const value = this.setType(valueText, 'heading', S);
+      // Beside the value when the label fits next to it within the budget, its words whole; else the value on a line below.
+      const narrow = avail - value.w - SPACE.s;
+      const widestWord = Math.max(0, ...label.split(' ').map((word) => measureText(word, TYPE_SCALE.body.cut) * S));
+      const near = this.setType(label, 'body', S, narrow, 'left');
+      if (widestWord <= narrow && near.lines.length > 0 && near.lines.length <= budget) {
         return { label: near, value, beside: true, h: Math.max(near.h, value.h) };
       }
-      const full = this.setType(label, 'body', F, avail, 'left', budget);
+      const full = this.setType(label, 'body', S, avail, 'left', budget);
       return { label: full, value, beside: false, h: full.h + SPACE.xxs + value.h };
     };
-    const plan = (withTitle: boolean, icons: boolean, titleScale: number): Plan => {
+    const plan = (withTitle: boolean, icons: boolean, titleScale: number, S: number, withMessage: boolean): Plan => {
       const title = withTitle ? this.setType(lines.title, 'title', titleScale, box.w, 'center') : null;
-      const rows = lines.rows.map((row) => planRow(row.label, row.value, icons));
+      const rows = lines.rows.map((row, i) => planRow(row.label, row.value, icons, S, i === 0 ? count : undefined));
       const rowsH = rows.reduce((sum, row) => sum + row.h, 0) + (rows.length - 1) * gap;
       const titleH = title === null ? 0 : title.h + gap;
-      return { title, icons, rows, message, h: titleH + rowsH + gap + message.h + 2 * gap };
+      const message = withMessage ? this.setType(lines.message, 'body', S, box.w, 'center', undefined, true) : null;
+      const messageH = message === null ? 0 : gap + message.h;
+      return { title, icons, scale: S, rows, message, h: titleH + rowsH + messageH + 2 * gap };
     };
+    const scales = [...new Set([this.tvTitle2, F])];
     const plans: Plan[] = [];
-    for (const titleScale of [this.tvTitle2, F]) {
-      for (const withTitle of [true, false]) {
-        for (const icons of [true, false]) plans.push(plan(withTitle, icons, titleScale));
+    for (const S of scales) {
+      // The heading is never smaller than the rows under it.
+      for (const titleScale of scales.filter((t) => t >= S)) {
+        for (const withTitle of [true, false]) {
+          for (const icons of [true, false]) {
+            for (const withMessage of [true, false]) plans.push(plan(withTitle, icons, titleScale, S, withMessage));
+          }
+        }
       }
     }
-    // Rank: every value beside its label first, then the heading (larger first), then the icons.
+    // Rank: the message first, then every value beside its label, the heading, a heading larger than the rows,
+    // larger rows, the icons.
     const score = (p: Plan): number =>
-      (p.rows.every((row) => row.beside) ? 16 : 0) +
-      (p.title !== null ? 8 + (p.title.scale > F ? 1 : 0) : 0) +
+      (p.message !== null ? 64 : 0) +
+      (p.rows.every((row) => row.beside) ? 32 : 0) +
+      (p.title !== null ? 16 + (p.title.scale > p.scale ? 8 : 0) : 0) +
+      (p.scale > F ? 4 : 0) +
       (p.icons ? 2 : 0);
     const fitting = plans.filter((p) => p.h <= box.h);
     const chosen =
       fitting.reduce<Plan | undefined>((a, p) => (a === undefined || score(p) > score(a) ? p : a), undefined) ??
       plans.reduce((a, p) => (p.h < a.h ? p : a));
+    const S = chosen.scale;
+    const iconW = iconWAt(S);
 
     // Spread the spare height evenly around the blocks (heading, rows, message).
-    const blocks = chosen.title !== null ? 3 : 2;
+    const blocks = 1 + (chosen.title !== null ? 1 : 0) + (chosen.message !== null ? 1 : 0);
     const spare = Math.max(0, box.h - chosen.h);
     const pad = Math.min(SPACE.l, Math.floor(spare / (blocks + 1)));
     let y = box.y + pad + Math.floor((spare - pad * (blocks + 1)) / 2);
@@ -1782,7 +1808,7 @@ export class ConsoleScene extends Phaser.Scene {
       let x = rowsBox.x;
       if (chosen.icons) {
         const icon = SPRITES[(['statPress', 'statClock', 'statHold'] as const)[i] ?? 'statPress'];
-        this.drawSpriteArt(g, icon.rows, x, y + Math.floor(((CELL_H - 2) * F - 10 * F) / 2) + F, F);
+        this.drawSpriteArt(g, icon.rows, x, y + Math.floor(((CELL_H - 2) * S - 10 * S) / 2) + S, S);
         x += iconW;
       }
       this.stampText(layer, row.label, x, y, 'cream');
@@ -1796,11 +1822,13 @@ export class ConsoleScene extends Phaser.Scene {
 
     // A dotted lavender rule between the values and the message.
     const ruleY = y - Math.ceil(pad / 2) - 1;
-    if (pad >= 2) {
-      g.fillStyle(this.colour('lavender'), 1);
-      for (let x = box.x + SPACE.xs; x < box.x + box.w - SPACE.xs; x += 2) g.fillRect(x, ruleY, 1, 1);
+    if (chosen.message !== null) {
+      if (pad >= 2) {
+        g.fillStyle(this.colour('lavender'), 1);
+        for (let x = box.x + SPACE.xs; x < box.x + box.w - SPACE.xs; x += 2) g.fillRect(x, ruleY, 1, 1);
+      }
+      this.stampText(layer, chosen.message, box.x, y + 1, 'cream');
     }
-    this.stampText(layer, chosen.message, box.x, y + 1, 'cream');
 
     this.pixelButton(layer, again, this.tr('button.playAgain'), this.summaryChoice === 0);
     this.pixelButton(layer, button, this.tr('button.backToGames'), this.summaryChoice === 1);
