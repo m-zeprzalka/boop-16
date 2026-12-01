@@ -33,7 +33,6 @@ const settingsArb: fc.Arbitrary<ConsoleSettings> = fc.record({
 }).map((s) => clampConsoleSettings(s));
 
 const ctxArb = fc.record({
-  browserLanguageStartsWithPl: fc.boolean(),
   prefersReducedMotion: fc.boolean(),
 });
 
@@ -120,14 +119,14 @@ describe('Settings_Codec properties', () => {
     );
   });
 
-  // Feature: console-shell, Property 16: Settings decode falls back to the supplied context
+  // Feature: console-shell, Property 16: Without a lang value the console is in English; reduced motion falls back to the context
   // **Validates: Requirements 12.7, 12.12**
-  it('Property 16: language and reducedMotion fall back to the context', () => {
+  it('Property 16: language defaults to English and reducedMotion falls back to the context', () => {
     const keys = KEYS.filter((k) => k !== 'lang' && k !== 'reducedMotion');
     fc.assert(
       fc.property(pairsArb(keys), ctxArb, (query, ctx) => {
         const s = decodeConsoleSettings(query, ctx);
-        expect(s.language).toBe(ctx.browserLanguageStartsWithPl ? 'pl' : 'en');
+        expect(s.language).toBe('en');
         expect(s.reducedMotion).toBe(ctx.prefersReducedMotion);
       }),
       { numRuns: 100 },

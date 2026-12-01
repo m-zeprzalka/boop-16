@@ -1,13 +1,13 @@
 /**
  * Where the TV's menus go on the 320 x 240 TV picture: the games menu on the
  * Home screen ("Choose a game", a grid of big labelled cartridges), the ways to
- * play ("How do you want to play?", two or three big buttons) and the tutorial
- * banner over the bottom of a game. Pure: no Phaser, no DOM. Every rect is in
- * whole art px and lies inside the TV.
+ * play ("How do you want to play?", two or three big buttons). Pure: no Phaser,
+ * no DOM. Every rect is in whole art px and lies inside the TV. (A game's
+ * instructions never lie on the TV: see `instruction-layout.ts`.)
  *
  * Text sizes are font scales of Olinek Pixel (`typography.ts`) for the layout's
  * CSS px per art px, so a game's name and a hint are at least 16 CSS px and the
- * banner's sentence at least 20 CSS px on every screen.
+ * instruction sentence at least 20 CSS px on every screen.
  */
 import { CELL_H, EM, wrapText } from './font';
 import type { Rect } from './layout';
@@ -26,7 +26,7 @@ export const TV_MENU_CELL_MAX_W = 150;
 export const TV_MENU_CELL_MAX_H = 120;
 /** A game's name on the menu: at least this many CSS px (the em). */
 export const MENU_NAME_MIN_CSS = 16;
-/** The tutorial banner's sentence: at least this many CSS px tall. */
+/** The instruction sentence (beside or above the TV): at least this many CSS px (its em). */
 export const BANNER_TEXT_MIN_CSS = 20;
 /** The smallest interactive rect, in CSS px. */
 export const MENU_TARGET_MIN_CSS = 44;
@@ -145,25 +145,8 @@ export function planControlChoice(tv: Rect, count: number, cssPerArt: number, ti
   return { title, buttons, titleScale, hintScale: baseFontScale(cssPerArt) };
 }
 
-/** Font scale of the tutorial banner's sentence: the base scale, more where it needs it for BANNER_TEXT_MIN_CSS CSS px. */
+/** Font scale of the instruction sentence: the base scale, more where it needs it for BANNER_TEXT_MIN_CSS CSS px. */
 export function bannerFontScale(cssPerArt: number): number {
   const c = finite(cssPerArt, 1) > 0 ? cssPerArt : 1;
   return Math.max(baseFontScale(c), Math.ceil(BANNER_TEXT_MIN_CSS / (EM * c)));
-}
-
-/** Art px between the banner's edge and its icon and text (small: the banner covers as little of the game as it can). */
-export const BANNER_PAD = 4;
-/** Art px between the banner and the TV edge. */
-export const BANNER_MARGIN = 4;
-
-/**
- * The tutorial banner for content `contentH` art px tall (the taller of the icon and the
- * text): full width less a margin, at most half the TV tall, over the bottom of the TV (its
- * bottom `BANNER_MARGIN` above the TV's bottom edge) or, for a game whose action is near the
- * bottom (`at` top), over the top.
- */
-export function bannerRect(tv: Rect, contentH: number, at: 'top' | 'bottom' = 'bottom'): Rect {
-  const h = Math.max(1, Math.min(Math.floor(tv.h / 2), Math.ceil(finite(contentH, 0)) + 2 * BANNER_PAD));
-  const y = at === 'top' ? tv.y + BANNER_MARGIN : tv.y + tv.h - BANNER_MARGIN - h;
-  return { x: tv.x + BANNER_MARGIN, y, w: Math.max(1, tv.w - 2 * BANNER_MARGIN), h };
 }

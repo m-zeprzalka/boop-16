@@ -15,7 +15,8 @@ skeleton/                  the template: everything that is not a game
   src/settings/            therapist settings and URL encoding
   src/session/             session summary
   src/console/             console, shelf, insert animation, TV frame (Phaser scenes); console art in src/console/art/;
-                           pure flow helpers: shell flow, menus (control-choice.ts), tutorial policy (tutorial.ts)
+                           pure flow helpers: shell flow, menus (control-choice.ts), the instructions' policy (tutorial.ts);
+                           where the instructions go: art/instruction-layout.ts
   src/art/                 shared game art (pure): game palette, HD ghost, autumn-night tiles, row layout,
                            Candle Keeper tiles and path, Music Box tiles, Pumpkin Catch tiles, Magic Pot tiles
   src/sound/               game sound levels (pure): every game sound at its own share of the volume

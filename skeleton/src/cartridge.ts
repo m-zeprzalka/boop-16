@@ -9,9 +9,9 @@ export interface LocalizedText {
 export type SignalSourceKind = 'press' | 'sound' | 'motion';
 
 /**
- * What to do, in one short friendly sentence per way of playing, for the tutorial
- * banner: `press` for a tap or a key ("Tap to make the ghost hop!"), `voice` for
- * the voice ("Make a sound to make the ghost hop!").
+ * What to do, in one short friendly sentence per way of playing, for the instruction
+ * plaque beside or above the TV: `press` for a tap or a key ("Tap to make the ghost
+ * hop!"), `voice` for the voice ("Make a sound to make the ghost hop!").
  */
 export interface HowTo {
   readonly press: LocalizedText;
@@ -37,13 +37,13 @@ export interface Manifest {
    * Missing: the console default (10).
    */
   readonly defaultRepetitions?: number | 'alphabet';
-  /** The tutorial sentence for each way of playing (see `HowTo`). Missing: a general sentence. */
+  /** The instruction sentence for each way of playing (see `HowTo`). Missing: a general sentence. */
   readonly howTo?: HowTo;
   /**
-   * Where the tutorial banner sits on the TV: over the bottom (the default) or over the top,
-   * for a game whose action happens near the bottom of the picture.
+   * The game's place on the games list (the TV menu and the shelf): a whole number from 1
+   * to 999, lower first. Games without one follow, in folder-name order.
    */
-  readonly tutorialAt?: 'top' | 'bottom';
+  readonly order?: number;
 }
 
 /** What a game may reveal on each reached step: nothing, the step number, or a letter. */

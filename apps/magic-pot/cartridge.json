@@ -3,9 +3,9 @@
   "title": { "en": "Magic Pot", "pl": "Magiczny Kociołek" },
   "therapyGoal": { "en": "Choosing", "pl": "Wybieranie" },
   "bestSignals": ["press", "sound", "motion"],
+  "order": 5,
   "labelColors": { "background": "#1c3438", "accent": "#a3f2d4", "text": "#fff3cf" },
   "labelArt": "magicpot",
-  "tutorialAt": "top",
   "howTo": {
     "press": { "en": "Tap when the light shines on what the ghost wants!", "pl": "Stuknij, gdy światełko jest na tym, czego chce duszek!" },
     "voice": { "en": "Say its name when the light shines on what the ghost wants!", "pl": "Powiedz nazwę, gdy światełko jest na tym, czego chce duszek!" }

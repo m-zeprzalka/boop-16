@@ -732,7 +732,59 @@ describe('console controller: nothing starts on its own (scanning off, the defau
   });
 });
 
-describe('console controller: the tutorial banner', () => {
+describe('console controller: another game after a session (Requirement 36)', () => {
+  it('a click on another cartridge on the summary starts that game: the old one goes back, the new one goes in', async () => {
+    const s = setup({ scanning: false, target: 5 });
+    s.ctl.start('a');
+    await flush();
+    s.ctl.transitionEnded();
+    s.ctl.chooseControl('press');
+    s.tap();
+    s.ctl.eject();
+    expect(s.ctl.shell).toEqual({ screen: 'summary', cartridgeId: 'a' });
+    s.ctl.pick('b');
+    expect(s.ctl.shell).toEqual({ screen: 'inserting', cartridgeId: 'b' });
+    expect(s.log.filter((l) => l === 'unmount')).toHaveLength(1);
+    await flush();
+    s.ctl.transitionEnded();
+    expect(s.ctl.shell).toEqual({ screen: 'choosing', cartridgeId: 'b' });
+    s.ctl.chooseControl('press');
+    expect(s.ctl.shell).toEqual({ screen: 'playing', cartridgeId: 'b' });
+    expect(s.log.filter((l) => l === 'mount')).toHaveLength(2);
+  });
+
+  it('a click on another cartridge on the completion choice starts that game too', async () => {
+    const s = setup({ scanning: false, target: 1 });
+    s.ctl.start('a');
+    await flush();
+    s.ctl.transitionEnded();
+    s.ctl.chooseControl('press');
+    s.tap();
+    expect(s.ctl.completionActive).toBe(true);
+    s.ctl.pick('b');
+    expect(s.ctl.shell).toEqual({ screen: 'inserting', cartridgeId: 'b' });
+    expect(s.ctl.completionActive).toBe(false);
+    expect(s.log).toContain('completion:none');
+    expect(s.log.filter((l) => l === 'unmount')).toHaveLength(1);
+  });
+
+  it('a click on a cartridge during a running game, the insert or the choice does nothing', async () => {
+    const s = setup({ scanning: false, target: 5 });
+    s.ctl.start('a');
+    s.ctl.pick('b');
+    expect(s.ctl.shell).toEqual({ screen: 'inserting', cartridgeId: 'a' });
+    await flush();
+    s.ctl.transitionEnded();
+    s.ctl.pick('b');
+    expect(s.ctl.shell).toEqual({ screen: 'choosing', cartridgeId: 'a' });
+    s.ctl.chooseControl('press');
+    s.tap();
+    s.ctl.pick('b');
+    expect(s.ctl.shell).toEqual({ screen: 'playing', cartridgeId: 'a' });
+  });
+});
+
+describe('console controller: the instructions', () => {
   async function playWith(s: ReturnType<typeof setup>, id = 'a'): Promise<void> {
     s.ctl.start(id);
     await flush();
@@ -740,48 +792,61 @@ describe('console controller: the tutorial banner', () => {
     s.ctl.chooseControl('press');
   }
 
-  it('on a first run it shows for three repetitions and the game is remembered', async () => {
+  it('on a first run they are lively for three repetitions, then quiet for the rest of the game; the game is remembered', async () => {
     const s = setup({ scanning: false, target: 10 });
     await playWith(s);
-    expect(s.tutorials.at(-1)).toEqual({ cartridgeId: 'a', source: 'press', mode: 'first' });
+    expect(s.tutorials.at(-1)).toEqual({ cartridgeId: 'a', source: 'press', mode: 'first', lively: true });
     expect(s.marked).toEqual(['a']);
     s.tap();
     s.tap();
     s.tick(10_000);
-    expect(s.tutorials.at(-1)).not.toBeNull();
+    expect(s.tutorials.at(-1)).toMatchObject({ lively: true });
     s.tap();
-    expect(s.tutorials.at(-1)).toBeNull();
+    expect(s.tutorials.at(-1)).toEqual({ cartridgeId: 'a', source: 'press', mode: 'first', lively: false });
+    s.tap();
+    s.tick(10_000);
+    expect(s.tutorials.at(-1)).toMatchObject({ lively: false });
+    // Shown once per change: lively, then quiet, never back.
+    expect(s.tutorials.filter((v) => v !== null).map((v) => v!.lively)).toEqual([true, false]);
   });
 
-  it('on a later run it is a short reminder: until the first repetition or about 4 s', async () => {
+  it('on a later run they are lively until the first repetition or about 4 s, then quiet', async () => {
     const first = setup({ scanning: false, target: 10, seen: ['a'] });
     await playWith(first);
-    expect(first.tutorials.at(-1)).toMatchObject({ mode: 'reminder' });
+    expect(first.tutorials.at(-1)).toMatchObject({ mode: 'reminder', lively: true });
     first.tap();
-    expect(first.tutorials.at(-1)).toBeNull();
+    expect(first.tutorials.at(-1)).toMatchObject({ mode: 'reminder', lively: false });
 
     const idle = setup({ scanning: false, target: 10, seen: ['a'] });
     await playWith(idle);
     idle.tick(TUTORIAL_REMINDER_MS - 100);
-    expect(idle.tutorials.at(-1)).not.toBeNull();
+    expect(idle.tutorials.at(-1)).toMatchObject({ lively: true });
     idle.tick(200);
-    expect(idle.tutorials.at(-1)).toBeNull();
+    expect(idle.tutorials.at(-1)).toMatchObject({ lively: false });
   });
 
-  it('hides when the game ends and names the way of playing', async () => {
+  it('go away when the game ends or completes, and name the way of playing', async () => {
     const s = setup({ scanning: false, target: 10 });
     s.ctl.start('b');
     await flush();
     s.ctl.transitionEnded();
     s.ctl.chooseControl('sound');
-    expect(s.tutorials.at(-1)).toEqual({ cartridgeId: 'b', source: 'sound', mode: 'first' });
+    expect(s.tutorials.at(-1)).toEqual({ cartridgeId: 'b', source: 'sound', mode: 'first', lively: true });
     s.ctl.eject();
     expect(s.tutorials.at(-1)).toBeNull();
+
+    const done = setup({ scanning: false, target: 1 });
+    await playWith(done);
+    done.tap();
+    expect(done.ctl.completionActive).toBe(true);
+    expect(done.tutorials.at(-1)).toBeNull();
+    done.ctl.playAgain();
+    expect(done.tutorials.at(-1)).toMatchObject({ mode: 'reminder', lively: true });
   });
 });
 
-describe('console controller: the banner follows a change of the way to play', () => {
-  it('switches the banner to tapping when the microphone fails and tapping takes over', async () => {
+describe('console controller: the instructions follow a change of the way to play', () => {
+  it('switch to tapping when the microphone fails and tapping takes over', async () => {
     const s = setup({ scanning: false, target: 10 });
     s.ctl.start('a');
     await flush();

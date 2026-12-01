@@ -37,6 +37,16 @@ describe('Shell_Flow transitions', () => {
     expect(reduceShellFlow(at('playing', 'a'), { type: 'backToGames' })).toEqual(at('home', null));
     expect(reduceShellFlow(at('summary', 'a'), { type: 'replay' })).toEqual(at('playing', 'a'));
   });
+  it('a click on another game after the session ended switches straight to its insert (36.1)', () => {
+    expect(reduceShellFlow(at('summary', 'a'), { type: 'switchGame', cartridgeId: 'b' })).toEqual(at('inserting', 'b'));
+    expect(reduceShellFlow(at('playing', 'a'), { type: 'switchGame', cartridgeId: 'b' })).toEqual(at('inserting', 'b'));
+    // Not the same game, and never from the games list, the insert or the choice.
+    expect(reduceShellFlow(at('summary', 'a'), { type: 'switchGame', cartridgeId: 'a' })).toEqual(at('summary', 'a'));
+    for (const screen of ['home', 'inserting', 'choosing'] as const) {
+      const state = at(screen, screen === 'home' ? null : 'a');
+      expect(reduceShellFlow(state, { type: 'switchGame', cartridgeId: 'b' })).toEqual(state);
+    }
+  });
   it('summaryDismissed returns home with no cartridge (5.8, 5.10)', () => {
     expect(reduceShellFlow(at('summary', 'a'), { type: 'summaryDismissed' })).toEqual(at('home', null));
   });

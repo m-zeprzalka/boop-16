@@ -12,7 +12,7 @@ const base: Manifest = {
   bestSignals: ['press'],
   labelColors: { background: '#000000', accent: '#ffffff', text: '#ffffff' },
 };
-const ctx = { browserLanguageStartsWithPl: false, prefersReducedMotion: false };
+const ctx = { prefersReducedMotion: false };
 
 describe('game options: automatic length, speed, song and letter prompts', () => {
   it('an alphabet game runs the whole alphabet of the console language when the length is automatic', () => {
@@ -48,7 +48,7 @@ describe('game options: automatic length, speed, song and letter prompts', () =>
     expect(decodeConsoleSettings('v=1&speed=10&song=nope', ctx)).toMatchObject({ gameSpeed: 40, song: 'auto' });
   });
 
-  it('moving the repetition slider in the panel turns the automatic length off', () => {
+  it('setting the number of repetitions in the panel turns the automatic length off', () => {
     let state = reducePanel(createPanelState(DEFAULT_CONSOLE_SETTINGS), { type: 'open', nowMs: 0 });
     state = reducePanel(state, { type: 'settingChanged', field: 'repetitionTarget', value: 5 });
     expect(state.settings).toMatchObject({ repetitionsAuto: false, repetitionTarget: 5 });

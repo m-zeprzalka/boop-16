@@ -43,8 +43,8 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 ## Audio
 - Sound effects and music are synthesized with Web Audio. No audio files.
 - Output limiter on all sound.
-- With the voice: no background music. The microphone is ignored while the app plays its own sound, plus 150 ms.
-- Soft by design: one voice peaks at a gain of 0.1 or less at full volume, no square or saw waves, default volume 50.
+- With the voice: no background music. While the app plays its own sound, plus 150 ms, the voice gate is raised (`duckedGate`: at least 2.5 times the gate and at least 0.06 above it), so the app's music does not count but a child speaking over it does (the Music Box).
+- Soft by design: one voice peaks at a gain of 0.065 at full volume, no square or saw waves, default volume 50.
 
 ## Device and input safety
 - In a game Space is always a signal (assistive switches send it), never a console-button action; Enter is the keyboard's menu key.
@@ -54,7 +54,8 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 - With the motion source, each game start makes the phone's position the rest position (`motion-rest.ts`).
 
 ## Microphone
-- `getUserMedia` with `echoCancellation`, `noiseSuppression` and `autoGainControl` all set to false.
+- `getUserMedia` with `echoCancellation` on (it takes the app's own sound out of the microphone) and `noiseSuppression` and `autoGainControl` off.
+- The default gate before calibration is 0.05 (margin 0.018): a little over a quiet room.
 - Needs HTTPS.
 
 ## Motion
@@ -81,3 +82,5 @@ signal source -> adapter -> signal engine (therapist filters) -> events: press /
 9. With one-switch scanning off no signal and no time picks a game or moves a highlight; the microphone and the motion sensor never listen on the games list.
 10. The big-screen layout keeps the TV at 320 x 240, its keys apart and at least 44 CSS px, and the TV at least as large as in the whole-console layout.
 11. The three console keys are one height, the day/night and language keys are at least 44 CSS px and apart from every other key, and the zoom into the TV ends exactly on the big screen's TV, dimming once.
+12. The game's instructions never lie on the TV picture, and every shipped sentence fits its region with its icon at 20 CSS px or more.
+13. While the app plays its own sound the voice must be at least 2.5 times the gate and 0.06 above it to count.

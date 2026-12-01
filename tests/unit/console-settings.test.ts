@@ -7,7 +7,7 @@ import {
   isSettingsLink,
 } from '../../skeleton/src/settings/console-settings';
 
-const ctx = { browserLanguageStartsWithPl: false, prefersReducedMotion: false };
+const ctx = { prefersReducedMotion: false };
 
 describe('Settings_Codec', () => {
   it('has the documented defaults', () => {
@@ -173,10 +173,10 @@ describe('Settings_Codec', () => {
     expect(s.holdThresholdMs).toBe(300);
   });
 
-  it('uses the browser language only when lang is missing', () => {
-    const pl = { browserLanguageStartsWithPl: true, prefersReducedMotion: true };
-    expect(decodeConsoleSettings('', pl)).toMatchObject({ language: 'pl', reducedMotion: true });
-    expect(decodeConsoleSettings('lang=en&reducedMotion=0', pl)).toMatchObject({ language: 'en', reducedMotion: false });
+  it('is English when lang is missing, whatever the browser', () => {
+    const reduced = { prefersReducedMotion: true };
+    expect(decodeConsoleSettings('', reduced)).toMatchObject({ language: 'en', reducedMotion: true });
+    expect(decodeConsoleSettings('lang=pl&reducedMotion=0', reduced)).toMatchObject({ language: 'pl', reducedMotion: false });
   });
 
   it('clamps every range at both ends', () => {
@@ -214,17 +214,15 @@ describe('Settings_Codec', () => {
     }
   });
 
-  it('falls back to the context language for a malformed lang', () => {
-    const pl = { browserLanguageStartsWithPl: true, prefersReducedMotion: false };
+  it('falls back to English for a malformed lang', () => {
     for (const q of ['lang=', 'lang=de', 'lang=PL']) {
       expect(decodeConsoleSettings(q, ctx).language).toBe('en');
-      expect(decodeConsoleSettings(q, pl).language).toBe('pl');
     }
   });
 
-  it('uses the context flags when lang and reducedMotion are missing or invalid', () => {
-    const c = { browserLanguageStartsWithPl: true, prefersReducedMotion: true };
-    expect(decodeConsoleSettings('v=1', c)).toMatchObject({ language: 'pl', reducedMotion: true });
+  it('uses English and the reduced-motion flag when lang and reducedMotion are missing or invalid', () => {
+    const c = { prefersReducedMotion: true };
+    expect(decodeConsoleSettings('v=1', c)).toMatchObject({ language: 'en', reducedMotion: true });
     expect(decodeConsoleSettings('reducedMotion=maybe', c).reducedMotion).toBe(true);
     expect(decodeConsoleSettings('reducedMotion=0&lang=en', c)).toMatchObject({
       language: 'en', reducedMotion: false,

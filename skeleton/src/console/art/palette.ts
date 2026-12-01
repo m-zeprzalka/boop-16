@@ -211,6 +211,7 @@ export const TEXT_PAIRS: ReadonlyArray<{ readonly fg: PaletteToken; readonly bg:
     { fg: 'ink', bg: 'gold' }, // captions on highlighted buttons
     { fg: 'ink', bg: 'cream' }, // text on paper
     { fg: 'plum', bg: 'cream' }, // the therapy goal on the caption plaque
+    { fg: 'ink', bg: 'lavender' }, // the quiet instruction plaque
   ]);
 
 export type MaterialName = 'wall' | 'console' | 'wood' | 'ghost' | 'glow';

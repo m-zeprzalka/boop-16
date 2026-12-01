@@ -1,7 +1,8 @@
 /**
  * ConsoleScene: the Phaser scene that draws the console (Home screen with the
- * games menu on the TV, the shelf, "How do you want to play?", the tutorial
- * banner, End, the options key, the completion and the summary). It renders
+ * games menu on the TV, the shelf, "How do you want to play?", the game's
+ * instructions beside, above or under the TV, End, the options key, the
+ * completion and the summary). It renders
  * state and reports user actions. It holds no flow rules: Shell_Flow, the menus,
  * Session_Tracker and the signal pipeline live in pure modules and are driven by
  * boot.ts (task 6.4).
@@ -42,7 +43,8 @@
  *   - setCompletion(view|null)  game complete: summary + choice index
  *                               (0 = play again, 1 = back to the games, null = none) shown on the TV
  *   - setControlChoice(view|null) "How do you want to play?" (its buttons, the marked one)
- *   - setTutorial(view|null)    the tutorial banner over the bottom of the running game
+ *   - setTutorial(view|null)    the game's instructions (never on the TV picture: the layout's
+ *                               `instructions` region), lively at the start, then quiet
  *   - setPanelOpen(open)        therapist panel open/closed (dims the console)
  *   - setSettings(partial)      language / highContrast / reducedMotion; all
  *                               text and colours are redrawn
@@ -118,8 +120,9 @@ import {
   labelPictureSprite,
 } from './art/cartridge-art';
 import { HD_GHOST, HD_GHOST_ANIM_SPECS, hdGhostSprite } from '../art/ghost';
-import { CONTROL_ICONS, controlIconFor, controlIconSize, type ControlIconName } from './art/control-icons';
-import { bannerFontScale, bannerRect, BANNER_MARGIN, BANNER_PAD, planControlChoice, planTvMenu, tvTitleScale } from './art/tv-menu-layout';
+import { CONTROL_ICONS, controlIconFor, controlIconFrames, controlIconSize, type ControlIconName } from './art/control-icons';
+import { planControlChoice, planTvMenu, tvTitleScale } from './art/tv-menu-layout';
+import { planInstruction, planNamePlaque, type InstructionPlan } from './art/instruction-layout';
 import { spriteTextureData } from './art/sprites';
 import type { ControlChoiceView, TutorialView } from './console-controller';
 import { tutorialText } from './tutorial';
@@ -531,7 +534,7 @@ export class ConsoleScene extends Phaser.Scene {
   private completion: CompletionView | null = null;
   /** "How do you want to play?" while the screen is `choosing`. */
   private controlChoice: ControlChoiceView | null = null;
-  /** The tutorial banner over the running game, or null. */
+  /** The game's instructions while it runs (lively or quiet), or null. */
   private tutorial: TutorialView | null = null;
   /** The banner's animated icon and its frame. */
   private hintIcon: { readonly image: Phaser.GameObjects.Image; readonly name: ControlIconName; frame: number; readonly scale: number } | null = null;
@@ -652,7 +655,7 @@ export class ConsoleScene extends Phaser.Scene {
     this.redraw();
   }
 
-  /** The tutorial banner over the running game, or null to hide it. */
+  /** The game's instructions while it runs, or null when no game runs. */
   setTutorial(view: TutorialView | null): void {
     this.tutorial = view;
     this.redraw();
@@ -864,7 +867,7 @@ export class ConsoleScene extends Phaser.Scene {
         menu.setX(this.menuPointerBaseX + frame * POINTER_BOB_PX);
       }
     }
-    // The tutorial banner's icon: a calm loop of the same colours (frame 0 under reduced motion).
+    // The lively instruction icon: a calm loop of the same colours (frame 0 under reduced motion).
     const hint = this.hintIcon;
     if (hint !== null) {
       const frame = frameAt(CONTROL_ICONS[hint.name].anim, this.idleMs, this.settings.reducedMotion);
@@ -878,7 +881,7 @@ export class ConsoleScene extends Phaser.Scene {
   /** Texture key of a ways-to-play icon frame in the current mode (generated once). */
   private iconKey(name: ControlIconName, frame: number): string {
     const hc = this.settings.highContrast;
-    const frames = CONTROL_ICONS[name].frames;
+    const frames = controlIconFrames(name, hc);
     const index = Math.max(0, Math.min(frames.length - 1, Math.floor(frame)));
     const key = `icon:${name}:${index}${hc ? ':hc' : ''}`;
     if (!this.textures.exists(key)) {
@@ -1110,6 +1113,7 @@ export class ConsoleScene extends Phaser.Scene {
 
     this.drawScreen();
     this.drawShelf();
+    this.drawTheatreInstructions();
     this.drawBase();
     this.drawBrandPlate();
     this.drawNotice();
@@ -1129,13 +1133,10 @@ export class ConsoleScene extends Phaser.Scene {
 
   // ----- TV picture -----------------------------------------------------------
 
-  /** Whatever the TV shows when the game is not on it. While the game runs, only the tutorial banner. */
+  /** Whatever the TV shows when the game is not on it. While the game runs nothing covers it. */
   private drawScreen(): void {
     const tv = this.lay.regions.tvScreen;
-    if (this.isTvHole()) {
-      if (this.tutorial !== null) this.drawTutorialBanner(tv, this.tutorial);
-      return;
-    }
+    if (this.isTvHole()) return;
     if (this.shell.screen === 'home') {
       this.drawGamesMenu(tv);
     } else if (this.shell.screen === 'choosing' && this.controlChoice !== null && !this.transition.running) {
@@ -1416,51 +1417,89 @@ export class ConsoleScene extends Phaser.Scene {
     g.fillRect(r.x + 1, r.y + 2, r.w - 2, r.h - 4);
   }
 
+  // ----- the game's instructions (never on the TV picture) -------------------
+
   /**
-   * The tutorial banner over the bottom of the running game: a cream paper plaque
-   * (black with a white border in high contrast) with a calm animated icon on a dark
-   * plate (a tapping finger, a sound wave or a tilting phone) and the game's sentence
-   * for this way of playing (heading, bold, or body where bold needs a third line;
-   * >= 20 CSS px). No flashing: the icon's
-   * frames keep their colours; under reduced motion it rests on frame 0.
+   * The paper of the instruction plaque: cream with one ink outline, a lavender inner rule,
+   * gold corner pins and a hard 2-px ink drop shadow while it is lively; lavender paper with a
+   * lilac rule and no pins once it is quiet. High contrast: black with a 2-px white border
+   * (1 px once quiet).
    */
-  private drawTutorialBanner(tv: Rect, tutorial: TutorialView): void {
-    const layer = this.layerScreen;
-    const hc = this.settings.highContrast;
-    const entry = this.entryById(tutorial.cartridgeId);
-    const sentence = tutorialText(entry?.manifest, tutorial.source, this.settings.language);
-    const scale = bannerFontScale(this.lay.cssPerArt);
-    const iconName = controlIconFor(tutorial.source);
-    const icon = controlIconSize(iconName);
-    const iconScale = Math.max(1, Math.min(2, Math.floor((CELL_H * scale * 2) / icon.h)));
-    const plate = { w: icon.w * iconScale + 6, h: icon.h * iconScale + 6 };
-    const textX = tv.x + BANNER_MARGIN + BANNER_PAD + plate.w + SPACE.s;
-    const wrap = tv.x + tv.w - BANNER_MARGIN - BANNER_PAD - SPACE.xxs - textX;
-    // The heading where it takes at most two lines, else the narrower body cut: the banner covers as little of the game as it can.
-    const bold = this.setType(sentence, 'heading', scale, wrap, 'left', undefined, true);
-    const label = bold.lines.length <= 2 ? bold : this.setType(sentence, 'body', scale, wrap, 'left', 3, true);
-    const g = this.gfx(layer);
-    const r = bannerRect(tv, Math.max(plate.h, label.h + SPACE.xxs), entry?.manifest.tutorialAt ?? 'bottom');
-    if (hc) {
+  private drawPlaquePaper(g: Phaser.GameObjects.Graphics, r: Rect, quiet: boolean): void {
+    if (r.w < 8 || r.h < 8) return;
+    if (this.settings.highContrast) {
       g.fillStyle(0xffffff, 1);
       g.fillRect(r.x, r.y, r.w, r.h);
+      const border = quiet ? 1 : 2;
       g.fillStyle(0x000000, 1);
-      g.fillRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
-    } else {
-      // Cream paper, one ink outline, a lavender inner rule, a hard ink drop shadow (like the caption plaque).
-      g.fillStyle(this.colour('ink'), 1);
-      g.fillRect(r.x + 2, r.y + 2, r.w, r.h);
-      g.fillRect(r.x, r.y, r.w, r.h);
-      g.fillStyle(this.colour('cream'), 1);
-      g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-      this.frameRect(g, { x: r.x + 3, y: r.y + 3, w: r.w - 6, h: r.h - 6 }, this.colour('lavender'));
+      g.fillRect(r.x + border, r.y + border, r.w - 2 * border, r.h - 2 * border);
+      return;
     }
-    const plateRect: Rect = { x: r.x + BANNER_PAD, y: r.y + Math.floor((r.h - plate.h) / 2), w: plate.w, h: plate.h };
-    this.iconPlate(g, plateRect);
-    const frame = frameAt(CONTROL_ICONS[iconName].anim, this.idleMs, this.settings.reducedMotion);
-    const image = this.stamp(layer, this.iconKey(iconName, frame), plateRect.x + 3, plateRect.y + 3, iconScale);
-    this.hintIcon = { image, name: iconName, frame, scale: iconScale };
-    this.stampText(layer, label, textX, centreBlockY(label, r.y + 1, r.h - 2), hc ? 'cream' : 'ink');
+    g.fillStyle(this.colour('ink'), 1);
+    g.fillRect(r.x + 2, r.y + 2, r.w, r.h);
+    g.fillRect(r.x, r.y, r.w, r.h);
+    g.fillStyle(this.colour(quiet ? 'lavender' : 'cream'), 1);
+    g.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+    this.frameRect(g, { x: r.x + 3, y: r.y + 3, w: r.w - 6, h: r.h - 6 }, this.colour(quiet ? 'lilac' : 'lavender'));
+    if (quiet) return;
+    g.fillStyle(this.colour('gold'), 1);
+    for (const [x, y] of [[r.x + 3, r.y + 3], [r.x + r.w - 4, r.y + 3], [r.x + 3, r.y + r.h - 4], [r.x + r.w - 4, r.y + r.h - 4]] as const) {
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+
+  /**
+   * The game's instructions in `region` (beside or above the TV, or the caption plaque): the
+   * icon of the way to play on its dark plate and the game's sentence for it, set by
+   * `planInstruction` (the largest bold role that fits, >= 20 CSS px). Lively at the start:
+   * cream paper and a calm animated icon (its frames keep their colours; frame 0 under reduced
+   * motion). Then quiet: the same sentence on lavender paper with a still icon.
+   */
+  private drawInstructionPlaque(layer: Phaser.GameObjects.Container, region: Rect, tutorial: TutorialView): void {
+    const entry = this.entryById(tutorial.cartridgeId);
+    const sentence = tutorialText(entry?.manifest, tutorial.source, this.settings.language);
+    const iconName = controlIconFor(tutorial.source);
+    const plan = planInstruction(region, sentence, this.lay.cssPerArt, controlIconSize(iconName));
+    const quiet = !tutorial.lively;
+    const g = this.gfx(layer);
+    this.drawPlaquePaper(g, plan.plaque, quiet);
+    if (plan.plate !== null) {
+      this.iconPlate(g, plan.plate);
+      const frame = quiet ? 0 : frameAt(CONTROL_ICONS[iconName].anim, this.idleMs, this.settings.reducedMotion);
+      const image = this.stamp(layer, this.iconKey(iconName, frame), plan.iconX, plan.iconY, plan.iconScale);
+      if (!quiet) this.hintIcon = { image, name: iconName, frame, scale: plan.iconScale };
+    }
+    this.stampInstructionText(layer, plan);
+  }
+
+  /** A name plaque in the instruction region (the big screen before and after the game): the game's name and its goal. */
+  private drawNamePlaque(layer: Phaser.GameObjects.Container, region: Rect, entry: ShelfEntry): void {
+    const hc = this.settings.highContrast;
+    const plan = planNamePlaque(region, this.localizedTitle(entry), this.localizedGoal(entry), this.lay.cssPerArt);
+    this.drawPlaquePaper(this.gfx(layer), plan.plaque, false);
+    this.stampText(layer, plan.name, plan.nameX, plan.nameY, hc ? 'cream' : 'ink');
+    if (plan.goal !== null) this.stampText(layer, plan.goal, plan.goalX, plan.goalY, hc ? 'cream' : 'plum');
+  }
+
+  private stampInstructionText(layer: Phaser.GameObjects.Container, plan: InstructionPlan): void {
+    this.stampText(layer, plan.text, plan.textX, plan.textY, this.settings.highContrast ? 'cream' : 'ink');
+  }
+
+  /**
+   * The big screen's instruction region (a band above the TV or a column beside it): the
+   * instructions while the game runs, the game's name before it starts and once it is complete.
+   */
+  private drawTheatreInstructions(): void {
+    if (!this.lay.theatre) return;
+    const region = this.lay.regions.instructions;
+    if (region.w < 16 || region.h < 16) return;
+    const layer = this.layerShelf;
+    if (this.isTvHole() && this.tutorial !== null) {
+      this.drawInstructionPlaque(layer, region, this.tutorial);
+      return;
+    }
+    const entry = this.entryById(this.shell.cartridgeId);
+    if (entry !== undefined && this.shell.screen !== 'home') this.drawNamePlaque(layer, region, entry);
   }
 
   private cssHex(token: PaletteToken): string {
@@ -1872,12 +1911,7 @@ export class ConsoleScene extends Phaser.Scene {
     const g = this.gfx(layer);
     const label = this.setType(this.tr(this.noticeKey), 'body', this.glyph, area.w - 2 * SPACE.s, 'center', undefined, true);
     const h = Math.max(area.h, label.h + 2 * SPACE.xs);
-    // A tutorial banner at the top of the TV keeps its place: the notice goes to the bottom then.
-    const tv = this.lay.regions.tvScreen;
-    const bannerOnTop =
-      this.isTvHole() && this.tutorial !== null && this.entryById(this.tutorial.cartridgeId)?.manifest.tutorialAt === 'top';
-    const wantedY = bannerOnTop && this.lay.theatre ? tv.y + tv.h - 4 - h : area.y;
-    const y = Math.max(0, Math.min(wantedY, this.lay.artHeight - 1 - h));
+    const y = Math.max(0, Math.min(area.y, this.lay.artHeight - 1 - h));
     g.fillStyle(this.colour('pumpkin'), 1);
     g.fillRect(area.x, y, area.w, h);
     g.fillStyle(this.colour('ink'), 1);
@@ -2011,12 +2045,16 @@ export class ConsoleScene extends Phaser.Scene {
     const off = this.cartridgeOffShelf();
     const home = this.shell.screen === 'home';
     const highlight = home && !this.panelOpen ? this.highlightIndex : null;
+    // On the games list, and once a session has ended (the completion choice or the summary),
+    // a click on a cartridge starts that game; the one in the console goes back to the shelf.
+    const sessionEnded = this.shell.screen === 'summary' || (this.shell.screen === 'playing' && this.completion !== null);
+    const pickable = (home || sessionEnded) && !this.panelOpen && !this.transition.running;
 
     entries.forEach((entry, index) => {
       const cell = cells[index];
       if (cell === undefined || entry.manifest.id === off) return;
       this.drawSpine(layer, entry, cell, highlight === index, hc);
-      if (home && !this.panelOpen) {
+      if (pickable) {
         const title = this.localizedTitle(entry);
         const goal = this.localizedGoal(entry);
         this.addSpec(
@@ -2029,6 +2067,11 @@ export class ConsoleScene extends Phaser.Scene {
       }
     });
 
+    // While a game runs the caption plaque holds its instructions (never the TV picture).
+    if (this.isTvHole() && this.tutorial !== null) {
+      this.drawInstructionPlaque(layer, this.lay.regions.instructions, this.tutorial);
+      return;
+    }
     // Home: the highlighted cartridge. With a cartridge in the console: that one ("now playing").
     const shown = home ? (highlight === null ? undefined : entries[highlight]) : this.entryById(this.shell.cartridgeId);
     this.drawCaption(layer, shown, entries.length === 0, hc);
@@ -2942,8 +2985,8 @@ export class ConsoleScene extends Phaser.Scene {
   private clickIn(): void {
     if (!this.clickPending) return;
     this.clickPending = false;
-    // A soft, low "tok" (not a sharp click): a short sine drop at half loudness.
-    getSharedBeepPlayer().beep({ frequency: 520, endFrequency: 300, durationMs: 50, type: 'sine', gain: 0.5 });
+    // A soft, low "tok" (not a sharp click): a short sine drop, well under half loudness.
+    getSharedBeepPlayer().beep({ frequency: 520, endFrequency: 300, durationMs: 50, type: 'sine', gain: 0.35 });
     const nav = globalThis.navigator as (Navigator & { vibrate?: (ms: number) => boolean }) | undefined;
     try {
       nav?.vibrate?.(CLICK_VIBRATE_MS);
@@ -2963,18 +3006,18 @@ export class ConsoleScene extends Phaser.Scene {
   private warmHum(): void {
     if (!this.humPending) return;
     this.humPending = false;
-    getSharedBeepPlayer().beep({ frequency: 220, endFrequency: 330, durationMs: 350, type: 'sine', gain: 0.25 });
+    getSharedBeepPlayer().beep({ frequency: 220, endFrequency: 330, durationMs: 350, type: 'sine', gain: 0.15 });
   }
 
   /** The title shows: the soft two-note chime, once. */
   private titleChime(): void {
     if (!this.chimePending) return;
     this.chimePending = false;
-    // Two short, soft sine notes through the shared limiter (volume and mic mute included).
+    // Two short, soft sine notes through the shared limiter (the volume and the voice gate included).
     const beeps = getSharedBeepPlayer();
-    beeps.beep({ frequency: CHIME_NOTES[0], durationMs: 110, type: 'sine', gain: 0.7 });
+    beeps.beep({ frequency: CHIME_NOTES[0], durationMs: 110, type: 'sine', gain: 0.5 });
     this.time.delayedCall(CHIME_GAP_MS, () =>
-      beeps.beep({ frequency: CHIME_NOTES[1], durationMs: 140, type: 'sine', gain: 0.7 }),
+      beeps.beep({ frequency: CHIME_NOTES[1], durationMs: 140, type: 'sine', gain: 0.5 }),
     );
   }
 

@@ -20,7 +20,7 @@ describe('buildParentLink', () => {
   it('round-trips the settings through decode', () => {
     const settings = { ...DEFAULT_CONSOLE_SETTINGS, language: 'pl' as const, repetitionsAuto: false, repetitionTarget: 7 };
     const query = buildParentLink(loc, settings).split('?')[1] ?? '';
-    expect(decodeConsoleSettings(query, { browserLanguageStartsWithPl: false, prefersReducedMotion: false })).toMatchObject({
+    expect(decodeConsoleSettings(query, { prefersReducedMotion: false })).toMatchObject({
       language: 'pl',
       repetitionTarget: 7,
     });

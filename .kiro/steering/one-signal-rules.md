@@ -13,7 +13,7 @@ Apply to every feature, game and screen.
 - Every game must be completable with one signal for any filter settings in the allowed ranges (acceptance delay 0-2000 ms, ignore-repeat 0-3000 ms, hold threshold 300-5000 ms).
 - Menus work with one signal too, through one-switch scanning, an Advanced option: a highlight moves over the games and every button at a therapist-set speed, and the signal picks. Without it (the default) menus never move or choose on their own: a click, a tap or the keyboard (arrows and Enter) chooses. Everything stays doable with one signal when scanning is on.
 - Nothing starts on its own: no highlight moves by itself and no signal picks a game unless scanning is on; the microphone and the motion sensor listen only during a game; the settings never open by themselves.
-- The way to play is chosen on the TV at the start of every game ("How do you want to play?"), and each game shows its tutorial banner.
+- The way to play is chosen on the TV at the start of every game ("How do you want to play?"), and each game shows its instructions beside or above the TV, never on the game.
 - The insert animation can be skipped by any signal.
 
 ## Game design
@@ -32,7 +32,7 @@ Apply to every feature, game and screen.
 
 ## Privacy and claims
 - Audio is never recorded, stored or sent. Only a level is read.
-- Microphone is ignored while the app plays its own sound, plus 150 ms. No background music in sound mode.
+- While the app plays its own sound, plus 150 ms, the voice gate is raised (the music never counts, a child's voice over it does). No background music in sound mode.
 - No accounts. No data leaves the device. No LLM or AI at runtime.
 - Settings travel in the URL. The last settings, and the ids of the games whose tutorial was already shown, may also be kept in localStorage on this device only, by the settings store module alone. Never store audio, calibration levels or personal data.
 - Not a medical device. No medical claims. Say "supports exercises set by a therapist".
@@ -41,4 +41,4 @@ Apply to every feature, game and screen.
 - Original art and sound only. No third-party trademarks, characters or music.
 - Lullabies: traditional public-domain tunes in our own arrangement.
 - No NES look, no Nintendo names or logos.
-- Strings exist in EN (default) and PL.
+- Strings exist in EN (default; the browser's language is never read) and PL.
