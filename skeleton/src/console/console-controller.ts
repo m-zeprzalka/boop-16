@@ -470,11 +470,38 @@ export function createConsoleController(deps: ControllerDeps): ConsoleController
 
   // ----- actions ------------------------------------------------------------
 
+  /**
+   * A click on a game. On the games list it goes in. After a session has ended (the completion
+   * choice or the summary) a click on another game starts that one directly: the game in the
+   * console goes back and the clicked one goes in, with no stop on the games list. During a
+   * running game, the insert or "How do you want to play?" a click on a game does nothing.
+   */
   function pick(cartridgeId: string): void {
-    if (shell.screen !== 'home' || panelOpen) return;
+    if (panelOpen) return;
     const entry = shelf.find((e) => e.manifest.id === cartridgeId);
     if (entry === undefined) return;
-    apply({ type: 'pick', cartridgeId });
+    if (shell.screen === 'home') {
+      apply({ type: 'pick', cartridgeId });
+      beginLoad(entry);
+      return;
+    }
+    const ended = shell.screen === 'summary' || (shell.screen === 'playing' && completionScanner !== null);
+    if (!ended) return;
+    if (cartridgeId === shell.cartridgeId) {
+      playAgain();
+      return;
+    }
+    loadToken += 1; // cancels a load still in flight
+    loaded = null;
+    unmount();
+    completionScanner = null;
+    shownCompletion = undefined;
+    tracker = createSessionTracker(); // the old summary is discarded, as on "Back to the games"
+    hideTutorial();
+    view.setCompletion(null);
+    clearSummary();
+    apply({ type: 'switchGame', cartridgeId });
+    homeHighlight = null;
     beginLoad(entry);
   }
 

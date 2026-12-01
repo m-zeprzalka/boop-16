@@ -2011,12 +2011,16 @@ export class ConsoleScene extends Phaser.Scene {
     const off = this.cartridgeOffShelf();
     const home = this.shell.screen === 'home';
     const highlight = home && !this.panelOpen ? this.highlightIndex : null;
+    // On the games list, and once a session has ended (the completion choice or the summary),
+    // a click on a cartridge starts that game; the one in the console goes back to the shelf.
+    const sessionEnded = this.shell.screen === 'summary' || (this.shell.screen === 'playing' && this.completion !== null);
+    const pickable = (home || sessionEnded) && !this.panelOpen && !this.transition.running;
 
     entries.forEach((entry, index) => {
       const cell = cells[index];
       if (cell === undefined || entry.manifest.id === off) return;
       this.drawSpine(layer, entry, cell, highlight === index, hc);
-      if (home && !this.panelOpen) {
+      if (pickable) {
         const title = this.localizedTitle(entry);
         const goal = this.localizedGoal(entry);
         this.addSpec(

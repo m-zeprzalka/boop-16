@@ -732,6 +732,58 @@ describe('console controller: nothing starts on its own (scanning off, the defau
   });
 });
 
+describe('console controller: another game after a session (Requirement 36)', () => {
+  it('a click on another cartridge on the summary starts that game: the old one goes back, the new one goes in', async () => {
+    const s = setup({ scanning: false, target: 5 });
+    s.ctl.start('a');
+    await flush();
+    s.ctl.transitionEnded();
+    s.ctl.chooseControl('press');
+    s.tap();
+    s.ctl.eject();
+    expect(s.ctl.shell).toEqual({ screen: 'summary', cartridgeId: 'a' });
+    s.ctl.pick('b');
+    expect(s.ctl.shell).toEqual({ screen: 'inserting', cartridgeId: 'b' });
+    expect(s.log.filter((l) => l === 'unmount')).toHaveLength(1);
+    await flush();
+    s.ctl.transitionEnded();
+    expect(s.ctl.shell).toEqual({ screen: 'choosing', cartridgeId: 'b' });
+    s.ctl.chooseControl('press');
+    expect(s.ctl.shell).toEqual({ screen: 'playing', cartridgeId: 'b' });
+    expect(s.log.filter((l) => l === 'mount')).toHaveLength(2);
+  });
+
+  it('a click on another cartridge on the completion choice starts that game too', async () => {
+    const s = setup({ scanning: false, target: 1 });
+    s.ctl.start('a');
+    await flush();
+    s.ctl.transitionEnded();
+    s.ctl.chooseControl('press');
+    s.tap();
+    expect(s.ctl.completionActive).toBe(true);
+    s.ctl.pick('b');
+    expect(s.ctl.shell).toEqual({ screen: 'inserting', cartridgeId: 'b' });
+    expect(s.ctl.completionActive).toBe(false);
+    expect(s.log).toContain('completion:none');
+    expect(s.log.filter((l) => l === 'unmount')).toHaveLength(1);
+  });
+
+  it('a click on a cartridge during a running game, the insert or the choice does nothing', async () => {
+    const s = setup({ scanning: false, target: 5 });
+    s.ctl.start('a');
+    s.ctl.pick('b');
+    expect(s.ctl.shell).toEqual({ screen: 'inserting', cartridgeId: 'a' });
+    await flush();
+    s.ctl.transitionEnded();
+    s.ctl.pick('b');
+    expect(s.ctl.shell).toEqual({ screen: 'choosing', cartridgeId: 'a' });
+    s.ctl.chooseControl('press');
+    s.tap();
+    s.ctl.pick('b');
+    expect(s.ctl.shell).toEqual({ screen: 'playing', cartridgeId: 'a' });
+  });
+});
+
 describe('console controller: the tutorial banner', () => {
   async function playWith(s: ReturnType<typeof setup>, id = 'a'): Promise<void> {
     s.ctl.start(id);

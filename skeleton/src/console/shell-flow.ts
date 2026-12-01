@@ -5,6 +5,8 @@
 //   playing --backToGames (the completion's "Back to the games")--> home
 //   summary --replay ("Play again")--> playing
 //   inserting / choosing --eject (End)--> home (no game was played, so there is nothing to sum up)
+//   summary / playing --switchGame (a click on another cartridge after the session ended)--> inserting
+//     (the controller sends it from `playing` only while the completion choice is shown)
 //
 // `choosing` is the "How do you want to play?" picture on the TV: the game starts only when a
 // way of playing is chosen there, never on its own.
@@ -25,6 +27,7 @@ export type ShellEvent =
   | { readonly type: 'backToGames' }
   | { readonly type: 'replay' }
   | { readonly type: 'summaryDismissed' }
+  | { readonly type: 'switchGame'; readonly cartridgeId: string }
   | { readonly type: 'startStandalone'; readonly cartridgeId: string };
 
 export function createShellFlow(): ShellState {
@@ -51,6 +54,11 @@ export function reduceShellFlow(state: ShellState, event: ShellEvent): ShellStat
       return state.screen === 'summary' ? { screen: 'playing', cartridgeId: state.cartridgeId } : state;
     case 'summaryDismissed':
       return state.screen === 'summary' ? HOME : state;
+    case 'switchGame':
+      // The game in the console goes back and the clicked one goes in.
+      return (state.screen === 'summary' || state.screen === 'playing') && event.cartridgeId !== state.cartridgeId
+        ? { screen: 'inserting', cartridgeId: event.cartridgeId }
+        : state;
     case 'startStandalone':
       return { screen: 'inserting', cartridgeId: event.cartridgeId };
   }

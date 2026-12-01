@@ -18,6 +18,7 @@ const eventArb: fc.Arbitrary<ShellEvent> = fc.oneof(
   fc.constant<ShellEvent>({ type: 'replay' }),
   fc.constant<ShellEvent>({ type: 'summaryDismissed' }),
   idArb.map((cartridgeId): ShellEvent => ({ type: 'startStandalone', cartridgeId })),
+  idArb.map((cartridgeId): ShellEvent => ({ type: 'switchGame', cartridgeId })),
 );
 
 // Pairs defined in the transition table (startStandalone is defined for every screen).
@@ -29,7 +30,8 @@ const defined = (s: ShellState, e: ShellEvent): boolean =>
   (e.type === 'eject' && (s.screen === 'inserting' || s.screen === 'choosing' || s.screen === 'playing')) ||
   (e.type === 'backToGames' && s.screen === 'playing') ||
   (e.type === 'replay' && s.screen === 'summary') ||
-  (e.type === 'summaryDismissed' && s.screen === 'summary');
+  (e.type === 'summaryDismissed' && s.screen === 'summary') ||
+  (e.type === 'switchGame' && (s.screen === 'summary' || s.screen === 'playing') && e.cartridgeId !== s.cartridgeId);
 
 describe('Shell_Flow properties', () => {
   // Feature: console-shell, Property 9: Shell_Flow is a total, single-state function
