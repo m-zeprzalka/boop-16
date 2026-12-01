@@ -1,19 +1,26 @@
+import { FACE_SENSITIVITY_DEFAULT, clampFaceSensitivity, isFaceGesture, type FaceGesture } from '../adapters/face-gate';
 import { MOTION_ANGLE_DEFAULT, clampMotionAngle } from '../adapters/motion-adapter';
 import type { StepReveal } from '../cartridge';
 import { clampFilterSettings } from '../engine';
 
 /**
- * The ways to play: a tap or a key ("press"), the voice ("sound") and, on a phone
- * or a tablet when the therapist turns it on, a tilt of the phone ("motion").
- * Blowing was withdrawn (a child blowing hard can get dizzy); an old `src=blow`
- * link opens with the voice.
+ * The ways to play: a tap or a key ("press"), the voice ("sound"), on a phone
+ * or a tablet when the therapist turns it on, a tilt of the phone ("motion"),
+ * and, where there is a camera, a face gesture seen by the front camera ("face":
+ * the mouth opening, or the eyes opening wide). Blowing was withdrawn (a child
+ * blowing hard can get dizzy); an old `src=blow` link opens with the voice.
  */
-export type SignalSource = 'press' | 'sound' | 'motion';
+export type SignalSource = 'press' | 'sound' | 'motion' | 'face';
+
+/** Every signal source. */
+export const SIGNAL_SOURCES: readonly SignalSource[] = ['press', 'sound', 'motion', 'face'];
 
 /** True iff `value` is one of the signal sources. */
 export function isSignalSource(value: unknown): value is SignalSource {
-  return value === 'press' || value === 'sound' || value === 'motion';
+  return value === 'press' || value === 'sound' || value === 'motion' || value === 'face';
 }
+
+export type { FaceGesture };
 
 /** True for the source that listens to the microphone: the voice. */
 export function usesMicrophone(source: SignalSource): boolean {
@@ -58,6 +65,8 @@ export interface ConsoleSettings {
   readonly repetitionsAuto: boolean; // true: each game's own default length (the alphabet in letter games)
   readonly gameSpeed: number; // 40..160 percent: how fast a moving game runs
   readonly song: SongId; // the music box melody, or 'auto'
+  readonly faceGesture: FaceGesture; // the face source: the mouth opening (default) or the eyes opening wide
+  readonly faceSensitivity: number; // 0..100: higher, a smaller face movement counts
 }
 
 /** The music box melodies (traditional, public domain), and 'auto': a new one each game. */
@@ -134,6 +143,8 @@ export const DEFAULT_CONSOLE_SETTINGS: ConsoleSettings = {
   repetitionsAuto: true,
   gameSpeed: GAME_SPEED_DEFAULT,
   song: 'auto',
+  faceGesture: 'mouth',
+  faceSensitivity: FACE_SENSITIVITY_DEFAULT,
 };
 
 export const SETTINGS_LINK_VERSION = 1;
@@ -183,6 +194,8 @@ export function clampConsoleSettings(settings: ConsoleSettings): ConsoleSettings
       ? GAME_SPEED_DEFAULT
       : clampInt(Number(settings.gameSpeed), GAME_SPEED_MIN, GAME_SPEED_MAX),
     song: isSongId(settings.song) ? settings.song : 'auto',
+    faceGesture: isFaceGesture(settings.faceGesture) ? settings.faceGesture : 'mouth',
+    faceSensitivity: clampFaceSensitivity(Number(settings.faceSensitivity)),
   };
 }
 
@@ -212,6 +225,8 @@ export function encodeConsoleSettings(settings: ConsoleSettings): string {
   if (s.theme !== d.theme) parts.push(`theme=${s.theme}`);
   if (s.gameSpeed !== d.gameSpeed) parts.push(`speed=${s.gameSpeed}`);
   if (s.song !== d.song) parts.push(`song=${s.song}`);
+  if (s.faceGesture !== d.faceGesture) parts.push(`gesture=${s.faceGesture}`);
+  if (s.faceSensitivity !== d.faceSensitivity) parts.push(`fsens=${s.faceSensitivity}`);
   return parts.join('&');
 }
 
@@ -294,5 +309,7 @@ export function decodeConsoleSettings(query: string, context: DecodeContext): Co
     repetitionsAuto: parseNumber(q.get('reps')) === undefined,
     gameSpeed: parseNumber(q.get('speed')) ?? d.gameSpeed,
     song: isSongId(q.get('song')) ? (q.get('song') as SongId) : d.song,
+    faceGesture: isFaceGesture(q.get('gesture')) ? (q.get('gesture') as FaceGesture) : d.faceGesture,
+    faceSensitivity: parseNumber(q.get('fsens')) ?? d.faceSensitivity,
   });
 }

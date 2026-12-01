@@ -1,6 +1,7 @@
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import { facePlugin } from './skeleton/face/vite-plugin';
 import { fontPlugin } from './skeleton/font/vite-plugin';
 import { pwaPlugin } from './skeleton/pwa/vite-plugin';
 import { findPages } from './vite.pages';
@@ -26,7 +27,7 @@ function basePath(): string {
 
 export default defineConfig({
   base: basePath(),
-  plugins: [fontPlugin(), pwaPlugin()],
+  plugins: [fontPlugin(), facePlugin(), pwaPlugin()],
   build: {
     rollupOptions: { input: findPages(root) },
   },

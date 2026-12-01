@@ -6,13 +6,13 @@ inclusion: always
 
 Pitch: "One signal opens every game."
 A retro game console in the browser with therapy games for children with motor or speech difficulties.
-Every game is controlled by ONE on/off signal: a tap (any key, a tap, or an assistive switch), the child's voice, or, on phones and tablets when it is turned on in the Advanced settings, a movement of the phone. The way to play is chosen on the TV at the start of every game. Blowing was withdrawn (blowing hard can make a child dizzy).
+Every game is controlled by ONE on/off signal: a tap (any key, a tap, or an assistive switch), the child's voice, a face gesture seen by the front camera (the mouth opening, or the eyes opening wide; wherever there is a camera), or, on phones and tablets when it is turned on in the Advanced settings, a movement of the phone. The way to play is chosen on the TV at the start of every game. Blowing was withdrawn (blowing hard can make a child dizzy).
 
 Simple and fool-proof: nothing starts on its own. With the defaults, every step is a click or a tap, the screens say plainly what to do ("Choose a game", "How do you want to play?", the tutorial banner), and the settings panel is never needed.
 Built for the Kiroween 2026 hackathon (Skeleton Crew category: a template plus at least two apps in separate folders).
 
 ## Users
-- Children in rehabilitation who can do one reliable action: press one big button, make a sound, or lift an arm.
+- Children in rehabilitation who can do one reliable action: press one big button, make a sound, lift an arm, or, for a child who can neither tap nor speak, open the mouth or the eyes wide.
 - Therapists at a children's rehabilitation center: pick the game, the signal and the timing.
 - Parents: get a link from the therapist and play the same exercise at home.
 
@@ -23,7 +23,7 @@ Built for the Kiroween 2026 hackathon (Skeleton Crew category: a template plus a
 - Every game is a cartridge with its own label: pixel art of the game, title, therapy goal icon.
 - Choosing a game: a click or a tap on a game on the TV or on the shelf, or the arrow keys and Enter. Nothing moves or starts on its own: no highlight moves by itself and no signal (a key, a tap on the background, the voice) picks a game.
 - One-switch scanning is an Advanced option (off by default): then a highlight moves over the games and every button at the therapist's speed, and the signal picks.
-- How do you want to play?: after the insert, at the start of every game, the TV asks with big buttons: Tap (a hand) and Voice (a microphone with sound waves), and Move (a tilting phone) where phone movement is on and the device can tilt. The way played last is preselected; nothing is chosen until a click, a tap, or Enter or Space on the focused button. The microphone starts only from that choice and stops when the game ends; it is never on at the games list.
+- How do you want to play?: after the insert, at the start of every game, the TV asks with big buttons: Tap (a hand) and Voice (a microphone with sound waves), and Move (a tilting phone) where phone movement is on and the device can tilt, and Face (a friendly face in a camera viewfinder) where there is a camera; four buttons stand in two rows of two. The way played last is preselected; nothing is chosen until a click, a tap, or Enter or Space on the focused button. The microphone and the camera start only from that choice and stop when the game ends; they are never on at the games list. With the face, a small mirrored camera picture with a meter of the gesture stands in the instructions' place next to the read-aloud key, never on the game, and the instructions say "Move into the camera view" until a face is found (on a desktop the picture has its own "Face found" line).
 - Instructions: every game tells the child what to do in a friendly sentence next to the TV (a compact strip under it on portrait screens and 4:3 tablets, so the game stays the biggest thing on the screen; a column beside it on wide screens; the caption plaque when the big screen is off), never on the game ("Tap to make the ghost hop!"), from the manifest's `howTo`. A speaker key reads it aloud with the device's own voice, only when tapped (with the voice, also the letter or word to say). It stays for the whole game: lively with a calm animated icon for the first 3 repetitions the first time a game is played on the device (later a short reminder), then quieter.
 - Insert animation (2-3 s): cartridge slides off the shelf into the slot, "click" with vibration, power LED turns on, TV warms up with static, game title appears; the same from the TV menu or the shelf. Any signal skips it. With reduced motion: a 0.5 s fade.
 - The game runs on the TV screen. Light CRT curve and scanlines, always readable, off in high-contrast mode.
@@ -45,7 +45,7 @@ Built for the Kiroween 2026 hackathon (Skeleton Crew category: a template plus a
 GHOST HOP and CANDLE KEEPER share the same world and the same ghost.
 
 ## Therapist settings and session
-- Settings, radically simple: the top shows only language (EN/PL), day or night, volume, high contrast and "Reset to default settings" (with a confirmation). Everything else is in a collapsed "Advanced settings (for therapists)" section: the voice (calibration, sensitivity), the signal timing filters, a test area, repetitions, letters or numbers on the steps, the timing window, game speed, the music box song, one-switch scanning and its speed, phone movement and its angle, less movement on screen, big screen, the link for the parent and the guide (`guide.html`, EN and PL).
+- Settings, radically simple: the top shows only language (EN/PL), day or night, volume, high contrast and "Reset to default settings" (with a confirmation). Everything else is in a collapsed "Advanced settings (for therapists)" section: the voice (calibration, sensitivity), the signal timing filters, a test area, repetitions, letters or numbers on the steps, the timing window, game speed, the music box song, one-switch scanning and its speed, phone movement and its angle, the face gesture (mouth open or eyes wide) and its sensitivity, less movement on screen, big screen, the link for the parent and the guide (`guide.html`, EN and PL).
 - All settings travel in the URL. The therapist copies a link and sends it to the parent, or shows it as a QR code to scan. No accounts.
 - Session summary after a game: number of repetitions, session time, longest hold.
 - English by default, with a Polish toggle.

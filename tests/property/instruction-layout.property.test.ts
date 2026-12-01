@@ -65,6 +65,8 @@ const SENTENCES: readonly { readonly text: string; readonly icon: ControlIconNam
     out.push({ text: t('tutorial.press', lang), icon: 'tap' });
     out.push({ text: t('tutorial.voice', lang), icon: 'voice' });
     out.push({ text: t('tutorial.motion', lang), icon: 'tilt' });
+    out.push({ text: t('tutorial.face', lang), icon: 'face' });
+    out.push({ text: t('tutorial.face.eyes', lang), icon: 'faceEyes' });
   }
   return out;
 })();

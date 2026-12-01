@@ -86,4 +86,13 @@ describe('tutorial sentence', () => {
     expect(tutorialText({}, 'press', 'pl')).toBe(t('tutorial.press', 'pl'));
     expect(tutorialText(undefined, 'sound', 'en')).toBe(t('tutorial.voice', 'en'));
   });
+
+  it('the face has one sentence for every game, per gesture (the mouth by default)', () => {
+    expect(tutorialText({ howTo }, 'face', 'en')).toBe(t('tutorial.face', 'en'));
+    expect(tutorialText({ howTo }, 'face', 'pl', 'mouth')).toBe(t('tutorial.face', 'pl'));
+    expect(tutorialText({ howTo }, 'face', 'en', 'eyes')).toBe(t('tutorial.face.eyes', 'en'));
+    expect(tutorialText(undefined, 'face', 'pl', 'eyes')).toBe(t('tutorial.face.eyes', 'pl'));
+    // The gesture changes nothing for the other ways to play.
+    expect(tutorialText({ howTo }, 'press', 'en', 'eyes')).toBe(howTo.press.en);
+  });
 });

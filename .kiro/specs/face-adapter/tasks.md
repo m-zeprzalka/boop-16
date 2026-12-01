@@ -1,0 +1,29 @@
+# Implementation Plan: face adapter
+
+- [x] 1. `skeleton/src/adapters/face-gate.ts`: gesture score, per-gesture tuning, thresholds from the face sensitivity, smoothing, hysteresis, hold and release times, no face; exported through `skeleton/src/index.ts`
+  - _Requirements: 1.1-1.6_
+- [x] 2. `skeleton/src/adapters/face-adapter.ts`: the camera and the model injected, the frame loop, statuses, readings, camera error classification, stop and release
+  - _Requirements: 1.7, 2.1, 2.6_
+- [x] 3. Tests: `tests/unit/face-gate.test.ts`, `tests/unit/face-adapter.test.ts`, `tests/helpers/face-fakes.ts`, `tests/property/face-adapter.property.test.ts` (Properties 1-4)
+  - _Requirements: 4.1-4.4_
+- [x] 4. Self-hosted files: `@mediapipe/tasks-vision` 0.10.35 pinned, `skeleton/face/face_landmarker.task` with its SHA-256, `skeleton/face/vite-plugin.ts` (dev middleware, build assets, the lazy chunk under `face/`)
+  - _Requirements: 2.3, 2.5, 5.2_
+- [x] 5. Service worker: `face/` never precached, kept in a versioned runtime cache on first use; tests in `tests/unit/pwa-service-worker.test.ts`
+  - _Requirements: 2.4_
+- [x] 6. Browser parts: `face-camera.ts` (the front camera from the click, camera detection), `face-landmarker.ts` (lazy, VIDEO mode, blendshapes, GPU then CPU)
+  - _Requirements: 2.1-2.3_
+- [x] 7. Settings: `face` source, `faceGesture`, `faceSensitivity` (codec, clamp, diff, reducer, stepper ladder); the tests extended
+  - _Requirements: 3.4_
+- [x] 8. How do you want to play?: `faceAvailable`, Face last in `controlOptions`, four buttons in two rows, the Face icons (mouth and eyes) and `FACE_HINT_ANIM`, the face sentences in `tutorialText`
+  - _Requirements: 3.1, 3.5, 3.6_
+- [x] 9. The preview: `art/face-preview-layout.ts` (pure, Property 5), `face-preview.ts` (Phaser), the scene's `setFaceView` and `pushFaceReading`, the instruction region shared
+  - _Requirements: 3.2, 3.3_
+- [x] 10. `boot.ts`: start and stop the face with the screen, press OR face into the engine, the feed to the scene, the fallback to tapping with a notice, the page hidden
+  - _Requirements: 2.1, 2.6, 2.7_
+- [x] 11. Panel: the Advanced "Face and camera" section, the camera error and its steps at the top (`panel-face-view.ts`, `camera-help.ts`); EN and PL strings
+  - _Requirements: 2.6, 3.4, 3.5_
+- [x] 12. Invariants: `tests/invariants/face-files.test.ts` (the model's hash, the pinned library with no sender, one lazy importer, never precached)
+  - _Requirements: 2.3-2.5_
+- [x] 13. Docs: README and README.pl (ways to play, privacy, libraries), `guide.html`, the steering (tech, product, structure, one-signal rules, design system)
+  - _Requirements: 5.1, 5.2_
+- [x] 14. Checkpoint: `npm run typecheck`, `npm test`, `npm run build`; Chromium with a fake camera (a face opening its mouth) plays Ghost Hop with the face, online and offline

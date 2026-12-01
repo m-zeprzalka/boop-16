@@ -1,4 +1,5 @@
-import { SONG_IDS, clampConsoleSettings, STEP_REVEAL_VALUES, type ConsoleSettings } from '../settings/console-settings';
+import { FACE_GESTURES } from '../adapters/face-gate';
+import { SIGNAL_SOURCES, SONG_IDS, clampConsoleSettings, STEP_REVEAL_VALUES, type ConsoleSettings } from '../settings/console-settings';
 import { pushLogEntry } from '../session/event-log';
 
 /** Pure therapist-panel state machine. No Phaser, no DOM. */
@@ -88,10 +89,12 @@ const NUMBER_FIELDS: ReadonlySet<string> = new Set([
   'sensitivity',
   'motionAngle',
   'timingWindow',
+  'faceSensitivity',
 ]);
 /** String fields and the values each accepts. */
 const STRING_FIELDS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
-  ['signalSource', ['press', 'sound', 'motion']],
+  ['signalSource', SIGNAL_SOURCES],
+  ['faceGesture', FACE_GESTURES],
   ['theme', ['night', 'day']],
   ['song', SONG_IDS],
   ['language', ['en', 'pl']],
