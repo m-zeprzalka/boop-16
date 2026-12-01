@@ -421,6 +421,11 @@ export const logic: GameLogic<GhostGlideState> = {
   repetitions(state: GhostGlideState): number {
     return state.caught;
   },
+
+  /** The letter on the lantern coming now (with the voice), for the read-aloud key. */
+  sayPrompt(state: GhostGlideState): string {
+    return state.promptLetters && state.lantern !== null ? lanternLabel(state, state.lantern.index) : '';
+  },
 };
 
 // ---------------------------------------------------------------------------

@@ -50,6 +50,19 @@ const STRINGS = {
   'tutorial.voice': { en: 'Make a sound to play!', pl: 'Wydaj dźwięk, aby grać!' },
   'tutorial.motion': { en: 'Tilt the phone, then bring it back!', pl: 'Przechyl telefon i wróć do startu!' },
 
+  // The read-aloud key on the instructions (the browser's own speech, only on a click)
+  'read.aloud': { en: 'Read the instructions aloud', pl: 'Przeczytaj polecenie na głos' },
+  'read.stop': { en: 'Stop reading aloud', pl: 'Przestań czytać na głos' },
+  'read.noVoice': {
+    en: 'Reading aloud is off: this device has no voice for this language.',
+    pl: 'Czytanie na głos jest wyłączone: to urządzenie nie ma głosu w tym języku.',
+  },
+  'read.soundOff': {
+    en: 'Reading aloud is off: the volume is 0 (Settings).',
+    pl: 'Czytanie na głos jest wyłączone: głośność to 0 (Ustawienia).',
+  },
+  'read.say': { en: 'Say: {what}!', pl: 'Powiedz: {what}!' },
+
   // Summary labels
   'summary.title': { en: 'Well played!', pl: 'Dobra zabawa!' },
   'summary.repetitions': { en: 'Repetitions', pl: 'Powtórzenia' },
@@ -302,6 +315,14 @@ const STRINGS = {
   // Copy link
   'link.copy': { en: 'Copy the link for the parent', pl: 'Kopiuj link dla rodzica' },
   'link.field': { en: 'Link with these settings', pl: 'Link z tymi ustawieniami' },
+  'link.qr': {
+    en: "QR code of the link with these settings, for the parent's phone",
+    pl: 'Kod QR z linkiem z tymi ustawieniami, dla telefonu rodzica',
+  },
+  'link.qr.hint': {
+    en: "Or let the parent scan this code with the phone's camera.",
+    pl: 'Albo niech rodzic zeskanuje ten kod aparatem telefonu.',
+  },
   'link.copied': {
     en: 'Link copied. You can send it to the parent.',
     pl: 'Link skopiowany. Możesz go wysłać rodzicowi.',
