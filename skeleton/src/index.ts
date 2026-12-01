@@ -209,6 +209,10 @@ export type {
   SoundIntervalListener,
 } from './console/beep';
 
+// Game sound levels: every game sound at its own share of the volume (pure)
+export { GAME_SOUND_GAIN, playGameBeep, playGamePhrase } from './sound/game-sound';
+export type { GameSoundKind } from './sound/game-sound';
+
 // Art tokens: palette, pixel font, sprites, layout, motion (pure, Phaser-free)
 export {
   HC_COLOURS,
@@ -501,19 +505,19 @@ export {
 } from './art/index';
 export type { PumpkinCatchTiles } from './art/index';
 
-// Potion Pot art: ingredients, cauldron and potion, thought bubble, cupboard, hat, rainbow (pure, Phaser-free)
+// Magic Pot art: ingredients, cauldron and potion, thought bubble, cupboard, hat, rainbow (pure, Phaser-free)
 export {
   BUBBLE_TAIL,
   INGREDIENT_SIZE,
+  MAGIC_POT_ANIMS,
+  MAGIC_POT_INGREDIENTS,
+  MAGIC_POT_METRICS,
+  MAGIC_POT_SPARKLE,
+  MAGIC_POT_SPARKLE_ANIM,
+  MAGIC_POT_TILES,
+  MAGIC_POT_WIGGLE_MS,
   POTION_BUBBLE_ANIM,
-  POTION_INGREDIENTS,
-  POTION_POT_ANIMS,
-  POTION_POT_METRICS,
-  POTION_POT_TILES,
-  POTION_SPARKLE,
-  POTION_SPARKLE_ANIM,
   POTION_SPLASH_ANIM,
-  POTION_WIGGLE_MS,
   bigIngredientSprite,
   cauldronSprite,
   cubbyDimSprite,
@@ -522,10 +526,12 @@ export {
   cubbyX,
   cupboardSprite,
   highContrastBubble,
+  ingredientInkBox,
+  ingredientOffsetIn,
   ingredientSprite,
   labelCardSprite,
+  magicPotIconSprite,
   openCubbies,
-  potionIconSprite,
   potionSprite,
   rainbowSprite,
   shineSprite,
@@ -534,7 +540,7 @@ export {
   wiggleOffset,
   witchHatSprite,
 } from './art/index';
-export type { PotionColour, PotionIngredient, PotionPotTiles } from './art/index';
+export type { IngredientInkBox, MagicPotIngredient, MagicPotTiles, PotionColour } from './art/index';
 // The Letter_Card: the big letter a child says when the voice is the signal (pure, Phaser-free)
 export { LETTER_CARD, letterCardSprite } from './art/index';
 

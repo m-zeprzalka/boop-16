@@ -30,7 +30,7 @@ A map from each Kiro feature to the real files in this repo. Every path below ex
 | `motion-adapter` | Quick spec | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `pumpkin-catch` | Feature, design-first (the `new-cartridge` skill's flow); later: the trapdoor is the window, the "now!" glow, the miss hop | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
 | `ghost-glide` | Feature, design-first (the `new-cartridge` skill's flow) | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
-| `potion-pot` | Feature, design-first (the `new-cartridge` skill's flow) | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
+| `magic-pot` | Feature, design-first (the `new-cartridge` skill's flow) | all tasks done | `design.md`, `requirements.md`, `tasks.md` |
 | `blow-adapter` | Quick spec; withdrawn on 2026-11-30 (blowing hard can make a child dizzy), the detector kept as an unused module | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 | `pwa-offline` | Quick spec | all tasks done | `requirements.md`, `design.md`, `tasks.md` |
 

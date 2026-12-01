@@ -6,6 +6,8 @@ MUSIC BOX is game 3 of Skeleton Key in `apps/music-box/`. Therapy goal: counting
 
 Feedback round (more songs, letters to say, the moon on top): the owner asked for six more traditional songs, the therapist's song choice, the song's name on the stage, a big letter card to say in voice mode, and the window's moon or sun drawn over everything else in the sky. Requirements 11 to 13 add them; Requirement 6.1 and 6.5 now name the nine melodies and the song setting.
 
+Feedback round (speaking during the music): the card used to rest while the box played and light only when the music stopped, so a child could speak only between phrases. The console now keeps listening while the app plays its own sound (echo cancellation and a raised gate instead of a mute, in the console's own spec), so the card stays lit during the music, and a letter said during a phrase counts at once with at most one phrase waiting. Requirements 2.5 and 12.3 change; Requirement 12.5 is new. Loud game sounds disturb voice play, so the box's music and its click are also softer and rounder (Requirement 6.7).
+
 ## Glossary
 
 - **Music_Box_Logic**: `apps/music-box/logic.ts`, pure, driven by Signal_Events and elapsed time.
@@ -47,7 +49,7 @@ Feedback round (more songs, letters to say, the moon on top): the owner asked fo
 2. WHEN a Phrase ends and a Phrase waits, THE Music_Box_Logic SHALL start it at once, carrying over the extra elapsed time.
 3. THE Music_Box_Logic SHALL play the Phrases of a run in run order: each Phrase it starts is the Melody's next one, so no Phrase of the tune is skipped.
 4. FOR ALL event streams, THE Music_Box_Logic SHALL keep the Turns equal to min(repetition target, accepted presses), each counted in the update of its press.
-5. WHILE the signal source is sound, THE console SHALL ignore the microphone while a Phrase plays, plus 150 ms (the Shared_Beep_Player reports each Phrase), so the box's own music never adds a Turn.
+5. THE Music_Box_Scene SHALL play every Phrase and Key_Click through the Shared_Beep_Player, which reports each one through `onSound`, so the console knows when the box plays; WHILE the signal source is sound, THE console keeps listening during the music and keeps the box's own music from adding a Turn (echo cancellation and a gate raised while the app plays its own sound: the console's concern, not the game's). THE game SHALL NOT stop the child from speaking during the music.
 6. WHEN the repetition target is longer than the Melody, THE Music_Box_Logic SHALL loop the Melody's Phrases.
 7. THE Phrase_Queue SHALL hold at most one Phrase: a `press` while a Phrase plays and another waits SHALL count as a Turn at once (key notch, Key_Click, note slot, counter, summary, `repetitions`) and SHALL add no Phrase.
 8. WHEN the presses stop before the target, THE box SHALL fall quiet after at most the Phrase it plays and one more.
@@ -97,6 +99,7 @@ Feedback round (more songs, letters to say, the moon on top): the owner asked fo
 4. THE Music_Box_Scene SHALL play each Phrase with `playPhrase` of the Shared_Beep_Player (a synthesized music-box pluck in Web Audio, through the limiter).
 5. WHEN the cartridge is inserted and the Song_Setting is `auto` (or missing or unknown), THE Music_Box_Logic SHALL take the next Melody in turn, so the melody changes each time (Requirement 11).
 6. THE Music_Box_Logic SHALL take any melody index (wrapped) and any target (clamped to 1..100) without failing.
+7. THE music SHALL be soft and round, never sharp or loud: every Phrase and the Finale SHALL play as sine notes at `GAME_SOUND_GAIN.music` (0.55) of the volume (`playGamePhrase`), and the Key_Click SHALL be a short low sine tick (60 ms, 900 to 700 Hz) at `GAME_SOUND_GAIN.click` (0.4) (`playGameBeep`); the tunes, their notes and their rhythm SHALL stay as they are, so every song stays recognisable.
 
 ### Requirement 7: Shared art
 
@@ -152,8 +155,9 @@ Feedback round (more songs, letters to say, the moon on top): the owner asked fo
 
 1. WHILE `promptLetters` is true, THE Music_Box_Scene SHALL show a Letter_Card beside the window with the letter of the next repetition: letter `turns + 1` of the run language's alphabet (EN A-Z, PL A, Ą, B ... Ż), wrapping after the last letter; each repetition SHALL move to the next letter in the render of its press. WHEN every repetition is done, the card SHALL go.
 2. THE Letter_Card SHALL show the letter in `kiro8` at glyph scale 4 (24 art px of cap height), `ink` on paper at least 7:1 at night, by day and in high contrast, with every Polish mark and ogonek on the paper, on one fixed card for every letter.
-3. THE Letter_Card SHALL rest (soft lavender paper) while a phrase plays, when the console does not listen to the voice, and light up (cream paper in a gold frame with a steady warm glow; an accent frame and ring in high contrast) when the box is quiet; it SHALL change look at most once per phrase, never flashing.
+3. THE Letter_Card SHALL be lit (cream paper in a gold frame with a steady warm glow; an accent frame and ring in high contrast) for the whole run, while a phrase plays too, because the console keeps listening during the music; only its letter SHALL change, once per repetition, never flashing. (The card used to rest while a phrase played; it no longer does.)
 4. THE Music_Box_Logic SHALL count and play exactly as without the card: `promptLetters` changes only what the scene shows.
+5. WHEN a repetition comes while a phrase plays (a letter said during the music, or any other signal), THE Music_Box_Logic SHALL count it at once (key notch, Key_Click, note slot, counter) and THE Letter_Card SHALL show the next letter in that render; THE playing phrase SHALL play on, and at most one phrase SHALL wait behind it (Requirement 2.7).
 
 ### Requirement 13: The moon and the sun on top
 

@@ -5,12 +5,12 @@ import {
   FIREFLY_ANIM,
   GAME_VIEW_H,
   GAME_VIEW_W,
-  NIGHT_WORLD,
   HD_GHOST,
   HD_GHOST_ANIM_SPECS,
   HD_GHOST_SIZE,
   HUD_FRAME,
   LETTER_CARD,
+  NIGHT_WORLD,
   PROGRESS_HUD,
   PUMPKIN_CATCH_METRICS,
   PUMPKIN_CATCH_TILES,
@@ -30,6 +30,7 @@ import {
   lookToInt,
   moonSprite,
   nowHaloSprite,
+  playGamePhrase,
   progressCountText,
   pumpkinHopLift,
   pumpkinSprite,
@@ -436,8 +437,8 @@ class PumpkinCatchScene extends Phaser.Scene {
     const cues = soundCues(prev, next);
     if (cues.catchChime === null && !cues.jingle) return;
     const player = getSharedBeepPlayer();
-    if (cues.catchChime !== null) player.playPhrase(catchChime(cues.catchChime));
-    if (cues.jingle) player.playPhrase(PUMPKIN_CATCH_JINGLE);
+    if (cues.catchChime !== null) playGamePhrase(player, 'chime', catchChime(cues.catchChime));
+    if (cues.jingle) playGamePhrase(player, 'jingle', PUMPKIN_CATCH_JINGLE);
   }
 
   // ---- textures ----------------------------------------------------------------------

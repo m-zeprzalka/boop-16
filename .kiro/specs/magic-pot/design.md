@@ -1,8 +1,8 @@
-# Design Document: POTION POT (game 5)
+# Design Document: MAGIC POT (game 5)
 
 ## Overview
 
-POTION POT ("Magiczny Kociołek") is game 5 of Skeleton Key, in `apps/potion-pot/`, made with the `new-cartridge` skill: a new folder in `apps/` with a valid `cartridge.json` appears on the shelf with no change to the console code.
+MAGIC POT ("Magiczny Kociołek"; first called Potion Pot, renamed because the word "potion" has a bad association) is game 5 of Skeleton Key, in `apps/magic-pot/`, made with the `new-cartridge` skill: a new folder in `apps/` with a valid `cartridge.json` appears on the shelf with no change to the console code.
 
 Therapy goal: **choosing by scanning** ("Choosing (scanning)" / "Wybieranie (skanowanie)"). Best signals: press, sound, motion. The other games train cause and effect, holding, counting and timing. This one trains the skill a child needs to use one switch for communication (AAC): wait while the options light up one by one, and give the signal when the wanted one is lit. It is the same skill as choosing a cartridge on the console's shelf, so the game is also practice for the console itself.
 
@@ -14,18 +14,18 @@ The scene is a corner of the moonlit garden. Our friendly ghost (the shared HD g
 signal source -> adapter -> SignalEngine -> press / release / hold
                                               |
                                               v
-                         apps/potion-pot/logic.ts (pure)
+                         apps/magic-pot/logic.ts (pure)
                          rounds (shelf, wish), scan clock, lit trail, help, brew, finale
                                               |
                        getState() each frame  v
-                         apps/potion-pot/scene.ts (Phaser, render only)
+                         apps/magic-pot/scene.ts (Phaser, render only)
                          garden, cauldron, potion, ghost, bubble, cupboard, hop, wiggle, rainbow
                                               |
                        soundCues(prev, next)  v
                          getSharedBeepPlayer(): pick boing, splash chime, jingle (no sound on a miss)
 ```
 
-The art is pure data in `skeleton/src/art/potion-pot-tiles.ts`, reached through the public API like every game's tiles. No template code changes: the game reads `GameSettings.speed`, `stepReveal`, `promptLetters` and `language`, which the console already passes.
+The art is pure data in `skeleton/src/art/magic-pot-tiles.ts`, reached through the public API like every game's tiles. No template code changes: the game reads `GameSettings.speed`, `stepReveal`, `promptLetters` and `language`, which the console already passes.
 
 ### Decisions
 
@@ -41,18 +41,18 @@ The art is pure data in `skeleton/src/art/potion-pot-tiles.ts`, reached through 
 6. **Every run can be completed with one signal, for any filters and any rhythm.** A wish needs at most 3 misses and one more signal; between a pick and the next judged signal the game waits at most `BREW_MS + THINK_MS` (2.6 s). With the slowest one-signal player (12.4 s per signal) a wish takes under 50 s.
 7. **The count is the picks.** `repetitions(state)` returns the ingredients in the pot: a miss is a try, not a repetition (as in a timing game).
 8. **Letters, numbers and words.** `stepReveal` `letters`: every open cubby has a cream label card on its drawer with the first letter of its ingredient in the run's language, and the bubble shows the wanted one's letter beside its picture (picture and letter matching). `numbers`: the label cards show the cubby numbers 1 to 4 and the bubble the wanted one's number. `promptLetters` (the console sets it when the signal is the voice): the bubble shows the wanted ingredient's word under its picture, the word to say when its cubby lights. The game still never learns where the signal comes from.
-9. **An answer to every signal.** A pick: the wish's bubble goes (the hop then has the sky to itself), the ingredient hops into the pot, a soft boing, a splash chime as it lands, the ghost waves; the next wish's bubble comes with the next wish. A miss: the judged ingredient wiggles side to side for `POTION_WIGGLE_MS` (480 ms, a still 2-px nudge under reduced motion) and stays; no sound. The logic reports `missTotal` and `brewed` (they only grow) and the sounds come from comparing two states (`soundCues(prev, next)`), so the scene answers each signal even when several updates fall between two frames.
+9. **An answer to every signal.** A pick: the wish's bubble goes (the hop then has the sky to itself), the ingredient hops into the pot, a soft boing, a splash chime as it lands, the ghost waves; the next wish's bubble comes with the next wish. A miss: the judged ingredient wiggles side to side for `MAGIC_POT_WIGGLE_MS` (480 ms, a still 2-px nudge under reduced motion) and stays; no sound. The logic reports `missTotal` and `brewed` (they only grow) and the sounds come from comparing two states (`soundCues(prev, next)`), so the scene answers each signal even when several updates fall between two frames.
 
 ## Components and Interfaces
 
-`apps/potion-pot/logic.ts`:
+`apps/magic-pot/logic.ts`:
 
 ```ts
-type PotionPhase = 'think' | 'scan' | 'brew' | 'finale';
+type MagicPotPhase = 'think' | 'scan' | 'brew' | 'finale';
 interface LitSpan { slot: number; fromMs: number }      // round time the slot lit
-interface PotionPotState {
+interface MagicPotState {
   target; brewed /* ingredients in the pot: the count */; round;
-  shelf: readonly PotionIngredient[] /* 2..4, left to right */; wanted /* slot */;
+  shelf: readonly MagicPotIngredient[] /* 2..4, left to right */; wanted /* slot */;
   phase; phaseMs; roundMs /* since the round's think began */;
   lit /* slot lit now, -1 none */; litMs; trail: readonly LitSpan[];
   misses /* for this wish: the help */; missTotal /* the run's misses */; missSlot /* last missed slot */;
@@ -70,7 +70,7 @@ litAt(state, roundMs)         // the slot the trail shows lit at that round time
 ingredientWord(kind, language), ingredientInitial(kind, language), tagFor(state, slot), wishWord(state), wishOf(state)
 landedCount(state)            // ingredients that have landed (a picked one flies for INTO_POT_MS)
 soundCues(prev, next) -> { boing: number | null; splash: number | null; jingle: boolean }   // from two states
-pickBoing(n), splashChime(n), POTION_JINGLE
+pickBoing(n), splashChime(n), MAGIC_POT_JINGLE
 ```
 
 Constants: `BASE_DWELL_MS` 2,000, `MIN_SPEED` 40, `MAX_SPEED` 160, `THINK_MS` 1,000, `INTO_POT_MS` 700, `BREW_MS` 1,600, `FINALE_MS` 3,200, `SHINE_AFTER_MISSES` 1, `SLOW_AFTER_MISSES` 2, `SLOW_FACTOR` 2, `WAIT_AFTER_MISSES` 3, `MIN_OPTIONS` 2, `MAX_OPTIONS` 4, `MIN_TARGET` 1, `MAX_TARGET` 100.
@@ -85,9 +85,9 @@ Each update first adds the elapsed time, phase by phase (an elapsed time may cro
 - `finale`: after `FINALE_MS` the run is ready for the summary.
 - A `press` in `scan` is judged at `roundMs - acceptanceDelayMs`: the wanted slot picks it (`brewed + 1`, `brew`); another lit slot is a miss (`misses + 1`, `missTotal + 1`, `missSlot`; at the third the light goes to the wanted slot and stays); before the scan began it is ignored. `release` and `hold` do nothing.
 
-`skeleton/src/art/potion-pot-tiles.ts` (pure, through the public API): `POTION_INGREDIENTS` and `PotionIngredient`; `ingredientSprite(kind, highContrast)` (32 x 32, standing on the bottom row) and `bigIngredientSprite` (the same picture at 2x for the bubble); `cauldronSprite(highContrast)` (68 x 56); `potionSprite(colour, frame, highContrast)` (56 x 18, the surface with its bubbles, 2 frames, `rainbow` in the finale); `thoughtBubbleSprite(w, h)` (a cream cloud of big puffs) and `BUBBLE_TAIL`; `cupboardSprite(highContrast)` (248 x 84), `cubbyLightSprite(highContrast)`, `cubbyDoorSprite(highContrast)`, `cubbyDimSprite()`, `labelCardSprite(text)`, `openCubbies(count)`, `cubbyX(i)`; `shineSprite(highContrast)` (a ring of light and two sparkles); `witchHatSprite(highContrast)`; `rainbowSprite(highContrast)` (200 x 133: the right half falls to a foot in the cauldron, the left half further down behind the cupboard); `splashSprite(colour, frame, highContrast)`; `POTION_SPARKLE`; `potionIconSprite(highContrast)` (the progress display's icon); `POTION_WIGGLE_MS` and `wiggleOffset(ms, reducedMotion)`; `POTION_BUBBLE_ANIM` (2 frames at 2/s), `POTION_SPARKLE_ANIM` (2 at 2/s) and `POTION_SPLASH_ANIM` (3 at 8/s, played once, same colours) in `POTION_POT_ANIMS` and `GAME_ANIMATIONS`; `POTION_POT_METRICS`.
+`skeleton/src/art/magic-pot-tiles.ts` (pure, through the public API): `MAGIC_POT_INGREDIENTS` and `MagicPotIngredient`; `ingredientSprite(kind, highContrast)` (32 x 32, standing on the bottom row) and `bigIngredientSprite` (the same picture at 2x for the bubble); `ingredientInkBox(kind)` (the box round its ink, the same in both modes) and `ingredientOffsetIn(kind, w, h, scale)` (where its frame goes so its ink sits in the middle of a `w` x `h` place: a cubby's window at 1x, the bubble's picture at 2x); `cauldronSprite(highContrast)` (68 x 56); `potionSprite(colour, frame, highContrast)` (56 x 18, the surface with its bubbles, 2 frames, `rainbow` in the finale); `thoughtBubbleSprite(w, h)` (a cream cloud of big puffs) and `BUBBLE_TAIL`; `cupboardSprite(highContrast)` (248 x 84), `cubbyLightSprite(highContrast)`, `cubbyDoorSprite(highContrast)`, `cubbyDimSprite()`, `labelCardSprite(text)`, `openCubbies(count)`, `cubbyX(i)`; `shineSprite(highContrast)` (a ring of light and two sparkles); `witchHatSprite(highContrast)`; `rainbowSprite(highContrast)` (200 x 133: the right half falls to a foot in the cauldron, the left half further down behind the cupboard); `splashSprite(colour, frame, highContrast)`; `MAGIC_POT_SPARKLE`; `magicPotIconSprite(highContrast)` (the progress display's icon); `MAGIC_POT_WIGGLE_MS` and `wiggleOffset(ms, reducedMotion)`; `POTION_BUBBLE_ANIM` (2 frames at 2/s), `MAGIC_POT_SPARKLE_ANIM` (2 at 2/s) and `POTION_SPLASH_ANIM` (3 at 8/s, played once, same colours) in `MAGIC_POT_ANIMS` and `GAME_ANIMATIONS`; `MAGIC_POT_METRICS`.
 
-`apps/potion-pot/scene.ts`: the garden (the shared sky, moon or sun above the clouds, hills, trees, the cottage), the cauldron at the right with the potion and its bubbles, the ghost in the middle floating beside it, the thought bubble above the ghost with the wish at 2x (and the letter, number or word), the progress display at the top left, and the cupboard across the bottom with its open and shut cubbies. Open cubbies are mapped to cubbies by count: two use the middle cubbies, three the left three, four all.
+`apps/magic-pot/scene.ts`: the garden (the shared sky, moon or sun above the clouds, hills, trees, the cottage), the cauldron at the right with the potion and its bubbles, the ghost in the middle floating beside it, the thought bubble above the ghost with the wish at 2x (and the letter, number or word), the progress display at the top left, and the cupboard across the bottom with its open and shut cubbies. Open cubbies are mapped to cubbies by count: two use the middle cubbies, three the left three, four all. Every ingredient sits in the middle of its cubby's window, placed by its ink (`ingredientOffsetIn`), not on the cubby's floor; the shine is centred on it (2 px up as it stands taller), and the Wish's big picture is centred by its ink in the bubble the same way.
 
 ### Day, night, high contrast, reduced motion
 
@@ -106,4 +106,4 @@ The generic invariant suite covers the game with every other cartridge.
 
 ## Testing Strategy
 
-`tests/unit/potion-pot-logic.test.ts` (rounds and shelves, the dwell for each speed, the scan and wrap, the acceptance delay taken back, the help levels, ignored presses, the brew, the finale, tags and words, sound cues), `tests/property/potion-pot-logic.property.test.ts` (Properties 1-6, fast-check), `tests/unit/potion-pot-tiles.test.ts` (sizes, palette characters, one ink outline, high-contrast variants in the four HC colours, label cards for every letter and number, the bubble loop within the flash limit). Screens: the screenshot harness `pp-*` scenario (start, lit, miss wiggle, help wait, pick hop, finale) at desktop and phone sizes in night, day and high contrast, plus the generic playing and completion screens.
+`tests/unit/magic-pot-logic.test.ts` (rounds and shelves, the dwell for each speed, the scan and wrap, the acceptance delay taken back, the help levels, ignored presses, the brew, the finale, tags and words, sound cues), `tests/property/magic-pot-logic.property.test.ts` (Properties 1-6, fast-check), `tests/unit/magic-pot-tiles.test.ts` (sizes, palette characters, one ink outline, high-contrast variants in the four HC colours, label cards for every letter and number, the bubble loop within the flash limit). Screens: the screenshot harness `mp-*` scenario (start, lit, miss wiggle, help wait, pick hop, finale) at desktop and phone sizes in night, day and high contrast, plus the generic playing and completion screens.

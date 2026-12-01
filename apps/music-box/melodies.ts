@@ -254,14 +254,16 @@ export function melodyDurationMs(melody: Melody): number {
 /**
  * The notes of run phrase `k` for `BeepPlayer.playPhrase`: each note starts on
  * its beat and rings for its whole length (the pluck decays inside it), as a
- * triangle tone. The reported sound interval is exactly the phrase length.
+ * sine tone: round, never sharp (the player adds its soft octave partial, so
+ * it still sounds like a music box). The reported sound interval is exactly
+ * the phrase length.
  */
 export function phraseNotes(melody: Melody, k: number): readonly PhraseNote[] {
   let at = 0;
   const notes: PhraseNote[] = [];
   for (const note of phraseAt(melody, k)) {
     const durationMs = note.beats * melody.beatMs;
-    notes.push({ frequency: note.pitch, startMs: at, durationMs, type: 'triangle' });
+    notes.push({ frequency: note.pitch, startMs: at, durationMs, type: 'sine' });
     at += durationMs;
   }
   return Object.freeze(notes);

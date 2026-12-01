@@ -28,6 +28,8 @@ import {
   musicBoxSprite,
   musicKeySprite,
   noteSlotSprite,
+  playGameBeep,
+  playGamePhrase,
   progressCountText,
   pumpkinSprite,
   songPlaqueSprite,
@@ -71,9 +73,12 @@ import { melodyAt, phraseNotes } from './melodies';
  *
  * Letters to say (`promptLetters`, the voice is the signal): a big letter card
  * beside the window shows the letter of the next repetition (A, B, C... in
- * the console language), the next one after each repetition. It rests (soft
- * lavender) while the box plays, when the console does not listen, and lights
- * up (cream in a gold frame, a warm glow) when the box is quiet: say it now.
+ * the console language), the next one in the render of each repetition. It
+ * stays lit (cream in a gold frame, a steady warm glow) for the whole run,
+ * also while the box plays: the console keeps listening during the music, so
+ * the child may say the next letter at any time. A repetition during a phrase
+ * counts at once (the key, the note row, the card) and its music waits behind
+ * the phrase, at most one phrase (see the logic).
  *
  * Day (the console's `theme` is `day`): the same stage in daylight, drawn with
  * the day tiles (`MUSIC_BOX_DAY_TILES`): soft lavender wallpaper with cream
@@ -88,9 +93,10 @@ import { melodyAt, phraseNotes } from './melodies';
  * High contrast: the game palette's HC mapping; no wallpaper dither, window,
  * light pool or curtains' folds, the box and the key in light tones.
  *
- * Sound, only through the shared beep player (one limiter; `onSound` lets the
- * console ignore the microphone while the box plays, plus 150 ms): the
- * Key_Click for accepted presses and each phrase from `soundCues`.
+ * Sound, only through the shared beep player (one limiter; `onSound` tells the
+ * console when the box plays): the Key_Click for accepted presses and each
+ * phrase from `soundCues`, soft (`playGameBeep` at the `click` level and
+ * `playGamePhrase` at the `music` level of the volume).
  */
 
 const VIEW_W = GAME_VIEW_W;
@@ -342,18 +348,18 @@ class MusicBoxScene extends Phaser.Scene {
   /**
    * Plays the sounds of one update through the shared beep player only: the
    * Key_Click, then the phrase that starts. Each is reported through `onSound`,
-   * so in sound mode the console ignores the microphone for it plus 150 ms.
-   * The player plays nothing at volume 0. Also queues the floating notes of a
-   * phrase that starts (one per note of the tune).
+   * so the console knows when the box plays its own sound. The player plays
+   * nothing at volume 0. Also queues the floating notes of a phrase that
+   * starts (one per note of the tune).
    */
   private playCues(prev: MusicBoxState, next: MusicBoxState, time: number): void {
     const melody = melodyAt(next.melodyIndex);
     const cues = soundCues(prev, next, (k) => phraseNotes(melody, k));
     if (!cues.click && cues.phrase === null) return;
     const player = getSharedBeepPlayer();
-    if (cues.click) player.beep(KEY_CLICK);
+    if (cues.click) playGameBeep(player, 'click', KEY_CLICK);
     if (cues.phrase !== null) {
-      player.playPhrase(cues.phrase);
+      playGamePhrase(player, 'music', cues.phrase);
       this.queueNotes(cues.phrase, time);
     }
   }
@@ -440,10 +446,10 @@ class MusicBoxScene extends Phaser.Scene {
     return this.tex(name);
   }
 
-  /** The letter card for a letter, resting or lit (generated once per letter, look and mode). */
-  private cardTex(letter: string, lit: boolean): string {
-    const name = `card:${letter}:${lit ? 'lit' : 'rest'}`;
-    this.regModes(name, (hc) => letterCardSprite(letter, lit ? 'lit' : 'rest', hc));
+  /** The lit letter card for a letter (generated once per letter and look). */
+  private cardTex(letter: string): string {
+    const name = `card:${letter}`;
+    this.regModes(name, (hc) => letterCardSprite(letter, 'lit', hc));
     return this.tex(name);
   }
 
@@ -563,16 +569,17 @@ class MusicBoxScene extends Phaser.Scene {
   }
 
   /**
-   * The letter card (voice mode only): the letter of the next repetition. It
-   * rests while the box plays (the console does not listen to the voice
-   * then) and lights up when the box is quiet; gone once every repetition is done.
+   * The letter card (voice mode only): the letter of the next repetition, lit
+   * and ready the whole time, during the music too (the console keeps
+   * listening while the box plays); the next letter in the render of each
+   * repetition; gone once every repetition is done.
    */
   private drawCard(state: MusicBoxState): void {
     const card = this.card;
     if (card === undefined) return;
     const letter = promptLetter(state);
     card.setVisible(letter !== '');
-    if (letter !== '') setTex(card, this.cardTex(letter, !state.playing));
+    if (letter !== '') setTex(card, this.cardTex(letter));
   }
 
   /** The candle's small flame on its wick, swaying in shape only (still under reduced motion). */

@@ -155,7 +155,7 @@ describe('typography: sizes', () => {
 
 describe('typography: balanced lines never split a word', () => {
   it('every word that fits the width stays whole, in both cuts, at every width and scale', () => {
-    const texts = ['Ghost Hop', 'Potion Pot', 'Pumpkin Catch', 'Candle Keeper', 'Magiczny Kociołek', 'Strażnik Świecy', 'Tap the screen or press a key'];
+    const texts = ['Ghost Hop', 'Magic Pot', 'Pumpkin Catch', 'Candle Keeper', 'Magiczny Kociołek', 'Strażnik Świecy', 'Tap the screen or press a key'];
     fc.assert(
       fc.property(fc.constantFrom(...texts), fc.integer({ min: 20, max: 320 }), fc.integer({ min: 1, max: 3 }), fc.constantFrom<TypeRole>(...TYPE_ROLES), (text, maxW, scale, role) => {
         const block = setText(text, { role, scale, maxW, balance: true });

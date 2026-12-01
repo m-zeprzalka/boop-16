@@ -11,11 +11,11 @@ import {
   GAME_VIEW_H,
   GAME_VIEW_W,
   GRASS_SWAY_ANIM,
-  NIGHT_WORLD,
   HAPPY_LOOP_MS,
   HD_GHOST,
   HD_GHOST_ANIM_SPECS,
   HUD_FRAME,
+  NIGHT_WORLD,
   PROGRESS_HUD,
   RING_CENTRE_IN_FRAME,
   SCROLL_MS,
@@ -46,6 +46,7 @@ import {
   moonRect,
   moonSprite,
   pathSprite,
+  playGamePhrase,
   progressCountText,
   revealAt,
   ringSegmentPositions,
@@ -875,10 +876,10 @@ class CandleKeeperScene extends Phaser.Scene {
     const jingle = cues.jingle && !this.jinglePlayed;
     if (cues.chime === null && !jingle) return;
     const player = getSharedBeepPlayer();
-    if (cues.chime !== null) player.playPhrase(lanternChime(cues.chime));
+    if (cues.chime !== null) playGamePhrase(player, 'chime', lanternChime(cues.chime));
     if (jingle) {
       this.jinglePlayed = true;
-      player.playPhrase(CANDLE_KEEPER_JINGLE);
+      playGamePhrase(player, 'jingle', CANDLE_KEEPER_JINGLE);
     }
   }
 

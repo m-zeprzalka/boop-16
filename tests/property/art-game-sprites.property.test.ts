@@ -35,7 +35,7 @@ import { CAP_HEIGHT, measureText } from '../../skeleton/src/console/art/font';
 import { withinFlashLimit, type AnimSpec } from '../../skeleton/src/console/art/motion';
 import { DANCER_TURN_ANIM, MUSIC_BOX_TILES, SPARKLE_TWINKLE_ANIM } from '../../skeleton/src/art/music-box-tiles';
 import type { Sprite } from '../../skeleton/src/console/art/sprites';
-import { POTION_BUBBLE_ANIM, POTION_SPARKLE, POTION_SPARKLE_ANIM, POTION_SPLASH_ANIM, potionSprite, splashSprite } from '../../skeleton/src/art/potion-pot-tiles';
+import { MAGIC_POT_SPARKLE, MAGIC_POT_SPARKLE_ANIM, POTION_BUBBLE_ANIM, POTION_SPLASH_ANIM, potionSprite, splashSprite } from '../../skeleton/src/art/magic-pot-tiles';
 
 const INK = 'k';
 const RUNS = 200;
@@ -127,7 +127,7 @@ const FRAMES_BY_SPEC: ReadonlyMap<string, readonly (readonly Sprite[])[]> = new 
   [DANCER_TURN_ANIM.name, [MUSIC_BOX_TILES.dancer]],
   [SPARKLE_TWINKLE_ANIM.name, [MUSIC_BOX_TILES.sparkle]],
   [POTION_BUBBLE_ANIM.name, [[potionSprite('water', 0, false), potionSprite('water', 1, false)]]],
-  [POTION_SPARKLE_ANIM.name, [POTION_SPARKLE]],
+  [MAGIC_POT_SPARKLE_ANIM.name, [MAGIC_POT_SPARKLE]],
   [POTION_SPLASH_ANIM.name, [[0, 1, 2].map((f) => splashSprite('water', f, false))]],
 ]);
 /** The shared list of every game animation (Requirement 16.10). */

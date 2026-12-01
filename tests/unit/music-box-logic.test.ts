@@ -84,6 +84,38 @@ describe('music-box logic', () => {
     expect(promptLetter({ ...s, turns: s.target })).toBe('');
   });
 
+  it('with the voice, a letter said during a phrase counts at once and its music waits, one phrase at most (music-box 12.5)', () => {
+    let s = createMusicBox({ ...settings(10), promptLetters: true }, 0);
+    s = logic.update(s, [press()], 16);
+    expect(s.phraseDue).toEqual({ k: 0, finale: false });
+    expect(promptLetter(s)).toBe('B');
+    // Half way through phrase 0 the child says "B": the key, the count and the card move at once;
+    // the phrase plays on, and the next one waits behind it.
+    const half = phraseDurationMs(TWINKLE, 0) / 2;
+    s = logic.update(s, [], half);
+    s = logic.update(s, [press()], 16);
+    expect(s.turns).toBe(2);
+    expect(s.clicks).toBe(1);
+    expect(keyNotch(s)).toBe(2);
+    expect(promptLetter(s)).toBe('C');
+    expect(s.playing).toBe(true);
+    expect(s.phraseIndex).toBe(0);
+    expect(s.phraseClockMs).toBeCloseTo(half + 16, 9);
+    expect(s.phraseDue).toBeNull();
+    expect(queuedPhrases(s)).toBe(1);
+    // "C" in the same phrase counts too, and queues no more music.
+    s = logic.update(s, [press()], 16);
+    expect(s.turns).toBe(3);
+    expect(promptLetter(s)).toBe('D');
+    expect(queuedPhrases(s)).toBe(1);
+    // Phrase 0 ends, the waiting phrase 1 plays, then the box is quiet; the card still asks for "D".
+    const { state, cues } = run(s, phraseDurationMs(TWINKLE, 0) + phraseDurationMs(TWINKLE, 1));
+    expect(cues).toEqual([{ k: 1, finale: false }]);
+    expect(state.playing).toBe(false);
+    expect(state.turns).toBe(3);
+    expect(promptLetter(state)).toBe('D');
+  });
+
   it('a press turns the key one notch and starts the next phrase at once', () => {
     const s = logic.update(createMusicBox(settings(5), 0), [press()], 16);
     expect(s.turns).toBe(1);

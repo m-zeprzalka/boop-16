@@ -3,10 +3,12 @@ import {
   BREW_MS,
   FINALE_MS,
   INTO_POT_MS,
+  MAGIC_POT_JINGLE,
+  type MagicPotState,
   THINK_MS,
   WAIT_AFTER_MISSES,
   WISH_ORDER,
-  createPotionPot,
+  createMagicPot,
   dwellFor,
   dwellForSpeed,
   helpLevel,
@@ -21,9 +23,7 @@ import {
   tagFor,
   wishOf,
   wishWord,
-  POTION_JINGLE,
-  type PotionPotState,
-} from '../../apps/potion-pot/logic';
+} from '../../apps/magic-pot/logic';
 import type { GameSettings } from '../../skeleton/src/cartridge';
 import type { SignalEvent } from '../../skeleton/src/engine';
 
@@ -38,34 +38,34 @@ const BASE: GameSettings = {
 
 const PRESS: SignalEvent = { type: 'press', timestamp: 0 };
 
-function make(overrides: Partial<GameSettings> = {}): PotionPotState {
-  return createPotionPot({ ...BASE, ...overrides });
+function make(overrides: Partial<GameSettings> = {}): MagicPotState {
+  return createMagicPot({ ...BASE, ...overrides });
 }
 
 /** Lets `ms` pass in frames of 16 ms with no signal. */
-function wait(state: PotionPotState, ms: number): PotionPotState {
+function wait(state: MagicPotState, ms: number): MagicPotState {
   let s = state;
   for (let t = 0; t < ms; t += 16) s = logic.update(s, [], Math.min(16, ms - t));
   return s;
 }
 
-const press = (state: PotionPotState): PotionPotState => logic.update(state, [PRESS], 0);
+const press = (state: MagicPotState): MagicPotState => logic.update(state, [PRESS], 0);
 
 /** Waits until the wanted slot is lit (at most a few scan cycles), with no signal. */
-function waitForWanted(state: PotionPotState): PotionPotState {
+function waitForWanted(state: MagicPotState): MagicPotState {
   let s = state;
   for (let i = 0; i < 2000 && !(s.phase === 'scan' && s.lit === s.wanted); i++) s = logic.update(s, [], 16);
   return s;
 }
 
 /** Waits until a slot other than the wanted one is lit. */
-function waitForOther(state: PotionPotState): PotionPotState {
+function waitForOther(state: MagicPotState): MagicPotState {
   let s = state;
   for (let i = 0; i < 2000 && !(s.phase === 'scan' && s.lit !== s.wanted && s.lit >= 0); i++) s = logic.update(s, [], 16);
   return s;
 }
 
-describe('potion-pot logic: create and rounds', () => {
+describe('magic-pot logic: create and rounds', () => {
   it('starts thinking of the first wish, nothing lit, two open slots, plain water in the pot', () => {
     const s = make();
     expect(s.phase).toBe('think');
@@ -110,7 +110,7 @@ describe('potion-pot logic: create and rounds', () => {
   });
 });
 
-describe('potion-pot logic: the scan', () => {
+describe('magic-pot logic: the scan', () => {
   it('follows the game speed: 2,000 ms at 100 %, 5,000 at 40 %, 1,250 at 160 %, clamped', () => {
     expect(dwellForSpeed(100)).toBe(2000);
     expect(dwellForSpeed(undefined)).toBe(2000);
@@ -146,7 +146,7 @@ describe('potion-pot logic: the scan', () => {
   });
 });
 
-describe('potion-pot logic: choosing', () => {
+describe('magic-pot logic: choosing', () => {
   it('a press while the wish is lit puts it in the pot; the potion takes its colour as it lands', () => {
     let s = waitForWanted(make());
     s = press(s);
@@ -211,7 +211,7 @@ describe('potion-pot logic: choosing', () => {
   });
 });
 
-describe('potion-pot logic: the help', () => {
+describe('magic-pot logic: the help', () => {
   it('after two misses the light stays twice as long on the wish', () => {
     let s = make();
     s = press(waitForOther(s));
@@ -241,7 +241,7 @@ describe('potion-pot logic: the help', () => {
   });
 });
 
-describe('potion-pot logic: the finale', () => {
+describe('magic-pot logic: the finale', () => {
   it('the last pick completes the run; the finale plays after the brew, then the summary may show', () => {
     let s = make({ repetitionTarget: 1 });
     s = press(waitForWanted(s));
@@ -258,7 +258,7 @@ describe('potion-pot logic: the finale', () => {
   });
 });
 
-describe('potion-pot logic: labels and words', () => {
+describe('magic-pot logic: labels and words', () => {
   it('labels the cubbies with first letters or numbers, and shows the word to say', () => {
     const letters = make({ stepReveal: 'letters' });
     expect(letters.shelf.map((_, i) => tagFor(letters, i))).toEqual(letters.shelf.map((k) => ingredientInitial(k, 'en')));
@@ -273,7 +273,7 @@ describe('potion-pot logic: labels and words', () => {
   });
 });
 
-describe('potion-pot logic: sound', () => {
+describe('magic-pot logic: sound', () => {
   it('a boing at the pick, a splash as it lands, the jingle as the finale starts; nothing for a miss', () => {
     let s = make({ repetitionTarget: 1 });
     const miss = press(waitForOther(s));
@@ -290,11 +290,11 @@ describe('potion-pot logic: sound', () => {
   });
 
   it('keeps the sounds soft and short', () => {
-    for (const note of [...splashChime(3), ...POTION_JINGLE]) {
+    for (const note of [...splashChime(3), ...MAGIC_POT_JINGLE]) {
       expect(['sine', 'triangle']).toContain(note.type);
     }
-    expect(POTION_JINGLE.length).toBeLessThanOrEqual(8);
-    const end = Math.max(...POTION_JINGLE.map((n) => n.startMs + n.durationMs));
+    expect(MAGIC_POT_JINGLE.length).toBeLessThanOrEqual(8);
+    const end = Math.max(...MAGIC_POT_JINGLE.map((n) => n.startMs + n.durationMs));
     expect(end).toBeLessThanOrEqual(2500);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * POTION POT game logic. Pure: no Phaser, no DOM, no clock.
+ * MAGIC POT game logic. Pure: no Phaser, no DOM, no clock.
  *
  * Therapy goal: choosing by scanning, the skill behind single-switch
  * communication. The ghost wishes for an ingredient (the Wish); two to four
@@ -19,10 +19,10 @@
  * finale), then applies the events in order, then cuts the lit trail to what
  * the acceptance delay can reach. Sound cues are set for that single update.
  *
- * _Requirements: potion-pot 1.1-1.8, 2.1-2.3, 3.1-3.4, 4.2-4.6, 5.1-5.3, 8.1_
+ * _Requirements: magic-pot 1.1-1.8, 2.1-2.3, 3.1-3.4, 4.2-4.6, 5.1-5.3, 8.1_
  */
-import { POTION_INGREDIENTS } from '../../skeleton/src/index';
-import type { GameLogic, GameSettings, PhraseNote, PotionIngredient, SignalEvent, StepReveal } from '../../skeleton/src/index';
+import { MAGIC_POT_INGREDIENTS } from '../../skeleton/src/index';
+import type { GameLogic, GameSettings, MagicPotIngredient, PhraseNote, SignalEvent, StepReveal } from '../../skeleton/src/index';
 
 export const MIN_TARGET = 1;
 export const MAX_TARGET = 100;
@@ -49,12 +49,12 @@ export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 4;
 
 /** The Wishes in order, round and round: every Wish has another colour than the one before. */
-export const WISH_ORDER: readonly PotionIngredient[] = Object.freeze(['pumpkin', 'apple', 'star', 'candy', 'mushroom', 'acorn']);
+export const WISH_ORDER: readonly MagicPotIngredient[] = Object.freeze(['pumpkin', 'apple', 'star', 'candy', 'mushroom', 'acorn']);
 /** Where the Wish stands, Wish by Wish (taken modulo the open slots): varied, not always first or last. */
 const WISH_SLOTS: readonly number[] = Object.freeze([1, 0, 2, 1, 3, 0, 2, 3, 1, 2, 0, 3]);
 
 /** The ingredients' words, the words to say in voice practice. */
-export const INGREDIENT_WORDS: Readonly<Record<PotionIngredient, { readonly en: string; readonly pl: string }>> = Object.freeze({
+export const INGREDIENT_WORDS: Readonly<Record<MagicPotIngredient, { readonly en: string; readonly pl: string }>> = Object.freeze({
   pumpkin: { en: 'pumpkin', pl: 'dynia' },
   apple: { en: 'apple', pl: 'jabłko' },
   star: { en: 'star', pl: 'gwiazdka' },
@@ -63,9 +63,9 @@ export const INGREDIENT_WORDS: Readonly<Record<PotionIngredient, { readonly en: 
   acorn: { en: 'acorn', pl: 'żołądź' },
 });
 
-export type PotionPhase = 'think' | 'scan' | 'brew' | 'finale';
+export type MagicPotPhase = 'think' | 'scan' | 'brew' | 'finale';
 /** What the pot holds: plain water at the start, then the colour of the last ingredient in it. */
-export type PotColour = PotionIngredient | 'water';
+export type PotColour = MagicPotIngredient | 'water';
 
 /** A slot lit from `fromMs` of the round's clock until the next span. */
 export interface LitSpan {
@@ -73,17 +73,17 @@ export interface LitSpan {
   readonly fromMs: number;
 }
 
-export interface PotionPotState {
+export interface MagicPotState {
   readonly target: number;
   /** Ingredients in the pot, 0..target: the repetition count. */
   readonly brewed: number;
   /** The Wish number (0-based); it equals `brewed` until the last one. */
   readonly round: number;
   /** The open slots' ingredients, left to right (2..4). */
-  readonly shelf: readonly PotionIngredient[];
+  readonly shelf: readonly MagicPotIngredient[];
   /** The Wish's slot. */
   readonly wanted: number;
-  readonly phase: PotionPhase;
+  readonly phase: MagicPotPhase;
   /** Time in the phase. */
   readonly phaseMs: number;
   /** Time since this Wish's think began. */
@@ -136,12 +136,12 @@ export function optionCount(round: number): number {
 }
 
 /** An ingredient's word in a language. */
-export function ingredientWord(kind: PotionIngredient, language: 'en' | 'pl'): string {
+export function ingredientWord(kind: MagicPotIngredient, language: 'en' | 'pl'): string {
   return INGREDIENT_WORDS[kind][language];
 }
 
 /** The first letter of an ingredient's word, as a capital. */
-export function ingredientInitial(kind: PotionIngredient, language: 'en' | 'pl'): string {
+export function ingredientInitial(kind: MagicPotIngredient, language: 'en' | 'pl'): string {
   return [...ingredientWord(kind, language)][0]!.toUpperCase();
 }
 
@@ -150,13 +150,13 @@ export function ingredientInitial(kind: PotionIngredient, language: 'en' | 'pl')
  * the others rotating with the round, no two with the same first letter in
  * `language`, the Wish at a slot from a varied sequence.
  */
-export function roundSetup(round: number, language: 'en' | 'pl'): { readonly shelf: readonly PotionIngredient[]; readonly wanted: number } {
+export function roundSetup(round: number, language: 'en' | 'pl'): { readonly shelf: readonly MagicPotIngredient[]; readonly wanted: number } {
   const r = Number.isFinite(round) ? Math.max(0, Math.trunc(round)) : 0;
   const n = optionCount(r);
   const wish = WISH_ORDER[r % WISH_ORDER.length]!;
   const initials = new Set([ingredientInitial(wish, language)]);
-  const candidates = POTION_INGREDIENTS.filter((k) => k !== wish);
-  const others: PotionIngredient[] = [];
+  const candidates = MAGIC_POT_INGREDIENTS.filter((k) => k !== wish);
+  const others: MagicPotIngredient[] = [];
   for (let i = 0; i < candidates.length && others.length < n - 1; i++) {
     const kind = candidates[(r + i) % candidates.length]!;
     const initial = ingredientInitial(kind, language);
@@ -171,23 +171,23 @@ export function roundSetup(round: number, language: 'en' | 'pl'): { readonly she
 }
 
 /** True once the help makes the light go to the Wish and wait there. */
-export function isWaiting(state: Pick<PotionPotState, 'misses'>): boolean {
+export function isWaiting(state: Pick<MagicPotState, 'misses'>): boolean {
   return state.misses >= WAIT_AFTER_MISSES;
 }
 
 /** The help for this Wish: 0 none, 1 the Wish shines, 2 the light stays longer on it, 3 the light waits on it. */
-export function helpLevel(state: Pick<PotionPotState, 'misses'>): 0 | 1 | 2 | 3 {
+export function helpLevel(state: Pick<MagicPotState, 'misses'>): 0 | 1 | 2 | 3 {
   const m = Math.max(0, Math.min(WAIT_AFTER_MISSES, Math.trunc(state.misses)));
   return m as 0 | 1 | 2 | 3;
 }
 
 /** The light's stay on `slot` now: twice the dwell on the Wish's slot after SLOW_AFTER_MISSES misses. */
-export function dwellFor(state: Pick<PotionPotState, 'dwellMs' | 'misses' | 'wanted'>, slot: number): number {
+export function dwellFor(state: Pick<MagicPotState, 'dwellMs' | 'misses' | 'wanted'>, slot: number): number {
   return slot === state.wanted && state.misses >= SLOW_AFTER_MISSES ? state.dwellMs * SLOW_FACTOR : state.dwellMs;
 }
 
 /** The slot the trail shows lit at round time `atMs`, or -1 when nothing was lit then. */
-export function litAt(state: Pick<PotionPotState, 'trail'>, atMs: number): number {
+export function litAt(state: Pick<MagicPotState, 'trail'>, atMs: number): number {
   let slot = -1;
   for (const span of state.trail) {
     if (span.fromMs <= atMs) slot = span.slot;
@@ -197,7 +197,7 @@ export function litAt(state: Pick<PotionPotState, 'trail'>, atMs: number): numbe
 }
 
 /** The label of `slot`'s card: its ingredient's first letter, its number from 1, or '' (no labels). */
-export function tagFor(state: Pick<PotionPotState, 'reveal' | 'language' | 'shelf'>, slot: number): string {
+export function tagFor(state: Pick<MagicPotState, 'reveal' | 'language' | 'shelf'>, slot: number): string {
   const kind = state.shelf[slot];
   if (kind === undefined) return '';
   if (state.reveal === 'letters') return ingredientInitial(kind, state.language);
@@ -206,17 +206,17 @@ export function tagFor(state: Pick<PotionPotState, 'reveal' | 'language' | 'shel
 }
 
 /** The word to say for the Wish (voice practice), or '' when the game shows no word. */
-export function wishWord(state: Pick<PotionPotState, 'promptLetters' | 'language' | 'shelf' | 'wanted'>): string {
+export function wishWord(state: Pick<MagicPotState, 'promptLetters' | 'language' | 'shelf' | 'wanted'>): string {
   const kind = state.shelf[state.wanted];
   return state.promptLetters && kind !== undefined ? ingredientWord(kind, state.language) : '';
 }
 
 /** The Wish's ingredient. */
-export function wishOf(state: Pick<PotionPotState, 'shelf' | 'wanted'>): PotionIngredient {
+export function wishOf(state: Pick<MagicPotState, 'shelf' | 'wanted'>): MagicPotIngredient {
   return state.shelf[state.wanted] ?? WISH_ORDER[0]!;
 }
 
-export function createPotionPot(settings: GameSettings): PotionPotState {
+export function createMagicPot(settings: GameSettings): MagicPotState {
   const language = settings.language === 'pl' ? 'pl' : 'en';
   const { shelf, wanted } = roundSetup(0, language);
   const reveal: StepReveal = settings.stepReveal === 'numbers' || settings.stepReveal === 'letters' ? settings.stepReveal : 'none';
@@ -247,7 +247,7 @@ export function createPotionPot(settings: GameSettings): PotionPotState {
 }
 
 /** The mutable working copy of a state inside one update. */
-type Draft = { -readonly [K in keyof Omit<PotionPotState, 'trail'>]: PotionPotState[K] } & { trail: LitSpan[] };
+type Draft = { -readonly [K in keyof Omit<MagicPotState, 'trail'>]: MagicPotState[K] } & { trail: LitSpan[] };
 
 /** Lights `slot` now (at the round's clock) and notes it in the trail. */
 function light(d: Draft, slot: number): void {
@@ -359,10 +359,10 @@ function press(d: Draft): void {
   else if (d.misses === WAIT_AFTER_MISSES) d.litMs = 0;
 }
 
-export const logic: GameLogic<PotionPotState> = {
-  create: createPotionPot,
+export const logic: GameLogic<MagicPotState> = {
+  create: createMagicPot,
 
-  update(state: PotionPotState, events: readonly SignalEvent[], elapsedMs: number): PotionPotState {
+  update(state: MagicPotState, events: readonly SignalEvent[], elapsedMs: number): MagicPotState {
     const d: Draft = { ...state, trail: [...state.trail] };
 
     // 1. Time.
@@ -380,21 +380,21 @@ export const logic: GameLogic<PotionPotState> = {
     return { ...d, trail: Object.freeze(trail) };
   },
 
-  progress(state: PotionPotState): number {
+  progress(state: MagicPotState): number {
     if (!(state.target > 0)) return 0;
     return Math.min(1, Math.max(0, state.brewed / state.target));
   },
 
-  isComplete(state: PotionPotState): boolean {
+  isComplete(state: MagicPotState): boolean {
     return state.brewed >= state.target;
   },
 
-  isReadyForSummary(state: PotionPotState): boolean {
+  isReadyForSummary(state: MagicPotState): boolean {
     return state.readyForSummary;
   },
 
   /** The summary counts the ingredients in the pot: a miss is a try, not a repetition. */
-  repetitions(state: PotionPotState): number {
+  repetitions(state: MagicPotState): number {
     return state.brewed;
   },
 };
@@ -414,7 +414,7 @@ export interface SoundCues {
 const NO_CUES: SoundCues = Object.freeze({ boing: null, splash: null, jingle: false });
 
 /** Ingredients that have landed in the pot (a picked one is still in the air for INTO_POT_MS). */
-export function landedCount(state: Pick<PotionPotState, 'brewed' | 'phase' | 'phaseMs'>): number {
+export function landedCount(state: Pick<MagicPotState, 'brewed' | 'phase' | 'phaseMs'>): number {
   return state.brewed - (state.phase === 'brew' && state.phaseMs < INTO_POT_MS ? 1 : 0);
 }
 
@@ -423,7 +423,7 @@ export function landedCount(state: Pick<PotionPotState, 'brewed' | 'phase' | 'ph
  * boing of a pick, the splash of a landing, the jingle as the finale starts.
  * A miss plays nothing: no failure sound. Nothing marks the moving light.
  */
-export function soundCues(prev: PotionPotState, next: PotionPotState): SoundCues {
+export function soundCues(prev: MagicPotState, next: MagicPotState): SoundCues {
   if (prev === next) return NO_CUES;
   const boing = next.brewed > prev.brewed ? next.brewed : null;
   const splash = landedCount(next) > landedCount(prev) ? landedCount(next) : null;
@@ -458,7 +458,7 @@ export function splashChime(count: number): readonly PhraseNote[] {
 }
 
 /** The finale's jingle: an original bubbling phrase of 8 notes, 2,240 ms, rising and settling home. */
-export const POTION_JINGLE: readonly PhraseNote[] = Object.freeze([
+export const MAGIC_POT_JINGLE: readonly PhraseNote[] = Object.freeze([
   { frequency: 523.25, startMs: 0, durationMs: 160, type: 'triangle' }, // C5
   { frequency: 659.25, startMs: 160, durationMs: 160, type: 'triangle' }, // E5
   { frequency: 783.99, startMs: 320, durationMs: 160, type: 'triangle' }, // G5

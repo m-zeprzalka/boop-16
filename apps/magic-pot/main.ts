@@ -1,4 +1,4 @@
 import { registerServiceWorker, startConsole } from '../../skeleton/src/index';
 
-void startConsole('game', { standaloneCartridgeId: 'potion-pot' });
+void startConsole('game', { standaloneCartridgeId: 'magic-pot' });
 registerServiceWorker();
