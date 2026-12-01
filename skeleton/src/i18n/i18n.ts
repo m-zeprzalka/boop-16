@@ -311,8 +311,8 @@ const STRINGS = {
 
   // Calibration wizard
   'calibration.status.notCalibrated': {
-    en: 'Not calibrated yet. The usual sensitivity is used.',
-    pl: 'Jeszcze bez kalibracji. Używana jest zwykła czułość.',
+    en: 'Not calibrated yet. The microphone sensitivity sets how loud a sound must be.',
+    pl: 'Jeszcze bez kalibracji. Czułość mikrofonu ustala, jak głośny musi być dźwięk.',
   },
   'calibration.status.calibrated': {
     en: 'Calibrated for this visit.',

@@ -51,7 +51,7 @@ import { buildAddressWithQuery, diffSettings } from '../settings/settings-sync';
 import { getSharedBeepPlayer } from './beep';
 import { loadCartridgeModules, type ModuleLoaders } from './cartridge-loader';
 import { createConsoleController, type ConsoleController, type ControllerView } from './console-controller';
-import { computeGateForSensitivity, soundErrorKey } from './calibration-wizard';
+import { computeGateForSensitivity, defaultGateForSensitivity, soundErrorKey } from './calibration-wizard';
 import { activeSignalSource, controlOptions, isNavigationKey } from './control-choice';
 import { addSeenTutorial, formatSeenTutorials, parseSeenTutorials, tutorialText } from './tutorial';
 import {
@@ -478,7 +478,6 @@ export async function startConsole(
   let soundStarting: Promise<void> | null = null;
   // Calibration levels live in panelState.calibratedLevels and the Gate here: memory only,
   // never in the URL, the Settings_Store or any other storage (therapist-panel 8.9).
-  let soundGate: GateSettings | null = null;
 
   // ----- therapist panel ---------------------------------------------------
   let panelState: PanelState = createPanelState(settings);
@@ -553,7 +552,8 @@ export async function startConsole(
   function currentSoundGate(): GateSettings | undefined {
     const levels = panelState.calibratedLevels;
     if (levels !== null) return computeGateForSensitivity(levels, settings.sensitivity);
-    return soundGate ?? undefined;
+    // No calibration: the sensitivity still sets how loud a sound must be.
+    return defaultGateForSensitivity(settings.sensitivity);
   }
 
   const onSoundRaw = (timestamp: number, on: boolean): void => {
@@ -867,7 +867,6 @@ export async function startConsole(
     }),
     ensureSoundStarted,
     onGateChanged: (gate) => {
-      soundGate = gate;
       sound?.setGateSettings(gate);
     },
   });

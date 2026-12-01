@@ -14,6 +14,7 @@ import {
   calibrationPhaseMessageKey,
   calibrationStatusKey,
   computeGateForSensitivity,
+  defaultGateForSensitivity,
   showsRetry,
   showsStart,
 } from './calibration-wizard';
@@ -610,7 +611,7 @@ export function createPanelCalibrationView(props: PanelCalibrationViewProps): Pa
       adapter.setSensitivity(1 - state.settings.sensitivity / 100);
       const computed =
         state.calibratedLevels === null
-          ? adapter.getGateSettings()
+          ? defaultGateForSensitivity(state.settings.sensitivity)
           : computeGateForSensitivity(state.calibratedLevels, state.settings.sensitivity);
       if (
         prevGate === null ||

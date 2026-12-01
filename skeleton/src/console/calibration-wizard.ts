@@ -21,6 +21,8 @@ export function soundErrorKey(reason: SoundAdapterErrorReason | undefined): stri
   }
 }
 import { applySensitivity, computeHysteresisMargin } from '../adapters/calibration';
+import { DEFAULT_GATE_SETTINGS } from '../adapters/sound-adapter';
+import { DEFAULT_CONSOLE_SETTINGS } from '../settings/console-settings';
 
 export type CalibrationFailureReason = 'insufficient-separation' | 'insufficient-samples';
 
@@ -54,6 +56,19 @@ export function computeGateForSensitivity(
     1 - sensitivityPercent / 100,
   );
   return { gate, hysteresisMargin: computeHysteresisMargin(levels.silenceLevel, gate) };
+}
+
+/**
+ * The gate without a calibration, from the microphone sensitivity (0..100): the default
+ * sensitivity gives the default gate; each 40 points higher halves the loudness needed
+ * (100: half), each 40 points lower adds the default once more (0: three times). So the
+ * sensitivity works before any calibration too; a calibration replaces it.
+ */
+export function defaultGateForSensitivity(sensitivityPercent: number): GateComputation {
+  const s = Number.isFinite(sensitivityPercent) ? Math.min(100, Math.max(0, sensitivityPercent)) : DEFAULT_CONSOLE_SETTINGS.sensitivity;
+  const factor = 1 + (DEFAULT_CONSOLE_SETTINGS.sensitivity - s) / 40;
+  const base = DEFAULT_GATE_SETTINGS;
+  return { gate: base.gate * factor, hysteresisMargin: base.hysteresisMargin * factor };
 }
 
 /** I18n key of the instruction or result message for a wizard phase. */
