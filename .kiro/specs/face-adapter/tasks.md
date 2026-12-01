@@ -31,3 +31,6 @@
   - _Requirements: 2.8, 2.9_
 - [x] 16. A phone's report: at the first face game the reader "loaded several times" and the ghost hopped by itself. The gate settles first (600 ms of a steady face, again after 500 ms away or without frames) and a hold needs three frames; "Getting ready…" while the model moves to the CPU; the note `skeleton-key.face-cpu` starts the next game on the CPU
   - _Requirements: 1.8, 1.9, 2.8_
+
+- [x] 17. Calm first: FACE_REST_MS (800 ms) in skeleton/src/adapters/face-gate.ts, "Get ready…" in skeleton/src/console/face-preview.ts, tests in tests/unit/face-gate.test.ts
+- Requirements: 1.10
