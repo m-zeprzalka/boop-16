@@ -72,13 +72,15 @@ describe('Property 21: big-screen layout', () => {
   });
 
   it('makes the game clearly bigger on a phone held sideways and on a desktop', () => {
-    for (const vp of [
-      { cssWidth: 844, cssHeight: 390, dpr: 3 },
-      { cssWidth: 1280, cssHeight: 720, dpr: 1 },
-    ]) {
+    // A desktop keeps a small instruction strip under the TV, so its gain is a little smaller.
+    for (const [vp, gain] of [
+      [{ cssWidth: 844, cssHeight: 390, dpr: 3 }, 1.2],
+      [{ cssWidth: 1280, cssHeight: 720, dpr: 1 }, 1.15],
+      [{ cssWidth: 1920, cssHeight: 1080, dpr: 1 }, 1.15],
+    ] as const) {
       const room = computeLayout(vp);
       const big = computeLayout(vp, { theatre: true });
-      expect(big.cssPerArt / room.cssPerArt, describeViewport(vp)).toBeGreaterThan(1.2);
+      expect(big.cssPerArt / room.cssPerArt, describeViewport(vp)).toBeGreaterThan(gain);
     }
   });
 });

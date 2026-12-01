@@ -83,13 +83,23 @@ export function openFaceCamera(): Promise<FaceVideoCamera> {
  * True when the face can be offered: the camera API, WebAssembly, and a video input (or a
  * browser that does not list its devices). Never rejects.
  */
+/**
+ * From the browser's list of devices: true when it lists a camera, and also when it lists no
+ * camera and no microphone at all: some browsers (Safari) list no devices before the person
+ * allows one, so the camera is unknown and Face is offered (a missing camera then falls back to
+ * tapping with its help). A list with a microphone but no camera means there is none.
+ */
+export function cameraListed(devices: ReadonlyArray<{ readonly kind: string }>): boolean {
+  if (devices.some((device) => device.kind === 'videoinput')) return true;
+  return !devices.some((device) => device.kind === 'audioinput');
+}
+
 export async function cameraMayExist(): Promise<boolean> {
   const media = mediaDevices();
   if (media === undefined || typeof WebAssembly !== 'object') return false;
   if (typeof media.enumerateDevices !== 'function') return true;
   try {
-    const devices = await media.enumerateDevices();
-    return devices.some((device) => device.kind === 'videoinput');
+    return cameraListed(await media.enumerateDevices());
   } catch {
     return true;
   }

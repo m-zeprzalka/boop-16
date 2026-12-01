@@ -77,8 +77,8 @@ export type RegionId =
 /**
  * Where the game's instructions (the how-to sentence, its icon and the read-aloud key) go:
  * never on the TV picture. `caption` (the room): on the caption plaque. `below`: a compact
- * strip under the TV (portrait phones and tablets, 4:3 landscape tablets). `beside`: a
- * column left of the TV (16:9 desktops, landscape phones and other wide windows).
+ * strip under the TV (portrait screens, tablets and desktops). `beside`: a column left of
+ * the TV (a phone held sideways, where a strip would make the TV much smaller).
  */
 export type InstructionPlace = 'caption' | 'below' | 'beside';
 
@@ -1005,6 +1005,13 @@ function roomFor(viewport: Viewport, scaling: Scaling): { w: number; h: number }
   return { w: Math.floor(deviceW / per), h: Math.floor(deviceH / per) };
 }
 
+/**
+ * On a landscape big screen the instructions go in the compact strip under the TV when the TV
+ * keeps at least this share of the size it has with a column beside it (desktops, tablets);
+ * else in the column (a phone held sideways).
+ */
+const BELOW_KEEPS_TV = 0.85;
+
 /** The width range of a column beside the TV at instruction scale `s`. */
 function columnExtent(s: number): { min: number; max: number } {
   const frame = 2 * INSTRUCTION_PAD_X + INSTRUCTION_SHADOW;
@@ -1029,8 +1036,8 @@ interface TheatreFit {
  * The big-screen layout: the TV cabinet (a slim bezel) as large as the window
  * allows, with a slim control strip beside it (landscape, a column) or below it
  * (portrait, a row), and the instruction region outside the TV picture: a compact
- * strip right under the TV (portrait; a 4:3 landscape window) or a column on its left
- * (a wider landscape window), whichever leaves the TV larger. The strip holds a few
+ * strip right under the TV (portrait screens, tablets and desktops) or a column on its
+ * left (a phone held sideways, where the strip would leave the TV much smaller). The strip holds a few
  * lines of body text, the small icon and the read-aloud key, so the game stays the
  * biggest thing on the screen; the column holds the sentence at >= 20 CSS px and grows
  * into the window's free width. The control strip holds three keys of one height: big
@@ -1091,12 +1098,14 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
     return { scaling, side, extent };
   };
 
-  // Portrait: always the strip under the TV. Landscape: the place that leaves the TV larger (beside on a tie).
+  // Portrait: always the strip under the TV. Landscape: the strip too (small, like a phone's, on
+  // desktops and tablets), unless it would leave the TV much smaller than a column beside it does
+  // (a phone held sideways, whose height is short): then the column.
   let place: 'below' | 'beside' = 'below';
   let chosen = fit('below');
   if (landscape) {
     const beside = fit('beside');
-    if (beside.scaling.cssPerArt >= chosen.scaling.cssPerArt) {
+    if (chosen.scaling.cssPerArt < beside.scaling.cssPerArt * BELOW_KEEPS_TV) {
       place = 'beside';
       chosen = beside;
     }

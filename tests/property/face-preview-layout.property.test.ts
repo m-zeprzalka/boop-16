@@ -127,25 +127,29 @@ describe('the face preview layout', () => {
     );
   });
 
-  it('takes the bottom of a column beside the TV (with its status line on a desktop) and the right end of the strip under it', () => {
-    const column = computeLayout({ cssWidth: 1280, cssHeight: 720, dpr: 1 }, { theatre: true });
-    const c = planFacePreview(column, statuses('en'), fitsFor(column, 'en', 'mouth'))!;
-    expect(c.box.y + c.box.h).toBe(column.regions.instructions.y + column.regions.instructions.h);
-    expect(c.instructions.y).toBe(column.regions.instructions.y);
-    expect(c.text).not.toBeNull();
+  it('takes the bottom of the column beside the TV on a phone held sideways and the right end of the strip under it elsewhere', () => {
     const phoneColumn = computeLayout({ cssWidth: 844, cssHeight: 390, dpr: 3 }, { theatre: true });
+    expect(phoneColumn.instructionsAt).toBe('beside');
     const pc = planFacePreview(phoneColumn, statuses('en'), fitsFor(phoneColumn, 'en', 'mouth'))!;
     expect(pc.arrangement).toBe('stack');
+    expect(pc.box.y + pc.box.h).toBe(phoneColumn.regions.instructions.y + phoneColumn.regions.instructions.h);
     expect(pc.text).toBeNull();
-    const strip = computeLayout({ cssWidth: 390, cssHeight: 844, dpr: 3 }, { theatre: true });
-    expect(strip.instructionsAt).toBe('below');
-    const b = planFacePreview(strip, statuses('en'), fitsFor(strip, 'en', 'mouth'))!;
-    expect(b.arrangement).toBe('strip');
-    expect(b.box.x + b.box.w).toBe(strip.regions.instructions.x + strip.regions.instructions.w);
-    expect(b.instructions.x).toBe(strip.regions.instructions.x);
-    expect(b.text).toBeNull();
-    // The picture is at least 60 CSS px tall on a phone, never under 32 art px wide.
-    expect(b.picture.h * strip.cssPerArt).toBeGreaterThanOrEqual(60);
+    // The strip under the TV: a phone held upright and a desktop.
+    for (const vp of [
+      { cssWidth: 390, cssHeight: 844, dpr: 3 },
+      { cssWidth: 1280, cssHeight: 720, dpr: 1 },
+      { cssWidth: 1920, cssHeight: 1080, dpr: 1 },
+    ]) {
+      const strip = computeLayout(vp, { theatre: true });
+      expect(strip.instructionsAt).toBe('below');
+      const b = planFacePreview(strip, statuses('en'), fitsFor(strip, 'en', 'mouth'))!;
+      expect(b.arrangement).toBe('strip');
+      expect(b.box.x + b.box.w).toBe(strip.regions.instructions.x + strip.regions.instructions.w);
+      expect(b.instructions.x).toBe(strip.regions.instructions.x);
+      expect(b.text).toBeNull();
+      // The picture is at least 60 CSS px tall, never under 32 art px wide.
+      expect(b.picture.h * strip.cssPerArt).toBeGreaterThanOrEqual(60);
+    }
   });
 
   it('is null where there is no instruction region', () => {

@@ -195,11 +195,17 @@ describe('the instruction region', () => {
     );
   });
 
-  it('16:9 desktops and landscape phones get a column beside the TV; 4:3 tablets and portrait screens a strip under it', () => {
+  it('a phone held sideways gets a column beside the TV; desktops, tablets and portrait screens a small strip under it', () => {
     const at = (w: number, h: number, dpr: number) => computeLayout({ cssWidth: w, cssHeight: h, dpr }, { theatre: true }).instructionsAt;
-    expect(at(1280, 720, 1)).toBe('beside');
-    expect(at(1920, 1080, 1)).toBe('beside');
+    expect(at(1280, 720, 1)).toBe('below');
+    expect(at(1366, 768, 1)).toBe('below');
+    expect(at(1920, 1080, 1)).toBe('below');
+    expect(at(2560, 1440, 1)).toBe('below');
     expect(at(844, 390, 3)).toBe('beside');
+    expect(at(932, 430, 3)).toBe('beside');
+    // The desktop strip stays small: under a sixth of the screen's height.
+    const desk = computeLayout({ cssWidth: 1920, cssHeight: 1080, dpr: 1 }, { theatre: true });
+    expect(desk.regions.instructions.h * desk.cssPerArt).toBeLessThan(1080 / 6);
     expect(at(1024, 768, 2)).toBe('below');
     expect(at(768, 1024, 2)).toBe('below');
     expect(at(390, 844, 3)).toBe('below');
@@ -214,14 +220,14 @@ describe('the instruction region', () => {
     expect(phone.regions.tvScreen.w * phone.cssPerArt).toBeGreaterThan(370);
   });
 
-  it('compact on the big screen of a phone and under the TV; full in the room and beside the TV on a desktop', () => {
+  it('compact on the big screen (under the TV, and beside it on a phone held sideways); full in the room', () => {
     const style = (w: number, h: number, dpr: number, theatre: boolean) => instructionStyle(computeLayout({ cssWidth: w, cssHeight: h, dpr }, { theatre }));
     expect(style(390, 844, 3, true)).toBe('compact');
     expect(style(844, 390, 3, true)).toBe('compact');
     expect(style(768, 1024, 2, true)).toBe('compact');
     expect(style(1024, 768, 2, true)).toBe('compact');
-    expect(style(1280, 720, 1, true)).toBe('full');
-    expect(style(1920, 1080, 1, true)).toBe('full');
+    expect(style(1280, 720, 1, true)).toBe('compact');
+    expect(style(1920, 1080, 1, true)).toBe('compact');
     expect(style(390, 844, 3, false)).toBe('full');
     expect(style(1280, 720, 1, false)).toBe('full');
   });
