@@ -5,11 +5,12 @@ import {
   duckedGateSettings,
   gateSettingsAt,
 } from '../../skeleton/src/adapters/level-gate';
+import { DEFAULT_GATE_SETTINGS } from '../../skeleton/src/adapters/sound-adapter';
 import { startSoundAdapter } from '../helpers/sound-fakes';
 
 describe('voice ducking', () => {
-  it('raises a gate of 0.05 to 0.125 (2.5x), and a low gate by 0.06', () => {
-    expect(duckedGate(0.05)).toBeCloseTo(0.125, 12);
+  it('raises the default gate 0.05 to 0.125 (2.5x), and a low gate by 0.06', () => {
+    expect(duckedGate(DEFAULT_GATE_SETTINGS.gate)).toBeCloseTo(0.125, 12);
     expect(duckedGate(0.02)).toBeCloseTo(0.08, 12);
     expect(duckedGate(0)).toBeCloseTo(0.06, 12);
     expect(duckedGate(Number.NaN)).toBeCloseTo(0.06, 12);
@@ -39,7 +40,7 @@ describe('voice ducking', () => {
   });
 
   it('the music box plays: its music under the ducked gate does not count, a child saying the letter does', async () => {
-    const { adapter, clock, mic, raw } = await startSoundAdapter({ initialGate: { gate: 0.05, hysteresisMargin: 0.018 }, releaseMs: 0 });
+    const { adapter, clock, mic, raw } = await startSoundAdapter({ releaseMs: 0 }); // the default gate
     adapter.duck(0, 3000); // a phrase of about 3 s, with the margin
     mic.level = 0.1; // what is left of the music: twice the gate, under 0.125
     for (let i = 0; i < 20; i++) clock.tick();
