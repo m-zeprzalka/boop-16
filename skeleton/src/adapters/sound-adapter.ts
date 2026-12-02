@@ -15,13 +15,13 @@ export const CALIBRATION_SOUND_MS = 3000;
 export const SAMPLE_INTERVAL_MS = 20;
 
 /**
- * Gate used until a calibration succeeds. A voice close to the device (30-50 cm) counts
- * without shouting; quiet talk from across the room (1.5-3 m, about 10-15 dB lower at the
- * microphone) does not. It is about 5 dB over the earlier 0.045, which let an adult's quiet
- * voice across a therapy room move the game. Microphone sensitivity 100 % halves it (0.04)
- * for a very quiet child. A calibration replaces it.
+ * Gate used until a calibration succeeds. A normal voice close to the device (30-50 cm,
+ * about 0.15 on a laptop in our tests) counts; a whisper and quiet talk from across the room
+ * (1.5-3 m, about 10-15 dB lower at the microphone) do not. It is about 7 dB over the earlier
+ * 0.045, which let an adult's quiet voice across a therapy room move the game. Microphone
+ * sensitivity 100 % halves it (0.05) for a very quiet child. A calibration replaces it.
  */
-export const DEFAULT_GATE_SETTINGS: GateSettings = { gate: 0.08, hysteresisMargin: 0.028 };
+export const DEFAULT_GATE_SETTINGS: GateSettings = { gate: 0.1, hysteresisMargin: 0.035 };
 
 /**
  * A level below the off threshold turns the signal off only after this long,

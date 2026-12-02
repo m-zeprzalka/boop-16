@@ -9,8 +9,8 @@ import { DEFAULT_GATE_SETTINGS } from '../../skeleton/src/adapters/sound-adapter
 import { startSoundAdapter } from '../helpers/sound-fakes';
 
 describe('voice ducking', () => {
-  it('raises the default gate 0.08 to 0.2 (2.5x), and a low gate by 0.06', () => {
-    expect(duckedGate(DEFAULT_GATE_SETTINGS.gate)).toBeCloseTo(0.2, 12);
+  it('raises the default gate 0.1 to 0.25 (2.5x), and a low gate by 0.06', () => {
+    expect(duckedGate(DEFAULT_GATE_SETTINGS.gate)).toBeCloseTo(0.25, 12);
     expect(duckedGate(0.02)).toBeCloseTo(0.08, 12);
     expect(duckedGate(0)).toBeCloseTo(0.06, 12);
     expect(duckedGate(Number.NaN)).toBeCloseTo(0.06, 12);
@@ -42,13 +42,13 @@ describe('voice ducking', () => {
   it('the music box plays: its music under the ducked gate does not count, a child saying the letter does', async () => {
     const { adapter, clock, mic, raw } = await startSoundAdapter({ releaseMs: 0 }); // the default gate
     adapter.duck(0, 3000); // a phrase of about 3 s, with the margin
-    mic.level = 0.1; // what is left of the music: twice the gate, under 0.125
+    mic.level = 0.2; // what is left of the music: twice the gate 0.1, under the ducked gate 0.25
     for (let i = 0; i < 20; i++) clock.tick();
     expect(raw).toEqual([]);
-    mic.level = 0.2; // the child says "A"
+    mic.level = 0.3; // the child says "A", clearly over the music
     clock.tick();
     expect(raw).toEqual([{ timestamp: 420, on: true }]);
-    mic.level = 0.07; // the voice ends; the music goes on (under the raised release threshold 0.08)
+    mic.level = 0.15; // the voice ends; the music goes on (under the raised release threshold 0.1625)
     clock.tick();
     expect(raw.map((r) => r.on)).toEqual([true, false]);
   });
