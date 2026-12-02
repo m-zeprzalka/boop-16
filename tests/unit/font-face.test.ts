@@ -63,24 +63,24 @@ describe('fontFaceCss', () => {
   });
 
   it('loads the files under the GitHub Pages base', () => {
-    const css = fontFaceCss('/kiroween-2026/');
-    expect(css).toBe(ROOT_CSS.replaceAll('url("/fonts/', 'url("/kiroween-2026/fonts/'));
+    const css = fontFaceCss('/boop-16/');
+    expect(css).toBe(ROOT_CSS.replaceAll('url("/fonts/', 'url("/boop-16/fonts/'));
     expect(css.match(/@font-face/g)).toHaveLength(2);
-    expect(css).toContain('src: url("/kiroween-2026/fonts/boop-pixel-regular.ttf") format("truetype");');
-    expect(css).toContain('src: url("/kiroween-2026/fonts/boop-pixel-bold.ttf") format("truetype");');
+    expect(css).toContain('src: url("/boop-16/fonts/boop-pixel-regular.ttf") format("truetype");');
+    expect(css).toContain('src: url("/boop-16/fonts/boop-pixel-bold.ttf") format("truetype");');
   });
 
   it('adds a missing trailing slash to the base', () => {
-    expect(fontFaceCss('/kiroween-2026')).toBe(fontFaceCss('/kiroween-2026/'));
+    expect(fontFaceCss('/boop-16')).toBe(fontFaceCss('/boop-16/'));
   });
 });
 
 describe('installFontFaces', () => {
   it('adds one <style id="sk-font-face"> with the rules to the head', () => {
     const { doc, appended } = fakeDocument();
-    installFontFaces(doc, '/kiroween-2026/');
+    installFontFaces(doc, '/boop-16/');
     expect(appended).toHaveLength(1);
-    expect(appended[0]).toEqual({ tagName: 'style', id: FONT_FACE_STYLE_ID, textContent: fontFaceCss('/kiroween-2026/') });
+    expect(appended[0]).toEqual({ tagName: 'style', id: FONT_FACE_STYLE_ID, textContent: fontFaceCss('/boop-16/') });
     expect(FONT_FACE_STYLE_ID).toBe('sk-font-face');
   });
 

@@ -191,7 +191,7 @@ describe('encodeQr', () => {
       theme: 'day' as const,
       gameSpeed: 140,
     };
-    const link = buildParentLink({ origin: 'https://someone-with-a-long-name.github.io', pathname: '/kiroween-2026/' }, settings);
+    const link = buildParentLink({ origin: 'https://someone-with-a-long-name.github.io', pathname: '/boop-16/' }, settings);
     const code = encodeQr(link)!;
     expect(code).not.toBeNull();
     // Version 13 is 69 modules: with the quiet zone, 4 CSS px a module is 308 CSS px, inside a phone-wide panel.

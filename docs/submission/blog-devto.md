@@ -76,6 +76,6 @@ We built a console and six cartridges in nine days with Kiro. With longer tests 
 
 Every child should be able to play.
 
-- Play it: https://kiroween-2026-eta.vercel.app/
-- Code: https://github.com/m-zeprzalka/kiroween-2026
+- Play it: https://boop-16.vercel.app/
+- Code: https://github.com/m-zeprzalka/boop-16
 - Video: [TODO: Michał]

@@ -142,7 +142,7 @@ import { parseArgs } from 'node:util';
 process.env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = '1';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const BASE = '/kiroween-2026/';
+const BASE = '/';
 const SHOTS_DIR = resolve(ROOT, '.screenshots');
 const LOG_DIR = resolve(ROOT, 'docs', 'kiro-log');
 

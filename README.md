@@ -10,10 +10,10 @@ Children with disabilities are mostly left out of games. Most games need two fas
 
 **BOOP-16** is a retro game console in the browser where every game is played with **one signal**. The therapist picks the signal that fits the child: one tap or one key, a sound, a phone movement, or opening the mouth.
 
-- **Play it:** https://kiroween-2026-eta.vercel.app/ (in the browser on a computer, tablet or phone; nothing to install)
+- **Play it:** https://boop-16.vercel.app/ (in the browser on a computer, tablet or phone; nothing to install)
 - **Video:** [TODO: Michał]
-- **Guide for therapists and parents** (EN and PL): https://kiroween-2026-eta.vercel.app/guide.html
-- **Signal test page:** https://kiroween-2026-eta.vercel.app/debug.html
+- **Guide for therapists and parents** (EN and PL): https://boop-16.vercel.app/guide.html
+- **Signal test page:** https://boop-16.vercel.app/debug.html
 
 *Developed as "Skeleton Key", released as BOOP-16.* A "boop" is a light tap: the one signal a child plays every game with. It hides the ghost's "boo", and 16 stands for the 16-bit console. The working name stays in `.kiro/`, which records the work as it happened.
 
@@ -51,7 +51,7 @@ The console is the template. Every game is a cartridge in its own folder. A new 
 
 ## Try it
 
-**Live:** https://kiroween-2026-eta.vercel.app/
+**Live:** https://boop-16.vercel.app/
 
 Nothing starts on its own. Every step is a click or a tap:
 
@@ -65,9 +65,9 @@ Nothing starts on its own. Every step is a click or a tap:
 - On the TV and the shelf the games stand in one order: Candle Keeper, Pumpkin Catch, Ghost Hop, Ghost Glide, Magic Pot, Music Box. After a game (on the completion screen or the summary) a click on another cartridge starts it straight away: the one in the console goes back to the shelf.
 - The **gear** key opens the settings: language, day or night, volume, high contrast and "Reset to default settings". A number changes only with big **−** and **+** buttons (no sliders, so a finger scrolling the panel never changes anything), and every change shows **Undo** for a few seconds. Everything else waits in a folded **Advanced settings (for therapists)** section: microphone calibration and sensitivity, the timing filters, a test area, repetitions, letters, numbers or **animals** on the steps, the timing window, game speed, the music box song, **one-switch scanning** (a highlight moves by itself and one signal picks), **phone movement** (phones and tablets), the **face gesture** (mouth open or eyes wide) and its sensitivity, big screen, less movement, the sticker album (how many stickers, and "Clear the sticker album"), the link for the parent (also as a QR code to scan with the parent's phone) and the guide. With the defaults you never need them.
 - Each game also runs on its own page, for example `apps/music-box/`.
-- **Signal test page:** [`debug.html`](https://kiroween-2026-eta.vercel.app/debug.html) shows the live microphone level, the gate and every signal event (press, release, hold), so a therapist can check a child's tap, voice or switch before a game.
+- **Signal test page:** [`debug.html`](https://boop-16.vercel.app/debug.html) shows the live microphone level, the gate and every signal event (press, release, hold), so a therapist can check a child's tap, voice or switch before a game.
 
-**Guide for therapists and parents** (one page, EN and PL): [`guide.html`](https://kiroween-2026-eta.vercel.app/guide.html).
+**Guide for therapists and parents** (one page, EN and PL): [`guide.html`](https://boop-16.vercel.app/guide.html).
 
 **Install and offline.** BOOP-16 is an installable web app. Open it once while online, then choose "Install app" (Chrome, Edge, Android) or Share, then "Add to Home Screen" (Safari on iPhone and iPad). After that first visit the console, every game and the therapist's settings links work with no network. The app caches only its own files, and nothing is sent anywhere.
 
@@ -125,7 +125,7 @@ The cartridge appears on the shelf with no change to the console code. In Kiro, 
 
 ```
 npm install
-npm run dev          # http://localhost:5173/kiroween-2026/
+npm run dev          # http://localhost:5173/
 ```
 
 ```
@@ -136,7 +136,7 @@ npm run test:invariants  # every cartridge is playable with one signal
 npm run build        # static build in dist/
 ```
 
-Hosting: the live app runs on Vercel at the domain root (`vercel.json` builds with `BASE_PATH=/`). Without `BASE_PATH` the build uses the base path `/kiroween-2026/`, the one GitHub Pages would use; any static host works.
+Hosting: the live app runs on Vercel at the domain root, https://boop-16.vercel.app (`vercel.json` builds with `BASE_PATH=/`). Any static host works; for a host that serves the site from a sub-folder, build with that folder, for example `BASE_PATH=/boop-16/ npm run build` for GitHub Pages.
 
 The microphone, the camera and the motion sensor need HTTPS (or localhost). Phone movement is offered on phones and tablets once it is turned on in the Advanced settings; on iPhone it asks for permission when you tap **Move**. **Face** is offered wherever the browser sees a camera. The face model's files (about 15 MB: the MediaPipe WebAssembly runtime and `skeleton/face/face_landmarker.task`) are served by the site itself from `face/` and downloaded only the first time a child plays with the face; the offline cache keeps them from then on, and nobody else ever downloads them.
 

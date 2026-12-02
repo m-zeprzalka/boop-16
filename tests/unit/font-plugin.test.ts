@@ -42,11 +42,11 @@ function devMiddleware(plugin: Plugin, base: string): Middleware {
 
 describe('fontPlugin in dev', () => {
   it('serves both font files from memory under the base, with or without a query', () => {
-    const middleware = devMiddleware(fontPlugin(), '/kiroween-2026/');
+    const middleware = devMiddleware(fontPlugin(), '/boop-16/');
     for (const file of fontFiles()) {
       const res = fakeResponse();
       const next = vi.fn();
-      middleware({ url: `/kiroween-2026/${file.fileName}?v=1` }, res, next);
+      middleware({ url: `/boop-16/${file.fileName}?v=1` }, res, next);
       expect(next).not.toHaveBeenCalled();
       expect(res.headers['Content-Type']).toBe('font/ttf');
       expect(res.body).toBe(file.source);
@@ -55,7 +55,7 @@ describe('fontPlugin in dev', () => {
 
   it('passes every other request on', () => {
     const middleware = devMiddleware(fontPlugin(), '/');
-    for (const url of ['/', '/index.html', '/fonts/other.ttf', '/kiroween-2026/fonts/boop-pixel-regular.ttf']) {
+    for (const url of ['/', '/index.html', '/fonts/other.ttf', '/boop-16/fonts/boop-pixel-regular.ttf']) {
       const next = vi.fn();
       middleware({ url }, fakeResponse(), next);
       expect(next, url).toHaveBeenCalledTimes(1);
@@ -65,15 +65,15 @@ describe('fontPlugin in dev', () => {
 
 describe('fontPreloadTags', () => {
   it('preloads both cuts as crossorigin font/ttf from the head', () => {
-    expect(fontPreloadTags('/kiroween-2026/')).toEqual([
+    expect(fontPreloadTags('/boop-16/')).toEqual([
       {
         tag: 'link',
-        attrs: { rel: 'preload', as: 'font', type: 'font/ttf', crossorigin: true, href: `/kiroween-2026/${FONT_FILES.regular}` },
+        attrs: { rel: 'preload', as: 'font', type: 'font/ttf', crossorigin: true, href: `/boop-16/${FONT_FILES.regular}` },
         injectTo: 'head',
       },
       {
         tag: 'link',
-        attrs: { rel: 'preload', as: 'font', type: 'font/ttf', crossorigin: true, href: `/kiroween-2026/${FONT_FILES.bold}` },
+        attrs: { rel: 'preload', as: 'font', type: 'font/ttf', crossorigin: true, href: `/boop-16/${FONT_FILES.bold}` },
         injectTo: 'head',
       },
     ]);
@@ -90,7 +90,7 @@ describe('a real build with the font and PWA plugins', () => {
     const result = await build({
       configFile: false,
       root: dir,
-      base: '/kiroween-2026/',
+      base: '/boop-16/',
       logLevel: 'silent',
       plugins: [fontPlugin(), pwaPlugin()],
       build: { write: false },
@@ -111,7 +111,7 @@ describe('a real build with the font and PWA plugins', () => {
     const html = byName.get('index.html');
     const htmlSource = html?.type === 'asset' ? String(html.source) : '';
     for (const file of fontFiles()) {
-      expect(htmlSource).toContain(`<link rel="preload" as="font" type="font/ttf" crossorigin href="/kiroween-2026/${file.fileName}">`);
+      expect(htmlSource).toContain(`<link rel="preload" as="font" type="font/ttf" crossorigin href="/boop-16/${file.fileName}">`);
     }
 
     const sw = byName.get(SERVICE_WORKER_FILE);

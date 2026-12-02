@@ -138,7 +138,7 @@ describe('cache version', () => {
 // ---------------------------------------------------------------------------
 
 const ORIGIN = 'https://example.test';
-const SCOPE = `${ORIGIN}/kiroween-2026/`;
+const SCOPE = `${ORIGIN}/boop-16/`;
 
 interface FakeRequest {
   readonly url: string;
@@ -300,7 +300,7 @@ describe('service worker script', () => {
   it('leaves other origins, other paths on the same origin and non-GET requests alone', async () => {
     const worker = await startWorker();
     await worker.lifecycle('install');
-    expect(await worker.request('https://other.test/kiroween-2026/index.html')).toBeUndefined();
+    expect(await worker.request('https://other.test/boop-16/index.html')).toBeUndefined();
     expect(await worker.request(`${ORIGIN}/another-project/index.html`, { mode: 'navigate' })).toBeUndefined();
     expect(await worker.request(`${SCOPE}index.html`, { method: 'POST' })).toBeUndefined();
   });

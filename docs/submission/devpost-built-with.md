@@ -20,4 +20,4 @@ What each one does in BOOP-16:
 | fast-check | Property-based tests |
 | Vitest | Test runner (1649 tests) |
 | Kiro | Specs, steering, hooks, custom agents, MCP, in the Kiro CLI |
-| Vercel | Hosting: https://kiroween-2026-eta.vercel.app/ |
+| Vercel | Hosting: https://boop-16.vercel.app/ |

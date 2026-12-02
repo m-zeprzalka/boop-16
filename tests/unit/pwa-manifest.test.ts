@@ -11,7 +11,7 @@ import { PALETTE } from '../../skeleton/src/console/art/palette';
 
 // Feature: pwa-offline, Requirements 1 and 4: the manifest and the install head tags.
 
-const BASE = '/kiroween-2026/';
+const BASE = '/boop-16/';
 const manifest = webAppManifest();
 
 describe('web app manifest', () => {

@@ -24,7 +24,7 @@ export const FONT_FACE_STYLE_ID = 'sk-font-face';
 /** The cuts in a fixed order: regular, then bold. */
 const CUTS: readonly FontCut[] = ['regular', 'bold'];
 
-/** A Vite base (`/`, `/kiroween-2026/`) with exactly one trailing slash. */
+/** A Vite base (`/`, `/boop-16/`) with exactly one trailing slash. */
 function withSlash(base: string): string {
   return base.endsWith('/') ? base : `${base}/`;
 }

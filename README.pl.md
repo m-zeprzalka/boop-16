@@ -10,10 +10,10 @@ Dzieci z niepełnosprawnościami są w większości pomijane przez gry. Większo
 
 **BOOP-16** to konsola retro w przeglądarce, w której w każdą grę gra się **jednym sygnałem**. Terapeuta wybiera sygnał dopasowany do dziecka: jedno stuknięcie lub jeden klawisz, dźwięk, ruch telefonu albo otwarcie buzi.
 
-- **Zagraj:** https://kiroween-2026-eta.vercel.app/ (w przeglądarce na komputerze, tablecie albo telefonie; niczego nie trzeba instalować; język zmienia klawisz EN/PL na ścianie)
+- **Zagraj:** https://boop-16.vercel.app/ (w przeglądarce na komputerze, tablecie albo telefonie; niczego nie trzeba instalować; język zmienia klawisz EN/PL na ścianie)
 - **Wideo:** [TODO: Michał]
-- **Instrukcja dla terapeuty i rodzica** (EN i PL): https://kiroween-2026-eta.vercel.app/guide.html#pl
-- **Strona testu sygnałów:** https://kiroween-2026-eta.vercel.app/debug.html
+- **Instrukcja dla terapeuty i rodzica** (EN i PL): https://boop-16.vercel.app/guide.html#pl
+- **Strona testu sygnałów:** https://boop-16.vercel.app/debug.html
 
 *Opracowany jako „Skeleton Key", wydany jako BOOP-16.* „Boop" to lekkie stuknięcie: jeden sygnał, którym dziecko steruje każdą grą. W środku kryje się „boo" duszka, a 16 to 16-bitowa konsola. Robocza nazwa zostaje w `.kiro/`, który zapisuje pracę tak, jak przebiegała.
 
@@ -51,7 +51,7 @@ Konsola jest szablonem. Każda gra to kartridż we własnym folderze. Nowy folde
 
 ## Wypróbuj
 
-**Online:** https://kiroween-2026-eta.vercel.app/
+**Online:** https://boop-16.vercel.app/
 
 Nic nie rusza samo. Każdy krok to kliknięcie albo stuknięcie:
 
@@ -65,9 +65,9 @@ Nic nie rusza samo. Każdy krok to kliknięcie albo stuknięcie:
 - Na telewizorze i na półce gry stoją w stałej kolejności: Strażnik Świecy, Łap Dynię, Skok Duszka, Lot Duszka, Magiczny Kociołek, Pozytywka. Po grze (na ekranie końca gry albo w podsumowaniu) kliknięcie innego kartridża od razu go uruchamia: ten z konsoli wraca na półkę.
 - Klawisz z **zębatką** otwiera ustawienia: język, dzień czy noc, głośność, wysoki kontrast i „Przywróć ustawienia domyślne". Liczby zmienia się tylko dużymi przyciskami **−** i **+** (bez suwaków, więc palec przewijający panel niczego nie zmieni), a po każdej zmianie przez kilka sekund widać **Cofnij**. Reszta czeka w zwiniętej sekcji **Ustawienia zaawansowane (dla terapeuty)**: kalibracja i czułość mikrofonu, filtry czasowe, pole testowe, powtórzenia, litery, liczby lub **zwierzęta** na krokach, okno złapania, tempo gry, melodia pozytywki, **skanowanie jednym przyciskiem** (podświetlenie przesuwa się samo, a jeden sygnał wybiera), **ruch telefonu** (telefony i tablety), **ruch twarzy** (otwarta buzia albo szeroko otwarte oczy) i jego czułość, duży ekran, mniej ruchu, album z naklejkami (ile naklejek i „Wyczyść album z naklejkami"), link dla rodzica (także jako kod QR do zeskanowania telefonem rodzica) i instrukcja. Przy ustawieniach domyślnych nie są potrzebne.
 - Każda gra działa też na własnej stronie, np. `apps/music-box/`.
-- **Strona testu sygnałów:** [`debug.html`](https://kiroween-2026-eta.vercel.app/debug.html) pokazuje na żywo poziom mikrofonu, próg i każde zdarzenie sygnału (press, release, hold), więc terapeuta może sprawdzić stuknięcie, głos albo przełącznik dziecka przed grą.
+- **Strona testu sygnałów:** [`debug.html`](https://boop-16.vercel.app/debug.html) pokazuje na żywo poziom mikrofonu, próg i każde zdarzenie sygnału (press, release, hold), więc terapeuta może sprawdzić stuknięcie, głos albo przełącznik dziecka przed grą.
 
-**Instrukcja dla terapeuty i rodzica** (jedna strona, EN i PL): [`guide.html`](https://kiroween-2026-eta.vercel.app/guide.html#pl).
+**Instrukcja dla terapeuty i rodzica** (jedna strona, EN i PL): [`guide.html`](https://boop-16.vercel.app/guide.html#pl).
 
 **Instalacja i tryb offline.** BOOP-16 to aplikacja webowa, którą można zainstalować. Otwórz ją raz z internetem, a potem wybierz „Zainstaluj aplikację" (Chrome, Edge, Android) albo Udostępnij, potem „Do ekranu początkowego" (Safari na iPhonie i iPadzie). Po pierwszej wizycie konsola, każda gra i linki z ustawieniami od terapeuty działają bez sieci. Aplikacja zapisuje tylko własne pliki i niczego nigdzie nie wysyła.
 
@@ -125,7 +125,7 @@ Kartridż pojawi się na półce bez zmian w kodzie konsoli. W Kiro skill `new-c
 
 ```
 npm install
-npm run dev          # http://localhost:5173/kiroween-2026/
+npm run dev          # http://localhost:5173/
 ```
 
 ```
@@ -136,7 +136,7 @@ npm run test:invariants  # każdy kartridż da się przejść jednym sygnałem
 npm run build        # statyczny build w dist/
 ```
 
-Hosting: aplikacja działa na Vercelu od korzenia domeny (`vercel.json` buduje z `BASE_PATH=/`). Bez `BASE_PATH` build używa ścieżki bazowej `/kiroween-2026/`, takiej, jakiej użyłby GitHub Pages; zadziała każdy statyczny hosting.
+Hosting: aplikacja działa na Vercelu od korzenia domeny, https://boop-16.vercel.app (`vercel.json` buduje z `BASE_PATH=/`). Zadziała każdy statyczny hosting; jeśli serwuje stronę z podfolderu, zbuduj z tym folderem, na przykład `BASE_PATH=/boop-16/ npm run build` dla GitHub Pages.
 
 Mikrofon, kamera i czujnik ruchu wymagają HTTPS (albo localhost). Ruch telefonu jest dostępny na telefonach i tabletach, gdy włączysz go w ustawieniach zaawansowanych; na iPhonie prosi o zgodę, gdy stukniesz **Ruch**. **Twarz** jest dostępna wszędzie, gdzie przeglądarka widzi kamerę. Pliki modelu twarzy (około 15 MB: środowisko WebAssembly MediaPipe i `skeleton/face/face_landmarker.task`) serwuje sama strona z folderu `face/` i pobierają się dopiero przy pierwszej grze twarzą; potem trzyma je pamięć offline, a nikt inny ich nie pobiera.
 

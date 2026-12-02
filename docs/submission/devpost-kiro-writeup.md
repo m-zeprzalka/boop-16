@@ -1,6 +1,6 @@
 # How we used Kiro (for the Devpost form)
 
-A short version of `KIRO_USAGE.md`. Every path is in the public repo: https://github.com/m-zeprzalka/kiroween-2026
+A short version of `KIRO_USAGE.md`. Every path is in the public repo: https://github.com/m-zeprzalka/boop-16
 
 ## Kiro IDE, CLI, Web or Kiro Crew: which did you use and how did they differ?
 

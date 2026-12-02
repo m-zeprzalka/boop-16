@@ -1,7 +1,7 @@
 # Testing instructions for the judges
 
-**App:** https://kiroween-2026-eta.vercel.app/
-**Repo:** https://github.com/m-zeprzalka/kiroween-2026
+**App:** https://boop-16.vercel.app/
+**Repo:** https://github.com/m-zeprzalka/boop-16
 
 Open the link in Chrome on a laptop or a phone. Nothing to install, no account, no login. The console starts in English; the **EN/PL** key on the wall switches to Polish.
 
@@ -23,8 +23,8 @@ Open the link in Chrome on a laptop or a phone. Nothing to install, no account, 
 - **Voice:** choose **Candle Keeper**, then **Voice**, and allow the microphone. Say a long "aaaa" in a normal voice, close to the device: the ring over the ghost's head fills and the next lantern lights. Quiet talk from across the room does not count. If your microphone is quiet, raise **Microphone sensitivity** in the Advanced settings.
 - **Face:** choose any game, then **Face** (shown when the browser sees a camera), and allow the camera. The hint says "Get ready…" for a moment, then open your mouth and hold it a moment; close it to let go. A small mirrored camera picture with a meter stands next to the instructions.
 - **Phone movement:** on a phone or a tablet, turn on **Phone movement as a way to play** in the Advanced settings, then choose **Move** and tilt the phone.
-- **Signal test page:** https://kiroween-2026-eta.vercel.app/debug.html shows the live microphone level, the gate and every signal event.
-- **Guide for therapists and parents** (EN and PL): https://kiroween-2026-eta.vercel.app/guide.html
+- **Signal test page:** https://boop-16.vercel.app/debug.html shows the live microphone level, the gate and every signal event.
+- **Guide for therapists and parents** (EN and PL): https://boop-16.vercel.app/guide.html
 - **The template:** a new folder in `apps/` with a `cartridge.json` appears on the shelf by itself. See "Add a new cartridge" in the README.
 
 ## Good to know
