@@ -1614,7 +1614,7 @@ export function crownShadow(stone: Sprite, size: number): Sprite {
 
 /**
  * The ink of game text (a letter, a number, a counter) at font scale `scale`,
- * in the bold cut of Olinek Pixel: relative to the line's left edge and the
+ * in the bold cut of BOOP Pixel: relative to the line's left edge and the
  * glyph cell's row 0. The font's own marks (the acute rising to the right, the
  * dot, the ogonek) sit one font px off the letter, so a Polish capital reads as
  * itself at every size.

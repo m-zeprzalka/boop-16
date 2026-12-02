@@ -1,7 +1,7 @@
 /**
  * The type scale and the spacing scale of the design system. Pure: no Phaser,
  * no DOM. Every piece of text in the console, the panel, the guide and the
- * games is set in Olinek Pixel (`font.ts`) through one of these roles.
+ * games is set in BOOP Pixel (`font.ts`) through one of these roles.
  *
  * ## Roles
  * A role is a cut, a step above the base font scale and a line advance:

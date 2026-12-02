@@ -9,7 +9,7 @@ import { SERVICE_WORKER_FILE } from '../../skeleton/pwa/service-worker';
 import { pwaPlugin } from '../../skeleton/pwa/vite-plugin';
 import { FONT_FILES } from '../../skeleton/src/console/font-face';
 
-// Feature: Olinek Pixel in the DOM: the font files in dev, in the build, in every page head and in the offline precache.
+// Feature: BOOP Pixel in the DOM: the font files in dev, in the build, in every page head and in the offline precache.
 
 type Middleware = (req: { url?: string }, res: FakeResponse, next: () => void) => void;
 interface FakeResponse {
@@ -55,7 +55,7 @@ describe('fontPlugin in dev', () => {
 
   it('passes every other request on', () => {
     const middleware = devMiddleware(fontPlugin(), '/');
-    for (const url of ['/', '/index.html', '/fonts/other.ttf', '/kiroween-2026/fonts/olinek-pixel-regular.ttf']) {
+    for (const url of ['/', '/index.html', '/fonts/other.ttf', '/kiroween-2026/fonts/boop-pixel-regular.ttf']) {
       const next = vi.fn();
       middleware({ url }, fakeResponse(), next);
       expect(next, url).toHaveBeenCalledTimes(1);
@@ -117,8 +117,8 @@ describe('a real build with the font and PWA plugins', () => {
     const sw = byName.get(SERVICE_WORKER_FILE);
     const swSource = sw?.type === 'asset' ? String(sw.source) : '';
     const precache = JSON.parse(/const PRECACHE = (\[[\s\S]*?\]);/.exec(swSource)?.[1] ?? '[]') as string[];
-    expect(precache).toContain('fonts/olinek-pixel-regular.ttf');
-    expect(precache).toContain('fonts/olinek-pixel-bold.ttf');
+    expect(precache).toContain('fonts/boop-pixel-regular.ttf');
+    expect(precache).toContain('fonts/boop-pixel-bold.ttf');
     expect(precache).toContain('index.html');
   });
 });

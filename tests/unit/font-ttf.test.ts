@@ -33,7 +33,7 @@ import {
   type TtfFont,
 } from '../helpers/ttf-reader';
 
-// Feature: Olinek Pixel in the DOM: the TrueType files built from the pixel data.
+// Feature: BOOP Pixel in the DOM: the TrueType files built from the pixel data.
 
 const PX = 100;
 const CUTS: readonly FontCut[] = ['regular', 'bold'];
@@ -282,7 +282,7 @@ describe.each(CUTS)('the %s TrueType file', (cut) => {
 
   it('has the family, style, version, PostScript name, copyright and license in the name table', () => {
     const style = bold ? 'Bold' : 'Regular';
-    const ps = `OlinekPixel-${style}`;
+    const ps = `BOOPPixel-${style}`;
     const expected = new Map<number, string>([
       [0, FONT_COPYRIGHT],
       [1, FONT_FAMILY],
@@ -294,7 +294,7 @@ describe.each(CUTS)('the %s TrueType file', (cut) => {
     ]);
     expect(FONT_COPYRIGHT).toBe('Copyright (c) 2026 m-zeprzalka');
     expect(FONT_LICENSE).toBe('MIT License');
-    expect(FONT_FAMILY).toBe('Olinek Pixel');
+    expect(FONT_FAMILY).toBe('BOOP Pixel');
 
     const names = readNames(font);
     const windows = names.filter((n) => n.platformId === 3 && n.encodingId === 1 && n.languageId === 0x0409);
@@ -366,8 +366,8 @@ describe.each(CUTS)('the %s TrueType file', (cut) => {
 describe('fontFiles', () => {
   it('builds both cuts as font/ttf at the paths the @font-face rules load', () => {
     expect(fontFiles().map((f) => [f.fileName, f.contentType])).toEqual([
-      ['fonts/olinek-pixel-regular.ttf', 'font/ttf'],
-      ['fonts/olinek-pixel-bold.ttf', 'font/ttf'],
+      ['fonts/boop-pixel-regular.ttf', 'font/ttf'],
+      ['fonts/boop-pixel-bold.ttf', 'font/ttf'],
     ]);
     expect(fileOf('regular')).not.toEqual(fileOf('bold'));
   });

@@ -1,5 +1,5 @@
 /**
- * The Vite plugin that puts the Olinek Pixel TrueType files on the site.
+ * The Vite plugin that puts the BOOP Pixel TrueType files on the site.
  *
  * - Dev: the files are served from memory at `<base>fonts/...`.
  * - Build: they are emitted as assets at exactly those paths (no hash in the

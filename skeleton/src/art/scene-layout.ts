@@ -128,7 +128,7 @@ export function animalAt(index: number): AnimalId {
  * `letters` (wrapping past the end), the animal reveal of `animalAt(index)`
  * for `animals` (`animal:cat`, ...; the language does not change the animal).
  * Any index that is not a whole number >= 1 gives `''`. Every text reveal uses
- * only characters Olinek Pixel covers.
+ * only characters BOOP Pixel covers.
  */
 export function revealAt(kind: StepReveal, language: 'en' | 'pl', index: number): string {
   if (!Number.isSafeInteger(index) || index < 1) return '';
@@ -145,7 +145,7 @@ export function revealAt(kind: StepReveal, language: 'en' | 'pl', index: number)
 export const PLATE_ANIMAL_SCALE = 2;
 
 // ---------------------------------------------------------------------------
-// Game text: Olinek Pixel in the bold cut (the `GAME_TYPE` roles)
+// Game text: BOOP Pixel in the bold cut (the `GAME_TYPE` roles)
 // ---------------------------------------------------------------------------
 
 /** Game text is set in the bold cut: counters, labels and the big letters. */

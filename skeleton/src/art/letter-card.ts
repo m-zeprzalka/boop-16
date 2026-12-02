@@ -2,7 +2,7 @@
  * The Letter_Card: the big letter a child says for a repetition when the
  * signal is the voice (`GameSettings.promptLetters`, speech practice), or the
  * animal a child names when the plates show animals (`stepReveal: 'animals'`). One
- * letter of the console language's alphabet in the bold cut of Olinek Pixel at
+ * letter of the console language's alphabet in the bold cut of BOOP Pixel at
  * font scale 4 (28 art px of cap height, 8-px stems, the biggest text in any
  * game), `ink` on a paper card,
  * so it reads at a glance for children with poor vision, by day, at night and

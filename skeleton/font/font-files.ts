@@ -1,5 +1,5 @@
 /**
- * The Olinek Pixel TrueType files, built from the same pixel data the canvas
+ * The BOOP Pixel TrueType files, built from the same pixel data the canvas
  * draws (`skeleton/src/console/art/font.ts`), one per cut. Build time only:
  * the Vite plugin serves them in dev and writes them in the build.
  */

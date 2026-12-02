@@ -169,16 +169,16 @@ describe('texture factory: textTexture', () => {
 
   it('caches by text, colour and scale', () => {
     const { scene, calls } = fakeScene();
-    const a = textTexture(scene, 'OLINEK-16BIT', 'gold', 3);
-    const b = textTexture(scene, 'OLINEK-16BIT', 'gold', 3);
+    const a = textTexture(scene, 'BOOP-16', 'gold', 3);
+    const b = textTexture(scene, 'BOOP-16', 'gold', 3);
     expect(b).toBe(a);
     expect(calls).toHaveLength(1);
 
     const others = [
-      textTexture(scene, 'OLINEK-16BIT', 'cream', 3),
-      textTexture(scene, 'OLINEK-16BIT', 'gold', 2),
+      textTexture(scene, 'BOOP-16', 'cream', 3),
+      textTexture(scene, 'BOOP-16', 'gold', 2),
       textTexture(scene, 'KIRO-9', 'gold', 3),
-      textTexture(scene, 'OLINEK-16BIT', 'gold', 3, true),
+      textTexture(scene, 'BOOP-16', 'gold', 3, true),
     ];
     expect(new Set([a, ...others]).size).toBe(5);
     expect(calls).toHaveLength(5);

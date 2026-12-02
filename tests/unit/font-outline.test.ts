@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import { signedArea2, traceOutline, type Contour, type GridPoint } from '../../skeleton/font/outline';
 import { windingNumber } from '../helpers/ttf-reader';
 
-// Feature: Olinek Pixel in the DOM: glyph bitmaps become TrueType outlines (the tracer).
+// Feature: BOOP Pixel in the DOM: glyph bitmaps become TrueType outlines (the tracer).
 
 const pts = (...xy: number[]): GridPoint[] => {
   const out: GridPoint[] = [];

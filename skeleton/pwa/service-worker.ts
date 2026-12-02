@@ -123,7 +123,7 @@ export interface ServiceWorkerOptions {
  *   the network, and a good answer is kept in the runtime cache.
  */
 export function serviceWorkerSource(options: ServiceWorkerOptions): string {
-  return `/* Skeleton Key offline cache. Written by the build (skeleton/pwa/service-worker.ts); do not edit. */
+  return `/* BOOP-16 offline cache. Written by the build (skeleton/pwa/service-worker.ts); do not edit. */
 'use strict';
 
 const CACHE = ${JSON.stringify(options.cacheName)};

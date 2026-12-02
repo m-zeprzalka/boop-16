@@ -28,7 +28,7 @@ import type { PanelEvent, PanelState } from './panel-reducer';
  * `dispatch`, and redraws only the nodes whose bound value changed.
  * It knows nothing about boot wiring, storage or the microphone.
  *
- * Look: a 16-bit menu window. Every word is real, selectable text in Olinek
+ * Look: a 16-bit menu window. Every word is real, selectable text in BOOP
  * Pixel (our pixel font as a TrueType file, `font-face.ts`) set by the type
  * scale (`DOM_TYPE`, `panel-text.ts`): the title at 30 px (3 CSS px per font
  * px), headings, labels, values and buttons in the bold cut at 20 px, and

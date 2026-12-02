@@ -184,11 +184,11 @@ export interface Layout {
 const TV_SCREEN_W = 320;
 const TV_SCREEN_H = 240;
 
-/** Olinek Pixel's em in font px (mirrors font.ts EM; not imported to stay dependency-free). */
+/** BOOP Pixel's em in font px (mirrors font.ts EM; not imported to stay dependency-free). */
 const FONT_EM = 10;
 /** One line of text in font px: the 12-row cell plus one row of leading (the body line, `typography.ts`). */
 const TEXT_LINE = 13;
-/** The 12-row cell of Olinek Pixel: one line of a title (titles advance one cell per line). */
+/** The 12-row cell of BOOP Pixel: one line of a title (titles advance one cell per line). */
 const FONT_CELL = 12;
 
 /** Art-size ranges (Req 5.2): the fixed side and the flexible side of each orientation. */

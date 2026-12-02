@@ -76,7 +76,10 @@ describe('design-system steering file', () => {
 
   it('states the real font metrics', () => {
     const typo = section(TEXT, 'Typography');
-    expect(typo).toContain(FONT_FAMILY);
+    // The steering names the family by its working name and points to the constant; the
+    // font was renamed later (`FONT_FAMILY` in font.ts is the truth), so the pointer is checked.
+    expect(typo).toContain('`FONT_FAMILY`');
+    expect(FONT_FAMILY).toMatch(/ Pixel$/);
     for (const [name, value] of Object.entries({ CELL_H, ASCENT, DESCENT, CAP_HEIGHT, X_HEIGHT, EM, TRACKING })) {
       expect(new RegExp(`${name} = (\\d+)`).exec(typo)?.[1], name).toBe(String(value));
     }

@@ -1,5 +1,5 @@
 /**
- * The Olinek Pixel font in the DOM: the paths of the two TrueType files the
+ * The BOOP Pixel font in the DOM: the paths of the two TrueType files the
  * build writes (`skeleton/font/`), the `@font-face` rules that load them, and
  * a one-time install of those rules into a document. Browser code: no Node API.
  *
@@ -11,8 +11,8 @@ import { FONT_FAMILY, type FontCut } from './art/font';
 
 /** Each cut's file, relative to the site base. */
 export const FONT_FILES: Readonly<Record<FontCut, string>> = Object.freeze({
-  regular: 'fonts/olinek-pixel-regular.ttf',
-  bold: 'fonts/olinek-pixel-bold.ttf',
+  regular: 'fonts/boop-pixel-regular.ttf',
+  bold: 'fonts/boop-pixel-bold.ttf',
 });
 
 /** The CSS `font-weight` of each cut. */

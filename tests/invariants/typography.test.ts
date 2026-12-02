@@ -64,7 +64,7 @@ describe('typography: one font, drawn through the type scale', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('every CSS font in the DOM is a role of the type scale or Olinek Pixel', () => {
+  it('every CSS font in the DOM is a role of the type scale or BOOP Pixel', () => {
     const offenders: string[] = [];
     for (const file of [...UI_SOURCES, ...PAGES.map((page) => join(ROOT, page))]) {
       const text = readFileSync(file, 'utf8');

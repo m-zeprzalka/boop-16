@@ -114,7 +114,7 @@ function normalizeScale(scale: number): number {
 }
 
 /**
- * One texture for a rendered line of Olinek Pixel, built from `rasterizeText`
+ * One texture for a rendered line of BOOP Pixel, built from `rasterizeText`
  * and generated with `pixelWidth` = font scale. Cached by `textKey`: an
  * existing key is reused. Returns the texture key. An empty string gives one
  * blank column, so the texture is never zero-sized.

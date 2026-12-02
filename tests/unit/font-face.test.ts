@@ -10,21 +10,21 @@ import {
   installFontFaces,
 } from '../../skeleton/src/console/font-face';
 
-// Feature: Olinek Pixel in the DOM: the @font-face rules for the settings panel and the guide.
+// Feature: BOOP Pixel in the DOM: the @font-face rules for the settings panel and the guide.
 
 const ROOT_CSS = `@font-face {
-  font-family: "Olinek Pixel";
+  font-family: "BOOP Pixel";
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url("/fonts/olinek-pixel-regular.ttf") format("truetype");
+  src: url("/fonts/boop-pixel-regular.ttf") format("truetype");
 }
 @font-face {
-  font-family: "Olinek Pixel";
+  font-family: "BOOP Pixel";
   font-style: normal;
   font-weight: 700;
   font-display: block;
-  src: url("/fonts/olinek-pixel-bold.ttf") format("truetype");
+  src: url("/fonts/boop-pixel-bold.ttf") format("truetype");
 }`;
 
 /** Just enough of a Document for `installFontFaces`: getElementById, createElement and head.appendChild. */
@@ -50,7 +50,7 @@ function fakeDocument() {
 
 describe('font files', () => {
   it('lives under fonts/ at the site base, one TrueType file per cut', () => {
-    expect(FONT_FILES).toEqual({ regular: 'fonts/olinek-pixel-regular.ttf', bold: 'fonts/olinek-pixel-bold.ttf' });
+    expect(FONT_FILES).toEqual({ regular: 'fonts/boop-pixel-regular.ttf', bold: 'fonts/boop-pixel-bold.ttf' });
     expect(FONT_WEIGHTS).toEqual({ regular: 400, bold: 700 });
     expect(Object.isFrozen(FONT_FILES)).toBe(true);
   });
@@ -59,15 +59,15 @@ describe('font files', () => {
 describe('fontFaceCss', () => {
   it('writes two @font-face rules, regular 400 and bold 700, display block, for a site at the domain root', () => {
     expect(fontFaceCss('/')).toBe(ROOT_CSS);
-    expect(FONT_FAMILY).toBe('Olinek Pixel');
+    expect(FONT_FAMILY).toBe('BOOP Pixel');
   });
 
   it('loads the files under the GitHub Pages base', () => {
     const css = fontFaceCss('/kiroween-2026/');
     expect(css).toBe(ROOT_CSS.replaceAll('url("/fonts/', 'url("/kiroween-2026/fonts/'));
     expect(css.match(/@font-face/g)).toHaveLength(2);
-    expect(css).toContain('src: url("/kiroween-2026/fonts/olinek-pixel-regular.ttf") format("truetype");');
-    expect(css).toContain('src: url("/kiroween-2026/fonts/olinek-pixel-bold.ttf") format("truetype");');
+    expect(css).toContain('src: url("/kiroween-2026/fonts/boop-pixel-regular.ttf") format("truetype");');
+    expect(css).toContain('src: url("/kiroween-2026/fonts/boop-pixel-bold.ttf") format("truetype");');
   });
 
   it('adds a missing trailing slash to the base', () => {

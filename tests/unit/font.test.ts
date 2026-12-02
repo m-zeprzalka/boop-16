@@ -45,9 +45,9 @@ function inkRows(ch: string, cut: 'regular' | 'bold' = 'regular'): [number, numb
   return [inked[0]!, inked[inked.length - 1]!];
 }
 
-describe('Olinek Pixel', () => {
+describe('BOOP Pixel', () => {
   it('has the metrics of the design: a 12-row cell, ascent 10, cap height 7, x-height 5, em 10', () => {
-    expect(FONT_FAMILY).toBe('Olinek Pixel');
+    expect(FONT_FAMILY).toBe('BOOP Pixel');
     expect([CELL_H, ASCENT, DESCENT, EM, CAP_HEIGHT, X_HEIGHT]).toEqual([12, 10, 2, 10, 7, 5]);
     expect(CAP_TOP).toBe(3);
     expect(X_TOP).toBe(5);

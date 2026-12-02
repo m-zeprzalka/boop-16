@@ -1,5 +1,5 @@
 /**
- * Olinek Pixel: our own proportional pixel font, drawn in code. Pure data and
+ * BOOP Pixel: our own proportional pixel font, drawn in code. Pure data and
  * functions: no Phaser, no DOM, so it is unit- and property-testable, and the
  * build turns the same pixels into the TrueType files the DOM uses
  * (`skeleton/font/`).
@@ -41,7 +41,7 @@ import type { PaletteToken } from './palette';
 export type FontCut = 'regular' | 'bold';
 
 /** The family name, the same in the canvas and in the DOM (`@font-face`). */
-export const FONT_FAMILY = 'Olinek Pixel';
+export const FONT_FAMILY = 'BOOP Pixel';
 
 /** Rows of every glyph: ascent 10 + descent 2. */
 export const CELL_H = 12;

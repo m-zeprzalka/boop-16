@@ -16,10 +16,10 @@ const manifest = webAppManifest();
 
 describe('web app manifest', () => {
   it('names the app and describes it in English', () => {
-    expect(manifest.name).toBe('Skeleton Key');
-    expect(manifest.short_name).toBe('Skeleton Key');
+    expect(manifest.name).toBe('BOOP-16');
+    expect(manifest.short_name).toBe('BOOP-16');
     expect(manifest.description).toBe(
-      'One signal opens every game. Therapy games for children, played with one on/off signal.',
+      'One boop. Every game. A retro game console where children with disabilities play every game with one signal.',
     );
     expect(APP_DESCRIPTION).toBe(manifest.description);
     expect(manifest.lang).toBe('en');
@@ -83,7 +83,7 @@ describe('install head tags', () => {
     expect(find('name', 'mobile-web-app-capable')?.content).toBe('yes');
     expect(find('name', 'apple-mobile-web-app-capable')?.content).toBe('yes');
     expect(find('name', 'apple-mobile-web-app-status-bar-style')?.content).toBe('black');
-    expect(find('name', 'apple-mobile-web-app-title')?.content).toBe('Skeleton Key');
+    expect(find('name', 'apple-mobile-web-app-title')?.content).toBe('BOOP-16');
   });
 
   it('are injected into the head of every page as Vite tag descriptors', () => {

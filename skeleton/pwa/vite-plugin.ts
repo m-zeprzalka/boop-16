@@ -1,5 +1,5 @@
 /**
- * The Vite plugin that makes Skeleton Key an installable, offline web app.
+ * The Vite plugin that makes BOOP-16 an installable, offline web app.
  *
  * - Every HTML page (the console, debug.html and every apps/<id>/index.html,
  *   found by vite.pages.ts) gets the install head tags.

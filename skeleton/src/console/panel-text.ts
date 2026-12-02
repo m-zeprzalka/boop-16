@@ -1,5 +1,5 @@
 /**
- * Text for the DOM panel views: real, selectable text in Olinek Pixel (the
+ * Text for the DOM panel views: real, selectable text in BOOP Pixel (the
  * TrueType files the build makes from `font.ts`, installed by `font-face.ts`),
  * in one role of the type scale (`DOM_TYPE`) and one palette colour. Screen
  * readers read it as it is; nothing is drawn on a canvas. Not exported from

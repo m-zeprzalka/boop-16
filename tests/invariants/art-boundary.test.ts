@@ -117,10 +117,10 @@ describe('art boundary', () => {
     expect(src).not.toMatch(/heading-blitter/);
   });
 
-  it('"OLINEK-16BIT" is written only in brand.ts among skeleton/src and apps .ts files', () => {
-    expect(readFileSync(BRAND_FILE, 'utf8')).toContain('OLINEK-16BIT');
+  it('"BOOP-16" is written only in brand.ts among skeleton/src and apps .ts files', () => {
+    expect(readFileSync(BRAND_FILE, 'utf8')).toContain('BOOP-16');
     const files = [...listTs(SRC), ...listTs('apps')].filter((f) => f !== join(BRAND_FILE));
     expect(files.length).toBeGreaterThan(20);
-    for (const f of files) expect(readFileSync(f, 'utf8'), f).not.toContain('OLINEK-16BIT');
+    for (const f of files) expect(readFileSync(f, 'utf8'), f).not.toContain('BOOP-16');
   });
 });

@@ -69,7 +69,7 @@ export interface TtfMetrics {
 
 /** Everything the encoder needs for one font file. */
 export interface TtfFontSpec {
-  /** The family name (`name` ID 1), e.g. "Olinek Pixel". */
+  /** The family name (`name` ID 1), e.g. "BOOP Pixel". */
   readonly family: string;
   /** The style: sets the subfamily name, `usWeightClass`, `fsSelection` and `macStyle`. */
   readonly style: 'Regular' | 'Bold';
@@ -366,7 +366,7 @@ function utf16be(text: string): Uint8Array {
   return out;
 }
 
-/** The PostScript name: the family without spaces, a hyphen, the style ("OlinekPixel-Regular"). */
+/** The PostScript name: the family without spaces, a hyphen, the style ("BOOPPixel-Regular"). */
 export function postScriptName(family: string, style: string): string {
   return `${family.replace(/[^\x21-\x7e]|[[\](){}<>/%]/g, '')}-${style}`;
 }

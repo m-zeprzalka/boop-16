@@ -5,7 +5,7 @@
  * no DOM. Every rect is in whole art px and lies inside the TV. (A game's
  * instructions never lie on the TV: see `instruction-layout.ts`.)
  *
- * Text sizes are font scales of Olinek Pixel (`typography.ts`) for the layout's
+ * Text sizes are font scales of BOOP Pixel (`typography.ts`) for the layout's
  * CSS px per art px, so a game's name and a hint are at least 16 CSS px and the
  * instruction sentence at least 20 CSS px on every screen.
  */

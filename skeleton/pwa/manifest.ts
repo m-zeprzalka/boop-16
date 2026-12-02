@@ -10,9 +10,9 @@ import { APPLE_TOUCH_ICON, MANIFEST_ICONS } from './icons';
 /** The manifest file name, at the base root. */
 export const MANIFEST_FILE = 'manifest.webmanifest';
 
-export const APP_NAME = 'Skeleton Key';
+export const APP_NAME = 'BOOP-16';
 export const APP_DESCRIPTION =
-  'One signal opens every game. Therapy games for children, played with one on/off signal.';
+  'One boop. Every game. A retro game console where children with disabilities play every game with one signal.';
 
 /** The splash screen and the page share the console wall colour. */
 export const BACKGROUND_COLOR = PALETTE.indigoDeep;
