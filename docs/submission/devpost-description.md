@@ -13,7 +13,7 @@ We also wanted the therapy to go home. A game can carry on the work done in the 
 BOOP-16 is a retro game console in the browser where every game is played with **one signal**. The therapist picks the signal that fits the child:
 
 - **One tap or one key** (a tap on the screen, any key, or an assistive switch that acts as a key): for children with cerebral palsy and weak hands, a fun way to practise hand and eye–hand work.
-- **A sound**: for children who cannot use their hands well. A quiet voice is enough.
+- **A sound**: for children who cannot use their hands well. A normal voice close to the device is enough, and the therapist can make the microphone more sensitive for a very quiet child.
 - **Opening the mouth** (or opening the eyes wide): for children who cannot make sounds easily. A small face model runs on the device; nothing is recorded or sent.
 - **A phone movement**: a small tilt of a phone or tablet.
 
@@ -54,7 +54,7 @@ The stack is TypeScript (strict), Phaser 3 and Vite. All pixel art is drawn in c
 
 - **One signal for everything.** Every screen, not only the games, had to work with one signal. Choosing a game, choosing the way to play and ending a game are clicks or taps; in a game, the Space key from an assistive switch is always the child's signal and never a menu action.
 - **Simple enough.** After the first test with a therapist we removed things instead of adding them. Nothing moves, starts or listens until you click. The microphone is on only during a game played with the voice. We withdrew blowing as a signal, because a child blowing hard into the microphone can get dizzy.
-- **A quiet voice in a noisy room.** Children with small lungs speak quietly, but the console also plays music. The microphone runs with echo cancellation, and while the console plays its own sound the voice must be clearly louder than the gate.
+- **A quiet voice in a busy room.** Children with small lungs speak quietly, but in a therapy room adults talk too, and the console plays music. At first even a therapist's quiet voice across the room moved the ghost. Now the voice must come from close to the device, and the therapist can make the microphone more sensitive for a very quiet child. The microphone runs with echo cancellation, and while the console plays its own sound the voice must be clearly louder than usual.
 - **The camera on real phones.** On one phone the camera turned off after a moment, because the graphics chip could not run the face model on camera frames. The model now moves to the processor and the phone remembers it. On the first game the camera also adjusts its light, which made the first move by itself; now a gesture counts only after the face has been calm for a moment, and the hint says "Get ready…".
 - **The game first.** On every screen, from a phone to a computer, the game must be the biggest thing, and the instructions must never cover it.
 

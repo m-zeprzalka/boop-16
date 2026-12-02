@@ -152,8 +152,8 @@ describe('SoundAdapter release hangover', () => {
     expect(raw[1]!.timestamp - 160).toBe(SOUND_RELEASE_MS);
   });
 
-  it('the default gate lets a quiet voice through, a little over the hum of a quiet room', () => {
-    expect(DEFAULT_GATE_SETTINGS).toEqual({ gate: 0.045, hysteresisMargin: 0.016 });
+  it('the default gate wants a voice close to the device, not quiet talk across the room', () => {
+    expect(DEFAULT_GATE_SETTINGS).toEqual({ gate: 0.08, hysteresisMargin: 0.028 });
     expect(DEFAULT_GATE_SETTINGS.hysteresisMargin).toBeLessThan(DEFAULT_GATE_SETTINGS.gate);
   });
 });

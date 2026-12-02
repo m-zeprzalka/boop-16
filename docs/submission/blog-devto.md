@@ -22,7 +22,7 @@ BOOP-16 is a retro game console in the browser. A "boop" is a light tap: the one
 You see a cozy room with a TV, a 16-bit console and a shelf of cartridges. You pick a game on the TV, the cartridge slides into the console, the TV warms up, and the console asks: "How do you want to play?"
 
 - **Tap**: a tap on the screen, any key, or an assistive switch that acts as a key.
-- **Voice**: any sound. A quiet voice is enough.
+- **Voice**: any sound, close to the device. For a very quiet child, the therapist makes the microphone more sensitive.
 - **Face**: open your mouth (or open your eyes wide). A small face model runs on the device. Nothing is recorded or sent.
 - **Move**: a small tilt of a phone or a tablet.
 
@@ -64,7 +64,7 @@ To be open about it: my Kiro credits ran out on 2026-11-28, so from that day I c
 
 The most useful changes came from a therapist and from children trying it, and most of them removed something.
 
-At first a highlight walked over the cartridges by itself. After a therapist tried it, we made it simpler: now nothing moves, starts or listens until someone clicks. I had added blowing into the microphone as a signal, but a child blowing hard can get dizzy, so blowing is gone. Children with small lungs speak quietly, so the default voice level is now lower. On one phone the camera switched off after a moment, because the graphics chip could not run the face model; now the model moves to the processor by itself. And on the first game the camera adjusts its light, which made the first move on its own; now the console waits for a calm face and says "Get ready…".
+At first a highlight walked over the cartridges by itself. After a therapist tried it, we made it simpler: now nothing moves, starts or listens until someone clicks. I had added blowing into the microphone as a signal, but a child blowing hard can get dizzy, so blowing is gone. Children with small lungs speak quietly, so at first we made the voice level very low. Then a therapist's quiet voice across the room moved the ghost, so now the voice must come from close to the device, and the therapist can make the microphone more sensitive for a very quiet child. On one phone the camera switched off after a moment, because the graphics chip could not run the face model; now the model moves to the processor by itself. And on the first game the camera adjusts its light, which made the first move on its own; now the console waits for a calm face and says "Get ready…".
 
 ## What's next
 
