@@ -9,17 +9,23 @@ import { DEFAULT_GATE_SETTINGS } from '../../skeleton/src/adapters/sound-adapter
 import { startSoundAdapter } from '../helpers/sound-fakes';
 
 describe('voice ducking', () => {
-  it('raises the default gate 0.1 to 0.25 (2.5x), and a low gate by 0.06', () => {
-    expect(duckedGate(DEFAULT_GATE_SETTINGS.gate)).toBeCloseTo(0.25, 12);
-    expect(duckedGate(0.02)).toBeCloseTo(0.08, 12);
-    expect(duckedGate(0)).toBeCloseTo(0.06, 12);
-    expect(duckedGate(Number.NaN)).toBeCloseTo(0.06, 12);
+  it('raises the default gate 0.1 to 0.15 (1.5x), and a low gate to the floor 0.1125', () => {
+    expect(duckedGate(DEFAULT_GATE_SETTINGS.gate)).toBeCloseTo(0.15, 12);
+    expect(duckedGate(0.045)).toBeCloseTo(0.1125, 12); // the first default gate: the same as before
+    expect(duckedGate(0.02)).toBeCloseTo(0.1125, 12);
+    expect(duckedGate(0)).toBeCloseTo(0.1125, 12);
+    expect(duckedGate(Number.NaN)).toBeCloseTo(0.1125, 12);
+    expect(duckedGate(0.3)).toBeCloseTo(0.45, 12);
   });
 
   it('raises the release threshold with the gate, never below the normal gate', () => {
     const ducked = duckedGateSettings({ gate: 0.05, hysteresisMargin: 0.018 });
-    expect(ducked.gate).toBeCloseTo(0.125, 12);
-    expect(ducked.hysteresisMargin).toBeCloseTo(0.045, 12); // the same share of the gate (36 %)
+    expect(ducked.gate).toBeCloseTo(0.1125, 12);
+    expect(ducked.hysteresisMargin).toBeCloseTo(0.0405, 12); // the same share of the gate (36 %)
+    // The default gate: the release is cut at the normal gate.
+    const dflt = duckedGateSettings(DEFAULT_GATE_SETTINGS);
+    expect(dflt.gate).toBeCloseTo(0.15, 12);
+    expect(dflt.gate - dflt.hysteresisMargin).toBeCloseTo(DEFAULT_GATE_SETTINGS.gate, 12);
     expect(ducked.gate - ducked.hysteresisMargin).toBeGreaterThanOrEqual(0.05);
     // A wide margin is cut so the release stays over the normal gate.
     const wide = duckedGateSettings({ gate: 0.02, hysteresisMargin: 0.019 });
@@ -36,19 +42,19 @@ describe('voice ducking', () => {
     expect(addDuckWindow([], Number.NaN, 10, 0)).toEqual([]);
     const normal = { gate: 0.05, hysteresisMargin: 0.018 };
     expect(gateSettingsAt(normal, w, 250)).toEqual(normal);
-    expect(gateSettingsAt(normal, w, 249).gate).toBeCloseTo(0.125, 12);
+    expect(gateSettingsAt(normal, w, 249).gate).toBeCloseTo(0.1125, 12);
   });
 
   it('the music box plays: its music under the ducked gate does not count, a child saying the letter does', async () => {
     const { adapter, clock, mic, raw } = await startSoundAdapter({ releaseMs: 0 }); // the default gate
     adapter.duck(0, 3000); // a phrase of about 3 s, with the margin
-    mic.level = 0.2; // what is left of the music: twice the gate 0.1, under the ducked gate 0.25
+    mic.level = 0.11; // what is left of the music: over the gate 0.1, under the ducked gate 0.15
     for (let i = 0; i < 20; i++) clock.tick();
     expect(raw).toEqual([]);
-    mic.level = 0.3; // the child says "A", clearly over the music
+    mic.level = 0.16; // the child says "A" in a normal voice (about 0.15) over the music
     clock.tick();
     expect(raw).toEqual([{ timestamp: 420, on: true }]);
-    mic.level = 0.15; // the voice ends; the music goes on (under the raised release threshold 0.1625)
+    mic.level = 0.09; // the voice ends; the music fades (under the release threshold, the normal gate 0.1)
     clock.tick();
     expect(raw.map((r) => r.on)).toEqual([true, false]);
   });

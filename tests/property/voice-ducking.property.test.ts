@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
   DUCK_FACTOR,
-  DUCK_MIN_LIFT,
+  DUCK_FLOOR,
   addDuckWindow,
   applyHysteresis,
   duckedGate,
@@ -28,22 +28,23 @@ const windowsArb = fc.array(
 );
 
 describe('voice ducking: the rule', () => {
-  // Feature: console-shell, Property 33: While the app plays its own sound the voice gate is raised to at least 2.5 times the gate and at least 0.06 above it
-  it('Property 33: the ducked gate is at least DUCK_FACTOR times the gate and at least DUCK_MIN_LIFT above it', () => {
-    expect(DUCK_FACTOR).toBe(2.5);
-    expect(DUCK_MIN_LIFT).toBe(0.06);
+  // Feature: console-shell, Property 33: While the app plays its own sound the voice gate is raised (now to at least 1.5 times the gate and at least 0.1125; the spec's first rule was 2.5 times and 0.06 above it)
+  it('Property 33: the ducked gate is at least DUCK_FACTOR times the gate and at least DUCK_FLOOR, and above the gate', () => {
+    expect(DUCK_FACTOR).toBe(1.5);
+    expect(DUCK_FLOOR).toBe(0.1125);
     fc.assert(
       fc.property(fc.double({ min: 0, max: 1, noNaN: true }), (gate) => {
         const ducked = duckedGate(gate);
         expect(ducked).toBeGreaterThanOrEqual(gate * DUCK_FACTOR);
-        expect(ducked).toBeGreaterThanOrEqual(gate + DUCK_MIN_LIFT - 1e-12);
-        expect(ducked === gate * DUCK_FACTOR || ducked === gate + DUCK_MIN_LIFT).toBe(true);
+        expect(ducked).toBeGreaterThanOrEqual(DUCK_FLOOR);
+        if (gate > 0) expect(ducked).toBeGreaterThan(gate);
+        expect(ducked === gate * DUCK_FACTOR || ducked === DUCK_FLOOR).toBe(true);
       }),
       { numRuns: 300 },
     );
   });
 
-  // Feature: console-shell, Property 33: While the app plays its own sound the voice gate is raised to at least 2.5 times the gate and at least 0.06 above it
+  // Feature: console-shell, Property 33: While the app plays its own sound the voice gate is raised (now to at least 1.5 times the gate and at least 0.1125; the spec's first rule was 2.5 times and 0.06 above it)
   it('Property 33: the raised release threshold stays between the normal gate and the ducked gate (sane hysteresis)', () => {
     fc.assert(
       fc.property(settingsArb, (settings) => {
@@ -58,7 +59,7 @@ describe('voice ducking: the rule', () => {
     );
   });
 
-  // Feature: console-shell, Property 33: While the app plays its own sound the voice gate is raised to at least 2.5 times the gate and at least 0.06 above it
+  // Feature: console-shell, Property 33: While the app plays its own sound the voice gate is raised (now to at least 1.5 times the gate and at least 0.1125; the spec's first rule was 2.5 times and 0.06 above it)
   it('Property 33: outside every own-sound window the gate is the normal one; inside one it is the ducked one', () => {
     fc.assert(
       fc.property(settingsArb, windowsArb, fc.integer({ min: 0, max: 5000 }), (settings, raw, t) => {

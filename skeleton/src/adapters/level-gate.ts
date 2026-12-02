@@ -25,19 +25,25 @@ export function applyHysteresis(
 // Ducking: a raised gate while the app plays its own sound
 
 /** While the app plays its own sound, the voice must be at least this many times the gate... */
-export const DUCK_FACTOR = 2.5;
-/** ...and at least this much above it (a low calibrated gate still gets a clear lift). */
-export const DUCK_MIN_LIFT = 0.06;
+export const DUCK_FACTOR = 1.5;
+/**
+ * ...and at least this loud: what is left of the app's music in the microphone (with echo
+ * cancellation) stays under it. 0.1125 is the ducked gate that kept the Music Box from
+ * hearing itself with the first default gate (0.045 times 2.5).
+ */
+export const DUCK_FLOOR = 0.1125;
 
 /**
  * The gate while the app plays its own sound (a music phrase, a chime): the larger of
- * `gate * DUCK_FACTOR` and `gate + DUCK_MIN_LIFT`. With echo cancellation on, what is left
- * of the app's music in the microphone stays under it; a child's voice is clearly over it.
- * A non-positive gate counts as 0 (the lift alone).
+ * `gate * DUCK_FACTOR` and `DUCK_FLOOR`. The music in the microphone is about the same
+ * whatever the gate, so the floor keeps it out; the factor keeps a clear step over a high
+ * gate. With the default gate 0.1 a normal voice (about 0.15 at a laptop) counts over the
+ * Music Box; the first rule (2.5 times the gate, at least 0.06 over it) asked 0.25 there,
+ * so the child had to wait for each phrase to end. A non-positive gate counts as 0.
  */
 export function duckedGate(gate: number): number {
   const g = Number.isFinite(gate) && gate > 0 ? gate : 0;
-  return Math.max(g * DUCK_FACTOR, g + DUCK_MIN_LIFT);
+  return Math.max(g * DUCK_FACTOR, DUCK_FLOOR);
 }
 
 /**
