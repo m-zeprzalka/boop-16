@@ -104,7 +104,13 @@ Not used: no Kiro Powers (add-ons installed with `kiro-cli powers install`) were
 
 ## Where Kiro surprised me
 
-[TODO: Michał]
+What surprised me most was how precise the prompts and instructions are that Kiro writes for the AI: the requirements, the designs and the task lists. This made the work much easier and much faster, and it let me turn the idea into a working app far sooner.
+
+The project kept to clear rules from the first day to the last, and the work stayed in order. The AI models followed what was set in the `.kiro` folder. This gave the work a system, and it stopped the model from making things up or drifting away from the plan we set at the very start. With normal prompting I often have to repeat what I wrote before, and the model loses the thread or moves away from what we agreed at the start of the project. Working with Kiro kept a good standard of work, improved the quality of the final product and made the build faster.
+
+Two more things showed me how strong this is. The rules were not only written down: Kiro turned the correctness properties in the designs into property-based tests, so the code checks them on every test run. And when our Kiro credits ran out, the specs and the steering in `.kiro/`, with the tests Kiro had set up, kept guiding the rest of the work, so the project kept its direction.
+
+In the future I will consider Kiro again, especially for larger projects. I will certainly keep testing it on projects where splitting the work into tasks for AI agents is an important part of the job.
 
 ## Evidence log
 

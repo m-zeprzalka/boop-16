@@ -66,6 +66,10 @@ The most useful changes came from a therapist and from children trying it, and m
 
 At first a highlight walked over the cartridges by itself. After a therapist tried it, we made it simpler: now nothing moves, starts or listens until someone clicks. I had added blowing into the microphone as a signal, but a child blowing hard can get dizzy, so blowing is gone. Children with small lungs speak quietly, so at first we made the voice level very low. Then a therapist's quiet voice across the room moved the ghost, so now the voice must come from close to the device, and the therapist can make the microphone more sensitive for a very quiet child. On one phone the camera switched off after a moment, because the graphics chip could not run the face model; now the model moves to the processor by itself. And on the first game the camera adjusts its light, which made the first move on its own; now the console waits for a calm face and says "Get ready…".
 
+## What the therapists said
+
+The therapists who tried it were very happy with it as a way to support therapy and to keep working with children at home. What they valued most is that every game can be matched to what each child can do. They want to keep developing it with us, and they reminded us that new games can always be added: the only limit is our imagination.
+
 ## What's next
 
 We built a console and six cartridges in nine days with Kiro. With longer tests with children and therapists, the same template can grow into a library of games for different needs.

@@ -40,4 +40,4 @@ Not used.
 
 ## Where Kiro surprised me
 
-[TODO: Michał]
+How precise the prompts and instructions are that Kiro writes for the AI: the requirements, the designs and the task lists. It made the work much easier and much faster, and the idea became a working app far sooner. The AI models followed the rules in `.kiro/` for the whole project. This kept the work in order and stopped the model from making things up or drifting away from the plan set at the start. With normal prompting I often have to repeat myself, and the model loses the thread. The rules were also tested: Kiro turned the correctness properties in the designs into property-based tests. Even after our Kiro credits ran out, the specs, the steering and those tests kept the project on the same path. I will consider Kiro again for larger projects, especially where the work is split into tasks for AI agents.

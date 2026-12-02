@@ -61,7 +61,7 @@ The stack is TypeScript (strict), Phaser 3 and Vite. All pixel art is drawn in c
 ## Accomplishments that we're proud of
 
 - A console and six games that a child can play with one tap, one sound or one movement of the mouth.
-- A therapist and children already tried it, and their feedback changed the design.
+- Therapists and children already tried it, and their feedback changed the design. The therapists were very happy with it as a way to support therapy and to keep working with children at home. They valued most that every game can be matched to what each child can do, and they want to keep developing it with us.
 - 1649 automated tests, including property-based tests and invariants that prove every cartridge can be finished with one signal.
 - No accounts, no server, nothing recorded, and it works offline.
 - Everything you see and hear is made in code: the pixel art, the font and the sounds.
