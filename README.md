@@ -1,16 +1,51 @@
-# Skeleton Key
+# BOOP-16
 
-**"One signal opens every game."**
+**One boop. Every game.**
 
 [Wersja polska](README.pl.md)
 
-Skeleton Key is a friendly retro game console in the browser, the **OLINEK-16BIT**, with small Halloween games for children with motor or speech difficulties. Every game is played with **one on/off signal**: a tap (any key, a tap on the screen, or an assistive switch that acts as a key), the child's voice, a face gesture seen by the front camera (the mouth opening, or the eyes opening wide: for a child who can neither tap nor speak), or, on a phone or a tablet, a movement of the phone. You choose the way to play on the TV at the start of every game. A therapist can fine-tune the timing and the number of repetitions, then send the parent a link, so the child can play the same exercise at home. It supports exercises set by a therapist.
+Children with disabilities are mostly left out of games. Most games need two fast hands. Many children in therapy can make one movement, one sound, or only move their mouth.
 
-It is also a template: the console, the signal engine, the settings panel and the shared art live in `skeleton/`, and every game is a separate app in `apps/`. A new folder with a valid `cartridge.json` appears on the shelf by itself.
+**BOOP-16** is a retro game console in the browser where every game is played with **one signal**. The therapist picks the signal that fits the child: one tap or one key, a sound, a phone movement, or opening the mouth.
+
+- **Play it:** https://kiroween-2026-eta.vercel.app/ (in the browser on a computer, tablet or phone; nothing to install)
+- **Video:** [TODO: Michał]
+- **Guide for therapists and parents** (EN and PL): https://kiroween-2026-eta.vercel.app/guide.html
+- **Signal test page:** https://kiroween-2026-eta.vercel.app/debug.html
+
+*Developed as "Skeleton Key", released as BOOP-16.* A "boop" is a light tap: the one signal a child plays every game with. It hides the ghost's "boo", and 16 stands for the 16-bit console. The working name stays in `.kiro/`, which records the work as it happened.
+
+## Who it is for
+
+- **Children with cerebral palsy and weak hands:** one tap or one key, a fun way to practise hand and eye–hand work.
+- **Children who cannot use their hands well:** play with their voice.
+- **Children who cannot make sounds easily:** play by opening their mouth (on-device camera, nothing recorded).
+
+**Therapy at home.** The therapist sets the game in the center and sends one link. At home the child keeps practising with the same settings, like other kids play games.
+
+**Hand and speech exercises.** The games support hand therapy and speech therapy exercises set by a therapist: one movement at the right moment, a long hold, and letters, numbers or animals to say out loud. Not a medical device.
+
+In Poland we found very few games made for these children.
+
+## What it does
+
+BOOP-16 is a friendly retro game console with six small Halloween games. Every game is played with **one on/off signal**: a tap (any key, a tap on the screen, or an assistive switch that acts as a key), the child's voice, a face gesture seen by the front camera (the mouth opening, or the eyes opening wide: for a child who can neither tap nor speak), or, on a phone or a tablet, a movement of the phone. You choose the way to play on the TV at the start of every game. A therapist can fine-tune the timing and the number of repetitions, then send the parent a link, so the child can play the same exercise at home.
+
+## Why Skeleton Crew
+
+We submit to **Skeleton Crew**. The retro console and the friendly Halloween style are design choices that make the template easy to understand for children, parents and therapists.
+
+| Layer | What it is | Role |
+| --- | --- | --- |
+| **Template (Skeleton Crew)** | The console in `skeleton/`; every game is a cartridge in `apps/` | **The core of the entry** |
+| Retro | A 16-bit console, cartridges, the insert animation, a CRT TV | A design choice: an easy picture of "one console, many games" |
+| Halloween | Friendly ghosts, pumpkins, candles | A design choice: fun without fear ("scare me, then make it easy") |
+
+The console is the template. Every game is a cartridge in its own folder. A new folder with a `cartridge.json` appears on the shelf by itself. The console, the signal engine, the settings panel and the shared art live in `skeleton/`; the six games in `apps/` import only from `skeleton/src/index.ts` and never from each other. See [How the template works](#how-the-template-works) and [Add a new cartridge](#add-a-new-cartridge).
 
 ## Try it
 
-**Live:** https://m-zeprzalka.github.io/kiroween-2026/
+**Live:** https://kiroween-2026-eta.vercel.app/
 
 Nothing starts on its own. Every step is a click or a tap:
 
@@ -23,25 +58,29 @@ Nothing starts on its own. Every step is a click or a tap:
 - On the wall: a **sun/moon switch** for the day or night look of the console and every game, a small **EN/PL** key, and the **sticker book** that opens the sticker album. The console starts in English; Polish comes only from that key, the settings or a link with `lang=pl` (the browser's language is not used).
 - On the TV and the shelf the games stand in one order: Candle Keeper, Pumpkin Catch, Ghost Hop, Ghost Glide, Magic Pot, Music Box. After a game (on the completion screen or the summary) a click on another cartridge starts it straight away: the one in the console goes back to the shelf.
 - The **gear** key opens the settings: language, day or night, volume, high contrast and "Reset to default settings". A number changes only with big **−** and **+** buttons (no sliders, so a finger scrolling the panel never changes anything), and every change shows **Undo** for a few seconds. Everything else waits in a folded **Advanced settings (for therapists)** section: microphone calibration and sensitivity, the timing filters, a test area, repetitions, letters, numbers or **animals** on the steps, the timing window, game speed, the music box song, **one-switch scanning** (a highlight moves by itself and one signal picks), **phone movement** (phones and tablets), the **face gesture** (mouth open or eyes wide) and its sensitivity, big screen, less movement, the sticker album (how many stickers, and "Clear the sticker album"), the link for the parent (also as a QR code to scan with the parent's phone) and the guide. With the defaults you never need them.
-- Each game also runs on its own page, for example `apps/music-box/`. `debug.html` shows the live microphone level, the gate and every signal event.
+- Each game also runs on its own page, for example `apps/music-box/`.
+- **Signal test page:** [`debug.html`](https://kiroween-2026-eta.vercel.app/debug.html) shows the live microphone level, the gate and every signal event (press, release, hold), so a therapist can check a child's tap, voice or switch before a game.
 
-**Guide for therapists and parents** (one page, EN and PL): [`guide.html`](https://m-zeprzalka.github.io/kiroween-2026/guide.html).
+**Guide for therapists and parents** (one page, EN and PL): [`guide.html`](https://kiroween-2026-eta.vercel.app/guide.html).
 
-**Install and offline.** Skeleton Key is an installable web app. Open it once while online, then choose "Install app" (Chrome, Edge, Android) or Share, then "Add to Home Screen" (Safari on iPhone and iPad). After that first visit the console, every game and the therapist's settings links work with no network. The app caches only its own files, and nothing is sent anywhere.
+**Install and offline.** BOOP-16 is an installable web app. Open it once while online, then choose "Install app" (Chrome, Edge, Android) or Share, then "Add to Home Screen" (Safari on iPhone and iPad). After that first visit the console, every game and the therapist's settings links work with no network. The app caches only its own files, and nothing is sent anywhere.
 
-## What is new
+## Features
 
-- **A sticker album, and animals on the steps.** 24 cute animal stickers, drawn in code like everything else. A finished game earns a new one ("New sticker!"), and a sticker book on the wall opens the album on the TV; it is kept on this device only. A hidden option in the advanced settings puts the same animals on the game plates instead of letters (Ghost Hop's clouds, Candle Keeper's signs, Ghost Glide's lanterns, Magic Pot's cards); with the voice, the Music Box and Pumpkin Catch cards then show an animal to name. Letters stay the default.
-- **Play with the face** (for a child who can neither tap nor speak). Choose **Face** and the child opens the mouth (or, in the Advanced settings, opens the eyes wide): the front camera and a small face model running on the device turn that into the same one signal, so all six games work with it. A small mirrored camera picture with a meter stands with the instructions (they say "Move into the camera view" until the face is in view); the gesture must be held a moment, so talking or a glance does not count, and with no face nothing counts. Nothing leaves the device: the model comes from this site and is downloaded only the first time a child plays with the face.
-- **The game first** (after trying it on phones). On a phone or a tablet held upright, and on a 4:3 tablet, the instructions are now a small strip under the TV in plain body text with a small icon, so the game is the biggest thing on the screen; on a phone held sideways they are a compact column, and on a computer they are the same small strip under the TV. A **speaker key** on the instructions reads them aloud with the browser's own voice (English or Polish, a voice on the device only), only when tapped; while it speaks, the microphone does not count it. The link for the parent also shows as a **QR code** in the settings.
-- **Clearer while playing** (after the first tests with children). The game's instructions moved off the TV picture, beside it or above it, so they never hide the game. The settings change only with big − and + buttons, with Undo after every change. A child can speak over the Music Box: the microphone runs with echo cancellation, and while the console plays its own sound the voice must be clearly louder than the gate instead of being ignored. Softer sounds, a slightly higher voice gate against room noise, a click on another cartridge after a game starts it, English by default, the games in a fixed order and a clear microphone icon for the voice.
-- **Simple and fool-proof** (after a therapist tried it). Nothing moves, starts or listens until you click: the highlight no longer walks over the cartridges, a stray signal never starts a game, the microphone is on only during a game played with the voice, and the settings never open by themselves. The TV shows the games with their names, the way to play is chosen at the start of every game, every game tells the child what to do, EJECT is now **End**, and the settings show five things, with the rest folded away for therapists. One-switch scanning is still there, as an Advanced option. Blowing was withdrawn as a signal: a child blowing hard into the microphone can get dizzy.
 - **One signal, four bodies.** A key or switch, the voice, a face gesture and a tilt of the phone all become the same on/off timeline. One pure signal engine turns it into `press`, `release` and `hold`, so every game works with every source, and a game never knows where the signal came from.
 - **The therapist's timing, in every game.** Acceptance delay (tremor, accidental touches), ignore-repeat window (double hits) and hold threshold are applied once, in the engine, before any game sees a signal.
 - **One link instead of an account.** All settings travel in the URL. The therapist copies one link for the parent, or lets the parent scan it as a QR code; nothing is stored on a server, because there is none.
+- **Play with the face** (for a child who can neither tap nor speak). Choose **Face** and the child opens the mouth (or, in the Advanced settings, opens the eyes wide): the front camera and a small face model running on the device turn that into the same one signal, so all six games work with it. A small mirrored camera picture with a meter stands with the instructions (they say "Move into the camera view" until the face is in view); the gesture must be held a moment, so talking or a glance does not count, and with no face nothing counts. Nothing leaves the device: the model comes from this site and is downloaded only the first time a child plays with the face.
+- **A sticker album, and animals on the steps.** 24 cute animal stickers, drawn in code like everything else. A finished game earns a new one ("New sticker!"), and a sticker book on the wall opens the album on the TV; it is kept on this device only. A hidden option in the advanced settings puts the same animals on the game plates instead of letters (Ghost Hop's clouds, Candle Keeper's signs, Ghost Glide's lanterns, Magic Pot's cards); with the voice, the Music Box and Pumpkin Catch cards then show an animal to name. Letters stay the default.
 - **Playable with one signal, proven.** Property-based and invariant tests find every cartridge on disk and prove that it can be finished with one signal for any filter settings, that progress never goes down and that the summary counts every accepted signal.
 - **Made for the child who plays it.** In a game, Space from an assistive switch is always a signal, never a menu action; the screen never sleeps during a game; long touches open no menus; the game zooms to fill the screen on phones and tablets; a day and a night look; high contrast; reduced motion; soft, quiet sounds; defaults that suit small children (a quiet voice counts, a short hold, a small tilt, the alphabet on the steps); no losing and no flashing.
 - **A template.** A new folder in `apps/` with a `cartridge.json` is a new cartridge on the shelf. The `new-cartridge` Kiro skill writes the spec and the files.
+
+### Changed after testing with children and a therapist
+
+- **Simple and fool-proof** (after a therapist tried it). Nothing moves, starts or listens until you click: the highlight no longer walks over the cartridges, a stray signal never starts a game, the microphone is on only during a game played with the voice, and the settings never open by themselves. The TV shows the games with their names, the way to play is chosen at the start of every game, every game tells the child what to do, EJECT is now **End**, and the settings show five things, with the rest folded away for therapists. One-switch scanning is still there, as an Advanced option. Blowing was withdrawn as a signal: a child blowing hard into the microphone can get dizzy.
+- **Clearer while playing** (after the first tests with children). The game's instructions moved off the TV picture, beside it or above it, so they never hide the game. The settings change only with big − and + buttons, with Undo after every change. A child can speak over the Music Box: the microphone runs with echo cancellation, and while the console plays its own sound the voice must be clearly louder than the gate instead of being ignored. Softer sounds, a slightly higher voice gate against room noise, a click on another cartridge after a game starts it, English by default, the games in a fixed order and a clear microphone icon for the voice.
+- **The game first** (after trying it on phones). On a phone or a tablet held upright, and on a 4:3 tablet, the instructions are now a small strip under the TV in plain body text with a small icon, so the game is the biggest thing on the screen; on a phone held sideways they are a compact column, and on a computer they are the same small strip under the TV. A **speaker key** on the instructions reads them aloud with the browser's own voice (English or Polish, a voice on the device only), only when tapped; while it speaks, the microphone does not count it. The link for the parent also shows as a **QR code** in the settings.
 
 ## The games
 
@@ -87,10 +126,10 @@ npm run typecheck    # TypeScript, strict
 npm test             # every test: unit, property-based (fast-check) and invariant
 npm run test:skeleton    # unit and property tests
 npm run test:invariants  # every cartridge is playable with one signal
-npm run build        # static build for GitHub Pages in dist/
+npm run build        # static build in dist/
 ```
 
-Hosting: GitHub Pages serves the site under `/kiroween-2026/` (the default base path). Vercel serves it at the domain root: `vercel.json` builds with `BASE_PATH=/`, and any other root host can do the same.
+Hosting: the live app runs on Vercel at the domain root (`vercel.json` builds with `BASE_PATH=/`). Without `BASE_PATH` the build uses the base path `/kiroween-2026/`, the one GitHub Pages would use; any static host works.
 
 The microphone, the camera and the motion sensor need HTTPS (or localhost). Phone movement is offered on phones and tablets once it is turned on in the Advanced settings; on iPhone it asks for permission when you tap **Move**. **Face** is offered wherever the browser sees a camera. The face model's files (about 15 MB: the MediaPipe WebAssembly runtime and `skeleton/face/face_landmarker.task`) are served by the site itself from `face/` and downloaded only the first time a child plays with the face; the offline cache keeps them from then on, and nobody else ever downloads them.
 
@@ -104,9 +143,9 @@ The microphone gives only a level, which is never stored, and it is on only duri
 
 Not a medical device. It supports exercises set by a therapist.
 
-## Therapist feedback
+## What's next
 
-<!-- To be filled in. -->
+We built a console and six cartridges in nine days with Kiro. With longer tests with children and therapists, the same template can grow into a library of games for different needs.
 
 ## Libraries
 
@@ -125,11 +164,11 @@ All art is drawn in code as pixel arrays (the app icons too: they are rendered a
 
 The QR code of the parent link comes from our own small encoder (`skeleton/src/console/qr-code.ts`, checked against the standard's test vectors), and reading aloud uses the browser's built-in speech synthesis: no library for either.
 
-The type is ours too: **Olinek Pixel**, a proportional pixel font with a regular and a bold cut (Polish letters included), drawn as pixel data in `skeleton/src/console/art/font.ts`. The canvas draws its pixels; the build turns the same pixels into two small TrueType files for the settings panel and the guide, so every word in the app, on the TV and in the DOM, is set in one face. No font files from elsewhere.
+The type is ours too: **BOOP Pixel**, a proportional pixel font with a regular and a bold cut (Polish letters included), drawn as pixel data in `skeleton/src/console/art/font.ts`. The canvas draws its pixels; the build turns the same pixels into two small TrueType files for the settings panel and the guide, so every word in the app, on the TV and in the DOM, is set in one face. No font files from elsewhere.
 
 ## Disclosure
 
-Skeleton Key was built for Kiroween 2026, starting on 2026-11-25, with **Kiro in collaboration with Claude Opus 5.5** (Anthropic).
+BOOP-16 (working name "Skeleton Key") was built for Kiroween 2026, starting on 2026-11-25, with **Kiro in collaboration with Claude Opus 5.5** (Anthropic).
 
 - **Kiro** (CLI) did the larger part of the initial work and gave the project its spec-driven backbone: the specs, steering, hooks, custom agents, the `new-cartridge` skill and the MCP setup in `.kiro/`, and the first versions of the signal engine, the console, the therapist panel, the design system and the first games. The specs `signal-engine`, `console-shell`, `therapist-panel`, `retro-redesign`, `ghost-hop` and `candle-keeper` were made in Kiro. See `KIRO_USAGE.md`.
 - **Claude Opus 5.5** built on that work, following Kiro's specs and steering. From 2026-11-28, when our Kiro credits ran out, it did the refinements, fixes and later features: the remaining spec tasks, the later requirements, and the specs for the later features in the same `.kiro/specs` format, with pixel art, tests, reviews and English editing, keeping to the checks the Kiro hooks run (typecheck, tests, invariants).

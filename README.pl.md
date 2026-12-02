@@ -1,16 +1,51 @@
-# Skeleton Key
+# BOOP-16
 
-**„Jeden sygnał otwiera każdą grę."**
+**One boop. Every game.** („Jeden boop. Każda gra.")
 
 [English version](README.md)
 
-Skeleton Key to przyjazna konsola retro w przeglądarce, **OLINEK-16BIT**, z małymi halloweenowymi grami dla dzieci z trudnościami ruchowymi lub mowy. W każdą grę gra się **jednym sygnałem włącz/wyłącz**: klikaniem (dowolny klawisz, stuknięcie w ekran albo przełącznik wspomagający działający jak klawisz), głosem dziecka, ruchem twarzy widzianym przez przednią kamerę (otwarcie buzi albo szerokie otwarcie oczu: dla dziecka, które nie może ani stuknąć, ani mówić) albo, na telefonie lub tablecie, ruchem telefonu. Sposób gry wybierasz na ekranie telewizora na początku każdej gry. Terapeuta może dostroić czasy i liczbę powtórzeń, a potem wysłać rodzicowi link, żeby dziecko mogło zagrać w to samo ćwiczenie w domu. Wspiera ćwiczenia zadane przez terapeutę.
+Dzieci z niepełnosprawnościami są w większości pomijane przez gry. Większość gier wymaga dwóch szybkich rąk. Wiele dzieci w terapii potrafi wykonać jeden ruch, wydać jeden dźwięk albo tylko poruszyć ustami.
 
-To także szablon: konsola, silnik sygnału, panel ustawień i wspólna grafika są w `skeleton/`, a każda gra to osobna aplikacja w `apps/`. Nowy folder z poprawnym `cartridge.json` sam pojawia się na półce.
+**BOOP-16** to konsola retro w przeglądarce, w której w każdą grę gra się **jednym sygnałem**. Terapeuta wybiera sygnał dopasowany do dziecka: jedno stuknięcie lub jeden klawisz, dźwięk, ruch telefonu albo otwarcie buzi.
+
+- **Zagraj:** https://kiroween-2026-eta.vercel.app/ (w przeglądarce na komputerze, tablecie albo telefonie; niczego nie trzeba instalować; język zmienia klawisz EN/PL na ścianie)
+- **Wideo:** [TODO: Michał]
+- **Instrukcja dla terapeuty i rodzica** (EN i PL): https://kiroween-2026-eta.vercel.app/guide.html#pl
+- **Strona testu sygnałów:** https://kiroween-2026-eta.vercel.app/debug.html
+
+*Opracowany jako „Skeleton Key", wydany jako BOOP-16.* „Boop" to lekkie stuknięcie: jeden sygnał, którym dziecko steruje każdą grą. W środku kryje się „boo" duszka, a 16 to 16-bitowa konsola. Robocza nazwa zostaje w `.kiro/`, który zapisuje pracę tak, jak przebiegała.
+
+## Dla kogo
+
+- **Dzieci z mózgowym porażeniem dziecięcym i niedowładem rąk:** jedno stuknięcie lub jeden klawisz, ciekawy sposób na ćwiczenie ręki i pracy oko–ręka.
+- **Dzieci, które nie mogą sprawnie używać rąk:** gra głosem.
+- **Dzieci, którym trudno wydawać dźwięki:** gra otwieraniem buzi (kamera na urządzeniu, nic nie jest nagrywane).
+
+**Terapia w domu.** Terapeuta ustawia grę w ośrodku i wysyła jeden link. W domu dziecko ćwiczy dalej z tymi samymi ustawieniami, tak jak inne dzieci grają w gry.
+
+**Ćwiczenia ręki i mowy.** Gry wspierają ćwiczenia z terapii ręki i terapii logopedycznej zadane przez terapeutę: jeden ruch we właściwej chwili, długie przytrzymanie oraz litery, liczby albo zwierzęta do powiedzenia na głos. To nie jest wyrób medyczny.
+
+W Polsce znaleźliśmy bardzo mało gier stworzonych dla tych dzieci.
+
+## Co robi
+
+BOOP-16 to przyjazna konsola retro z sześcioma małymi halloweenowymi grami. W każdą grę gra się **jednym sygnałem włącz/wyłącz**: klikaniem (dowolny klawisz, stuknięcie w ekran albo przełącznik wspomagający działający jak klawisz), głosem dziecka, ruchem twarzy widzianym przez przednią kamerę (otwarcie buzi albo szerokie otwarcie oczu: dla dziecka, które nie może ani stuknąć, ani mówić) albo, na telefonie lub tablecie, ruchem telefonu. Sposób gry wybierasz na ekranie telewizora na początku każdej gry. Terapeuta może dostroić czasy i liczbę powtórzeń, a potem wysłać rodzicowi link, żeby dziecko mogło zagrać w to samo ćwiczenie w domu.
+
+## Dlaczego Skeleton Crew
+
+Zgłaszamy projekt w kategorii **Skeleton Crew**. Konsola retro i przyjazny halloweenowy styl to wybory projektowe, dzięki którym szablon jest łatwy do zrozumienia dla dzieci, rodziców i terapeutów.
+
+| Warstwa | Co to jest | Rola |
+| --- | --- | --- |
+| **Szablon (Skeleton Crew)** | Konsola w `skeleton/`; każda gra to kartridż w `apps/` | **Rdzeń zgłoszenia** |
+| Retro | Konsola 16-bit, kartridże, animacja wkładania, telewizor CRT | Wybór projektowy: zrozumiała metafora „jedna konsola, wymienne gry" |
+| Halloween | Przyjazne duszki, dynie, świece | Wybór projektowy: zabawa bez strachu („scare me, then make it easy") |
+
+Konsola jest szablonem. Każda gra to kartridż we własnym folderze. Nowy folder z plikiem `cartridge.json` sam pojawia się na półce. Konsola, silnik sygnału, panel ustawień i wspólna grafika są w `skeleton/`; sześć gier w `apps/` importuje tylko z `skeleton/src/index.ts` i nigdy z siebie nawzajem. Zobacz [Jak działa szablon](#jak-działa-szablon) i [Dodaj nowy kartridż](#dodaj-nowy-kartridż).
 
 ## Wypróbuj
 
-**Online:** https://m-zeprzalka.github.io/kiroween-2026/
+**Online:** https://kiroween-2026-eta.vercel.app/
 
 Nic nie rusza samo. Każdy krok to kliknięcie albo stuknięcie:
 
@@ -23,25 +58,29 @@ Nic nie rusza samo. Każdy krok to kliknięcie albo stuknięcie:
 - Na ścianie: przełącznik **słońce/księżyc** (wygląd dzienny lub nocny konsoli i wszystkich gier), mały klawisz **EN/PL** i **album z naklejkami**. Konsola startuje po angielsku; polski włącza tylko ten klawisz, ustawienia albo link z `lang=pl` (język przeglądarki nie ma znaczenia).
 - Na telewizorze i na półce gry stoją w stałej kolejności: Strażnik Świecy, Łap Dynię, Skok Duszka, Lot Duszka, Magiczny Kociołek, Pozytywka. Po grze (na ekranie końca gry albo w podsumowaniu) kliknięcie innego kartridża od razu go uruchamia: ten z konsoli wraca na półkę.
 - Klawisz z **zębatką** otwiera ustawienia: język, dzień czy noc, głośność, wysoki kontrast i „Przywróć ustawienia domyślne". Liczby zmienia się tylko dużymi przyciskami **−** i **+** (bez suwaków, więc palec przewijający panel niczego nie zmieni), a po każdej zmianie przez kilka sekund widać **Cofnij**. Reszta czeka w zwiniętej sekcji **Ustawienia zaawansowane (dla terapeuty)**: kalibracja i czułość mikrofonu, filtry czasowe, pole testowe, powtórzenia, litery, liczby lub **zwierzęta** na krokach, okno złapania, tempo gry, melodia pozytywki, **skanowanie jednym przyciskiem** (podświetlenie przesuwa się samo, a jeden sygnał wybiera), **ruch telefonu** (telefony i tablety), **ruch twarzy** (otwarta buzia albo szeroko otwarte oczy) i jego czułość, duży ekran, mniej ruchu, album z naklejkami (ile naklejek i „Wyczyść album z naklejkami"), link dla rodzica (także jako kod QR do zeskanowania telefonem rodzica) i instrukcja. Przy ustawieniach domyślnych nie są potrzebne.
-- Każda gra działa też na własnej stronie, np. `apps/music-box/`. `debug.html` pokazuje na żywo poziom mikrofonu, próg i każde zdarzenie sygnału.
+- Każda gra działa też na własnej stronie, np. `apps/music-box/`.
+- **Strona testu sygnałów:** [`debug.html`](https://kiroween-2026-eta.vercel.app/debug.html) pokazuje na żywo poziom mikrofonu, próg i każde zdarzenie sygnału (press, release, hold), więc terapeuta może sprawdzić stuknięcie, głos albo przełącznik dziecka przed grą.
 
-**Instrukcja dla terapeuty i rodzica** (jedna strona, EN i PL): [`guide.html`](https://m-zeprzalka.github.io/kiroween-2026/guide.html#pl).
+**Instrukcja dla terapeuty i rodzica** (jedna strona, EN i PL): [`guide.html`](https://kiroween-2026-eta.vercel.app/guide.html#pl).
 
-**Instalacja i tryb offline.** Skeleton Key to aplikacja webowa, którą można zainstalować. Otwórz ją raz z internetem, a potem wybierz „Zainstaluj aplikację" (Chrome, Edge, Android) albo Udostępnij, potem „Do ekranu początkowego" (Safari na iPhonie i iPadzie). Po pierwszej wizycie konsola, każda gra i linki z ustawieniami od terapeuty działają bez sieci. Aplikacja zapisuje tylko własne pliki i niczego nigdzie nie wysyła.
+**Instalacja i tryb offline.** BOOP-16 to aplikacja webowa, którą można zainstalować. Otwórz ją raz z internetem, a potem wybierz „Zainstaluj aplikację" (Chrome, Edge, Android) albo Udostępnij, potem „Do ekranu początkowego" (Safari na iPhonie i iPadzie). Po pierwszej wizycie konsola, każda gra i linki z ustawieniami od terapeuty działają bez sieci. Aplikacja zapisuje tylko własne pliki i niczego nigdzie nie wysyła.
 
-## Co nowego
+## Funkcje
 
-- **Album z naklejkami i zwierzęta na krokach.** 24 słodkie naklejki ze zwierzątkami, narysowane w kodzie jak cała reszta. Ukończona gra daje nową („Nowa naklejka!"), a album na ścianie otwiera się na ekranie telewizora; jest zapisany tylko na tym urządzeniu. Ukryta opcja w ustawieniach zaawansowanych pokazuje te same zwierzęta na planszach gier zamiast liter (chmurki Skoku Duszka, tabliczki Strażnika Świecy, lampiony Lotu Duszka, karteczki Magicznego Kociołka); przy grze głosem karty Pozytywki i Łap Dynię pokazują wtedy zwierzątko do nazwania. Domyślnie zostają litery.
-- **Gra twarzą** (dla dziecka, które nie może ani stuknąć, ani mówić). Wybierz **Twarz**, a dziecko otwiera buzię (albo, w ustawieniach zaawansowanych, szeroko otwiera oczy): przednia kamera i mały model twarzy działający na urządzeniu zamieniają to w ten sam jeden sygnał, więc działa z nim każda z sześciu gier. Przy instrukcji widać mały lustrzany obraz z kamery z miernikiem (instrukcja mówi „Ustaw się przed kamerą", dopóki twarzy nie widać); ruch trzeba chwilę przytrzymać, więc mówienie czy spojrzenie się nie liczą, a bez twarzy nic się nie liczy. Nic nie opuszcza urządzenia: model pochodzi z tej strony i pobiera się dopiero przy pierwszej grze twarzą.
-- **Najpierw gra** (po próbach na telefonach). Na telefonie lub tablecie trzymanym pionowo i na tablecie 4:3 instrukcja jest teraz małym paskiem pod telewizorem, zwykłym tekstem z małą ikonką, więc gra jest największa na ekranie; na telefonie trzymanym poziomo to zwarta kolumna, a na komputerze ten sam mały pasek pod telewizorem. **Klawisz z głośniczkiem** na instrukcji czyta ją na głos wbudowanym głosem przeglądarki (po angielsku lub po polsku, tylko głos z urządzenia), wyłącznie po stuknięciu; gdy czyta, mikrofon tego nie liczy. Link dla rodzica jest też widoczny jako **kod QR** w ustawieniach.
-- **Czytelniej w czasie gry** (po pierwszych testach z dziećmi). Instrukcja gry zeszła z obrazu telewizora, obok niego albo nad niego, więc nigdy nie zasłania gry. Ustawienia zmienia się tylko dużymi przyciskami − i +, a po każdej zmianie jest Cofnij. Dziecko może mówić w czasie muzyki pozytywki: mikrofon działa z redukcją echa, a gdy konsola gra własny dźwięk, głos musi być wyraźnie głośniejszy od progu, zamiast być pomijany. Cichsze dźwięki, odrobinę wyższy próg głosu (mniej szumu z pokoju), kliknięcie innego kartridża po grze od razu go uruchamia, domyślnie angielski, gry w stałej kolejności i czytelna ikonka mikrofonu dla głosu.
-- **Prosto i bez pomyłek** (po wypróbowaniu przez terapeutę). Nic się nie rusza, nie startuje i nie słucha, dopóki nie klikniesz: podświetlenie nie wędruje już po kartridżach, przypadkowy sygnał nie uruchamia gry, mikrofon działa tylko w czasie gry na głos, a ustawienia nigdy nie otwierają się same. Telewizor pokazuje gry z nazwami, sposób gry wybiera się na początku każdej gry, każda gra mówi dziecku, co robić, EJECT to teraz **Zakończ**, a ustawienia pokazują pięć rzeczy, resztę chowając dla terapeuty. Skanowanie jednym przyciskiem zostało jako opcja zaawansowana. Dmuchanie wycofaliśmy jako sygnał: dziecku, które mocno dmucha w mikrofon, może się zakręcić w głowie.
 - **Jeden sygnał, cztery sposoby.** Klawisz lub przełącznik, głos, ruch twarzy i przechylenie telefonu dają tę samą oś czasu włącz/wyłącz. Jeden czysty silnik sygnału zamienia ją na `press`, `release` i `hold`, więc każda gra działa z każdym źródłem, a gra nigdy nie wie, skąd przyszedł sygnał.
 - **Czasy terapeuty w każdej grze.** Opóźnienie akceptacji (drżenie, przypadkowy dotyk), okno ignorowania powtórzeń (podwójne uderzenia) i próg przytrzymania są stosowane raz, w silniku, zanim gra zobaczy sygnał.
 - **Jeden link zamiast konta.** Wszystkie ustawienia są w adresie URL. Terapeuta kopiuje jeden link dla rodzica albo daje go zeskanować jako kod QR; nic nie jest zapisywane na serwerze, bo go nie ma.
+- **Gra twarzą** (dla dziecka, które nie może ani stuknąć, ani mówić). Wybierz **Twarz**, a dziecko otwiera buzię (albo, w ustawieniach zaawansowanych, szeroko otwiera oczy): przednia kamera i mały model twarzy działający na urządzeniu zamieniają to w ten sam jeden sygnał, więc działa z nim każda z sześciu gier. Przy instrukcji widać mały lustrzany obraz z kamery z miernikiem (instrukcja mówi „Ustaw się przed kamerą", dopóki twarzy nie widać); ruch trzeba chwilę przytrzymać, więc mówienie czy spojrzenie się nie liczą, a bez twarzy nic się nie liczy. Nic nie opuszcza urządzenia: model pochodzi z tej strony i pobiera się dopiero przy pierwszej grze twarzą.
+- **Album z naklejkami i zwierzęta na krokach.** 24 słodkie naklejki ze zwierzątkami, narysowane w kodzie jak cała reszta. Ukończona gra daje nową („Nowa naklejka!"), a album na ścianie otwiera się na ekranie telewizora; jest zapisany tylko na tym urządzeniu. Ukryta opcja w ustawieniach zaawansowanych pokazuje te same zwierzęta na planszach gier zamiast liter (chmurki Skoku Duszka, tabliczki Strażnika Świecy, lampiony Lotu Duszka, karteczki Magicznego Kociołka); przy grze głosem karty Pozytywki i Łap Dynię pokazują wtedy zwierzątko do nazwania. Domyślnie zostają litery.
 - **Da się przejść jednym sygnałem i to jest udowodnione.** Testy property-based i niezmienniki same znajdują każdy kartridż i dowodzą, że da się go ukończyć jednym sygnałem przy dowolnych ustawieniach filtrów, że postęp nigdy nie spada, a podsumowanie liczy każdy przyjęty sygnał.
 - **Zrobione dla dziecka, które gra.** W grze spacja z przełącznika wspomagającego zawsze jest sygnałem, nigdy akcją menu; ekran nie gaśnie w czasie gry; długi dotyk nie otwiera menu; na telefonie i tablecie gra przybliża się na cały ekran; wygląd dzienny i nocny; wysoki kontrast; ograniczony ruch; ciche, łagodne dźwięki; ustawienia domyślne dla małych dzieci (liczy się cichy głos, krótkie przytrzymanie, mały ruch, alfabet na kolejnych krokach); nie da się przegrać, nic nie miga.
 - **Szablon.** Nowy folder w `apps/` z `cartridge.json` to nowy kartridż na półce. Skill Kiro `new-cartridge` pisze spec i pliki.
+
+### Zmiany po testach z dziećmi i terapeutą
+
+- **Prosto i bez pomyłek** (po wypróbowaniu przez terapeutę). Nic się nie rusza, nie startuje i nie słucha, dopóki nie klikniesz: podświetlenie nie wędruje już po kartridżach, przypadkowy sygnał nie uruchamia gry, mikrofon działa tylko w czasie gry na głos, a ustawienia nigdy nie otwierają się same. Telewizor pokazuje gry z nazwami, sposób gry wybiera się na początku każdej gry, każda gra mówi dziecku, co robić, EJECT to teraz **Zakończ**, a ustawienia pokazują pięć rzeczy, resztę chowając dla terapeuty. Skanowanie jednym przyciskiem zostało jako opcja zaawansowana. Dmuchanie wycofaliśmy jako sygnał: dziecku, które mocno dmucha w mikrofon, może się zakręcić w głowie.
+- **Czytelniej w czasie gry** (po pierwszych testach z dziećmi). Instrukcja gry zeszła z obrazu telewizora, obok niego albo nad niego, więc nigdy nie zasłania gry. Ustawienia zmienia się tylko dużymi przyciskami − i +, a po każdej zmianie jest Cofnij. Dziecko może mówić w czasie muzyki pozytywki: mikrofon działa z redukcją echa, a gdy konsola gra własny dźwięk, głos musi być wyraźnie głośniejszy od progu, zamiast być pomijany. Cichsze dźwięki, odrobinę wyższy próg głosu (mniej szumu z pokoju), kliknięcie innego kartridża po grze od razu go uruchamia, domyślnie angielski, gry w stałej kolejności i czytelna ikonka mikrofonu dla głosu.
+- **Najpierw gra** (po próbach na telefonach). Na telefonie lub tablecie trzymanym pionowo i na tablecie 4:3 instrukcja jest teraz małym paskiem pod telewizorem, zwykłym tekstem z małą ikonką, więc gra jest największa na ekranie; na telefonie trzymanym poziomo to zwarta kolumna, a na komputerze ten sam mały pasek pod telewizorem. **Klawisz z głośniczkiem** na instrukcji czyta ją na głos wbudowanym głosem przeglądarki (po angielsku lub po polsku, tylko głos z urządzenia), wyłącznie po stuknięciu; gdy czyta, mikrofon tego nie liczy. Link dla rodzica jest też widoczny jako **kod QR** w ustawieniach.
 
 ## Gry
 
@@ -87,10 +126,10 @@ npm run typecheck    # TypeScript, tryb strict
 npm test             # wszystkie testy: jednostkowe, property-based (fast-check) i niezmienniki
 npm run test:skeleton    # testy jednostkowe i property
 npm run test:invariants  # każdy kartridż da się przejść jednym sygnałem
-npm run build        # statyczny build dla GitHub Pages w dist/
+npm run build        # statyczny build w dist/
 ```
 
-Hosting: GitHub Pages serwuje stronę pod `/kiroween-2026/` (domyślna ścieżka bazowa). Vercel serwuje ją od korzenia domeny: `vercel.json` buduje z `BASE_PATH=/`, a każdy inny hosting od korzenia może zrobić to samo.
+Hosting: aplikacja działa na Vercelu od korzenia domeny (`vercel.json` buduje z `BASE_PATH=/`). Bez `BASE_PATH` build używa ścieżki bazowej `/kiroween-2026/`, takiej, jakiej użyłby GitHub Pages; zadziała każdy statyczny hosting.
 
 Mikrofon, kamera i czujnik ruchu wymagają HTTPS (albo localhost). Ruch telefonu jest dostępny na telefonach i tabletach, gdy włączysz go w ustawieniach zaawansowanych; na iPhonie prosi o zgodę, gdy stukniesz **Ruch**. **Twarz** jest dostępna wszędzie, gdzie przeglądarka widzi kamerę. Pliki modelu twarzy (około 15 MB: środowisko WebAssembly MediaPipe i `skeleton/face/face_landmarker.task`) serwuje sama strona z folderu `face/` i pobierają się dopiero przy pierwszej grze twarzą; potem trzyma je pamięć offline, a nikt inny ich nie pobiera.
 
@@ -103,6 +142,10 @@ Z mikrofonu brany jest tylko poziom głośności, który nigdy nie jest zapisywa
 ## To nie jest wyrób medyczny
 
 To nie jest wyrób medyczny. Wspiera ćwiczenia zadane przez terapeutę.
+
+## Co dalej
+
+W dziewięć dni zbudowaliśmy z Kiro konsolę i sześć kartridży. Po dłuższych testach z dziećmi i terapeutami ten sam szablon może urosnąć w bibliotekę gier na różne potrzeby.
 
 ## Biblioteki
 
@@ -121,11 +164,11 @@ Cała grafika jest rysowana w kodzie jako tablice pikseli (także ikony aplikacj
 
 Kod QR linku dla rodzica tworzy nasz własny mały koder (`skeleton/src/console/qr-code.ts`, sprawdzony na wektorach testowych ze standardu), a czytanie na głos korzysta z wbudowanej syntezy mowy przeglądarki: do żadnego z nich nie ma biblioteki.
 
-Krój pisma też jest nasz: **Olinek Pixel**, proporcjonalny font pikselowy w odmianie zwykłej i pogrubionej (z polskimi literami), zapisany jako dane pikseli w `skeleton/src/console/art/font.ts`. Canvas rysuje jego piksele, a build zamienia te same piksele w dwa małe pliki TrueType dla panelu ustawień i instrukcji, więc każde słowo w aplikacji, na ekranie telewizora i w DOM, jest złożone jednym krojem. Bez cudzych plików fontów.
+Krój pisma też jest nasz: **BOOP Pixel**, proporcjonalny font pikselowy w odmianie zwykłej i pogrubionej (z polskimi literami), zapisany jako dane pikseli w `skeleton/src/console/art/font.ts`. Canvas rysuje jego piksele, a build zamienia te same piksele w dwa małe pliki TrueType dla panelu ustawień i instrukcji, więc każde słowo w aplikacji, na ekranie telewizora i w DOM, jest złożone jednym krojem. Bez cudzych plików fontów.
 
 ## Ujawnienie
 
-Skeleton Key powstał na Kiroween 2026, od 2026-11-25, przy użyciu **Kiro we współpracy z Claude Opus 5.5** (Anthropic).
+BOOP-16 (robocza nazwa „Skeleton Key") powstał na Kiroween 2026, od 2026-11-25, przy użyciu **Kiro we współpracy z Claude Opus 5.5** (Anthropic).
 
 - **Kiro** (CLI) wykonał większą część początkowej pracy i dał projektowi szkielet oparty na specyfikacjach: specy, steering, hooki, własnych agentów, skill `new-cartridge` i konfigurację MCP w `.kiro/`, a także pierwsze wersje silnika sygnału, konsoli, panelu terapeuty, systemu graficznego i pierwszych gier. Specy `signal-engine`, `console-shell`, `therapist-panel`, `retro-redesign`, `ghost-hop` i `candle-keeper` powstały w Kiro. Zobacz `KIRO_USAGE.md`.
 - **Claude Opus 5.5** budował na tej pracy, według speców i steeringu z Kiro. Od 2026-11-28, gdy skończyły się nam kredyty Kiro, robił udoskonalenia, poprawki i późniejsze funkcje: pozostałe zadania ze speców, późniejsze wymagania i specy kolejnych funkcji w tym samym formacie `.kiro/specs`, a także grafikę pikselową, testy, przeglądy i redakcję tekstów po angielsku, trzymając się kontroli, które uruchamiają hooki Kiro (typecheck, testy, niezmienniki).
