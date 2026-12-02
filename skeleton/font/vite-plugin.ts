@@ -24,7 +24,7 @@ export function fontPlugin(): Plugin {
   let base = '/';
 
   return {
-    name: 'skeleton-key-font',
+    name: 'boop-16-font',
 
     configResolved(config) {
       base = config.base;

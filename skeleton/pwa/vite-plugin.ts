@@ -79,7 +79,7 @@ export function pwaPlugin(): Plugin {
   const getAssets = (): PwaAsset[] => (assets ??= pwaAssets());
 
   return {
-    name: 'skeleton-key-pwa',
+    name: 'boop-16-pwa',
     enforce: 'post',
 
     configResolved(config) {

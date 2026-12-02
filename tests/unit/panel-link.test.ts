@@ -7,13 +7,13 @@ import {
   encodeConsoleSettings,
 } from '../../skeleton/src/settings/console-settings';
 
-const loc = { origin: 'https://example.github.io', pathname: '/skeleton-key/' };
+const loc = { origin: 'https://example.github.io', pathname: '/boop-16/' };
 
 describe('buildParentLink', () => {
   it('uses origin + pathname and the encoded settings, with no hash', () => {
     const settings = { ...DEFAULT_CONSOLE_SETTINGS, signalSource: 'sound' as const, holdThresholdMs: 1200 };
     const link = buildParentLink(loc, settings);
-    expect(link).toBe(`https://example.github.io/skeleton-key/?${encodeConsoleSettings(settings)}`);
+    expect(link).toBe(`https://example.github.io/boop-16/?${encodeConsoleSettings(settings)}`);
     expect(link).not.toContain('#');
     expect(link.split('?')).toHaveLength(2);
   });

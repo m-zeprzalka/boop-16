@@ -38,8 +38,8 @@ describe('diffSettings', () => {
 
 describe('buildAddressWithQuery', () => {
   it('keeps path and hash, replaces the query', () => {
-    expect(buildAddressWithQuery('/skeleton-key/apps/x/', 'v=1&lang=en', '#top')).toBe(
-      '/skeleton-key/apps/x/?v=1&lang=en#top',
+    expect(buildAddressWithQuery('/boop-16/apps/x/', 'v=1&lang=en', '#top')).toBe(
+      '/boop-16/apps/x/?v=1&lang=en#top',
     );
   });
 });

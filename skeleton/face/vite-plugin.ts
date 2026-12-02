@@ -21,7 +21,7 @@ export function facePlugin(): Plugin {
   let base = '/';
 
   return {
-    name: 'skeleton-key-face',
+    name: 'boop-16-face',
 
     config() {
       return { optimizeDeps: { include: [FACE_PACKAGE] } };
