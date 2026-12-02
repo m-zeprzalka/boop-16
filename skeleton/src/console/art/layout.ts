@@ -1006,9 +1006,9 @@ function roomFor(viewport: Viewport, scaling: Scaling): { w: number; h: number }
 }
 
 /**
- * On a landscape big screen the instructions go in the compact strip under the TV when the TV
- * keeps at least this share of the size it has with a column beside it (desktops, tablets);
- * else in the column (a phone held sideways).
+ * On a phone held sideways the instructions go in the compact strip under the TV when the TV
+ * keeps at least this share of the size it has with a column beside it; else in the column.
+ * Computers and tablets always get the strip (see `buildTheatre`).
  */
 const BELOW_KEEPS_TV = 0.85;
 
@@ -1098,17 +1098,20 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
     return { scaling, side, extent };
   };
 
-  // Portrait: always the strip under the TV. Landscape: the strip too (small, like a phone's, on
-  // desktops and tablets), unless it would leave the TV much smaller than a column beside it does
-  // (a phone held sideways, whose height is short), or smaller than the whole console shows it
-  // (near the threshold, e.g. 818x444 at dpr 2): then the column.
+  // Portrait: always the strip under the TV. Landscape: the strip too on computers and tablets
+  // (a browser window with its toolbars, e.g. 1920x960, as well as full screen), so the game
+  // stays the biggest thing; the column only on a phone held sideways (short side under
+  // PHONE_SHORT_CSS) when the strip would leave the TV much smaller than the column does, or
+  // anywhere the strip would show the TV smaller than the whole console does (e.g. 818x444 at
+  // dpr 2): then the column.
   let place: 'below' | 'beside' = 'below';
   let chosen = fit('below');
   if (landscape) {
     const beside = fit('beside');
+    const columnForPhone = chosen.scaling.phone && chosen.scaling.cssPerArt < beside.scaling.cssPerArt * BELOW_KEEPS_TV;
     const belowUnderRoom =
       chosen.scaling.cssPerArt < computeScaling(viewport).cssPerArt && beside.scaling.cssPerArt > chosen.scaling.cssPerArt;
-    if (chosen.scaling.cssPerArt < beside.scaling.cssPerArt * BELOW_KEEPS_TV || belowUnderRoom) {
+    if (columnForPhone || belowUnderRoom) {
       place = 'beside';
       chosen = beside;
     }

@@ -201,6 +201,13 @@ describe('the instruction region', () => {
     expect(at(1366, 768, 1)).toBe('below');
     expect(at(1920, 1080, 1)).toBe('below');
     expect(at(2560, 1440, 1)).toBe('below');
+    // A browser window with its toolbars (no full screen yet: the first zoom after the insert)
+    // keeps the strip too; it once got the big column on the left.
+    expect(at(1920, 960, 1)).toBe('below');
+    expect(at(1753, 914, 1)).toBe('below');
+    expect(at(1536, 730, 1.25)).toBe('below');
+    expect(at(1366, 657, 1)).toBe('below');
+    expect(at(2560, 1300, 1)).toBe('below');
     expect(at(844, 390, 3)).toBe('beside');
     expect(at(932, 430, 3)).toBe('beside');
     // The desktop strip stays small: under a sixth of the screen's height.
