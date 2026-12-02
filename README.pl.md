@@ -4,6 +4,8 @@
 
 [English version](README.md)
 
+![BOOP-16: przytulny pokój w pixel arcie, telewizor z sześcioma grami, 16-bitowa konsola z dużymi klawiszami End i ustawień oraz półka z kartridżami](docs/images/boop-16-console.png)
+
 Dzieci z niepełnosprawnościami są w większości pomijane przez gry. Większość gier wymaga dwóch szybkich rąk. Wiele dzieci w terapii potrafi wykonać jeden ruch, wydać jeden dźwięk albo tylko poruszyć ustami.
 
 **BOOP-16** to konsola retro w przeglądarce, w której w każdą grę gra się **jednym sygnałem**. Terapeuta wybiera sygnał dopasowany do dziecka: jedno stuknięcie lub jeden klawisz, dźwięk, ruch telefonu albo otwarcie buzi.

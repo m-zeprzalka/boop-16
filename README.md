@@ -4,6 +4,8 @@
 
 [Wersja polska](README.pl.md)
 
+![BOOP-16: a cozy pixel-art room with a TV showing six games, a 16-bit console with big End and settings keys, and a shelf of cartridges](docs/images/boop-16-console.png)
+
 Children with disabilities are mostly left out of games. Most games need two fast hands. Many children in therapy can make one movement, one sound, or only move their mouth.
 
 **BOOP-16** is a retro game console in the browser where every game is played with **one signal**. The therapist picks the signal that fits the child: one tap or one key, a sound, a phone movement, or opening the mouth.
