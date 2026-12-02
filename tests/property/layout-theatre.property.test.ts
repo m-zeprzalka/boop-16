@@ -61,6 +61,10 @@ describe('Property 21: big-screen layout', () => {
   });
 
   it('shows the TV at least as large as the whole-console layout does', () => {
+    // Found by CI: the strip under the TV was kept by 0.0009 under the column's threshold and
+    // left the TV 0.2 % smaller than the whole console; now the column is used there.
+    const edge = { cssWidth: 818, cssHeight: 444, dpr: 2 };
+    expect(computeLayout(edge, { theatre: true }).cssPerArt).toBeGreaterThanOrEqual(computeLayout(edge).cssPerArt);
     fc.assert(
       fc.property(supportedArb, (vp) => {
         const room = computeLayout(vp);

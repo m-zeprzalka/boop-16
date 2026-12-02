@@ -1100,12 +1100,15 @@ function buildTheatre(viewport: Viewport): { scaling: Scaling; built: Built } {
 
   // Portrait: always the strip under the TV. Landscape: the strip too (small, like a phone's, on
   // desktops and tablets), unless it would leave the TV much smaller than a column beside it does
-  // (a phone held sideways, whose height is short): then the column.
+  // (a phone held sideways, whose height is short), or smaller than the whole console shows it
+  // (near the threshold, e.g. 818x444 at dpr 2): then the column.
   let place: 'below' | 'beside' = 'below';
   let chosen = fit('below');
   if (landscape) {
     const beside = fit('beside');
-    if (chosen.scaling.cssPerArt < beside.scaling.cssPerArt * BELOW_KEEPS_TV) {
+    const belowUnderRoom =
+      chosen.scaling.cssPerArt < computeScaling(viewport).cssPerArt && beside.scaling.cssPerArt > chosen.scaling.cssPerArt;
+    if (chosen.scaling.cssPerArt < beside.scaling.cssPerArt * BELOW_KEEPS_TV || belowUnderRoom) {
       place = 'beside';
       chosen = beside;
     }
