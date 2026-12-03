@@ -13,7 +13,7 @@ Children with disabilities are mostly left out of games. Most games need two fas
 
 Many children with cerebral palsy have weak hands, so hand therapy is part of their life. Tapping a screen or pressing one key is exactly the kind of movement they practise, and it is also good work for the eyes and the hands together. Some children cannot use their hands well, but they can make a sound. Some cannot make sounds easily, but they can open their mouth.
 
-These children want to play like their friends do. But in Poland we found very few games made for them. So for Kiroween I set myself one goal: a real game console where every game is played with one signal, and where the therapist chooses which signal fits the child.
+These children want to play like their friends do. But in Poland I found very few games made for them. So for Kiroween I set myself one goal: a real game console where every game is played with one signal, and where the therapist chooses which signal fits the child.
 
 ## The idea: one boop
 
@@ -54,28 +54,28 @@ What helped me most was the order Kiro brought. For every part of the app it fir
 
 The rules lived in **steering** files. The most important one is the one-signal rule: every screen, every game and every setting must work with one on/off signal. Because the steering is always included, every spec and every task saw it.
 
-**Hooks** kept the work honest. When I saved an engine file, the tests ran. Before a task started, the typecheck and the tests had to be green, or the task was blocked. After every task, the invariant tests ran again. These tests find every cartridge on disk and prove, with property-based testing, that it can be finished with one signal for any filter settings. Today there are 1649 tests.
+**Hooks** kept the work honest. When I saved an engine file, the tests ran. Before a task started, the typecheck and the tests had to be green, or the task was blocked. After every task, the invariant tests ran again. These tests find every cartridge on disk and prove, with property-based testing, that it can be finished with one signal for any filter settings. Today there are more than 1,600 tests.
 
 Two read-only **custom agents** review a game against the one-signal rules and check the repo before submission. A `new-cartridge` skill turns a game idea into a spec and a new cartridge folder. The Playwright **MCP** server opened the games at phone and desktop sizes for the design review.
 
 To be open about it: my Kiro credits ran out on 2026-11-28, so from that day I continued with Claude, following the specs, the steering and the hooks that Kiro had set up. The details are in the README.
 
-## What the children taught us
+## What the children taught me
 
 The most useful changes came from a therapist and from children trying it, and most of them removed something.
 
-At first a highlight walked over the cartridges by itself. After a therapist tried it, we made it simpler: now nothing moves, starts or listens until someone clicks. I had added blowing into the microphone as a signal, but a child blowing hard can get dizzy, so blowing is gone. Children with small lungs speak quietly, so at first we made the voice level very low. Then a therapist's quiet voice across the room moved the ghost, so now the voice must come from close to the device, and the therapist can make the microphone more sensitive for a very quiet child. On one phone the camera switched off after a moment, because the graphics chip could not run the face model; now the model moves to the processor by itself. And on the first game the camera adjusts its light, which made the first move on its own; now the console waits for a calm face and says "Get ready…".
+At first a highlight walked over the cartridges by itself. After a therapist tried it, I made it simpler: now nothing moves, starts or listens until someone clicks. I had added blowing into the microphone as a signal, but a child blowing hard can get dizzy, so blowing is gone. Children with small lungs speak quietly, so at first I made the voice level very low. Then a therapist's quiet voice across the room moved the ghost, so now the voice must come from close to the device, and the therapist can make the microphone more sensitive for a very quiet child. On one phone the camera switched off after a moment, because the graphics chip could not run the face model; now the model moves to the processor by itself. And on the first game the camera adjusts its light, which made the first move on its own; now the console waits for a calm face and says "Get ready…".
 
 ## What the therapists said
 
-The therapists who tried it were very happy with it as a way to support therapy and to keep working with children at home. What they valued most is that every game can be matched to what each child can do. They want to keep developing it with us, and they reminded us that new games can always be added: the only limit is our imagination.
+The therapists who tried it were very happy with it as a way to support therapy and to keep working with children at home. What they valued most is that every game can be matched to what each child can do. They want to keep developing it with me, and they reminded me that new games can always be added: the only limit is our imagination.
 
 ## What's next
 
-We built a console and six cartridges in nine days with Kiro. With longer tests with children and therapists, the same template can grow into a library of games for different needs.
+I built a console and six cartridges in nine days with Kiro. With longer tests with children and therapists, the same template can grow into a library of games for different needs.
 
 Every child should be able to play.
 
 - Play it: https://boop-16.vercel.app/
 - Code: https://github.com/m-zeprzalka/boop-16
-- Video: [TODO: Michał]
+- Video: https://youtu.be/yuscpShbJCQ

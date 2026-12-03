@@ -26,6 +26,7 @@ Open the link in Chrome on a laptop or a phone. Nothing to install, no account, 
 - **Signal test page:** https://boop-16.vercel.app/debug.html shows the live microphone level, the gate and every signal event.
 - **Guide for therapists and parents** (EN and PL): https://boop-16.vercel.app/guide.html
 - **The template:** a new folder in `apps/` with a `cartridge.json` appears on the shelf by itself. See "Add a new cartridge" in the README.
+- The template: each game is its own app in its own folder in apps/ and runs on its own page, e.g. https://boop-16.vercel.app/apps/ghost-hop/ and https://boop-16.vercel.app/apps/music-box/
 
 ## Good to know
 

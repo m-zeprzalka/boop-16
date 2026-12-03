@@ -11,7 +11,7 @@ Dzieci z niepełnosprawnościami są w większości pomijane przez gry. Większo
 **BOOP-16** to konsola retro w przeglądarce, w której w każdą grę gra się **jednym sygnałem**. Terapeuta wybiera sygnał dopasowany do dziecka: jedno stuknięcie lub jeden klawisz, dźwięk, ruch telefonu albo otwarcie buzi.
 
 - **Zagraj:** https://boop-16.vercel.app/ (w przeglądarce na komputerze, tablecie albo telefonie; niczego nie trzeba instalować; język zmienia klawisz EN/PL na ścianie)
-- **Wideo:** [TODO: Michał]
+- **Wideo:** https://youtu.be/yuscpShbJCQ
 - **Instrukcja dla terapeuty i rodzica** (EN i PL): https://boop-16.vercel.app/guide.html#pl
 - **Strona testu sygnałów:** https://boop-16.vercel.app/debug.html
 
@@ -27,7 +27,7 @@ Dzieci z niepełnosprawnościami są w większości pomijane przez gry. Większo
 
 **Ćwiczenia ręki i mowy.** Gry wspierają ćwiczenia z terapii ręki i terapii logopedycznej zadane przez terapeutę: jeden ruch we właściwej chwili, długie przytrzymanie oraz litery, liczby albo zwierzęta do powiedzenia na głos. To nie jest wyrób medyczny.
 
-W Polsce znaleźliśmy bardzo mało gier stworzonych dla tych dzieci.
+W Polsce znalazłem bardzo mało gier stworzonych dla tych dzieci.
 
 ## Co robi
 
@@ -39,7 +39,7 @@ Terapeuci, którzy wypróbowali BOOP-16, byli bardzo zadowoleni z takiego uzupe�
 
 ## Dlaczego Skeleton Crew
 
-Zgłaszamy projekt w kategorii **Skeleton Crew**. Konsola retro i przyjazny halloweenowy styl to wybory projektowe, dzięki którym szablon jest łatwy do zrozumienia dla dzieci, rodziców i terapeutów.
+Zgłaszam projekt w kategorii **Skeleton Crew**. Konsola retro i przyjazny halloweenowy styl to wybory projektowe, dzięki którym szablon jest łatwy do zrozumienia dla dzieci, rodziców i terapeutów.
 
 | Warstwa | Co to jest | Rola |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ Nic nie rusza samo. Każdy krok to kliknięcie albo stuknięcie:
 
 ### Zmiany po testach z dziećmi i terapeutą
 
-- **Prosto i bez pomyłek** (po wypróbowaniu przez terapeutę). Nic się nie rusza, nie startuje i nie słucha, dopóki nie klikniesz: podświetlenie nie wędruje już po kartridżach, przypadkowy sygnał nie uruchamia gry, mikrofon działa tylko w czasie gry na głos, a ustawienia nigdy nie otwierają się same. Telewizor pokazuje gry z nazwami, sposób gry wybiera się na początku każdej gry, każda gra mówi dziecku, co robić, EJECT to teraz **Zakończ**, a ustawienia pokazują pięć rzeczy, resztę chowając dla terapeuty. Skanowanie jednym przyciskiem zostało jako opcja zaawansowana. Dmuchanie wycofaliśmy jako sygnał: dziecku, które mocno dmucha w mikrofon, może się zakręcić w głowie.
+- **Prosto i bez pomyłek** (po wypróbowaniu przez terapeutę). Nic się nie rusza, nie startuje i nie słucha, dopóki nie klikniesz: podświetlenie nie wędruje już po kartridżach, przypadkowy sygnał nie uruchamia gry, mikrofon działa tylko w czasie gry na głos, a ustawienia nigdy nie otwierają się same. Telewizor pokazuje gry z nazwami, sposób gry wybiera się na początku każdej gry, każda gra mówi dziecku, co robić, EJECT to teraz **Zakończ**, a ustawienia pokazują pięć rzeczy, resztę chowając dla terapeuty. Skanowanie jednym przyciskiem zostało jako opcja zaawansowana. Dmuchanie wycofałem jako sygnał: dziecku, które mocno dmucha w mikrofon, może się zakręcić w głowie.
 - **Czytelniej w czasie gry** (po pierwszych testach z dziećmi). Instrukcja gry zeszła z obrazu telewizora, obok niego albo nad niego, więc nigdy nie zasłania gry. Ustawienia zmienia się tylko dużymi przyciskami − i +, a po każdej zmianie jest Cofnij. Dziecko może mówić w czasie muzyki pozytywki: mikrofon działa z redukcją echa, a gdy konsola gra własny dźwięk, głos musi być wyraźnie głośniejszy od progu, zamiast być pomijany. Cichsze dźwięki, odrobinę wyższy próg głosu (mniej szumu z pokoju), kliknięcie innego kartridża po grze od razu go uruchamia, domyślnie angielski, gry w stałej kolejności i czytelna ikonka mikrofonu dla głosu.
 - **Najpierw gra** (po próbach na telefonach). Na telefonie lub tablecie trzymanym pionowo i na tablecie 4:3 instrukcja jest teraz małym paskiem pod telewizorem, zwykłym tekstem z małą ikonką, więc gra jest największa na ekranie; na telefonie trzymanym poziomo to zwarta kolumna, a na komputerze ten sam mały pasek pod telewizorem. **Klawisz z głośniczkiem** na instrukcji czyta ją na głos wbudowanym głosem przeglądarki (po angielsku lub po polsku, tylko głos z urządzenia), wyłącznie po stuknięciu; gdy czyta, mikrofon tego nie liczy. Link dla rodzica jest też widoczny jako **kod QR** w ustawieniach.
 - **Głos blisko urządzenia** (po testach w sali terapii). Cichy głos terapeuty z drugiego końca sali poruszał duszkiem, więc domyślny próg głosu jest teraz o około 7 dB wyższy: liczy się zwykły głos blisko urządzenia, a ciche rozmowy z drugiego końca sali nie. Dla bardzo cichego dziecka **Czułość mikrofonu** w ustawieniach zaawansowanych przywraca niższy próg. Gdy konsola gra własną muzykę, głos musi być teraz tylko trochę głośniejszy niż zwykle (1,5 raza próg), więc dziecko może mówić literki w czasie melodii pozytywki, zamiast czekać na koniec każdej frazy.
@@ -152,7 +152,7 @@ To nie jest wyrób medyczny. Wspiera ćwiczenia zadane przez terapeutę.
 
 ## Co dalej
 
-W dziewięć dni zbudowaliśmy z Kiro konsolę i sześć kartridży. Po dłuższych testach z dziećmi i terapeutami ten sam szablon może urosnąć w bibliotekę gier na różne potrzeby.
+W dziewięć dni zbudowałem z Kiro konsolę i sześć kartridży. Po dłuższych testach z dziećmi i terapeutami ten sam szablon może urosnąć w bibliotekę gier na różne potrzeby.
 
 ## Biblioteki
 
@@ -169,16 +169,16 @@ W dziewięć dni zbudowaliśmy z Kiro konsolę i sześć kartridży. Po dłuższ
 
 Cała grafika jest rysowana w kodzie jako tablice pikseli (także ikony aplikacji, tworzone podczas budowania), a cały dźwięk syntezowany w Web Audio: bez plików graficznych i dźwiękowych, bez cudzych postaci i muzyki. Kołysanki to tradycyjne melodie z domeny publicznej we własnej aranżacji.
 
-Kod QR linku dla rodzica tworzy nasz własny mały koder (`skeleton/src/console/qr-code.ts`, sprawdzony na wektorach testowych ze standardu), a czytanie na głos korzysta z wbudowanej syntezy mowy przeglądarki: do żadnego z nich nie ma biblioteki.
+Kod QR linku dla rodzica tworzy mój własny mały koder (`skeleton/src/console/qr-code.ts`, sprawdzony na wektorach testowych ze standardu), a czytanie na głos korzysta z wbudowanej syntezy mowy przeglądarki: do żadnego z nich nie ma biblioteki.
 
-Krój pisma też jest nasz: **BOOP Pixel**, proporcjonalny font pikselowy w odmianie zwykłej i pogrubionej (z polskimi literami), zapisany jako dane pikseli w `skeleton/src/console/art/font.ts`. Canvas rysuje jego piksele, a build zamienia te same piksele w dwa małe pliki TrueType dla panelu ustawień i instrukcji, więc każde słowo w aplikacji, na ekranie telewizora i w DOM, jest złożone jednym krojem. Bez cudzych plików fontów.
+Krój pisma też jest mój: **BOOP Pixel**, proporcjonalny font pikselowy w odmianie zwykłej i pogrubionej (z polskimi literami), zapisany jako dane pikseli w `skeleton/src/console/art/font.ts`. Canvas rysuje jego piksele, a build zamienia te same piksele w dwa małe pliki TrueType dla panelu ustawień i instrukcji, więc każde słowo w aplikacji, na ekranie telewizora i w DOM, jest złożone jednym krojem. Bez cudzych plików fontów.
 
 ## Ujawnienie
 
 BOOP-16 (robocza nazwa „Skeleton Key") powstał na Kiroween 2026, od 2026-11-25, przy użyciu **Kiro we współpracy z Claude Opus 5.5** (Anthropic).
 
 - **Kiro** (CLI) wykonał większą część początkowej pracy i dał projektowi szkielet oparty na specyfikacjach: specy, steering, hooki, własnych agentów, skill `new-cartridge` i konfigurację MCP w `.kiro/`, a także pierwsze wersje silnika sygnału, konsoli, panelu terapeuty, systemu graficznego i pierwszych gier. Specy `signal-engine`, `console-shell`, `therapist-panel`, `retro-redesign`, `ghost-hop` i `candle-keeper` powstały w Kiro. Zobacz `KIRO_USAGE.md`.
-- **Claude Opus 5.5** budował na tej pracy, według speców i steeringu z Kiro. Od 2026-11-28, gdy skończyły się nam kredyty Kiro, robił udoskonalenia, poprawki i późniejsze funkcje: pozostałe zadania ze speców, późniejsze wymagania i specy kolejnych funkcji w tym samym formacie `.kiro/specs`, a także grafikę pikselową, testy, przeglądy i redakcję tekstów po angielsku, trzymając się kontroli, które uruchamiają hooki Kiro (typecheck, testy, niezmienniki).
+- **Claude Opus 5.5** budował na tej pracy, według speców i steeringu z Kiro. Od 2026-11-28, gdy skończyły mi się kredyty Kiro, robił udoskonalenia, poprawki i późniejsze funkcje: pozostałe zadania ze speców, późniejsze wymagania i specy kolejnych funkcji w tym samym formacie `.kiro/specs`, a także grafikę pikselową, testy, przeglądy i redakcję tekstów po angielsku, trzymając się kontroli, które uruchamiają hooki Kiro (typecheck, testy, niezmienniki).
 - Cała grafika jest rysowana w kodzie, a cały dźwięk syntezowany w Web Audio: bez cudzych postaci, muzyki i obrazów. Biblioteki są wymienione wyżej. W samej aplikacji nie działa żadna AI poza modelem twarzy na urządzeniu, używanym tylko w grze twarzą; nic nie opuszcza urządzenia.
 
 ## Licencja

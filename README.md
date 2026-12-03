@@ -11,7 +11,7 @@ Children with disabilities are mostly left out of games. Most games need two fas
 **BOOP-16** is a retro game console in the browser where every game is played with **one signal**. The therapist picks the signal that fits the child: one tap or one key, a sound, a phone movement, or opening the mouth.
 
 - **Play it:** https://boop-16.vercel.app/ (in the browser on a computer, tablet or phone; nothing to install)
-- **Video:** [TODO: Michał]
+- **Video:** https://youtu.be/yuscpShbJCQ
 - **Guide for therapists and parents** (EN and PL): https://boop-16.vercel.app/guide.html
 - **Signal test page:** https://boop-16.vercel.app/debug.html
 
@@ -27,7 +27,7 @@ Children with disabilities are mostly left out of games. Most games need two fas
 
 **Hand and speech exercises.** The games support hand therapy and speech therapy exercises set by a therapist: one movement at the right moment, a long hold, and letters, numbers or animals to say out loud. Not a medical device.
 
-In Poland we found very few games made for these children.
+In Poland I found very few games made for these children.
 
 ## What it does
 
@@ -39,7 +39,7 @@ The therapists who tried BOOP-16 were very happy with it as a way to support the
 
 ## Why Skeleton Crew
 
-We submit to **Skeleton Crew**. The retro console and the friendly Halloween style are design choices that make the template easy to understand for children, parents and therapists.
+I submit to **Skeleton Crew**. The retro console and the friendly Halloween style are design choices that make the template easy to understand for children, parents and therapists.
 
 | Layer | What it is | Role |
 | --- | --- | --- |
@@ -152,7 +152,7 @@ Not a medical device. It supports exercises set by a therapist.
 
 ## What's next
 
-We built a console and six cartridges in nine days with Kiro. With longer tests with children and therapists, the same template can grow into a library of games for different needs.
+I built a console and six cartridges in nine days with Kiro. With longer tests with children and therapists, the same template can grow into a library of games for different needs.
 
 ## Libraries
 
@@ -167,18 +167,18 @@ We built a console and six cartridges in nine days with Kiro. With longer tests 
 | [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker/web_js) (`@mediapipe/tasks-vision`) 0.10.35 | The face model's runtime (WebAssembly), on the device, loaded only for the face; this version has no usage logging | Apache-2.0 |
 | [MediaPipe Face Landmarker model](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) (`face_landmarker.task`, float16, version 1) | Face blendshapes (`jawOpen`, `eyeWide`) for the Face way to play; kept in `skeleton/face/` | Apache-2.0 |
 
-All art is drawn in code as pixel arrays (the app icons too: they are rendered at build time) and all sound is synthesized in Web Audio: no image or audio files, no third-party characters or music. The lullabies are traditional public-domain tunes in our own arrangement.
+All art is drawn in code as pixel arrays (the app icons too: they are rendered at build time) and all sound is synthesized in Web Audio: no image or audio files, no third-party characters or music. The lullabies are traditional public-domain tunes in my own arrangement.
 
-The QR code of the parent link comes from our own small encoder (`skeleton/src/console/qr-code.ts`, checked against the standard's test vectors), and reading aloud uses the browser's built-in speech synthesis: no library for either.
+The QR code of the parent link comes from my own small encoder (`skeleton/src/console/qr-code.ts`, checked against the standard's test vectors), and reading aloud uses the browser's built-in speech synthesis: no library for either.
 
-The type is ours too: **BOOP Pixel**, a proportional pixel font with a regular and a bold cut (Polish letters included), drawn as pixel data in `skeleton/src/console/art/font.ts`. The canvas draws its pixels; the build turns the same pixels into two small TrueType files for the settings panel and the guide, so every word in the app, on the TV and in the DOM, is set in one face. No font files from elsewhere.
+The type is my own too: **BOOP Pixel**, a proportional pixel font with a regular and a bold cut (Polish letters included), drawn as pixel data in `skeleton/src/console/art/font.ts`. The canvas draws its pixels; the build turns the same pixels into two small TrueType files for the settings panel and the guide, so every word in the app, on the TV and in the DOM, is set in one face. No font files from elsewhere.
 
 ## Disclosure
 
 BOOP-16 (working name "Skeleton Key") was built for Kiroween 2026, starting on 2026-11-25, with **Kiro in collaboration with Claude Opus 5.5** (Anthropic).
 
 - **Kiro** (CLI) did the larger part of the initial work and gave the project its spec-driven backbone: the specs, steering, hooks, custom agents, the `new-cartridge` skill and the MCP setup in `.kiro/`, and the first versions of the signal engine, the console, the therapist panel, the design system and the first games. The specs `signal-engine`, `console-shell`, `therapist-panel`, `retro-redesign`, `ghost-hop` and `candle-keeper` were made in Kiro. See `KIRO_USAGE.md`.
-- **Claude Opus 5.5** built on that work, following Kiro's specs and steering. From 2026-11-28, when our Kiro credits ran out, it did the refinements, fixes and later features: the remaining spec tasks, the later requirements, and the specs for the later features in the same `.kiro/specs` format, with pixel art, tests, reviews and English editing, keeping to the checks the Kiro hooks run (typecheck, tests, invariants).
+- **Claude Opus 5.5** built on that work, following Kiro's specs and steering. From 2026-11-28, when my Kiro credits ran out, it did the refinements, fixes and later features: the remaining spec tasks, the later requirements, and the specs for the later features in the same `.kiro/specs` format, with pixel art, tests, reviews and English editing, keeping to the checks the Kiro hooks run (typecheck, tests, invariants).
 - All art is drawn in code and all sound is synthesized in Web Audio: no third-party characters, music or images. The libraries are listed above. No AI runs inside the app except an on-device face model, used only when a child plays with the face; nothing leaves the device.
 
 ## License
